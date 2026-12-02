@@ -1,0 +1,41 @@
+<!-- ===== Online Now Modal ===== -->
+<div class="modal-backdrop" id="modal-online">
+  <div class="modal online-modal">
+    <div class="online-map-head">
+      <h3><span class="live-pulse-dot"></span>Online Now — <span id="online-count-live">312</span> people</h3>
+      <span>Live position by IP · updates automatically</span>
+    </div>
+    <div class="online-map-layout">
+      <div class="online-map-col">
+        <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+          <path class="map-continent" d="M120,70 C180,50 250,60 270,110 C290,160 260,200 230,220 C200,240 160,230 140,200 C110,170 90,120 120,70 Z"/>
+          <path class="map-continent" d="M230,260 C270,250 300,280 300,330 C300,380 280,420 250,430 C220,420 210,370 210,320 C210,290 210,270 230,260 Z"/>
+          <path class="map-continent" d="M470,80 C510,70 550,80 555,110 C560,140 530,155 500,150 C475,145 460,110 470,80 Z"/>
+          <path class="map-continent" d="M480,175 C540,165 575,190 578,240 C580,290 560,340 530,375 C500,340 475,290 470,240 C468,210 465,190 480,175 Z"/>
+          <path class="map-continent" d="M570,60 C650,45 750,55 830,90 C880,115 895,150 880,180 C860,210 800,220 750,215 C700,210 650,230 610,210 C580,195 560,160 565,120 C567,100 560,75 570,60 Z"/>
+          <path class="map-continent" d="M800,330 C840,320 880,335 895,360 C905,380 890,400 860,405 C830,410 800,400 790,375 C785,355 790,340 800,330 Z"/>
+
+          <g id="onlinedot-1"><circle class="map-dot-ring" cx="200" cy="140" r="5"/><circle class="map-dot" cx="200" cy="140" r="4"/></g>
+          <g id="onlinedot-2"><circle class="map-dot-ring" cx="185" cy="95" r="5"/><circle class="map-dot" cx="185" cy="95" r="4"/></g>
+          <g id="onlinedot-3"><circle class="map-dot-ring" cx="495" cy="100" r="5"/><circle class="map-dot" cx="495" cy="100" r="4"/></g>
+          <g id="onlinedot-4"><circle class="map-dot-ring" cx="515" cy="215" r="5"/><circle class="map-dot" cx="515" cy="215" r="4"/></g>
+          <g id="onlinedot-5"><circle class="map-dot-ring" cx="600" cy="195" r="5"/><circle class="map-dot" cx="600" cy="195" r="4"/></g>
+          <g id="onlinedot-6"><circle class="map-dot-ring" cx="675" cy="195" r="5"/><circle class="map-dot" cx="675" cy="195" r="4"/></g>
+          <g id="onlinedot-7"><circle class="map-dot-ring" cx="745" cy="235" r="5"/><circle class="map-dot" cx="745" cy="235" r="4"/></g>
+          <g id="onlinedot-8"><circle class="map-dot-ring" cx="850" cy="370" r="5"/><circle class="map-dot" cx="850" cy="370" r="4"/></g>
+        </svg>
+      </div>
+      <div class="online-list-col">
+        <div class="online-user-row" onmouseenter="highlightDot(1,true)" onmouseleave="highlightDot(1,false)"><div class="a">SR<span class="livedot"></span></div><div class="online-user-main"><b>Sally Rowe</b><span>@sally.rowe · New York, USA</span></div><div class="online-user-meta"><div class="ip">154.239.18.204</div><div class="dur">12m active</div></div></div>
+        <div class="online-user-row" onmouseenter="highlightDot(2,true)" onmouseleave="highlightDot(2,false)"><div class="a">HW<span class="livedot"></span></div><div class="online-user-main"><b>Harry Winston</b><span>@harry.w · Toronto, Canada</span></div><div class="online-user-meta"><div class="ip">88.201.44.19</div><div class="dur">4m active</div></div></div>
+        <div class="online-user-row" onmouseenter="highlightDot(3,true)" onmouseleave="highlightDot(3,false)"><div class="a">PC<span class="livedot"></span></div><div class="online-user-main"><b>Peter Cowan</b><span>@peter.cowan · London, UK</span></div><div class="online-user-meta"><div class="ip">90.184.22.77</div><div class="dur">22m active</div></div></div>
+        <div class="online-user-row" onmouseenter="highlightDot(4,true)" onmouseleave="highlightDot(4,false)"><div class="a">FA<span class="livedot"></span></div><div class="online-user-main"><b>Fatima Al-Sayed</b><span>@fatima.a · Cairo, Egypt</span></div><div class="online-user-meta"><div class="ip">197.45.201.9</div><div class="dur">8m active</div></div></div>
+        <div class="online-user-row" onmouseenter="highlightDot(5,true)" onmouseleave="highlightDot(5,false)"><div class="a">OK<span class="livedot"></span></div><div class="online-user-main"><b>Omar Khalid</b><span>@omar.k · Dubai, UAE</span></div><div class="online-user-meta"><div class="ip">5.32.188.140</div><div class="dur">1m active</div></div></div>
+        <div class="online-user-row" onmouseenter="highlightDot(6,true)" onmouseleave="highlightDot(6,false)"><div class="a">PN<span class="livedot"></span></div><div class="online-user-main"><b>Priya Nair</b><span>@priya.n · Mumbai, India</span></div><div class="online-user-meta"><div class="ip">106.51.77.203</div><div class="dur">15m active</div></div></div>
+        <div class="online-user-row" onmouseenter="highlightDot(7,true)" onmouseleave="highlightDot(7,false)"><div class="a">WT<span class="livedot"></span></div><div class="online-user-main"><b>Wei Tan</b><span>@wei.tan · Singapore</span></div><div class="online-user-meta"><div class="ip">175.136.4.88</div><div class="dur">6m active</div></div></div>
+        <div class="online-user-row" onmouseenter="highlightDot(8,true)" onmouseleave="highlightDot(8,false)"><div class="a">JM<span class="livedot"></span></div><div class="online-user-main"><b>Jack Mitchell</b><span>@jack.m · Sydney, Australia</span></div><div class="online-user-meta"><div class="ip">1.129.203.55</div><div class="dur">3m active</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+

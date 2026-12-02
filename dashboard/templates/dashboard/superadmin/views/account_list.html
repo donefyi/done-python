@@ -1,0 +1,178 @@
+    <!-- ============ ACCOUNT LIST ============ -->
+    <div class="view" id="view-accountlist">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Accounts</h1><p>Every DONE customer — their brands, locations, and what they're worth to us.</p></div><button class="add-member-btn" onclick="switchViewByName('createaccount')">+ Create Account</button></div>
+
+        
+            <div class="chip-row">
+                <div class="stat-chip gold">
+                    <div class="dot2"></div>
+                    <div>
+                        <div class="n" id="acc-stat-active">0</div>
+                        <div class="l">Active Accounts</div>
+                    </div>
+                </div>
+
+                <div class="stat-chip blue">
+                    <div class="dot2"></div>
+                    <div>
+                        <div class="n" id="acc-stat-online">0</div>
+                        <div class="l">Online / Trial</div>
+                    </div>
+                </div>
+
+                <div class="stat-chip red">
+                    <div class="dot2"></div>
+                    <div>
+                        <div class="n" id="acc-stat-deactivated">0</div>
+                        <div class="l">Deactivated</div>
+                    </div>
+                </div>
+
+                <div class="stat-chip green">
+                    <div class="dot2"></div>
+                    <div>
+                        <div class="n" id="acc-stat-income">$0</div>
+                        <div class="l">Total Annual Income</div>
+                    </div>
+                </div>
+            </div>
+
+
+       
+
+        
+        <div class="status-tabs"
+            id="account-status-tabs"
+            style="width:fit-content; margin-bottom:16px;">
+
+            <button type="button"
+                    class="stab active"
+                    data-filter="active">
+                Active
+            </button>
+
+            <button type="button"
+                    class="stab"
+                    data-filter="online">
+                Online / Trial
+            </button>
+
+            <button type="button"
+                    class="stab"
+                    data-filter="deactivated">
+                Deactivated
+            </button>
+        </div>
+
+        <div class="card">
+
+            <div style="padding:16px 20px 0;">
+                <input type="search"
+                    id="accounts-search"
+                    class="field-input"
+                    placeholder="Search company, email, phone or account ID"
+                    style="max-width:380px;">
+            </div>
+
+            <div class="rtable-wrap">
+                <table class="rtable">
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>Company</th>
+                            <th>Owner</th>
+                            <th>Region</th>
+                            <th>Brands</th>
+                            <th>Locations</th>
+                            <th>Annual Income</th>
+                            <th>Integration</th>
+                            <th>Extras</th>
+                            <th>Total</th>
+                            <th>Phone</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="acc-list-tbody">
+                        <tr>
+                            <td colspan="12">
+                                Loading accounts...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-foot"
+                style="display:flex;justify-content:space-between;
+                        align-items:center;gap:12px;flex-wrap:wrap;">
+
+                <span id="acc-list-count">
+                    Loading...
+                </span>
+
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <button type="button"
+                            id="acc-prev-page"
+                            class="stab">
+                        Previous
+                    </button>
+
+                    <span id="acc-page-info">Page 1</span>
+
+                    <button type="button"
+                            id="acc-next-page"
+                            class="stab">
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+    
+
+        <div class="section-title" style="margin-top:24px;">💳 Billing &amp; Payments</div>
+        <p style="font-size:11px; color:var(--ink-400); margin:-6px 0 12px;">Ongoing account management, not a one-time setup step — pick an account to view or update its billing and payment history.</p>
+        <div class="card ca-card">
+          <span class="field-label">Account</span>
+          <select class="field-select" id="al-billing-account" onchange="loadAccountBilling()">
+            <option>Hospitality Academy by Done!</option>
+            <option>The Maine</option>
+            <option>JA The Resort &amp; Hotels</option>
+            <option selected>Orange Hospitality</option>
+            <option>Free Trial</option>
+          </select>
+          <p style="font-size:11.5px; color:var(--ink-400); margin:10px 0 14px;">Captured from checkout when the customer signs up, or entered here for a manually-created account.</p>
+          <div class="field-row">
+            <div><span class="field-label">Cardholder name</span><input class="field-input" type="text" id="bl-cardholder"></div>
+            <div><span class="field-label">Card number</span><input class="field-input" type="text" id="bl-cardnum" placeholder="•••• •••• •••• ••••" maxlength="19"></div>
+          </div>
+          <div class="field-row">
+            <div><span class="field-label">Expiration</span><input class="field-input" type="text" id="bl-exp" placeholder="MM/YY"></div>
+            <div><span class="field-label">Billing postal / zip</span><input class="field-input" type="text" id="bl-zip"></div>
+          </div>
+          <div class="checkbox-row" style="margin-bottom:10px;"><input type="checkbox" id="bl-save"><label for="bl-save">Save as payment method on file</label></div>
+          <button class="ai-suggest-btn use" style="padding:9px 16px;" onclick="saveAccountBilling()">Save Billing Info</button>
+          <span id="bl-saved-note" style="display:none; margin-left:10px; font-size:11px; font-weight:700; color:var(--success-600);">✓ Saved</span>
+          <p class="ca-managed-note">⚠️ For demonstration only — a real build would never store raw card numbers here. Card data should be tokenized through a PCI-compliant processor (Stripe, Checkout.com, etc.) and only the token + last 4 digits kept on this record.</p>
+        </div>
+
+        <div class="card ca-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h3 class="sect-label" style="margin-bottom:0;"><span class="ic">🧾</span>Payment History <span id="ph-account-label" style="font-size:11px; color:var(--ink-400); font-weight:600;">— Orange Hospitality</span></h3>
+            <div class="add-topic-btn" onclick="addManualPayment()">+ Log a Payment</div>
+          </div>
+          <p style="font-size:11px; color:var(--ink-400); margin:0 0 14px;">Every invoice this account has been sent, and every payment received against it.</p>
+          <div class="rtable-wrap" style="padding:0;">
+            <table class="rtable">
+              <thead><tr><th>Invoice #</th><th>Invoice Date</th><th>Amount</th><th>Method</th><th>Date Received</th><th>Status</th><th>Receipt</th></tr></thead>
+              <tbody id="payment-history-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div></div>
+    </div>
+

@@ -1,0 +1,127 @@
+    <!-- ============ TASK MANAGER ============ -->
+    <div class="view" id="view-taskmanager">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Task Manager</h1><p>Every Instant Fix, Development, Future, and self-opened Task Ticket in one place.</p></div><button class="add-member-btn" onclick="openCreateItem('instant')">+ Create Item</button></div>
+
+        <div class="period-tabs" id="tm-cat-tabs">
+            <button class="ptab active" onclick="showTMCat(this,'ticket')">
+                🟣 Task Ticket
+                <span id="tm-count-ticket">0</span>
+            </button>
+
+            <button class="ptab" onclick="showTMCat(this,'instant')">
+                🔴 Instant Fix
+                <span id="tm-count-instant">0</span>
+            </button>
+
+            <button class="ptab" onclick="showTMCat(this,'development')">
+                🔵 Development
+                <span id="tm-count-development">0</span>
+            </button>
+
+            <button class="ptab" onclick="showTMCat(this,'future')">
+                🟡 Future
+                <span id="tm-count-future">0</span>
+            </button>
+        </div>
+
+        <div class="status-tabs" id="tm-status-tabs" style="margin-bottom:16px;">
+
+            <button class="stab active" onclick="showTMStatus(this,'all')">
+                All <span id="tm-status-all"></span>
+            </button>
+
+            <button class="stab" onclick="showTMStatus(this,'open')">
+                🔴 Open <span id="tm-status-open"></span>
+            </button>
+
+            <button class="stab" onclick="showTMStatus(this,'review')">
+                🟡 In Review <span id="tm-status-review"></span>
+            </button>
+
+            <button class="stab" onclick="showTMStatus(this,'completed')">
+                ✅ Completed <span id="tm-status-completed"></span>
+            </button>
+
+            <button class="stab" onclick="showTMStatus(this,'deleted')">
+                🗑 Deleted <span id="tm-status-deleted"></span>
+            </button>
+
+        </div>
+
+        <div class="tm-toolbar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px;">
+
+            <input
+                type="search"
+                id="tm-search"
+                placeholder="Search tasks..."
+                oninput="searchTaskManager()"
+                style="max-width:320px;"
+            >
+
+            <div id="tm-total-records"></div>
+
+        </div>
+
+        <!-- Instant Fix table -->
+        <div class="tm-cat-panel" id="tm-cat-instant" style="display:none;">
+          <div class="card">
+            <div class="rtable-wrap">
+              <table class="rtable">
+                <thead><tr><th>Item</th><th>Created By</th><th>Page</th><th>Description</th><th>Assigned</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="tm-tbody-instant">
+                  
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Development table -->
+        <div class="tm-cat-panel" id="tm-cat-development" style="display:none;">
+          <div class="card">
+            <div class="rtable-wrap">
+              <table class="rtable">
+                <thead><tr><th>Item</th><th>Created By</th><th>Page</th><th>Description</th><th>Assigned</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="tm-tbody-development">
+                  
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Future table -->
+        <div class="tm-cat-panel" id="tm-cat-future" style="display:none;">
+          <div class="card">
+            <div class="rtable-wrap">
+              <table class="rtable">
+                <thead><tr><th>Item</th><th>Created By</th><th>Page</th><th>Description</th><th>Assigned</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="tm-tbody-future">
+                  
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task Ticket table -->
+        <div class="tm-cat-panel active" id="tm-cat-ticket">
+          <div class="card">
+            <div class="rtable-wrap">
+              <table class="rtable">
+                <thead><tr><th>Item</th><th>Opened By</th><th>Page</th><th>Description</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="tm-tbody-ticket">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="tm-pagination"
+            style="display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:16px;">
+        </div>
+
+      </div></div>
+    </div>
+

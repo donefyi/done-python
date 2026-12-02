@@ -1,0 +1,88 @@
+    <!-- ============ TEAM ACCOUNTS ============ -->
+    <div class="view" id="view-teamaccounts">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Team Accounts</h1><p>Everyone with access to DONE Master Admin, and what tier they sit in.</p></div><button class="add-member-btn" onclick="openAddMember()">+ Add Team Member</button></div>
+
+        <div class="hierarchy-band">
+          <p><b>The hierarchy:</b> General Manager and Head of Programmers hold <b>Super Admin</b> — full control of the platform and the team. Assistant Programmers hold <b>Admin</b> — day-to-day operational access. App Programmers hold <b>Developer</b> — scoped to their own work, tasks, and the tools on this tab. Head of Programmers approves leave for Admin and Developer; the General Manager approves the Head of Programmers.</p>
+          <div class="hierarchy-steps">
+            <div class="hstep"><span class="role-badge superadmin">Super Admin</span><span>General Manager</span></div>
+            <span class="hstep-arrow">≡</span>
+            <div class="hstep"><span class="role-badge superadmin">Super Admin</span><span>Head of Programmers</span></div>
+            <span class="hstep-arrow">→</span>
+            <div class="hstep"><span class="role-badge admin">Admin</span><span>Assistant Programmer</span></div>
+            <span class="hstep-arrow">→</span>
+            <div class="hstep"><span class="role-badge developer">Developer</span><span>App Programmer</span></div>
+          </div>
+        </div>
+
+        
+        <div class="chip-row">
+
+            <div class="stat-chip gold">
+                <div class="dot2"></div>
+                <div>
+                    <div class="n" id="ta-super-admin-count">0</div>
+                    <div class="l">Super Admins</div>
+                </div>
+            </div>
+
+            <div class="stat-chip blue">
+                <div class="dot2"></div>
+                <div>
+                    <div class="n" id="ta-admin-count">0</div>
+                    <div class="l">Admins</div>
+                </div>
+            </div>
+
+            <div class="stat-chip green">
+                <div class="dot2"></div>
+                <div>
+                    <div class="n" id="ta-developer-count">0</div>
+                    <div class="l">Developers</div>
+                </div>
+            </div>
+
+            <div class="stat-chip teal">
+                <div class="dot2"></div>
+                <div>
+                    <div class="n" id="ta-active-today-count">0</div>
+                    <div class="l">Active Today</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <div class="rtable-wrap">
+
+                <table class="rtable" id="team-accounts-table">
+
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Reports To</th>
+                            <th>Last Login</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="team-accounts-tbody">
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                Loading team members...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+      </div></div>
+    </div>
+

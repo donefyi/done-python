@@ -1,0 +1,41 @@
+    <!-- ============ ACCESS & PERMISSIONS ============ -->
+    <div class="view" id="view-accesspermissions">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Access &amp; Permissions</h1><p>What each tier of Master Admin can see and do.</p></div></div>
+
+        <div class="hierarchy-band">
+          <p>This is the source of truth behind the Role picker on Team Accounts — every checkbox here is what a person in that tier actually gets. <b>Click a column heading</b> to see exactly what one role can touch. <b>This is a living document</b> — every time we ship a new page in Master Admin, its rows get added here in the same round.</p>
+          <div class="perm-update-log" id="perm-update-log">Last updated: adding Task Manager, Create Item, and Task Ticket permissions.</div>
+        </div>
+
+        <div class="card" style="padding:20px 22px;">
+          <div class="matrix-wrap">
+            <table class="matrix-table" id="perm-matrix-table">
+              <thead><tr><th class="area-col">Area</th><th onclick="highlightPermCol(this,1)">Super Admin</th><th onclick="highlightPermCol(this,2)">Admin</th><th onclick="highlightPermCol(this,3)">Developer</th></tr></thead>
+              <tbody id="perm-matrix-body">
+                    <tr>
+                        <td colspan="4" style="text-align:center;padding:25px;">
+                            Loading permissions...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+          </div>
+          <div id="perm-save-area"
+                style="display:none; margin-top:20px; text-align:right;">
+
+                <span id="perm-save-message"
+                    style="margin-right:15px;font-size:12px;">
+                </span>
+
+                <button type="button"
+                        id="perm-save-btn"
+                        class="send-btn"
+                        onclick="savePermissions()">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+      </div></div>
+    </div>
+

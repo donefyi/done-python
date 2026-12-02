@@ -1,0 +1,29 @@
+<!-- ===== Add Prospect Modal ===== -->
+<div class="modal-backdrop" id="modal-addprospect">
+  <div class="modal">
+    <div class="modal-head"><h3>Add Prospect</h3></div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div><span class="field-label">Name</span><input class="field-input" type="text" id="ap-name"></div>
+        <div><span class="field-label">Company</span><input class="field-input" type="text" id="ap-company"></div>
+      </div>
+      <div class="field-row">
+        <div><span class="field-label">Email</span><input class="field-input" type="email" id="ap-email"></div>
+        <div><span class="field-label">Account owner</span><select class="field-select" id="ap-owner"><option>Samuel Graham</option><option>Mark Dickinson</option></select></div>
+      </div>
+      <span class="field-label">Source</span>
+      <select class="field-select" id="ap-source" onchange="document.getElementById('ap-code-row').style.display = this.value==='referral' ? 'block':'none'">
+        <option value="website">🌐 Website</option>
+        <option value="cold">📞 Cold Outreach</option>
+        <option value="partner">🤝 Partner</option>
+        <option value="referral">🎁 Referral Code</option>
+      </select>
+      <div id="ap-code-row" style="display:none;">
+        <span class="field-label">Referral code used</span>
+        <input class="field-input" type="text" id="ap-code" placeholder="e.g. KARIM10">
+      </div>
+      <button class="send-btn" onclick="addProspect()">Add to New Lead</button>
+    </div>
+  </div>
+</div>
+

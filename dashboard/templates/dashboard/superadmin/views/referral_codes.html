@@ -1,0 +1,43 @@
+    <!-- ============ REFERRAL CODES ============ -->
+    <div class="view" id="view-referralcodes">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Referral Codes</h1><p>Give a code to anyone who recommends DONE — when it's used, they get credited and rewarded.</p></div></div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n" id="rc-active-count">3</div><div class="l">Active Codes</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">2</div><div class="l">Total Redemptions</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n">$200 + 10%</div><div class="l">Rewards Owed (pending)</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">$0</div><div class="l">Rewards Paid</div></div></div>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">🎁</span>Create Code</h3>
+          <div class="field-row">
+            <div><span class="field-label">Give code to</span><input class="field-input" type="text" id="rc-person" placeholder="e.g. Karim Aziz"></div>
+            <div><span class="field-label">Code</span><input class="field-input" type="text" id="rc-code" placeholder="e.g. KARIM10" style="text-transform:uppercase;"></div>
+          </div>
+          <span class="field-label">Reward</span>
+          <select class="field-select" id="rc-reward">
+            <option value="10% of Year 1">10% of the referred account's Year 1 revenue</option>
+            <option value="$200 flat">$200 flat, paid once the referral converts</option>
+            <option value="1 free month">1 free month added to their own account</option>
+          </select>
+          <button class="send-btn" style="max-width:180px;" onclick="createReferralCode()">Create Code</button>
+        </div>
+
+        <div class="card" style="padding:0;">
+          <div class="rtable-wrap">
+            <table class="rtable">
+              <thead><tr><th>Code</th><th>Given To</th><th>Reward</th><th>Redemptions</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="rc-table-body">
+                <tr><td><b>KARIM10</b></td><td>Karim Aziz · The Maine</td><td>10% of Year 1</td><td>1 <span style="color:var(--ink-400);">(Tom Reilly — Contacted)</span></td><td><span class="prod-pill high">Active</span></td><td><div class="row-actions"><div class="ra-mini danger">🗑</div></div></td></tr>
+                <tr><td><b>PRIYA25</b></td><td>Priya Suresh · Hospitality Academy</td><td>$200 flat</td><td>1 <span style="color:var(--ink-400);">(Sara Novak — Trial)</span></td><td><span class="prod-pill high">Active</span></td><td><div class="row-actions"><div class="ra-mini danger">🗑</div></div></td></tr>
+                <tr><td><b>RAJ50</b></td><td>Raj Chouhan · DONE Team</td><td>1 free month</td><td>0</td><td><span class="prod-pill high">Active</span></td><td><div class="row-actions"><div class="ra-mini danger">🗑</div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p style="font-size:11px; color:var(--ink-400); margin-top:10px;">A redemption becomes a payable reward once the referred prospect reaches Converted in the funnel — reward status flips from "pending" to owed automatically at that point.</p>
+      </div></div>
+    </div>
+

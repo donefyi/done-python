@@ -1,0 +1,37 @@
+    <!-- ============ ACCOUNT OWNERS ============ -->
+    <div class="view" id="view-accountowners">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Account Owners</h1><p>The person who sold the account and works with the customer day to day.</p></div></div>
+
+        <div class="ca-layout">
+          <div class="ca-main">
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">👤</span>Create Account Owner</h3>
+              <div class="field-row">
+                <div><span class="field-label">First name</span><input class="field-input" type="text" id="ao-first"></div>
+                <div><span class="field-label">Last name</span><input class="field-input" type="text" id="ao-last"></div>
+              </div>
+              <div class="field-row">
+                <div><span class="field-label">Email</span><input class="field-input" type="email" id="ao-email"></div>
+                <div><span class="field-label">Phone</span><input class="field-input" type="tel" id="ao-phone"></div>
+              </div>
+              <button class="send-btn" style="max-width:220px;" onclick="addAccountOwner()">Create Account Owner</button>
+            </div>
+
+            <div class="card" style="padding:0;">
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Accounts Owned</th><th>Actions</th></tr></thead>
+                  <tbody id="ao-table-body">
+                    <tr><td>1</td><td><b>Samuel Graham</b></td><td>samuel@thelightupgroup.com</td><td>+971 52 452 3339</td><td>3</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td></tr>
+                    <tr><td>2</td><td><b>Mark Dickinson</b></td><td>mark@done.fyi</td><td>+971 52 452 3339</td><td>1</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-foot"><span id="ao-count">Showing 1 to 2 of 2 entries</span></div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+

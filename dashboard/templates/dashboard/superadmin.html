@@ -1,0 +1,77 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DONE Master Admin — Developers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="{% static 'dashboard/superadmin/superadmin.css' %}">
+</head>
+<body>
+
+{% include "dashboard/superadmin/layout/clock_overlay.html" %}
+<div class="shell">
+
+{% include "dashboard/superadmin/layout/sidebar.html" %}
+  <!-- ===== Main content, 6 views ===== -->
+  <div class="main-content">
+
+{% include "dashboard/superadmin/views/dashboard.html" %}
+{% include "dashboard/superadmin/views/task_manager.html" %}
+{% include "dashboard/superadmin/views/account_list.html" %}
+{% include "dashboard/superadmin/views/create_account.html" %}
+{% include "dashboard/superadmin/views/account_owners.html" %}
+{% include "dashboard/superadmin/views/regions.html" %}
+{% include "dashboard/superadmin/views/partners.html" %}
+{% include "dashboard/superadmin/views/master_pricing.html" %}
+{% include "dashboard/superadmin/views/revenue_reports.html" %}
+{% include "dashboard/superadmin/views/video_library.html" %}
+{% include "dashboard/superadmin/views/feed_composer.html" %}
+{% include "dashboard/superadmin/views/customer_journey.html" %}
+{% include "dashboard/superadmin/views/campaign_history.html" %}
+{% include "dashboard/superadmin/views/prospects_funnel.html" %}
+{% include "dashboard/superadmin/views/in_feed_ads.html" %}
+{% include "dashboard/superadmin/views/referral_codes.html" %}
+{% include "dashboard/superadmin/views/revenue_ideas.html" %}
+{% include "dashboard/superadmin/views/auto_email_tool.html" %}
+{% include "dashboard/superadmin/views/sales_calendar.html" %}
+{% include "dashboard/superadmin/views/sent_emails.html" %}
+{% include "dashboard/superadmin/views/my_inbox.html" %}
+{% include "dashboard/superadmin/views/marketing_team.html" %}
+{% include "dashboard/superadmin/views/offer_templates.html" %}
+{% include "dashboard/superadmin/views/training_library.html" %}
+{% include "dashboard/superadmin/views/all_users.html" %}
+{% include "dashboard/superadmin/views/add_user.html" %}
+{% include "dashboard/superadmin/views/weekly_meeting.html" %}
+{% include "dashboard/superadmin/views/time_off.html" %}
+{% include "dashboard/superadmin/views/development_report.html" %}
+{% include "dashboard/superadmin/views/summary.html" %}
+{% include "dashboard/superadmin/views/live_help.html" %}
+{% include "dashboard/superadmin/views/team_accounts.html" %}
+{% include "dashboard/superadmin/views/access_permissions.html" %}
+  </div>
+</div>
+
+
+{% include "dashboard/superadmin/modals/schedule_meeting.html" %}
+{% include "dashboard/superadmin/modals/leave_request.html" %}
+{% include "dashboard/superadmin/modals/weekly_planning.html" %}
+{% include "dashboard/superadmin/modals/program_detail.html" %}
+{% include "dashboard/superadmin/modals/offer_letter.html" %}
+{% include "dashboard/superadmin/modals/prospect_detail.html" %}
+{% include "dashboard/superadmin/modals/add_prospect.html" %}
+{% include "dashboard/superadmin/modals/create_video.html" %}
+{% include "dashboard/superadmin/modals/add_member.html" %}
+{% include "dashboard/superadmin/modals/task_workspace.html" %}
+{% include "dashboard/superadmin/modals/online_now.html" %}
+{% include "dashboard/superadmin/modals/countries.html" %}
+{% include "dashboard/superadmin/modals/add_topic.html" %}
+{% include "dashboard/superadmin/modals/create_item.html" %}
+{{ attendance_data|json_script:"attendance-data" }}
+{{ today_total_seconds|json_script:"today-total-data" }}
+<script src="{% static 'dashboard/superadmin/superadmin.js' %}?v=meeting-invite-ids"></script>
+</body>
+</html>

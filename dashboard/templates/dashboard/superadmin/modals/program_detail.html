@@ -1,0 +1,44 @@
+<!-- ===== Program Detail Modal ===== -->
+<div class="modal-backdrop" id="modal-programdetail">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head"><h3 id="pg-title">Program</h3></div>
+    <div class="modal-body">
+      <div class="pg-meta-row">
+        <div class="pg-meta-tile"><span>Duration</span><b id="pg-duration">—</b></div>
+        <div class="pg-meta-tile"><span>Trainer</span><b id="pg-trainer">—</b></div>
+        <div class="pg-meta-tile"><span>Price</span><b id="pg-price">—</b></div>
+      </div>
+      <span class="field-label">Who should attend</span>
+      <p class="pg-text" id="pg-audience">—</p>
+      <span class="field-label">Topics covered</span>
+      <p class="pg-text" id="pg-topics">—</p>
+      <span class="field-label">Outcome</span>
+      <p class="pg-text" id="pg-outcome">—</p>
+
+      <div class="pg-blurb-card">
+        <div class="ai-suggest-head">✨ Sales Blurb <span style="margin-left:auto; cursor:pointer; font-weight:700; color:var(--gold-600);" onclick="regenerateBlurb()">↻ Regenerate with AI</span></div>
+        <p id="pg-blurb" style="font-size:12.5px; color:var(--ink-900); font-style:italic; margin:0;">—</p>
+      </div>
+
+      <div class="field-row">
+        <div><span class="field-label">Distribution space</span><select class="field-select" id="pg-space" onchange="updateProgramField('space', this.value)"><option value="feed">📣 My Feed (Free)</option><option value="advanced">🎓 Advanced Training</option><option value="online">💻 Online Training</option></select></div>
+        <div><span class="field-label">Slides &amp; attachments</span>
+          <div class="upload-dropzone" style="padding:9px; margin-bottom:0;" onclick="document.getElementById('pg-file-input').click()"><p style="font-size:10px;">📎 Attach slides or handouts</p><input type="file" id="pg-file-input" multiple style="display:none;" onchange="handleProgramAttachment(event)"></div>
+          <div id="pg-attachments"></div>
+        </div>
+      </div>
+
+      <span class="field-label">Link to a live session</span>
+      <div class="field-row" style="margin-bottom:8px;">
+        <input class="field-input" type="date" id="pg-link-date">
+        <input class="field-input" type="time" id="pg-link-time">
+      </div>
+      <button class="ai-suggest-btn use" style="padding:9px 16px;" onclick="linkProgramToSession()">📅 Link to Sales Calendar</button>
+      <p id="pg-linked-note" style="font-size:11px; color:var(--success-600); font-weight:700; margin-top:8px; display:none;"></p>
+
+      <button class="send-btn" style="margin-top:14px;" onclick="publishProgram()">🚀 Publish to Customers</button>
+      <p id="pg-publish-note" style="font-size:11px; color:var(--success-600); font-weight:700; margin-top:8px; display:none;"></p>
+    </div>
+  </div>
+</div>
+

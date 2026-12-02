@@ -1,0 +1,198 @@
+    <!-- ============ CREATE ACCOUNT ============ -->
+    <div class="view" id="view-createaccount">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Create Account</h1><p>Everything here cascades to the front end automatically — brands, locations, and licensing all flow from this one form.</p></div></div>
+
+        <div class="ca-layout">
+          <div class="ca-main">
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">🏢</span>The Business</h3>
+              <div class="field-row">
+                <div><span class="field-label">Company name</span><input class="field-input" type="text" id="ca-company-name" placeholder="e.g. Orange Hospitality LLC"></div>
+                <div><span class="field-label">Official registration or Trade License Number</span><input class="field-input" type="text"></div>
+              </div>
+              <div class="field-row">
+                <div><span class="field-label">Main office phone</span><input class="field-input" type="tel" id="ca-main-phone"></div>
+                <div><span class="field-label">Website of the business</span><input class="field-input" type="url" placeholder="https://"></div>
+              </div>
+              <div class="field-row">
+                <div><span class="field-label">Organization size <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><select class="field-select"><option>— Select —</option><option>1–10</option><option>11–50</option><option>51–200</option><option>200+</option></select></div>
+                <div><span class="field-label">Academy name</span><input class="field-input" type="text" placeholder="What shows up inside the platform"></div>
+              </div>
+              <span class="field-label">Business address</span>
+              <textarea class="reply-box" id="ca-address" style="min-height:70px;" placeholder="Full registered address…"></textarea>
+              <span class="field-label" style="margin-top:14px;">Billing cycle</span>
+              <div class="ca-bill-toggle">
+                <div class="ca-bill-opt active" onclick="setBillCycle(this,'yearly')">Bill yearly <span>save up to 18%</span></div>
+                <div class="ca-bill-opt" onclick="setBillCycle(this,'monthly')">Bill monthly</div>
+                <div class="ca-bill-opt" onclick="setBillCycle(this,'free')">Free <span>ad-supported</span></div>
+              </div>
+              <div class="field-row" style="margin-top:14px;">
+                <div><span class="field-label">Account owner</span><select class="field-select" id="ca-account-owner"><option>Samuel Graham</option><option>Mark Dickinson</option></select></div>
+                <div><span class="field-label">Country</span><select class="field-select" id="ca-country"><option>UAE</option><option>Kuwait</option><option>Bahrain</option><option>Saudi Arabia</option><option>Lebanon</option></select></div>
+              </div>
+              <div class="field-row">
+                <div><span class="field-label">Distribution region <span style="color:var(--ink-400); font-weight:600;">— for revenue accounting</span></span><select class="field-select" id="ca-region"><option>DONE MENAT</option><option>DONE Global Ltd</option></select></div>
+              </div>
+              <div><span class="field-label">Account partner <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><select class="field-select"><option>— None —</option></select></div>
+              <p class="ca-managed-note">Custom URL and landing page image are no longer set here — the customer manages both from their own Account dashboard once they're live.</p>
+            </div>
+
+            <div class="card ca-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <h3 class="sect-label" style="margin-bottom:0;"><span class="ic">🏷</span>Brands, Countries &amp; Locations</h3>
+                <div class="add-topic-btn" onclick="addBrandBlock()">+ Add Brand</div>
+              </div>
+              <p style="font-size:11px; color:var(--ink-400); margin:0 0 14px;">Each brand can operate in several countries, and each country can have several locations. The first active location across the brand is priced as Primary — every other active one is Other. Deactivating a location stops it being billed without deleting its history.</p>
+              <div id="ca-brands-list">
+                <div class="ca-brand-block">
+                  <div class="field-row">
+                    <div><span class="field-label">Brand name</span><input class="field-input" type="text" placeholder="e.g. Orange Café" oninput="updateCASummary()"></div>
+                    <div><span class="field-label">Custom App <span class="ca-price-tag">$59/mo</span></span>
+                      <div class="ca-bill-toggle ca-customapp-toggle">
+                        <div class="ca-bill-opt active" onclick="setCustomApp(this,false)">No</div>
+                        <div class="ca-bill-opt" onclick="setCustomApp(this,true)">Yes</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ca-countries-list">
+                    <div class="ca-country-block">
+                      <div class="ca-country-head">
+                        <span class="ca-country-flag">🌍</span>
+                        <input class="field-input ca-country-name" type="text" placeholder="Country name" style="margin-bottom:0;">
+                        <span class="ca-country-remove" onclick="removeCountryBlock(this)">✕ Remove country</span>
+                      </div>
+                      <div class="ca-locations-list">
+                        <div class="ca-loc-item" data-status="active">
+                          <span class="ca-loc-type primary">Primary <span class="ca-price-tag">$159/mo</span></span>
+                          <input class="field-input ca-loc-name" type="text" placeholder="Location name">
+                          <span class="loc-status-badge active">Active</span>
+                          <div class="loc-actions">
+                            <span class="loc-act deactivate" onclick="deactivateLocation(this)">Deactivate</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="ca-add-location" onclick="addLocationRow(this)">+ Add location in this country <span class="ca-price-tag">$39/mo each</span></div>
+                    </div>
+                  </div>
+                  <div class="ca-add-country" onclick="addCountryBlock(this)">+ Add another country</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">💰</span>Licensing &amp; Revenue Split</h3>
+              <p style="font-size:11.5px; color:var(--ink-400); margin:0 0 14px;">For accounting purposes — how license, integration, and extra revenue is divided.</p>
+              <div class="ca-split-row"><span class="ca-split-label">License revenue</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="100" min="0" max="100"><span>% Global</span><input class="field-input ca-split-input" type="number" value="0" min="0" max="100"><span>% Region</span><input class="field-input ca-split-input" type="number" value="0" min="0" max="100"><span>% Partner</span></div></div>
+              <div class="ca-split-row"><span class="ca-split-label">Integration revenue</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="100" min="0" max="100"><span>% Global</span><input class="field-input ca-split-input" type="number" value="0" min="0" max="100"><span>% Region</span><input class="field-input ca-split-input" type="number" value="0" min="0" max="100"><span>% Partner</span></div></div>
+              <div class="ca-split-row"><span class="ca-split-label">Extra revenue</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="100" min="0" max="100"><span>% Global</span><input class="field-input ca-split-input" type="number" value="0" min="0" max="100"><span>% Region</span><input class="field-input ca-split-input" type="number" value="0" min="0" max="100"><span>% Partner</span></div></div>
+              <div class="checkbox-row" style="margin-top:14px;"><input type="checkbox" id="ca-comp"><label for="ca-comp">Complimentary account</label></div>
+              <div class="field-row" style="margin-top:10px;">
+                <div><span class="field-label">Authorized by</span><select class="field-select"><option>— Select account owner —</option><option>Mark Dickinson</option><option>Raj Chouhan</option></select></div>
+                <div><span class="field-label">Reason</span><input class="field-input" type="text" placeholder="Why is this complimentary?"></div>
+              </div>
+            </div>
+
+            <div class="card ca-card" id="override-card">
+              <h3 class="sect-label"><span class="ic">🔓</span>Manual Price Override <span class="ca-optional-tag" style="background:var(--gold-100); color:var(--gold-600);">🔒 Super Admin only</span></h3>
+              <p style="font-size:11.5px; color:var(--ink-400); margin:0 0 14px;">Overrides apply to <b>this account only</b> — the Master Price List is untouched. Every override is logged with who did it, when, and why.</p>
+              <div id="override-locked-note" style="display:none;" class="hierarchy-band"><p style="margin:0; font-size:11.5px;">🔒 You're signed in as <b id="ov-current-role">Admin</b> — only Super Admin can create a price override.</p></div>
+              <div id="override-form-wrap">
+                <div class="field-row">
+                  <div><span class="field-label">Item</span>
+                    <select class="field-select" id="ov-item">
+                      <option value="primary">License — Primary Location ($159/mo)</option>
+                      <option value="other">License — Other Location ($39/mo)</option>
+                      <option value="customApp">License — Custom App ($59/mo)</option>
+                      <option value="integrationVideo">Integration by video ($1,950)</option>
+                      <option value="integrationLive">Integration live ($7,500)</option>
+                      <option value="readyLaunch">Ready to launch ($24,750)</option>
+                      <option value="orientationVideos">Orientation videos ($4,950)</option>
+                      <option value="generalProgram">General program videos ($9,750)</option>
+                      <option value="productList">Product list ($6,750)</option>
+                      <option value="trainTrainer">Train the Trainer ($4,950)</option>
+                      <option value="mgmtDev">Management Development Program ($9,750)</option>
+                      <option value="futureLeaders">Future Leaders Program ($6,790)</option>
+                    </select>
+                  </div>
+                  <div><span class="field-label">New price</span><span class="mp-prefix">$</span><input class="field-input" type="number" id="ov-price" style="display:inline-block; width:calc(100% - 24px);"></div>
+                </div>
+                <span class="field-label">Reason <span style="color:var(--ink-400); font-weight:600;">(required)</span></span>
+                <input class="field-input" type="text" id="ov-reason" placeholder="e.g. Founding customer discount agreed by Mark">
+                <button class="ai-suggest-btn use" style="padding:10px 18px; margin-top:4px;" onclick="applyPriceOverride()">Apply Override</button>
+              </div>
+
+              <div id="override-log" style="margin-top:16px;"></div>
+            </div>
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">🎬</span>Integration Package <span class="ca-optional-tag">Optional — select as many as you like</span></h3>
+              <p style="font-size:11px; color:var(--ink-400); margin:0 0 12px;">Select how you want us to help build the academy. Click a selected option again to clear it.</p>
+              <div class="ca-radio-row" id="ca-opt-integrationVideo" data-group="integration" data-value="1950" onclick="selectOptional('integration', this)"><span class="ca-opt-label">Integration by video</span><span class="ca-opt-price">$1,950</span></div>
+              <div class="ca-radio-row" id="ca-opt-integrationLive" data-group="integration" data-value="7500" onclick="selectOptional('integration', this)"><span class="ca-opt-label">Integration live</span><span class="ca-opt-price">$7,500</span></div>
+              <div class="ca-radio-row" id="ca-opt-readyLaunch" data-group="integration" data-value="24750" onclick="selectOptional('integration', this)"><span class="ca-opt-label">Ready to launch</span><span class="ca-opt-price">$24,750</span></div>
+              <div class="ca-group-total">Total Integration <b id="ca-total-integration">$0</b></div>
+            </div>
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">🎥</span>Video Creation Packages <span class="ca-optional-tag">Optional — select as many as you like</span></h3>
+              <p style="font-size:11px; color:var(--ink-400); margin:0 0 12px;">We shoot video with your team — would you like us to create yours?</p>
+              <div class="ca-radio-row" id="ca-opt-orientationVideos" data-group="video" data-value="4950" onclick="selectOptional('video', this)"><span class="ca-opt-label">Orientation videos</span><span class="ca-opt-price">$4,950</span></div>
+              <div class="ca-radio-row" id="ca-opt-generalProgram" data-group="video" data-value="9750" onclick="selectOptional('video', this)"><span class="ca-opt-label">General program videos</span><span class="ca-opt-price">$9,750</span></div>
+              <div class="ca-radio-row" id="ca-opt-productList" data-group="video" data-value="6750" onclick="selectOptional('video', this)"><span class="ca-opt-label">Product list</span><span class="ca-opt-price">$6,750</span></div>
+              <div class="ca-group-total">Total Extra Revenue <b id="ca-total-video">$0</b></div>
+            </div>
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">🎓</span>Live Training by the Experts <span class="ca-optional-tag">Optional — select as many as you like</span></h3>
+              <p style="font-size:11px; color:var(--ink-400); margin:0 0 12px;">Engage the DONE team to train your people live — choose the program that fits.</p>
+              <div class="ca-radio-row" id="ca-opt-trainTrainer" data-group="live" data-value="4950" onclick="selectOptional('live', this)"><span class="ca-opt-label">Train the Trainer</span><span class="ca-opt-price">$4,950</span></div>
+              <div class="ca-radio-row" id="ca-opt-mgmtDev" data-group="live" data-value="9750" onclick="selectOptional('live', this)"><span class="ca-opt-label">Management Development Program</span><span class="ca-opt-price">$9,750</span></div>
+              <div class="ca-radio-row" id="ca-opt-futureLeaders" data-group="live" data-value="6790" onclick="selectOptional('live', this)"><span class="ca-opt-label">Future Leaders Program</span><span class="ca-opt-price">$6,790</span></div>
+              <div class="ca-group-total">Total Extra Revenue <b id="ca-total-live">$0</b></div>
+            </div>
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">👤</span>Point of Contact</h3>
+              <div class="hierarchy-band" style="margin-bottom:16px; padding:12px 16px;">
+                <p style="margin:0; font-size:11.5px;">This person is who we talk to for <b>billing and account management</b> — not necessarily someone who logs into DONE. Platform logins are created separately under <b>Users / Admin User</b>.</p>
+              </div>
+              <div class="field-row">
+                <div><span class="field-label">First name</span><input class="field-input" type="text" id="ca-poc-first"></div>
+                <div><span class="field-label">Last name</span><input class="field-input" type="text" id="ca-poc-last"></div>
+              </div>
+              <div class="field-row">
+                <div><span class="field-label">Phone</span><input class="field-input" type="tel" id="ca-poc-phone"></div>
+                <div><span class="field-label">Email</span><input class="field-input" type="email" id="ca-poc-email"></div>
+              </div>
+              <div><span class="field-label">Role / title <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><input class="field-input" type="text" placeholder="e.g. Owner, Finance Manager, Ops Director"></div>
+            </div>
+
+            <div class="card ca-card" id="offer-step-card">
+              <h3 class="sect-label"><span class="ic">✨</span>Send Offer <span class="ca-optional-tag" style="background:var(--blue-100); color:var(--blue-600);">Before payment</span></h3>
+              <p style="font-size:11.5px; color:var(--ink-400); margin:0 0 14px;">Once requirements are set but before they've paid — generate a formatted offer letter from what's configured above, powered by our offer library, and send it for acceptance.</p>
+              <button class="ai-suggest-btn use" style="padding:11px 20px;" onclick="generateOfferWithAI()">✨ Generate Offer with AI</button>
+              <span id="offer-generating-note" style="display:none; font-size:11.5px; color:var(--gold-600); font-weight:700; margin-left:10px;">🤖 AI is drafting your offer…</span>
+            </div>
+
+            <button class="send-btn" style="max-width:280px;" onclick="submitCreateAccount()">Create Company Account</button>
+            <div id="ca-created-note" style="display:none; margin-top:10px; font-size:11.5px; font-weight:700; color:var(--success-600);">✓ Account created — jumping to Account List…</div>
+          </div>
+
+          <div class="ca-summary-panel">
+            <div class="ca-summary-card">
+              <h4>Live Summary <span id="ca-sum-cycle" class="ca-cycle-badge">Annual</span></h4>
+              <div class="ca-sum-row"><span>Brands / Locations</span><b id="ca-sum-brand-count">1 / 1</b></div>
+              <div class="ca-sum-row"><span>License revenue</span><b id="ca-sum-license">$1,908</b></div>
+              <div class="ca-sum-row"><span>Integration</span><b id="ca-sum-integration">$0</b></div>
+              <div class="ca-sum-row"><span>Video package</span><b id="ca-sum-video">$0</b></div>
+              <div class="ca-sum-row"><span>Live training</span><b id="ca-sum-live">$0</b></div>
+              <div class="ca-sum-total-row"><span>Total <span id="ca-sum-cycle2" style="opacity:0.6; font-weight:600;">annual</span></span><b id="ca-sum-total">$1,908</b></div>
+            </div>
+          </div>
+        </div>
+
+      </div></div>
+    </div>
+

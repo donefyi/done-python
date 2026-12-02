@@ -1,0 +1,67 @@
+<!-- ===== Create Item Modal ===== -->
+<div class="modal-backdrop" id="modal-createitem">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head"><h3>Create Item</h3></div>
+    <div class="modal-body">
+
+        {% csrf_token %}
+
+      <span class="field-label">Category</span>
+      <div class="role-select-row" id="citem-cat-row">
+        <div class="role-opt citem-cat active" data-cat="instant" onclick="setItemCategory(this,'instant')"><b>Instant Fix</b><span>Now</span></div>
+        <div class="role-opt citem-cat" data-cat="development" onclick="setItemCategory(this,'development')"><b>Development</b><span>Near-term</span></div>
+        <div class="role-opt citem-cat" data-cat="future" onclick="setItemCategory(this,'future')"><b>Future</b><span>Strategic</span></div>
+        <div class="role-opt citem-cat" data-cat="ticket" onclick="setItemCategory(this,'ticket')"><b>Task Ticket</b><span>Self-opened</span></div>
+      </div>
+
+      <div class="field-row">
+        <div><span class="field-label">Assign to</span>
+          <div class="team-search" id="ts-assignto">
+            <div class="team-search-chips" id="ts-assignto-chips"></div>
+
+            <div class="team-search-input-wrap">
+                <input
+                    type="text"
+                    class="team-search-input"
+                    id="ts-assignto-input"
+                    placeholder="Search team members…"
+                    oninput="filterAssignedUsers()"
+                    onfocus="filterAssignedUsers()"
+                    onblur="setTimeout(closeAssignedDropdown, 150)"
+                >
+
+                <div class="team-search-dropdown" id="ts-assignto-dropdown"></div>
+            </div>
+        </div>
+        </div>
+        <div><span class="field-label">Page / feature referenced</span><input class="field-input" id="citem-title" type="text" placeholder="e.g. Reports — Command Center"></div>
+      </div>
+
+      <span class="field-label">Description</span>
+      <textarea class="reply-box" id="citem-description" style="min-height:100px;" placeholder="What needs to happen, and why…"></textarea>
+
+      <div class="field-row">
+        <div>
+          <span class="field-label">Screenshots <span style="color:var(--ink-400); font-weight:600;">(multiple)</span></span>
+          <div class="upload-dropzone" id="citem-img-zone" onclick="document.getElementById('citem-img-input').click()">
+            <div class="upload-dropzone-ic">🖼</div>
+            <p>Drop images here or click to browse</p>
+            <input type="file" id="citem-img-input" accept="image/*" multiple style="display:none;" onchange="handleImageUpload(event)">
+          </div>
+          <div class="upload-thumbs" id="citem-img-thumbs"></div>
+        </div>
+        <div>
+          <span class="field-label">Video <span style="color:var(--ink-400); font-weight:600;">(one only)</span></span>
+          <div class="upload-dropzone" id="citem-video-zone" onclick="document.getElementById('citem-video-input').click()">
+            <div class="upload-dropzone-ic">🎥</div>
+            <p>Drop a video here or click to browse</p>
+            <input type="file" id="citem-video-input" accept="video/*" style="display:none;" onchange="handleVideoUpload(event)">
+          </div>
+          <div id="citem-video-preview"></div>
+        </div>
+      </div>
+
+      <button class="send-btn" type="button" onclick="submitCreateItem()">Create Item</button>
+    </div>
+  </div>
+</div>

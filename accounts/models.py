@@ -1,0 +1,89 @@
+
+from django.db import models
+
+
+class UserLoginLog(models.Model):
+
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('logged_out', 'Logged Out'),
+        ('expired', 'Expired'),
+    ]
+
+    user_id = models.IntegerField()
+    login_at = models.DateTimeField()
+    logout_at = models.DateTimeField(null=True, blank=True)
+    last_activity_at = models.DateTimeField(null=True, blank=True)
+    ip_address = models.CharField(max_length=45, null=True, blank=True)
+    user_agent = models.TextField(null=True, blank=True)
+    session_key = models.CharField(max_length=128, null=True, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='active'
+    )
+    created_at = models.DateTimeField()
+
+    class Meta:
+        db_table = 'user_login_logs'
+        managed = False
+        ordering = ['-login_at']
+
+    def __str__(self):
+        return f"User {self.user_id} - {self.login_at}"
+
+
+class Attendance(models.Model):
+
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('completed', 'Completed'),
+    ]
+
+    user_id = models.IntegerField()
+    clock_in = models.DateTimeField()
+    clock_out = models.DateTimeField(null=True, blank=True)
+    total_seconds = models.PositiveIntegerField(default=0)
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='active'
+    )
+
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+
+    class Meta:
+        db_table = 'user_attendance'
+        managed = False
+        ordering = ['-clock_in']
+
+    def __str__(self):
+        return f"Attendance #{self.id} - User {self.user_id}"
+
+
+    
+class AttendanceBreak(models.Model):
+
+    attendance_id = models.IntegerField()
+    user_id = models.IntegerField()
+
+    break_start = models.DateTimeField()
+    break_end = models.DateTimeField(null=True, blank=True)
+
+    total_seconds = models.PositiveIntegerField(default=0)
+
+    status = models.CharField(
+        max_length=20,
+        default='active'
+    )
+
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = 'user_attendance_breaks'
+        ordering = ['break_start']
+ 

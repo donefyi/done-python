@@ -1,0 +1,273 @@
+    <!-- ============ DASHBOARD ============ -->
+    <div class="view active" id="view-dashboard">
+      <div class="scroll-col"><div class="main-wrap">
+
+        
+<div class="welcome-band">
+
+    <!-- LEFT: Dynamic user information -->
+    <div class="welcome-left">
+
+        <div class="w-avatar">
+            {% if header_user_image %}
+                <img src="{{ header_user_image }}" alt="{{ header_user_name }}">
+            {% else %}
+                {{ header_user_initials }}
+            {% endif %}
+        </div>
+
+        <div class="w-text">
+
+            <div class="eyebrow">
+                {{ header_user_role }}
+            </div>
+
+            <h1>
+                Welcome back, {{ header_user_first_name }}
+            </h1>
+
+            <span>
+                Here's where the platform — and your day — stand right now.
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <!-- CENTER: Clock widget -->
+    <div class="clock-widget">
+
+        <div class="clock-status">
+
+            <div class="clock-dot" id="clock-dot"></div>
+
+            <div class="clock-info">
+                <b id="clock-label">Clocked Out</b>
+                <span id="session-timer">00:00:00</span>
+            </div>
+
+        </div>
+
+        <button
+            type="button"
+            class="clock-btn in"
+            id="clock-btn"
+            onclick="toggleClock()">
+            Clock In
+        </button>
+
+        <div class="today-total">
+            Today:
+            <b id="today-total">0h 00m</b>
+        </div>
+
+    </div>
+
+
+    <!-- RIGHT: Dynamic date and time -->
+    <div class="w-datetime">
+
+        <div class="date" id="live-date"></div>
+
+        <div class="time" id="live-time"></div>
+
+    </div>
+
+</div>
+
+
+        
+
+        <div class="chip-row">
+          <div class="stat-chip red clickable my-tasks-chip"><div class="dot2"></div><div class="my-tasks-chip-txt" onclick="jumpToInstantFix()"><div class="l" style="font-size:14px; color:var(--navy-950); font-weight:700; margin-bottom:0;">My Tasks</div></div><button class="my-tasks-chip-btn" onclick="event.stopPropagation(); openCreateItem('instant')">+ Create Item</button></div>
+          <div class="stat-chip blue clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Tasks</div></div></div>
+          <div class="stat-chip green clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Invites</div></div></div>
+          <div class="stat-chip gold clickable" onclick="switchViewByName('livehelp')"><div class="dot2"></div><div><div class="l">Live Help</div></div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h3>Today's Activity</h3><span>Auto-tracked while you're clocked in</span></div>
+            <div class="prod-body">
+              <div class="prod-stats">
+                <div class="prod-stat">
+                    <b id="today-active-time">0h 00m</b>
+                    <span>Active Time</span>
+                </div>
+
+                <div class="prod-stat">
+                    <b id="today-untracked-time">0h 00m</b>
+                    <span>Untracked Time</span>
+                </div>
+
+                <div class="prod-stat">
+                    <b id="today-productivity">0%</b>
+                    <span>Task Utilization</span>
+                </div>
+             </div>
+              <div class="prod-chart">
+                <div class="bar-col"><div class="bar" style="height:38px;"></div><span class="bar-lbl">9a</span></div>
+                <div class="bar-col"><div class="bar" style="height:62px;"></div><span class="bar-lbl">10a</span></div>
+                <div class="bar-col"><div class="bar" style="height:78px;"></div><span class="bar-lbl">11a</span></div>
+                <div class="bar-col"><div class="bar low" style="height:20px;"></div><span class="bar-lbl">12p</span></div>
+                <div class="bar-col"><div class="bar" style="height:55px;"></div><span class="bar-lbl">1p</span></div>
+                <div class="bar-col"><div class="bar" style="height:84px;"></div><span class="bar-lbl">2p</span></div>
+                <div class="bar-col"><div class="bar" style="height:91px;"></div><span class="bar-lbl">3p</span></div>
+                <div class="bar-col"><div class="bar" style="height:70px;"></div><span class="bar-lbl">4p</span></div>
+              </div>
+              <div class="current-task-note"><div class="live-dot"></div><span>Currently tracking: <b id="active-task-name">No task selected</b> — press ▶ on a task below to start.</span></div>
+            </div>
+          </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3>Team Today</h3>
+                    <span>{{ online_count }} online</span>
+                </div>
+
+                <div class="team-list">
+
+                    {% for user in team_today %}
+
+                    <div class="team-row">
+
+                        <div class="t-avatar">
+                            {{ user.initials }}
+
+                            {% if user.is_online %}
+                                <span class="t-status online"></span>
+                            {% else %}
+                                <span class="t-status offline"></span>
+                            {% endif %}
+                        </div>
+
+                        <div class="t-main">
+                            <b>{{ user.name }}</b>
+                            <span>{{ user.role }}</span>
+                        </div>
+
+                        {% if user.is_online %}
+                            <span class="t-badge admin">Online</span>
+                        {% else %}
+                            <span class="t-badge admin">Offline</span>
+                        {% endif %}
+
+                    </div>
+
+                    {% empty %}
+
+                    <div class="team-row">
+                        <div class="t-main">
+                            <b>No active users found</b>
+                            <span>There are no active team members.</span>
+                        </div>
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+            </div>
+        </div>
+
+        <div class="board-head">
+          <div><h2>My Tasks</h2><p>Instant Fix needs eyes today. Development is your sprint. Future is where the platform goes next. Task Ticket is for anything self-initiated.</p></div>
+          <div style="display:flex; gap:8px;"><button class="ai-suggest-btn regen" onclick="switchViewByName('taskmanager')" style="padding:10px 16px;">View All →</button><button class="add-member-btn" onclick="openCreateItem('instant')">+ Create Item</button></div>
+        </div>
+        <div class="board-grid board-grid-4" id="my-tasks-board">
+
+    <div class="board-col">
+        <div class="bc-head">
+            <div class="bc-head-left">
+                <div class="bc-dot ticket"></div>
+                <b>Task Ticket</b>
+            </div>
+            <div class="bc-count" id="count-ticket">0</div>
+        </div>
+
+        <div class="bc-add">
+            <div class="bc-add-btn" onclick="openCreateItem('ticket')">
+                + Open a ticket
+            </div>
+        </div>
+
+        <div class="bc-list" id="tasks-ticket"></div>
+    </div>
+
+    <div class="board-col">
+        <div class="bc-head">
+            <div class="bc-head-left">
+                <div class="bc-dot instant"></div>
+                <b>Instant Fix</b>
+            </div>
+            <div class="bc-count" id="count-instant">0</div>
+        </div>
+
+        <div class="bc-add">
+            <div class="bc-add-btn" onclick="openCreateItem('instant')">
+                + Add task
+            </div>
+        </div>
+
+        <div class="bc-list" id="tasks-instant"></div>
+    </div>
+
+    <div class="board-col">
+        <div class="bc-head">
+            <div class="bc-head-left">
+                <div class="bc-dot dev"></div>
+                <b>Development</b>
+            </div>
+            <div class="bc-count" id="count-development">0</div>
+        </div>
+
+        <div class="bc-add">
+            <div class="bc-add-btn" onclick="openCreateItem('development')">
+                + Add task
+            </div>
+        </div>
+
+        <div class="bc-list" id="tasks-development"></div>
+    </div>
+
+    <div class="board-col">
+        <div class="bc-head">
+            <div class="bc-head-left">
+                <div class="bc-dot future"></div>
+                <b>Future</b>
+            </div>
+            <div class="bc-count" id="count-future">0</div>
+        </div>
+
+        <div class="bc-add">
+            <div class="bc-add-btn" onclick="openCreateItem('future')">
+                + Add task
+            </div>
+        </div>
+
+        <div class="bc-list" id="tasks-future"></div>
+    </div>
+
+</div>
+
+        <div class="board-head"><div><h2>Quick Access</h2><p>Jump straight to the tools that run day to day.</p></div></div>
+        <div class="tile-grid">
+          <div class="tile c1" onclick="switchViewByName('devreport')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/></svg></div><div class="tile-txt"><b>Development Report</b><span>Team logins &amp; task performance</span></div></div>
+          <div class="tile c2" onclick="switchViewByName('weeklymeeting')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="4" x2="9" y2="20"/></svg></div><div class="tile-txt"><b>Weekly Meeting</b><span>Agenda, notes &amp; assignments</span></div></div>
+          <div class="tile c3" onclick="switchViewByName('timeoff')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg></div><div class="tile-txt"><b>Time Off</b><span>Calendar, balances &amp; requests</span></div></div>
+          <div class="tile c4" onclick="switchViewByName('livehelp')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a6 6 0 1 0-11.3 2.7L5 18l5.3-1.7A6 6 0 0 0 18 10Z"/></svg></div><div class="tile-txt"><b>Live Help</b><span>Support conversations</span></div></div>
+        </div>
+
+        <div class="board-head"><div><h2>Platform Pulse</h2><p>The numbers behind the whole operation, at a glance.</p></div></div>
+        <div class="platform-strip">
+          <div class="pp-tile"><b>{{ total_active_users }}</b><span>Active Users</span></div>
+          <div class="pp-tile"><b>{{ total_active_users_today }}</b><span>Live Today</span></div>
+          <div class="pp-tile pp-clickable" onclick="openOnlineNow()"><b><span class="live-pulse-dot"></span>{{ total_live_users }}</b><span>Online Now</span></div>
+          <div class="pp-tile pp-clickable" onclick="openCountries()"><b>{{total_active_countries}}</b><span>Countries</span></div>
+          <div class="pp-tile"><b>{{ total_active_locations }}</b><span>Locations</span></div>
+          <div class="pp-tile"><b>{{get_sessions_count.total_sessions}}</b><span>Sessions</span></div>
+        </div>
+
+      </div></div>
+    </div>
+

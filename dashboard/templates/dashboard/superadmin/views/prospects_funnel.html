@@ -1,0 +1,68 @@
+    <!-- ============ PROSPECTS & FUNNEL ============ -->
+    <div class="view" id="view-prospects">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Prospects &amp; Funnel</h1><p>Everyone who isn't a DONE customer yet. Click a card for its full history — every note is timestamped and attributed.</p></div><button class="add-member-btn" onclick="openAddProspect()">+ Add Prospect</button></div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n" id="pf-total-count">9</div><div class="l">Total Prospects</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n" id="pf-hot-count">3</div><div class="l">🔥 Hot Leads</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">1</div><div class="l">Converted This Month</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">13%</div><div class="l">Lead → Convert Rate</div></div></div>
+        </div>
+
+        <div class="hierarchy-band" style="background:var(--gold-100); border:1px solid var(--gold-300);">
+          <p style="color:var(--navy-950);">🌐 <b>Live from done.fyi/sign-up/</b> — anyone who fills out the sign-up form and reaches the Order Now page lands here automatically as a New Lead, marked 🔥 Hot by default, with everything they entered attached. Checkout-stage intent is the strongest signal we get — it earns an urgent follow-up cadence, not a slow one. This requires the actual sign-up page to send its submission to our backend; today it's simulated below with the most recent capture.</p>
+        </div>
+
+        <div class="funnel-grid">
+          <div class="funnel-col">
+            <div class="funnel-col-head"><b>New Lead</b><span class="funnel-count">3</span></div>
+            <div class="funnel-list" id="funnel-newlead">
+              <div class="prospect-card" data-id="p9" onclick="openProspectDetail('p9')"><div class="pc-temp-badge hot" id="pc-temp-p9">🔥 Hot</div><b>Priya Menon</b><span class="pc-company">Menon Coastal Kitchens</span><div class="pc-tags"><span class="pc-source website">🌐 done.fyi Sign-Up</span></div><span class="pc-owner">Unassigned</span><span class="pc-timestamp" id="pc-ts-p9">Entered 14 Aug 2026, 10:47</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'contacted')">Move → Contacted</span></div></div>
+              <div class="prospect-card" data-id="p1" onclick="openProspectDetail('p1')"><div class="pc-temp-badge average" id="pc-temp-p1">🕐 Average</div><b>Marco Bianchi</b><span class="pc-company">Bianchi Ristorante Group</span><div class="pc-tags"><span class="pc-source website">🌐 Website</span></div><span class="pc-owner">Samuel Graham</span><span class="pc-timestamp" id="pc-ts-p1">Entered 12 Aug 2026, 09:15</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'contacted')">Move → Contacted</span></div></div>
+              <div class="prospect-card" data-id="p2" onclick="openProspectDetail('p2')"><div class="pc-temp-badge average" id="pc-temp-p2">🕐 Average</div><b>Aisha Karim</b><span class="pc-company">Nomad Hospitality</span><div class="pc-tags"><span class="pc-source cold">📞 Cold Outreach</span></div><span class="pc-owner">Mark Dickinson</span><span class="pc-timestamp" id="pc-ts-p2">Entered 11 Aug 2026, 16:40</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'contacted')">Move → Contacted</span></div></div>
+            </div>
+          </div>
+          <div class="funnel-col">
+            <div class="funnel-col-head"><b>Contacted</b><span class="funnel-count">2</span></div>
+            <div class="funnel-list" id="funnel-contacted">
+              <div class="prospect-card" data-id="p3" onclick="openProspectDetail('p3')"><div class="pc-temp-badge hot" id="pc-temp-p3">🔥 Hot</div><b>Tom Reilly</b><span class="pc-company">Reilly's Pub Co</span><div class="pc-tags"><span class="pc-source referral">🎁 Referral · KARIM10</span></div><span class="pc-owner">Samuel Graham</span><span class="pc-timestamp" id="pc-ts-p3">Moved 13 Aug 2026, 10:02</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'demo')">Move → Demo</span></div></div>
+              <div class="prospect-card" data-id="p4" onclick="openProspectDetail('p4')"><div class="pc-temp-badge solid" id="pc-temp-p4">✅ Solid</div><b>Fatima Zayed</b><span class="pc-company">Zayed F&amp;B</span><div class="pc-tags"><span class="pc-source partner">🤝 The LightUp Group</span></div><span class="pc-owner">Samuel Graham</span><span class="pc-timestamp" id="pc-ts-p4">Moved 12 Aug 2026, 14:20</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'demo')">Move → Demo</span></div></div>
+            </div>
+          </div>
+          <div class="funnel-col">
+            <div class="funnel-col-head"><b>Demo Booked</b><span class="funnel-count">1</span></div>
+            <div class="funnel-list" id="funnel-demo">
+              <div class="prospect-card" data-id="p5" onclick="openProspectDetail('p5')"><div class="pc-temp-badge solid" id="pc-temp-p5">✅ Solid</div><b>Chen Wei</b><span class="pc-company">Wei Dining Collective</span><div class="pc-tags"><span class="pc-source website">🌐 Website</span></div><span class="pc-owner">Mark Dickinson</span><span class="pc-timestamp" id="pc-ts-p5">Moved 10 Aug 2026, 11:30</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'trial')">Move → Trial</span></div></div>
+            </div>
+          </div>
+          <div class="funnel-col">
+            <div class="funnel-col-head"><b>Trial Started</b><span class="funnel-count">2</span></div>
+            <div class="funnel-list" id="funnel-trial">
+              <div class="prospect-card" data-id="p6" onclick="openProspectDetail('p6')"><div class="pc-temp-badge hot" id="pc-temp-p6">🔥 Hot</div><b>Sara Novak</b><span class="pc-company">Novak Hotels</span><div class="pc-tags"><span class="pc-source referral">🎁 Referral · PRIYA25</span></div><span class="pc-owner">Samuel Graham</span><span class="pc-timestamp" id="pc-ts-p6">Moved 08 Aug 2026, 09:00</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'converted')">Mark Converted</span></div></div>
+              <div class="prospect-card" data-id="p7" onclick="openProspectDetail('p7')"><div class="pc-temp-badge average" id="pc-temp-p7">🕐 Average</div><b>Omar Fathi</b><span class="pc-company">Fathi Restaurants</span><div class="pc-tags"><span class="pc-source website">🌐 Website</span></div><span class="pc-owner">Samuel Graham</span><span class="pc-timestamp" id="pc-ts-p7">Moved 05 Aug 2026, 13:15</span><div class="pc-actions"><span class="pc-act" onclick="event.stopPropagation(); moveProspect(this,'converted')">Mark Converted</span></div></div>
+            </div>
+          </div>
+          <div class="funnel-col">
+            <div class="funnel-col-head"><b>Converted</b><span class="funnel-count">1</span></div>
+            <div class="funnel-list" id="funnel-converted">
+              <div class="prospect-card converted" data-id="p8" onclick="openProspectDetail('p8')"><b>Layal Haddad</b><span class="pc-company">Haddad Hospitality</span><div class="pc-tags"><span class="pc-source partner">🤝 The LightUp Group</span></div><span class="pc-owner">Mark Dickinson</span><span class="pc-timestamp" id="pc-ts-p8">Converted 01 Aug 2026, 10:00</span><div class="pc-actions"><span class="pc-act done">✓ Now an Account</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top:24px;">📦 Archived Leads</div>
+        <p style="font-size:11px; color:var(--ink-400); margin:-6px 0 12px;">Self-archives after 7 logged contacts with no conversion. Gets a low-pressure auto-email every 90 days — nothing more.</p>
+        <div class="card" style="padding:0;">
+          <div class="rtable-wrap">
+            <table class="rtable">
+              <thead><tr><th>Name</th><th>Company</th><th>Contacts Logged</th><th>Archived</th><th>Next Auto-Email</th><th>Actions</th></tr></thead>
+              <tbody id="archived-leads-body">
+                <tr><td><b>Youssef Amin</b></td><td>Amin Catering Co</td><td>7 of 7</td><td>02 Jun 2026</td><td>31 Aug 2026</td><td><div class="row-actions"><div class="ra-mini" onclick="alert('Youssef Amin moved back to New Lead')">↺</div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div></div>
+    </div>
+

@@ -1,0 +1,40 @@
+    <!-- ============ CUSTOMER JOURNEY ============ -->
+    <div class="view" id="view-journey">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Customer Journey</h1><p>Every touchpoint, from the first website visit to years into the relationship — before, during, and after signup.</p></div></div>
+
+        <div class="journey-grid">
+          <div class="journey-col">
+            <div class="journey-col-head"><b>Before Sign-Up</b><span>Public website, not yet a customer</span></div>
+            <div class="jt-list" id="jt-list-before">
+              <div class="jt-card"><div class="jt-card-top"><b>Website chat greeting</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">Visitor lands on pricing page</span></div><div class="jt-channel-row"><span class="jt-channel">🌐 Website Chat</span></div></div>
+              <div class="jt-card"><div class="jt-card-top"><b>Free trial nudge</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">3+ pages viewed, no signup</span></div><div class="jt-channel-row"><span class="jt-channel">🌐 Website Chat</span></div></div>
+            </div>
+            <div class="jt-add-btn" onclick="addTouchpointForm('before')">+ Add Touchpoint</div>
+          </div>
+
+          <div class="journey-col">
+            <div class="journey-col-head"><b>Signing Up</b><span>Trial setup, first few minutes</span></div>
+            <div class="jt-list" id="jt-list-signup">
+              <div class="jt-card"><div class="jt-card-top"><b>Welcome email</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">Immediately on signup</span></div><div class="jt-channel-row"><span class="jt-channel">✉️ Email</span></div></div>
+              <div class="jt-card"><div class="jt-card-top"><b>Account setup checklist</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">Immediately on signup</span></div><div class="jt-channel-row"><span class="jt-channel">📣 Feed</span></div></div>
+            </div>
+            <div class="jt-add-btn" onclick="addTouchpointForm('signup')">+ Add Touchpoint</div>
+          </div>
+
+          <div class="journey-col">
+            <div class="journey-col-head"><b>After Sign-Up</b><span>Onboarding, engagement, retention</span></div>
+            <div class="jt-list" id="jt-list-after">
+              <div class="jt-card"><div class="jt-card-top"><b>Day 0: Welcome video</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">Day 0</span></div><div class="jt-channel-row"><span class="jt-channel">📣 Feed · 🎥 Welcome to DONE</span></div></div>
+              <div class="jt-card"><div class="jt-card-top"><b>Day 3: Feature highlight</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">Day 3</span></div><div class="jt-channel-row"><span class="jt-channel">📣 Feed</span></div></div>
+              <div class="jt-card"><div class="jt-card-top"><b>Day 7: Trial ending</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">Day 7</span></div><div class="jt-channel-row"><span class="jt-channel">📣 Feed + ✉️ Email · 🎥 Trial Ending</span></div></div>
+              <div class="jt-card" style="opacity:0.6;"><div class="jt-card-top"><b>Day 30: Check-in</b><span class="jt-status draft">Draft</span></div><div class="jt-meta-row"><span class="jt-trigger">Day 30</span></div><div class="jt-channel-row"><span class="jt-channel">📣 Feed</span></div></div>
+              <div class="jt-card"><div class="jt-card-top"><b>Renewal reminder</b><span class="jt-status active">Active</span></div><div class="jt-meta-row"><span class="jt-trigger">30 / 14 / 7 / 1 days before renewal</span></div><div class="jt-channel-row"><span class="jt-channel">📣 Feed + ✉️ Email</span></div></div>
+            </div>
+            <div class="jt-add-btn" onclick="addTouchpointForm('after')">+ Add Touchpoint</div>
+          </div>
+        </div>
+        <p style="font-size:11px; color:var(--ink-400); margin-top:16px;">The Renewal reminder touchpoint is the same schedule shown under Accounts → Revenue Reports — one journey, not two systems that can drift apart.</p>
+      </div></div>
+    </div>
+

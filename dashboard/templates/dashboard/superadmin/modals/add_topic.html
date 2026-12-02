@@ -1,0 +1,100 @@
+<div class="modal-backdrop" id="modal-add-topic">
+    <div class="modal">
+
+        <div class="modal-head">
+            <h3>Add Meeting Topic</h3>
+
+            <button
+                type="button"
+                class="modal-close-btn"
+                onclick="closeAddTopicModal()"
+                aria-label="Close">
+                &times;
+            </button>
+        </div>
+
+        <div class="modal-body">
+
+            <!-- Topic -->
+            <span class="field-label">Topic</span>
+            <input
+                type="text"
+                class="field-input"
+                id="meeting-topic"
+                placeholder="Enter topic"
+            >
+
+            <!-- Action -->
+            <span class="field-label">Action / Discussion Points</span>
+            <textarea
+                class="field-input"
+                id="meeting-topic-action"
+                rows="4"
+                placeholder="Enter action or discussion points..."
+            ></textarea>
+
+
+            <span class="field-label">Assign To</span>
+
+            <div class="team-search" id="ts-meetingtopicassign">
+
+                <div class="team-search-chips"
+                    id="ts-meetingtopicassign-chips">
+                </div>
+
+                <div class="team-search-input-wrap">
+
+                    <input
+                        type="text"
+                        class="team-search-input"
+                        id="ts-meetingtopicassign-input"
+                        placeholder="Search team members..."
+                        oninput="filterTeamSearch('meetingtopicassign')"
+                        onfocus="openTeamDropdown('meetingtopicassign')"
+                        onblur="setTimeout(() => closeTeamDropdown('meetingtopicassign'), 120)"
+                    >
+
+                    <div
+                        class="team-search-dropdown"
+                        id="ts-meetingtopicassign-dropdown">
+                    </div>
+
+                </div>
+            </div>
+
+            <p class="invite-note">
+                You can select multiple team members.
+            </p>
+
+
+            <!-- Hidden select used by existing saveMeetingTopic() -->
+            <select
+                class="field-input"
+                id="meeting-topic-assign"
+                multiple
+                hidden>
+            </select>
+
+            <p class="invite-note">
+                You can select multiple team members.
+            </p>
+
+        
+
+            <!-- Save -->
+            <button
+                type="button"
+                class="send-btn"
+                id="meeting-topic-save-btn"
+                onclick="saveMeetingTopic()">
+
+                Save Topic
+
+            </button>
+
+        </div>
+    </div>
+</div>
+
+
+

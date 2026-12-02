@@ -1,0 +1,54 @@
+    <!-- ============ MASTER PRICING ============ -->
+    <div class="view" id="view-masterpricing">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Master Pricing</h1><p>The one place every DONE price is set — change it here and Create Account uses the new number immediately.</p></div></div>
+
+        <div class="hierarchy-band">
+          <p>This is the live source of truth. Editing a price here and hitting Save updates the actual Create Account form in this session — same numbers, same math, no separate place for prices to drift out of sync.</p>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">🏷</span>Recurring License Pricing <span style="font-size:11px; color:var(--ink-400); font-weight:600;">— billed monthly or annually, customer's choice</span></h3>
+          <div class="mp-table-head">
+            <span class="mp-th mp-th-label">Item</span>
+            <span class="mp-th">Monthly rate</span>
+            <span class="mp-th">Annual rate <span style="font-weight:600; opacity:0.7;">(after discount)</span></span>
+            <span class="mp-th">You save/yr</span>
+          </div>
+          <div class="mp-row-dual"><span class="mp-label">Primary Location</span><span class="mp-monthly"><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-primary" value="159" oninput="recomputeMasterAnnuals()"><span class="mp-suffix-mini">/mo</span></span><span class="mp-annual" id="mp-annual-primary">$1,564/yr</span><span class="mp-savings" id="mp-save-primary">saves $344</span></div>
+          <div class="mp-row-dual"><span class="mp-label">Other Location (each)</span><span class="mp-monthly"><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-other" value="39" oninput="recomputeMasterAnnuals()"><span class="mp-suffix-mini">/mo</span></span><span class="mp-annual" id="mp-annual-other">$384/yr</span><span class="mp-savings" id="mp-save-other">saves $84</span></div>
+          <div class="mp-row-dual"><span class="mp-label">Custom App</span><span class="mp-monthly"><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-customapp" value="59" oninput="recomputeMasterAnnuals()"><span class="mp-suffix-mini">/mo</span></span><span class="mp-annual" id="mp-annual-customApp">$581/yr</span><span class="mp-savings" id="mp-save-customApp">saves $127</span></div>
+          <div class="mp-row" style="margin-top:6px;"><span class="mp-label">Annual billing discount</span><input class="field-input mp-input" type="number" id="mp-discount" value="18" oninput="recomputeMasterAnnuals()"><span class="mp-suffix">% off the monthly-×-12 price when a customer bills annually</span></div>
+        </div>
+
+        <div class="hierarchy-band" style="background:var(--gold-100); border:1px solid var(--gold-300);">
+          <p style="color:var(--navy-950);">Everything below is a <b>one-time flat fee</b> — Integration, Video Creation, and Live Training don't recur and aren't affected by billing cycle. A customer pays the same whether they're on monthly or annual license billing.</p>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">🎬</span>Integration Package <span class="mp-onetime-tag">One-time</span></h3>
+          <div class="mp-row"><span class="mp-label">Integration by video</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-integrationVideo" value="1950"></div>
+          <div class="mp-row"><span class="mp-label">Integration live</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-integrationLive" value="7500"></div>
+          <div class="mp-row"><span class="mp-label">Ready to launch</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-readyLaunch" value="24750"></div>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">🎥</span>Video Creation Packages <span class="mp-onetime-tag">One-time</span></h3>
+          <div class="mp-row"><span class="mp-label">Orientation videos</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-orientationVideos" value="4950"></div>
+          <div class="mp-row"><span class="mp-label">General program videos</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-generalProgram" value="9750"></div>
+          <div class="mp-row"><span class="mp-label">Product list</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-productList" value="6750"></div>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">🎓</span>Live Training by the Experts <span class="mp-onetime-tag">One-time</span></h3>
+          <div class="mp-row"><span class="mp-label">Train the Trainer</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-trainTrainer" value="4950"></div>
+          <div class="mp-row"><span class="mp-label">Management Development Program</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-mgmtDev" value="9750"></div>
+          <div class="mp-row"><span class="mp-label">Future Leaders Program</span><span class="mp-prefix">$</span><input class="field-input mp-input" type="number" id="mp-futureLeaders" value="6790"></div>
+        </div>
+
+        <button class="send-btn" style="max-width:220px;" onclick="saveMasterPricing()">Save Master Prices</button>
+        <div id="mp-saved-note" style="display:none; margin-top:10px; font-size:11.5px; font-weight:700; color:var(--success-600);">✓ Saved — Create Account is now using these prices.</div>
+
+      </div></div>
+    </div>
+

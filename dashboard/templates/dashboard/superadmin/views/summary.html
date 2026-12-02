@@ -1,0 +1,91 @@
+<!-- ============ SUMMARY ============ -->
+<div class="view" id="view-summary">
+  <div class="scroll-col">
+    <div class="main-wrap">
+
+      <div class="page-head-row">
+        <div>
+          <h1>Summary</h1>
+          <p>Daily, weekly, and monthly performance at a glance.</p>
+        </div>
+      </div>
+
+      <!-- PERIOD TABS -->
+      <div class="period-tabs">
+        <button class="ptab active" onclick="showPeriod(this,'daily')">Daily</button>
+        <button class="ptab" onclick="showPeriod(this,'weekly')">Weekly</button>
+        <button class="ptab" onclick="showPeriod(this,'monthly')">Monthly</button>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="summary-stats" id="summary-stats">
+
+        <div class="card sum-stat">
+          <div class="l">Hours Logged</div>
+          <div class="v" id="sstat-hours">0h</div>
+          <div class="trend" id="sstat-hours-trend">—</div>
+        </div>
+
+        <div class="card sum-stat">
+          <div class="l">Tasks Completed</div>
+          <div class="v" id="sstat-tasks">0</div>
+          <div class="trend" id="sstat-tasks-trend">—</div>
+        </div>
+
+        <div class="card sum-stat">
+          <div class="l">Avg Productivity</div>
+          <div class="v" id="sstat-prod">0%</div>
+          <div class="trend" id="sstat-prod-trend">—</div>
+        </div>
+
+        <div class="card sum-stat">
+          <div class="l">Instant Fixes Closed</div>
+          <div class="v" id="sstat-fixes">0</div>
+          <div class="trend" id="sstat-fixes-trend">—</div>
+        </div>
+
+      </div>
+
+      <!-- CHART -->
+      <div class="card summary-chart-wrap">
+        <div class="section-title" id="chart-title" style="margin-bottom:16px;">
+          Tasks completed
+        </div>
+
+        <div class="summary-chart" id="summary-chart">
+          <div class="text-center">Loading chart...</div>
+        </div>
+      </div>
+
+      <!-- PER PERSON BREAKDOWN -->
+      <div class="section-title">Per-Person Breakdown</div>
+
+      <div class="card breakdown-wrap">
+        <div class="rtable-wrap" style="padding:0;">
+
+          <table class="rtable">
+            <thead>
+              <tr>
+                <th>Team Member</th>
+                <th>Hours</th>
+                <th>Tasks Completed</th>
+                <th>Productivity</th>
+                <th>Trend</th>
+              </tr>
+            </thead>
+
+            <tbody id="summary-breakdown-body">
+              <tr>
+                <td colspan="5" class="text-center">Loading summary...</td>
+              </tr>
+            </tbody>
+          </table>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+

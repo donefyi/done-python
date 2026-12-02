@@ -1,0 +1,66 @@
+    <!-- ============ AUTO EMAIL TOOL ============ -->
+    <div class="view" id="view-autoemail">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Auto Email Tool</h1><p>Emails the system generates and sends on a schedule — for lapsed leads and active customers alike.</p></div></div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n" id="ae-template-count">4</div><div class="l">Active Templates</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">312</div><div class="l">Sent (Last 30 Days)</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">41%</div><div class="l">Avg. Open Rate</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n">31 Aug</div><div class="l">Next Scheduled Send</div></div></div>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">✉️</span>Create Template</h3>
+          <div class="field-row">
+            <div><span class="field-label">Template name</span><input class="field-input" type="text" id="ae-name" placeholder="e.g. Still thinking about DONE?"></div>
+            <div><span class="field-label">Trigger</span>
+              <select class="field-select" id="ae-trigger">
+                <option>Every 90 days — Archived Leads</option>
+                <option>Day 3 of Trial</option>
+                <option>Day 7 — Trial Ending</option>
+                <option>Every 30 days — Active Customers</option>
+                <option>Custom interval</option>
+              </select>
+            </div>
+          </div>
+          <span class="field-label">Subject line</span>
+          <input class="field-input" type="text" id="ae-subject" placeholder="e.g. Still thinking about DONE, {{FirstName}}?">
+          <span class="field-label">Body <span style="color:var(--ink-400); font-weight:600;">— use {{FirstName}}, {{Company}} to personalize</span></span>
+          <textarea class="reply-box" id="ae-body" placeholder="Hi {{FirstName}}, it's been a while..." style="min-height:120px;"></textarea>
+          <button class="send-btn" style="max-width:200px;" onclick="createEmailTemplate()">Save Template</button>
+        </div>
+
+        <div class="card" style="padding:0;">
+          <div class="rtable-wrap">
+            <table class="rtable">
+              <thead><tr><th>Template</th><th>Trigger</th><th>Audience</th><th>Status</th><th>Last Sent</th><th>Actions</th></tr></thead>
+              <tbody id="ae-template-body">
+                <tr><td><b>Still thinking about DONE?</b></td><td>Every 90 days</td><td>Archived Leads</td><td><span class="prod-pill high">Active</span></td><td>12 May 2026 · 3 sent</td><td><div class="row-actions"><div class="ra-mini">✎</div></div></td></tr>
+                <tr><td><b>How's your first week going?</b></td><td>Day 3 of Trial</td><td>Trial Users</td><td><span class="prod-pill high">Active</span></td><td>11 Aug 2026 · 2 sent</td><td><div class="row-actions"><div class="ra-mini">✎</div></div></td></tr>
+                <tr><td><b>Your trial ends soon</b></td><td>Day 7 — Trial Ending</td><td>Trial Users</td><td><span class="prod-pill high">Active</span></td><td>—</td><td><div class="row-actions"><div class="ra-mini">✎</div></div></td></tr>
+                <tr><td><b>Monthly check-in</b></td><td>Every 30 days</td><td>Active Customers</td><td><span class="prod-pill high">Active</span></td><td>01 Aug 2026 · 22 sent</td><td><div class="row-actions"><div class="ra-mini">✎</div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top:24px;">💬 Active Customer Engagement Health</div>
+        <p style="font-size:11px; color:var(--ink-400); margin:-6px 0 12px;">Every existing Account, and whether they're actually being reached — email, feed, and in-app, combined.</p>
+        <div class="card" style="padding:0;">
+          <div class="rtable-wrap">
+            <table class="rtable">
+              <thead><tr><th>Account</th><th>Last Feed Message</th><th>Last Email</th><th>Next Scheduled Touch</th><th>Health</th></tr></thead>
+              <tbody>
+                <tr><td><b>Hospitality Academy by Done!</b></td><td>2 Aug 2026</td><td>1 Aug 2026</td><td>1 Sep 2026 (monthly check-in)</td><td><span class="prod-pill high">Healthy</span></td></tr>
+                <tr><td><b>The Maine</b></td><td>2 Aug 2026</td><td>1 Aug 2026</td><td>1 Sep 2026 (monthly check-in)</td><td><span class="prod-pill high">Healthy</span></td></tr>
+                <tr><td><b>JA The Resort &amp; Hotels</b></td><td>28 Jun 2026</td><td>1 Jul 2026</td><td>1 Sep 2026 (monthly check-in)</td><td><span class="prod-pill mid">Needs Attention</span></td></tr>
+                <tr><td><b>Orange Hospitality</b></td><td>2 Aug 2026</td><td>1 Aug 2026</td><td>20 Aug 2026 (renewal reminder)</td><td><span class="prod-pill high">Healthy</span></td></tr>
+                <tr><td><b>Free Trial</b></td><td>13 Aug 2026</td><td>10 Aug 2026</td><td>20 Aug 2026 (trial ending)</td><td><span class="prod-pill low">At Risk — trial ending</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div></div>
+    </div>
+

@@ -1,0 +1,89 @@
+    <!-- ============ FEED COMPOSER ============ -->
+    <div class="view" id="view-feedcomposer">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Feed Composer</h1><p>Push a message straight into your customers' feed — the same place they see commendations and updates.</p></div></div>
+
+        <div class="ca-layout">
+          <div class="ca-main">
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">📣</span>Message</h3>
+              <span class="field-label">Type</span>
+              <div class="ca-bill-toggle" style="max-width:320px; margin-bottom:16px;">
+                <div class="ca-bill-opt active" id="fc-type-text" onclick="setFeedType(this,'text')">Text Announcement</div>
+                <div class="ca-bill-opt" id="fc-type-video" onclick="setFeedType(this,'video')">Video Message</div>
+              </div>
+              <div id="fc-video-field" style="display:none;">
+                <span class="field-label">Attach video</span>
+                <select class="field-select" id="fc-video-select" onchange="updateFeedPreview()">
+                  <option>Welcome to DONE</option>
+                  <option>5-Minute Feature Tour</option>
+                  <option>How to Build Your First Course</option>
+                  <option>Verification Center Walkthrough</option>
+                  <option>Your Trial is Ending Soon</option>
+                  <option>What's New — August Release</option>
+                </select>
+              </div>
+              <span class="field-label">Title</span>
+              <input class="field-input" type="text" id="fc-title" placeholder="e.g. New: bulk verification is here" oninput="updateFeedPreview()">
+              <span class="field-label">Message</span>
+              <textarea class="reply-box" id="fc-body" placeholder="What do you want them to know?" oninput="updateFeedPreview()"></textarea>
+            </div>
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">🎯</span>Audience</h3>
+              <div class="role-select-row" id="fc-audience-row">
+                <div class="role-opt active" onclick="setFeedAudience(this,'all')"><b>All Users</b><span>7,623 people</span></div>
+                <div class="role-opt" onclick="setFeedAudience(this,'account')"><b>One Account</b><span>Pick a customer</span></div>
+                <div class="role-opt" onclick="setFeedAudience(this,'usertype')"><b>User Type</b><span>e.g. only Managers</span></div>
+                <div class="role-opt" onclick="setFeedAudience(this,'stage')"><b>Lifecycle Stage</b><span>e.g. renewing soon</span></div>
+              </div>
+              <div class="fc-audience-sub" id="fc-audience-account" style="display:none;">
+                <span class="field-label">Account</span>
+                <select class="field-select" onchange="updateFeedPreview()"><option>Hospitality Academy by Done!</option><option>The Maine</option><option>JA The Resort &amp; Hotels</option><option>Orange Hospitality</option><option>Free Trial</option></select>
+              </div>
+              <div class="fc-audience-sub" id="fc-audience-usertype" style="display:none;">
+                <span class="field-label">User type</span>
+                <select class="field-select" onchange="updateFeedPreview()"><option>Corporate</option><option>HR</option><option>Manager</option><option>Department Head</option><option>Supervisor</option><option>User</option><option>Online User</option><option>Admin</option></select>
+              </div>
+              <div class="fc-audience-sub" id="fc-audience-stage" style="display:none;">
+                <span class="field-label">Stage</span>
+                <select class="field-select" onchange="updateFeedPreview()"><option>New Trial (first 7 days)</option><option>Actively Onboarding</option><option>Renewing Soon</option><option>At Risk (low engagement)</option><option>Just Renewed</option></select>
+              </div>
+            </div>
+
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">🕐</span>Timing</h3>
+              <div class="ca-bill-toggle" style="max-width:320px;">
+                <div class="ca-bill-opt active" onclick="setFeedSchedule(this,false)">Send Now</div>
+                <div class="ca-bill-opt" onclick="setFeedSchedule(this,true)">Schedule for later</div>
+              </div>
+              <div id="fc-schedule-field" style="display:none; margin-top:14px;">
+                <span class="field-label">Send at</span>
+                <input class="field-input" type="datetime-local">
+              </div>
+            </div>
+
+            <button class="send-btn" style="max-width:220px;" onclick="sendFeedMessage()">Send to Feed</button>
+          </div>
+
+          <div class="ca-summary-panel">
+            <span class="field-label" style="color:var(--ink-600);">Live Preview — how it lands in their feed</span>
+            <div class="feed-preview-card">
+              <div class="feed-preview-head">
+                <div class="feed-preview-avatar">D!</div>
+                <div><b>DONE Team</b><span>Just now</span></div>
+              </div>
+              <div class="feed-preview-body">
+                <b id="fc-preview-title">Untitled message</b>
+                <p id="fc-preview-body">Your message will appear here as you type it.</p>
+                <div class="feed-preview-video" id="fc-preview-video" style="display:none;">
+                  <div class="feed-preview-video-thumb">▶</div>
+                  <span id="fc-preview-video-title">Welcome to DONE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+

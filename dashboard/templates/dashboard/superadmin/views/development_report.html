@@ -1,0 +1,113 @@
+<!-- ============ DEVELOPMENT REPORT ============ -->
+<div class="view" id="view-devreport">
+  <div class="scroll-col">
+    <div class="main-wrap">
+
+      <div class="page-head-row">
+        <div>
+          <h1>Development Report</h1>
+          <p>Logins, session time, and task performance across the Admin/Tech team.</p>
+        </div>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="chip-row">
+        <div class="stat-chip gold">
+          <div class="dot2"></div>
+          <div>
+            <div class="n" id="devreport-team-hours">0h</div>
+            <div class="l">Team Hours (7d)</div>
+          </div>
+        </div>
+
+        <div class="stat-chip blue">
+          <div class="dot2"></div>
+          <div>
+            <div class="n" id="devreport-tasks-closed">0</div>
+            <div class="l">Tasks Closed (7d)</div>
+          </div>
+        </div>
+
+        <div class="stat-chip green">
+          <div class="dot2"></div>
+          <div>
+            <div class="n" id="devreport-productivity">0%</div>
+            <div class="l">Avg Productivity</div>
+          </div>
+        </div>
+
+        <div class="stat-chip teal">
+          <div class="dot2"></div>
+          <div>
+            <div class="n" id="devreport-active-today">0/0</div>
+            <div class="l">Active Today</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTERS -->
+      <div class="filter-row">
+
+        <select class="filter-select" id="devreport-user-filter">
+          <option value="">All Team Members</option>
+        </select>
+
+        <input
+          class="filter-input"
+          type="date"
+          id="devreport-start-date"
+        >
+
+        <input
+          class="filter-input"
+          type="date"
+          id="devreport-end-date"
+        >
+
+        <input
+          class="filter-input"
+          type="text"
+          id="devreport-search"
+          placeholder="Search logs…"
+          style="flex:1;"
+        >
+
+      </div>
+
+      <!-- REPORT TABLE -->
+      <div class="card">
+        <div class="rtable-wrap">
+          <table class="rtable">
+
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Team Member</th>
+                <th>Clock In</th>
+                <th>Clock Out</th>
+                <th>Hours</th>
+                <th>Tasks Completed</th>
+                <th>Productivity</th>
+              </tr>
+            </thead>
+
+            <tbody id="devreport-table-body">
+              <tr>
+                <td colspan="7" class="text-center">Loading report...</td>
+              </tr>
+            </tbody>
+
+          </table>
+        </div>
+      </div>
+
+      <p style="font-size:10.5px; color:var(--ink-400); margin-top:10px;">
+        *Session in progress — clocked in via the Dashboard clock widget.
+      </p>
+
+    </div>
+  </div>
+</div>
+
+
+ 

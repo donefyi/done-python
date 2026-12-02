@@ -1,0 +1,85 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if staff %}Support inbox{% else %}Live Help{% endif %} | DONE</title>
+  <link rel="stylesheet" href="{% static 'dashboard/support.css' %}">
+  <script src="{% static 'dashboard/support.js' %}" defer></script>
+</head>
+<body>
+  <header class="support-header">
+    <a href="{% url inbox_url %}">DONE <strong>{% if staff %}Support inbox{% else %}Live Help{% endif %}</strong></a>
+    {% if staff %}
+      <a href="{% url 'superadmin_dashboard' %}">Back to dashboard</a>
+    {% else %}
+      <form method="post" action="{% url 'support_logout' %}">{% csrf_token %}<button>Sign out</button></form>
+    {% endif %}
+  </header>
+  <main class="support-layout">
+    <aside class="support-panel">
+      <h2>{% if staff %}Conversations{% else %}Your conversations{% endif %}</h2>
+      <nav class="support-filters" aria-label="Filter conversations">
+        <a href="{% url inbox_url %}?status=all" {% if status == 'all' %}aria-current="page"{% endif %}>All</a>
+        <a href="{% url inbox_url %}?status=open" {% if status == 'open' %}aria-current="page"{% endif %}>Open</a>
+        <a href="{% url inbox_url %}?status=resolved" {% if status == 'resolved' %}aria-current="page"{% endif %}>Resolved</a>
+      </nav>
+      <div id="support-queue">
+        {% for item in queue %}
+          <a class="support-ticket" href="{% url thread_url item.pk %}?status={{ status|urlencode }}&amp;page={{ queue.number }}"
+            {% if thread.pk == item.pk %}aria-current="page"{% endif %}>
+            <strong>{{ item.subject }}</strong>
+            <span>{% if item.resolved %}Resolved{% else %}Open{% endif %}{% if staff %} · User #{{ item.requester_id }}{% endif %}</span>
+          </a>
+        {% empty %}
+          <p>No conversations in this view.</p>
+        {% endfor %}
+        {% if queue.has_other_pages %}
+          <nav class="support-filters" aria-label="Conversation pages">
+            {% if queue.has_previous %}<a href="?status={{ status|urlencode }}&amp;page={{ queue.previous_page_number }}">Previous</a>{% endif %}
+            {% if queue.has_next %}<a href="?status={{ status|urlencode }}&amp;page={{ queue.next_page_number }}">Next</a>{% endif %}
+          </nav>
+        {% endif %}
+      </div>
+    </aside>
+    <section class="support-panel">
+      {% if thread %}
+        <h1>{{ thread.subject }}</h1>
+        <p id="support-status" role="status">{% if thread.resolved %}Resolved{% else %}Open{% endif %}</p>
+        <div id="support-messages" class="support-messages" aria-label="Conversation messages" role="log" tabindex="0">
+          {% for entry in thread_messages %}
+            <article class="support-message{% if entry.from_support %} from-support{% endif %}">
+              <strong>{% if entry.from_support %}Support{% elif staff %}Requester{% else %}You{% endif %}</strong>
+              <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'j M, g:i a' }}</time>
+              <p>{{ entry.body }}</p>
+            </article>
+          {% endfor %}
+        </div>
+        {% if not thread.resolved %}
+          <div id="support-thread-actions">
+            <form method="post" class="support-form">
+              {% csrf_token %}
+              {{ form.as_p }}
+              <button name="action" value="reply">Send reply</button>
+              {% if staff %}
+                <button name="action" value="resolve" formnovalidate>Mark resolved</button>
+              {% endif %}
+            </form>
+          </div>
+        {% endif %}
+      {% elif staff %}
+        <h1>Support inbox</h1>
+        <p>Select a conversation to read it and reply.</p>
+      {% else %}
+        <h1>Start a conversation</h1>
+        <form method="post" class="support-form">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button>Send message</button>
+        </form>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

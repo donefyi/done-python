@@ -1,0 +1,87 @@
+    <!-- ============ OFFER TEMPLATES ============ -->
+    <div class="view" id="view-offertemplates">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Offer Templates</h1><p>Every offer letter DONE has ever sent — the library the AI draws from to draft the next one.</p></div></div>
+
+        <div class="hierarchy-band">
+          <p>Every offer uses the <b>same fixed format</b> — company letterhead, prepared for/by, an itemized breakdown, total, and standard terms — so nothing looks improvised. The AI drafts the wording and structure from this library; every number in it is pulled live from the account being offered to, never invented.</p>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">🖼</span>Letterhead <span style="font-size:11px; color:var(--ink-400); font-weight:600;">— used on every offer, header and footer</span></h3>
+          <div class="field-row">
+            <div><span class="field-label">Logo</span>
+              <div class="upload-dropzone" style="padding:12px; margin-bottom:0;" onclick="document.getElementById('lh-logo-input').click()"><p style="font-size:10.5px;">🖼 Drop or upload — used top-left on every offer</p><input type="file" id="lh-logo-input" accept="image/*" style="display:none;" onchange="handleLetterheadLogo(event)"></div>
+              <div id="lh-logo-preview"></div>
+            </div>
+            <div><span class="field-label">Header address</span><textarea class="reply-box" id="lh-header-address" style="min-height:80px;">DONE MENAT FZCO
+Dubai Silicon Oasis, DDP, Building A1
+Dubai, United Arab Emirates
++971 52 452 3339</textarea></div>
+          </div>
+          <span class="field-label">Footer terms</span>
+          <textarea class="reply-box" id="lh-footer-terms" style="min-height:60px;">Payment due on acceptance. Annual license auto-renews unless cancelled 30 days prior to renewal. This offer is valid for 14 days from the date above.</textarea>
+          <div class="field-row">
+            <div><span class="field-label">Default payment terms</span><textarea class="reply-box" id="lh-payment-terms" style="min-height:60px;">50% due on confirmation, 50% due on completion. Invoiced in USD, payable by bank transfer.</textarea></div>
+            <div><span class="field-label">Default cancellation policy</span><textarea class="reply-box" id="lh-cancellation-terms" style="min-height:60px;">If cancelled by the client, the confirmation deposit is non-refundable. If cancelled by DONE prior to delivery, full refund. This offer is valid for 14 days from the date above.</textarea></div>
+          </div>
+          <button class="ai-suggest-btn use" style="padding:9px 16px;" onclick="saveLetterhead()">Save Letterhead</button>
+          <span id="lh-saved-note" style="display:none; margin-left:10px; font-size:11px; font-weight:700; color:var(--success-600);">✓ Saved</span>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">🧩</span>Build an Offer</h3>
+          <span class="field-label">What is this offer for?</span>
+          <div class="role-select-row" id="ob-type-row">
+            <div class="role-opt" data-type="platform" onclick="setOfferBuilderType(this,'platform')"><b>🖥 The Platform</b><span>Auto-generated, no building needed</span></div>
+            <div class="role-opt active" data-type="training" onclick="setOfferBuilderType(this,'training')"><b>🎓 Training Program(s)</b><span>Pick from the library</span></div>
+            <div class="role-opt" data-type="bundle" onclick="setOfferBuilderType(this,'bundle')"><b>🔀 Platform + Training</b><span>Both, one offer</span></div>
+          </div>
+
+          <div id="ob-platform-note" class="hierarchy-band" style="display:none;">
+            <p>Selling the platform doesn't need a builder — go to <b>Accounts → Create Account</b>, configure their brands and locations, and click <b>✨ Generate Offer with AI</b> there. It reads the live configuration and produces the offer automatically. Nothing to select here.</p>
+          </div>
+
+          <div id="ob-training-builder">
+            <div class="field-row">
+              <div><span class="field-label">Client / Prospect</span><select class="field-select" id="ob-prospect-select" onchange="updateOfferBuilderPreview()"></select></div>
+              <div style="display:flex; align-items:flex-end;"><button class="ai-suggest-btn use" style="padding:11px 16px; width:100%;" onclick="aiSuggestPrograms()">✨ AI Suggest Programs</button></div>
+            </div>
+
+            <span class="field-label">Programs to include</span>
+            <div class="ob-program-grid" id="ob-program-grid"></div>
+
+            <div class="ob-preview-card">
+              <span class="field-label" style="color:var(--ink-600); margin-bottom:6px;">Live Preview</span>
+              <div id="ob-preview-lines" style="font-size:11.5px; color:var(--ink-400);">No programs selected yet.</div>
+              <div class="ob-preview-total"><span>Total</span><b id="ob-preview-total">$0</b></div>
+            </div>
+
+            <button class="send-btn" style="max-width:260px;" onclick="generateTrainingOffer()">✨ Generate Offer from Selection</button>
+          </div>
+        </div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n" id="of-total-count">4</div><div class="l">Total Offers</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">3</div><div class="l">Accepted</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n">1</div><div class="l">Pending</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">11 days</div><div class="l">Avg. Time to Accept</div></div></div>
+        </div>
+
+        <div class="card" style="padding:0;">
+          <div class="rtable-wrap">
+            <table class="rtable">
+              <thead><tr><th>Offer #</th><th>Company</th><th>Sent</th><th>Amount</th><th>Status</th><th>Valid Until</th><th>Actions</th></tr></thead>
+              <tbody id="offers-table-body">
+                <tr><td><b>OFR-1042</b></td><td>Orange Hospitality</td><td>20 Jul 2026</td><td>$73,578</td><td><span class="prod-pill high">Accepted</span></td><td>03 Aug 2026</td><td><div class="row-actions"><div class="ra-mini" onclick="viewOffer(0)">👁</div></div></td></tr>
+                <tr><td><b>OFR-1039</b></td><td>The Maine</td><td>12 Jul 2026</td><td>$53,348</td><td><span class="prod-pill high">Accepted</span></td><td>26 Jul 2026</td><td><div class="row-actions"><div class="ra-mini" onclick="viewOffer(1)">👁</div></div></td></tr>
+                <tr><td><b>OFR-1035</b></td><td>JA The Resort &amp; Hotels</td><td>28 Jun 2026</td><td>$53,178</td><td><span class="prod-pill high">Accepted</span></td><td>12 Jul 2026</td><td><div class="row-actions"><div class="ra-mini" onclick="viewOffer(2)">👁</div></div></td></tr>
+                <tr><td><b>OFR-1031</b></td><td>Bianchi Ristorante Group</td><td>10 Aug 2026</td><td>$41,200</td><td><span class="prod-pill mid">Pending</span></td><td>24 Aug 2026</td><td><div class="row-actions"><div class="ra-mini" onclick="viewOffer(3)">👁</div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p style="font-size:11px; color:var(--ink-400); margin-top:10px;">OFR-1031 is tied to Marco Bianchi in Prospects &amp; Funnel — open his tag to see the offer referenced in his timeline.</p>
+      </div></div>
+    </div>
+

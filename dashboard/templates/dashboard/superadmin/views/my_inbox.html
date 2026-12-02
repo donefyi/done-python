@@ -1,0 +1,16 @@
+    <!-- ============ MY INBOX ============ -->
+    <div class="view" id="view-myinbox">
+      <div class="inbox-sidebar">
+        <div class="inbox-user"><div class="feed-preview-avatar">DT</div><div><b>Marketing Team Inbox</b><span>team@done.fyi</span></div></div>
+        <div class="inbox-folder active" onclick="showInboxFolder(this,'inbox')">📥 Inbox <span class="inbox-badge" id="inbox-count">2</span></div>
+        <div class="inbox-folder" onclick="showInboxFolder(this,'sent')">📤 Sent <span class="inbox-badge" id="inbox-sent-count">3</span></div>
+        <p class="inbox-sim-note">Every email sent from any prospect's tag, by any rep, lands here automatically — this is the shared team view, not one person's private mailbox.</p>
+      </div>
+      <div class="inbox-main">
+        <div class="scroll-col"><div class="main-wrap" style="max-width:900px;">
+          <h1 class="inbox-folder-title" id="inbox-folder-title">Inbox</h1>
+          <div class="email-list" id="inbox-email-list"></div>
+        </div></div>
+      </div>
+    </div>
+

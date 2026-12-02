@@ -1,0 +1,45 @@
+<!-- ===== Offer Letter Modal (fixed format) ===== -->
+<div class="modal-backdrop" id="modal-offerletter">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-head"><h3><span id="od-modal-title">Offer</span> — <span id="od-offer-num">OFR-1043</span></h3></div>
+    <div class="modal-body" style="max-height:75vh; overflow-y:auto;">
+      <div id="od-edit-controls">
+        <span class="field-label">Opening paragraph <span style="color:var(--ink-400); font-weight:600;">— warm, personal, references why they reached out</span></span>
+        <textarea class="reply-box" id="od-opening-input" style="min-height:70px;"></textarea>
+        <button class="ai-suggest-btn use" style="padding:8px 14px; margin-bottom:14px;" onclick="aiDraftOpening()">✨ AI Draft Opening</button>
+        <div class="checkbox-row" style="margin-bottom:14px;"><input type="checkbox" id="od-include-credibility" checked onchange="renderOfferDocument()"><label for="od-include-credibility">Include "trusted by" credibility line (real DONE accounts)</label></div>
+      </div>
+
+      <div class="offer-doc" id="offer-doc-print">
+        <div class="offer-doc-head">
+          <div class="offer-doc-brand"><div class="rail-mark" style="width:36px; height:36px; font-size:16px;">D!</div><div><b>DONE</b><span>MENAT FZCO</span></div></div>
+          <div class="offer-doc-meta">
+            <span>Date: <span id="od-date">—</span></span>
+          </div>
+        </div>
+        <p class="offer-letter-to">To: <b id="od-contact">—</b><br><span id="od-company">—</span></p>
+        <p class="offer-letter-dear">Dear <span id="od-firstname">there</span>,</p>
+        <p class="offer-letter-body" id="od-opening-text">—</p>
+        <p class="offer-letter-body" id="od-credibility-text" style="display:none;">DONE Online Learning Academies are trusted by award-winning establishments across the Gulf — including Hospitality Academy by Done!, The Maine, JA The Resort &amp; Hotels, and Orange Hospitality — and we're proud to support their success.</p>
+
+        <h4 class="offer-doc-h4" id="od-section-title">What You Get</h4>
+        <div id="od-program-list"></div>
+
+        <h4 class="offer-doc-h4">Investment</h4>
+        <div class="offer-doc-lines" id="od-lines"></div>
+        <div class="offer-doc-total"><span>Total</span><b id="od-total">$0</b></div>
+
+        <h4 class="offer-doc-h4">Terms</h4>
+        <p class="offer-letter-terms" id="od-payment-terms">50% due on confirmation, 50% due on completion. Invoiced in USD.</p>
+        <p class="offer-letter-terms" id="od-cancellation-terms">If cancelled by the client, the confirmation deposit is non-refundable. If cancelled by DONE prior to delivery, full refund. This offer is valid for 14 days from the date above.</p>
+
+        <p class="offer-letter-body" style="margin-top:16px;">If everything above looks good, just confirm and we'll get things moving. Any adjustments needed — just let me know.</p>
+        <p class="offer-letter-body">Warm regards,</p>
+        <p class="offer-letter-signoff"><b id="od-owner">Samuel Graham</b><br>DONE MENAT FZCO<br>Hospitality Training Solutions<br>Dubai, United Arab Emirates</p>
+        <p class="offer-doc-footer">DONE MENAT FZCO TL 7725 · DSO IFZA</p>
+      </div>
+      <button class="send-btn" id="od-action-btn" style="margin-top:16px;" onclick="sendOffer()">Send Offer</button>
+    </div>
+  </div>
+</div>
+

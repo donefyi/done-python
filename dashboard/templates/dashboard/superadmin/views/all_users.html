@@ -1,0 +1,55 @@
+    <!-- ============ ALL USERS ============ -->
+    <div class="view" id="view-userslist">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Users / Admin User</h1><p>Every person who logs into DONE — across every account, brand, and location.</p></div><button class="add-member-btn" onclick="switchViewByName('adduser')">+ Add User</button></div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n">7,623</div><div class="l">Total Users</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">7,412</div><div class="l">Active</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n">211</div><div class="l">Non-Active</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">94</div><div class="l">Admins</div></div></div>
+        </div>
+
+        <div class="card" style="padding:18px 20px; margin-bottom:16px;">
+          <div class="filter-row" style="margin-bottom:0;">
+            <select class="filter-select" id="uf-account" onchange="filterUsers()"><option value="">All Accounts</option><option>Hospitality Academy by Done!</option><option>The Maine</option><option>JA The Resort &amp; Hotels</option><option>Orange Hospitality</option><option>Free Trial</option></select>
+            <select class="filter-select" id="uf-usertype" onchange="filterUsers()"><option value="">All User Types</option><option>Corporate</option><option>HR</option><option>Manager</option><option>Department Head</option><option>Supervisor</option><option>User</option><option>Online User</option><option>Admin</option></select>
+            <select class="filter-select" id="uf-status" onchange="filterUsers()"><option value="">All Statuses</option><option>Active</option><option>Not Active</option></select>
+          </div>
+        </div>
+
+        <div class="status-tabs" style="width:fit-content; margin-bottom:12px;">
+          <button class="stab active" onclick="showUserTab(this,'active')">Active Users</button>
+          <button class="stab" onclick="showUserTab(this,'inactive')">Non-Active Users</button>
+        </div>
+
+        <div class="search-box" style="max-width:420px; margin-bottom:6px;"><input type="text" id="user-search-input" placeholder="Search by name or email…" oninput="filterUsers()">🔍</div>
+        <p class="ts-gate-note" id="user-search-hint">Enter at least 3 characters to search — with 7,600+ users, we don't list everyone by default.</p>
+
+        <div class="user-tab-panel active" id="user-tab-active">
+          <div class="card">
+            <div class="rtable-wrap">
+              <table class="rtable">
+                <thead><tr><th>Name</th><th>Email</th><th>Account</th><th>Brand / Location</th><th>User Type</th><th>Last Login</th><th>IP Address</th><th>Actions</th></tr></thead>
+                <tbody id="user-rows-active"></tbody>
+              </table>
+            </div>
+            <div class="table-foot"><span id="user-count-active">Type to search users</span></div>
+          </div>
+        </div>
+
+        <div class="user-tab-panel" id="user-tab-inactive" style="display:none;">
+          <div class="card">
+            <div class="rtable-wrap">
+              <table class="rtable">
+                <thead><tr><th>Name</th><th>Email</th><th>Account</th><th>User Type</th><th>Last Login</th><th>Actions</th></tr></thead>
+                <tbody id="user-rows-inactive"></tbody>
+              </table>
+            </div>
+            <div class="table-foot"><span id="user-count-inactive">Type to search users</span></div>
+          </div>
+        </div>
+
+      </div></div>
+    </div>
+

@@ -1,0 +1,113 @@
+    <!-- ============ TIME OFF ============ -->
+    <div class="view" id="view-timeoff">
+      <div class="scroll-col"><div class="main-wrap">
+
+        <div class="page-head-row"><div><h1>Time Off</h1><p>Balances, approvals, and the team leave calendar — 2026</p></div><button class="request-btn" onclick="openRequest()">+ Request Leave</button></div>
+
+        <div class="top-grid">
+          <div class="card balance-card">
+            <div class="balance-ring">
+                <svg viewBox="0 0 120 120" width="120" height="120">
+                    <circle cx="60" cy="60" r="50"
+                        fill="none"
+                        stroke="var(--cream-100)"
+                        stroke-width="10">
+                    </circle>
+
+                    <circle id="personal-balance-ring"
+                        cx="60" cy="60" r="50"
+                        fill="none"
+                        stroke="var(--gold-500)"
+                        stroke-width="10"
+                        stroke-linecap="round"
+                        stroke-dasharray="314"
+                        stroke-dashoffset="314"
+                        transform="rotate(-90 60 60)">
+                    </circle>
+                </svg>
+
+                <div class="t">
+                    <b id="personal-remaining">0</b>
+                    <span>Days Left</span>
+                </div>
+            </div>
+
+            <h4 id="personal-employee-name">Loading...</h4>
+            <div class="sub" id="personal-employee-role"></div>
+
+            <div class="balance-mini-row">
+                <div class="balance-mini">
+                    <b id="personal-entitlement">0</b>
+                    <span>Entitlement</span>
+                </div>
+
+                <div class="balance-mini">
+                    <b id="personal-carry-forward">0</b>
+                    <span>Carried</span>
+                </div>
+
+                <div class="balance-mini">
+                    <b id="personal-used">0</b>
+                    <span>Used</span>
+                </div>
+            </div>
+          </div>
+
+          
+        <div class="card approvals-card"
+            id="timeoff-approvals-card"
+            style="display:none;">
+
+            <div class="section-title">
+                Pending Your Approval
+            </div>
+
+            <div id="timeoff-pending-approvals">
+                <div class="empty-approvals">
+                    Loading pending requests...
+                </div>
+            </div>
+
+        </div>
+
+        </div>
+
+        <div class="section-title">Team Leave Balance</div>
+        <div class="card team-table-wrap">
+          <table class="ttable">
+            <thead><tr><th>Name</th><th>Start Date</th><th>Leave Year</th><th>Extra Days</th><th>Allowed</th><th>Entitlement</th><th>Used</th><th>Remaining</th><th>Carry Forward</th><th>Sick Days</th><th>Unpaid</th></tr></thead>
+            <tbody id="timeoff-team-balance-body">
+              
+            </tbody>
+          </table>
+        </div>
+
+        
+            <div class="section-title">Leave Calendar</div>
+
+            <div class="card cal-card">
+
+                <div class="cal-head-row">
+
+                    <div class="month-tabs" id="leave-calendar-months">
+                    </div>
+
+                    <div class="legend-row" id="leave-calendar-legend">
+                    </div>
+
+                </div>
+
+                <div class="cal-month active">
+
+                    <div class="cal-grid" id="leave-calendar-grid">
+                    </div>
+
+                </div>
+
+            </div>
+
+
+      </div></div>
+    </div>
+
+    

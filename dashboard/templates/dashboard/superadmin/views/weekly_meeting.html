@@ -1,0 +1,31 @@
+    <!-- ============ WEEKLY MEETING ============ -->
+    <div class="view" id="view-weeklymeeting">
+      <div class="queue-pane">
+        <div class="queue-top">
+          <h1>Weekly Meeting</h1>
+          <p>Manage agendas, assign topics, and share outcomes with the team.</p>
+          <button class="schedule-btn" onclick="openSchedule()">+ Schedule Meeting</button>
+          <div class="search-box"><input type="text" id="meeting-search" placeholder="Search meetings…">🔍</div>
+          <select class="host-select" id="meeting-host-filter">
+    <option value="">List created by: All Hosts</option>
+</select>
+          <div class="status-tabs"><button class="stab active" onclick="showQTab(this,'upcoming')">Upcoming</button><button class="stab" onclick="showQTab(this,'completed')">Completed</button></div>
+        </div>
+        <div class="queue-list">
+          <div class="qtab active" id="qtab-upcoming">
+                <div class="meeting-loading">Loading meetings...</div>
+            </div>
+
+            <div class="qtab" id="qtab-completed">
+                <div class="meeting-loading">Loading meetings...</div>
+            </div>
+        </div>
+      </div>
+
+      <div class="detail-pane">
+        <div class="detail-wrap" id="meeting-detail-wrap">
+          
+        </div>
+      </div>
+    </div>
+

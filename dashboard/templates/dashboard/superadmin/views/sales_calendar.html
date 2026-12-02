@@ -1,0 +1,51 @@
+    <!-- ============ SALES CALENDAR ============ -->
+    <div class="view" id="view-salescalendar">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Sales Calendar</h1><p>Every auto-generated outreach mission — accept one and it's on your calendar for real.</p></div><button class="add-member-btn" onclick="openWeeklyPlanning()">📅 Plan My Week</button></div>
+
+        <div class="chip-row">
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n">7</div><div class="l">Missions This Week</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n" id="cal-accepted-count">0</div><div class="l">Accepted</div></div></div>
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n">2</div><div class="l">🔥 Hot — Needs Daily Attention</div></div></div>
+        </div>
+
+        <div class="cal-week-grid">
+          <div class="cal-day-col">
+            <div class="cal-day-head"><b>Mon</b><span>18 Aug</span></div>
+            <div class="cal-day-missions" id="cal-day-mon">
+              <div class="mission-card hot"><div class="mission-top"><b>Tom Reilly</b><span class="mission-time">09:00</span></div><span class="mission-action">📞 Call — follow up on demo interest</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+              <div class="mission-card average"><div class="mission-top"><b>Omar Fathi</b><span class="mission-time">14:00</span></div><span class="mission-action">✉️ Email — check in on trial progress</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+            </div>
+          </div>
+          <div class="cal-day-col">
+            <div class="cal-day-head"><b>Tue</b><span>19 Aug</span></div>
+            <div class="cal-day-missions" id="cal-day-tue">
+              <div class="mission-card hot"><div class="mission-top"><b>Sara Novak</b><span class="mission-time">09:30</span></div><span class="mission-action">📞 Call — brand rollout discussion</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+              <div class="mission-card solid"><div class="mission-top"><b>Chen Wei</b><span class="mission-time">11:00</span></div><span class="mission-action">📞 Call — demo prep</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+            </div>
+          </div>
+          <div class="cal-day-col">
+            <div class="cal-day-head"><b>Wed</b><span>20 Aug</span></div>
+            <div class="cal-day-missions" id="cal-day-wed">
+              <div class="mission-card hot"><div class="mission-top"><b>Tom Reilly</b><span class="mission-time">10:00</span></div><span class="mission-action">📞 Follow-up call</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+              <div class="mission-card solid"><div class="mission-top"><b>Fatima Zayed</b><span class="mission-time">15:30</span></div><span class="mission-action">📞 Follow-up call — voicemail sent Aug 12</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+            </div>
+          </div>
+          <div class="cal-day-col">
+            <div class="cal-day-head"><b>Thu</b><span>21 Aug</span></div>
+            <div class="cal-day-missions" id="cal-day-thu">
+              <div class="mission-card hot"><div class="mission-top"><b>Sara Novak</b><span class="mission-time">09:30</span></div><span class="mission-action">✉️ Email — send onboarding checklist</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+              <div class="mission-card average"><div class="mission-top"><b>Aisha Karim</b><span class="mission-time">13:00</span></div><span class="mission-action">✉️ Email — intro &amp; pricing overview</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+            </div>
+          </div>
+          <div class="cal-day-col">
+            <div class="cal-day-head"><b>Fri</b><span>22 Aug</span></div>
+            <div class="cal-day-missions" id="cal-day-fri">
+              <div class="mission-card average"><div class="mission-top"><b>Marco Bianchi</b><span class="mission-time">10:30</span></div><span class="mission-action">📞 Intro call — first outreach</span><div class="mission-actions"><span class="ms-act accept" onclick="acceptMission(this)">Accept</span><span class="ms-act decline" onclick="this.closest('.mission-card').remove()">Decline</span></div></div>
+            </div>
+          </div>
+        </div>
+        <p style="font-size:11px; color:var(--ink-400); margin-top:14px;">🔥 Hot leads generate a reminder every hour until moved forward — shown here as one representative slot per day rather than 24, so the calendar stays usable.</p>
+      </div></div>
+    </div>
+

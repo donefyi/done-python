@@ -1,0 +1,41 @@
+    <!-- ============ VIDEO LIBRARY ============ -->
+    <div class="view" id="view-videolibrary">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Video Library</h1><p>AI-generated video content — free to every customer, ready to drop into the journey or the feed.</p></div><button class="add-member-btn" onclick="openCreateVideo()">+ Create Video with AI</button></div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n">6</div><div class="l">Total Videos</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">6</div><div class="l">Free to Customers</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">7</div><div class="l">Journey Placements</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n" id="vl-generating-count">1</div><div class="l">Generating Now</div></div></div>
+        </div>
+
+        <div class="video-grid" id="video-grid">
+          <div class="video-card generating">
+            <div class="video-thumb generating"><div class="video-spinner"></div></div>
+            <div class="video-card-body"><b>What's New — August Release</b><span class="video-meta">🤖 AI is generating this now…</span></div>
+          </div>
+          <div class="video-card">
+            <div class="video-thumb"><div class="video-play-ic">▶</div><span class="video-duration">1:32</span></div>
+            <div class="video-card-body"><b>Welcome to DONE</b><span class="video-meta">Created 2 Aug 2026 · Used in 3 touchpoints</span><div class="video-card-actions"><button class="ai-suggest-btn regen">Preview</button><button class="ai-suggest-btn use" onclick="sendVideoToFeed('Welcome to DONE')">Send to Feed</button></div></div>
+          </div>
+          <div class="video-card">
+            <div class="video-thumb"><div class="video-play-ic">▶</div><span class="video-duration">4:50</span></div>
+            <div class="video-card-body"><b>5-Minute Feature Tour</b><span class="video-meta">Created 28 Jul 2026 · Used in 1 touchpoint</span><div class="video-card-actions"><button class="ai-suggest-btn regen">Preview</button><button class="ai-suggest-btn use" onclick="sendVideoToFeed('5-Minute Feature Tour')">Send to Feed</button></div></div>
+          </div>
+          <div class="video-card">
+            <div class="video-thumb"><div class="video-play-ic">▶</div><span class="video-duration">3:15</span></div>
+            <div class="video-card-body"><b>How to Build Your First Course</b><span class="video-meta">Created 20 Jul 2026 · Used in 2 touchpoints</span><div class="video-card-actions"><button class="ai-suggest-btn regen">Preview</button><button class="ai-suggest-btn use" onclick="sendVideoToFeed('How to Build Your First Course')">Send to Feed</button></div></div>
+          </div>
+          <div class="video-card">
+            <div class="video-thumb"><div class="video-play-ic">▶</div><span class="video-duration">2:40</span></div>
+            <div class="video-card-body"><b>Verification Center Walkthrough</b><span class="video-meta">Created 15 Jul 2026 · Not yet used</span><div class="video-card-actions"><button class="ai-suggest-btn regen">Preview</button><button class="ai-suggest-btn use" onclick="sendVideoToFeed('Verification Center Walkthrough')">Send to Feed</button></div></div>
+          </div>
+          <div class="video-card">
+            <div class="video-thumb"><div class="video-play-ic">▶</div><span class="video-duration">0:45</span></div>
+            <div class="video-card-body"><b>Your Trial is Ending Soon</b><span class="video-meta">Created 10 Jul 2026 · Used in 1 touchpoint</span><div class="video-card-actions"><button class="ai-suggest-btn regen">Preview</button><button class="ai-suggest-btn use" onclick="sendVideoToFeed('Your Trial is Ending Soon')">Send to Feed</button></div></div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+

@@ -1,0 +1,56 @@
+<!-- ===== Add Team Member Modal ===== -->
+<div class="modal-backdrop" id="modal-addmember">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3>Add Team Member</h3></div>
+    <div class="modal-body">
+
+      <div class="photo-row-acc">
+        <div class="photo-upload-acc">
+          <div class="photo-circle-acc">👤</div>
+          <div class="photo-actions-acc"><div class="photo-act-btn">🗑</div><div class="photo-act-btn">✎</div></div>
+        </div>
+        <span>Profile picture</span>
+      </div>
+
+      <div class="field-row">
+        <div><span class="field-label">First name</span><input class="field-input" id="ta-first-name" type="text" placeholder="e.g. Sean"></div>
+        <div><span class="field-label">Last name</span><input class="field-input" id="ta-last-name" type="text" placeholder="e.g. Demonstration"></div>
+      </div>
+      <div class="field-row">
+        <div><span class="field-label">Email</span><input class="field-input" type="email" id="ta-email" placeholder="name@done.fyi"></div>
+        <div><span class="field-label">Phone</span><input class="field-input" type="tel" id="ta-phone" placeholder="+00 000 0000"></div>
+      </div>
+      <div class="field-row">
+        <div><span class="field-label">Date of birth</span><input class="field-input" id="ta-dob" type="date"></div>
+        <div>
+            <span class="field-label">Reports To</span>
+
+            <select id="ta-new-reports-to" name="reports_to" class="field-input">
+                <option value="">Select Reports To</option>
+                <option value="1">Mark Dickinson</option>
+                <option value="8039">Raj Chauhan</option>
+            </select>
+        </div>
+      </div>
+
+      <span class="field-label">Role</span>
+      <div class="role-select-row" id="role-select-row">
+        <div class="role-opt" onclick="setRole(this,'Super Admin')"><b>Super Admin</b><span>Full control</span></div>
+        <div class="role-opt active" onclick="setRole(this,'Admin')"><b>Admin</b><span>Operational</span></div>
+        <div class="role-opt" onclick="setRole(this,'Developer')"><b>Developer</b><span>Scoped to own work</span></div>
+      </div>
+
+      <input type="hidden" id="ta-new-role" name="role" value="ADMIN">
+
+      <div class="access-preview-acc" id="access-preview-acc">
+        <h5>Access as Admin</h5>
+        <div class="sub">Pulled live from Access &amp; Permissions</div>
+        <div class="access-list-acc" id="access-list-acc"></div>
+      </div>
+
+      <button class="send-btn" onclick="saveTeamMember()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+

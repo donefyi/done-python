@@ -1,0 +1,17 @@
+<!-- ===== Create Video with AI Modal ===== -->
+<div class="modal-backdrop" id="modal-createvideo">
+  <div class="modal">
+    <div class="modal-head"><h3>Create Video with AI</h3></div>
+    <div class="modal-body">
+      <span class="field-label">Title</span>
+      <input class="field-input" type="text" id="cv-title" placeholder="e.g. How to Add Your First Location">
+      <span class="field-label">What's this video about?</span>
+      <textarea class="reply-box" id="cv-prompt" placeholder="e.g. A 2-minute walkthrough showing new users how to add a Location and invite a team member — friendly, upbeat, screen-recording style"></textarea>
+      <span class="field-label">Tone</span>
+      <select class="field-select" id="cv-tone"><option>Friendly &amp; Casual</option><option>Professional</option><option>Energetic</option></select>
+      <div class="checkbox-row" style="margin-bottom:14px;"><input type="checkbox" id="cv-free" checked><label for="cv-free">Send free to every customer's account — no charge, no upsell</label></div>
+      <button class="send-btn" onclick="generateVideo()">Generate Video</button>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,138 @@
+<!-- ===== Leave Request Modal ===== -->
+<div class="modal-backdrop" id="modal-request">
+    <div class="modal">
+
+        <div class="modal-head">
+            <h3>Request Leave</h3>
+            <button type="button"
+                    onclick="closeRequest()"
+                    aria-label="Close"
+                    style="background:none;border:0;cursor:pointer;">
+                &times;
+            </button>
+        </div>
+
+        <form id="leave-request-form">
+            <div class="modal-body">
+
+                <label class="field-label" for="leave-category">
+                    Leave type
+                </label>
+
+                <select class="field-select"
+                        id="leave-category"
+                        name="category"
+                        required>
+                    <option value="paid">Vacation</option>
+                    <option value="sick">Sick Leave</option>
+                    <option value="unpaid">Unpaid Leave</option>
+                </select>
+
+                <div class="field-row">
+                    <div>
+                        <label class="field-label" for="leave-start-date">
+                            Start date
+                        </label>
+                        <input class="field-input"
+                               id="leave-start-date"
+                               name="start_date"
+                               type="date"
+                               required>
+                    </div>
+
+                    <div>
+                        <label class="field-label" for="leave-end-date">
+                            End date
+                        </label>
+                        <input class="field-input"
+                               id="leave-end-date"
+                               name="end_date"
+                               type="date"
+                               required>
+                    </div>
+                </div>
+
+                
+                <span class="field-label">Duration</span>
+
+                <div class="halfday-row" id="leave-duration-options">
+                    <div class="halfday-opt active"
+                        data-duration="full"
+                        role="button"
+                        tabindex="0">
+                        Full Day
+                    </div>
+
+                    <div class="halfday-opt"
+                        data-duration="half"
+                        role="button"
+                        tabindex="0">
+                        Half Day
+                    </div>
+                </div>
+
+                <input type="hidden"
+                    id="leave-duration"
+                    name="duration"
+                    value="full">
+
+                <!-- Half-day session selection -->
+                <div id="leave-session-wrapper"
+                    style="display:none; margin-top:15px;">
+
+                    <label class="field-label" for="leave-session">
+                        Select Session
+                    </label>
+
+                    <select class="field-select"
+                            id="leave-session"
+                            name="session">
+                        <option value="">Select session</option>
+                        <option value="morning">
+                            Morning Session (First Half)
+                        </option>
+                        <option value="afternoon">
+                            Afternoon Session (Second Half)
+                        </option>
+                    </select>
+                </div>
+
+
+                <input type="hidden"
+                       id="leave-duration"
+                       name="duration"
+                       value="full">
+
+                <label class="field-label" for="leave-reason">
+                    Reason (optional)
+                </label>
+
+                <input class="field-input"
+                       id="leave-reason"
+                       name="reason"
+                       type="text"
+                       placeholder="Add a note for your approver…">
+
+                <div class="routing-note" id="leave-routing-note">
+                    Your request will be sent for approval.
+                </div>
+
+                <div id="leave-request-message"
+                     role="status"
+                     aria-live="polite"
+                     style="display:none;margin:12px 0;">
+                </div>
+
+                <button class="send-btn"
+                        id="leave-submit-btn"
+                        type="submit">
+                    Submit Request
+                </button>
+
+            </div>
+        </form>
+
+    </div>
+</div>
+
+

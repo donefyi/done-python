@@ -1,0 +1,27 @@
+    <!-- ============ TRAINING LIBRARY ============ -->
+    <div class="view" id="view-traininglibrary">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Training Library</h1><p>DONE's own program repository — the same content that powers custom offers, My Feed freebies, and paid Advanced/Online Training.</p></div></div>
+
+        <div class="hierarchy-band">
+          <p>This is hosted once, centrally — every program can go out three ways: free in <b>My Feed</b> as a goodwill drop, paid in a customer's <b>Advanced Training</b> or <b>Online Training</b> space, or bundled into a custom <b>Offer</b>. Click any program to see its full brief, attach slides, link it to a live session, or regenerate its sales blurb with AI.</p>
+        </div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n">20</div><div class="l">Programs</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">2</div><div class="l">Free in My Feed</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">3</div><div class="l">Linked to Master Pricing</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n" id="tl-linked-sessions">0</div><div class="l">Linked to a Live Session</div></div></div>
+        </div>
+
+        <div class="period-tabs" id="tl-cat-tabs">
+          <button class="ptab active" onclick="filterTrainingLibrary(this,'all')">All 20</button>
+          <button class="ptab" onclick="filterTrainingLibrary(this,'A')">🔥 Morale Boosting</button>
+          <button class="ptab" onclick="filterTrainingLibrary(this,'B')">📈 Performance</button>
+          <button class="ptab" onclick="filterTrainingLibrary(this,'C')">🎓 Management &amp; Technical</button>
+        </div>
+
+        <div class="tl-grid" id="tl-grid"></div>
+      </div></div>
+    </div>
+

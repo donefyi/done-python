@@ -1,0 +1,49 @@
+<!-- ===== Countries Modal ===== -->
+<div class="modal-backdrop" id="modal-countries">
+  <div class="modal online-modal">
+    <div class="online-map-head">
+      <h3>🌍 Countries — <span id="countries-count">9</span> where DONE is used</h3>
+      <span>Pulled from Accounts, de-duplicated</span>
+    </div>
+    <div class="countries-fix-note">
+      <b>Fixed:</b> this used to add up every account's country count — an account in Kuwait + UAE and another in Kuwait + UAE + Bahrain read as <s>5</s>. It now counts each country once across all accounts, so that same data reads as <b>3</b>. Below, all 8 current accounts combine to <b>9</b> unique countries — not the 16 you'd get by summing them.
+    </div>
+    <div class="online-map-layout">
+      <div class="online-map-col">
+        <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+          <path class="map-continent" d="M120,70 C180,50 250,60 270,110 C290,160 260,200 230,220 C200,240 160,230 140,200 C110,170 90,120 120,70 Z"/>
+          <path class="map-continent" d="M230,260 C270,250 300,280 300,330 C300,380 280,420 250,430 C220,420 210,370 210,320 C210,290 210,270 230,260 Z"/>
+          <path class="map-continent" d="M470,80 C510,70 550,80 555,110 C560,140 530,155 500,150 C475,145 460,110 470,80 Z"/>
+          <path class="map-continent" d="M480,175 C540,165 575,190 578,240 C580,290 560,340 530,375 C500,340 475,290 470,240 C468,210 465,190 480,175 Z"/>
+          <path class="map-continent" d="M570,60 C650,45 750,55 830,90 C880,115 895,150 880,180 C860,210 800,220 750,215 C700,210 650,230 610,210 C580,195 560,160 565,120 C567,100 560,75 570,60 Z"/>
+          <path class="map-continent" d="M800,330 C840,320 880,335 895,360 C905,380 890,400 860,405 C830,410 800,400 790,375 C785,355 790,340 800,330 Z"/>
+
+          <g id="countrydot-uae"><circle class="country-dot" cx="600" cy="200" r="6"/></g>
+          <g id="countrydot-kuwait"><circle class="country-dot" cx="580" cy="175" r="6"/></g>
+          <g id="countrydot-bahrain"><circle class="country-dot" cx="590" cy="190" r="6"/></g>
+          <g id="countrydot-saudi"><circle class="country-dot" cx="565" cy="205" r="6"/></g>
+          <g id="countrydot-qatar"><circle class="country-dot" cx="595" cy="193" r="6"/></g>
+          <g id="countrydot-oman"><circle class="country-dot" cx="618" cy="215" r="6"/></g>
+          <g id="countrydot-lebanon"><circle class="country-dot" cx="545" cy="153" r="6"/></g>
+          <g id="countrydot-jordan"><circle class="country-dot" cx="545" cy="170" r="6"/></g>
+          <g id="countrydot-egypt"><circle class="country-dot" cx="513" cy="205" r="6"/></g>
+        </svg>
+      </div>
+      <div class="online-list-col">
+        <div class="country-row" onmouseenter="highlightCountry('uae',true)" onmouseleave="highlightCountry('uae',false)"><div class="country-flag">🇦🇪</div><div class="online-user-main"><b>United Arab Emirates</b><span>Done Team, Al Waha, Gulf Dining, Emirates F&amp;B, Muscat Dining</span></div><div class="country-count">5</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('kuwait',true)" onmouseleave="highlightCountry('kuwait',false)"><div class="country-flag">🇰🇼</div><div class="online-user-main"><b>Kuwait</b><span>Al Waha Hospitality, Gulf Dining Collective</span></div><div class="country-count">2</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('bahrain',true)" onmouseleave="highlightCountry('bahrain',false)"><div class="country-flag">🇧🇭</div><div class="online-user-main"><b>Bahrain</b><span>Gulf Dining Collective, Arabian Gulf F&amp;B</span></div><div class="country-count">2</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('saudi',true)" onmouseleave="highlightCountry('saudi',false)"><div class="country-flag">🇸🇦</div><div class="online-user-main"><b>Saudi Arabia</b><span>Emirates F&amp;B Holdings, Arabian Gulf F&amp;B</span></div><div class="country-count">2</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('qatar',true)" onmouseleave="highlightCountry('qatar',false)"><div class="country-flag">🇶🇦</div><div class="online-user-main"><b>Qatar</b><span>Arabian Gulf F&amp;B</span></div><div class="country-count">1</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('oman',true)" onmouseleave="highlightCountry('oman',false)"><div class="country-flag">🇴🇲</div><div class="online-user-main"><b>Oman</b><span>Muscat Dining Co.</span></div><div class="country-count">1</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('lebanon',true)" onmouseleave="highlightCountry('lebanon',false)"><div class="country-flag">🇱🇧</div><div class="online-user-main"><b>Lebanon</b><span>Levant Hospitality Partners</span></div><div class="country-count">1</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('jordan',true)" onmouseleave="highlightCountry('jordan',false)"><div class="country-flag">🇯🇴</div><div class="online-user-main"><b>Jordan</b><span>Levant Hospitality Partners</span></div><div class="country-count">1</div></div>
+        <div class="country-row" onmouseenter="highlightCountry('egypt',true)" onmouseleave="highlightCountry('egypt',false)"><div class="country-flag">🇪🇬</div><div class="online-user-main"><b>Egypt</b><span>Nile Hospitality Group</span></div><div class="country-count">1</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+

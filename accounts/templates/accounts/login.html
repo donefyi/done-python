@@ -1,0 +1,123 @@
+{% load static %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Log in · DONE Super Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#1B1F27;-webkit-font-smoothing:antialiased;background:#0A1F3A}
+a{color:#A9812F;text-decoration:none}a:hover{color:#0F2747}
+.serif{font-family:'Fraunces',Georgia,serif}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font-size:13.5px;font-weight:600;color:#1B1F27}
+.inp{position:relative}
+.inp input{width:100%;min-height:52px;box-sizing:border-box;border:1px solid #E2D8C2;border-radius:14px;padding:0 16px 0 46px;font:500 15.5px Inter,sans-serif;color:#1B1F27;background:#FDFBF7;transition:border-color .15s,box-shadow .15s}
+.inp input:focus{outline:none;border-color:#C6A15B;box-shadow:0 0 0 4px rgba(198,161,91,.18);background:#fff}
+.inp .ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);pointer-events:none}
+.inp .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#5B6472}
+.inp .eye:hover{background:#F3EEE2;color:#0A1F3A}
+.go{width:100%;min-height:54px;border:0;border-radius:999px;background:linear-gradient(135deg,#C6A15B,#A9812F);color:#0A1F3A;font:700 16px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 14px 30px -14px rgba(169,129,47,.8)}
+.go:hover{filter:brightness(1.05)}
+.link-btn{border:0;background:none;padding:0;font:600 14px Inter,sans-serif;color:#A9812F;cursor:pointer;min-height:44px}
+.link-btn:hover{color:#0F2747}
+.x{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:12px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#5B6472}
+.x:hover{background:#F3EEE2;color:#0A1F3A}
+.err{font-size:13px;color:#AE3B34;font-weight:600}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:760px){.side{display:none !important}}
+
+.inp input {background:#e8f0fd}
+#pw {padding-right:56px}
+a.link-btn {min-height:auto;color:#85601b}
+#login-help:target {outline:2px solid #a9812f}
+.notice {background:#fff2ef;color:#8c3029;border-radius:12px;padding:12px 16px}
+@media(max-width:760px){
+  body > .page {padding:16px!important}
+  .form-panel {padding:55px 24px 28px!important}
+  .inp input {font-size:16px}
+}
+</style>
+</head><body><div class="page" style="position:relative;width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:48px 20px;box-sizing:border-box;overflow:hidden">
+
+<!-- backdrop: the website, dimmed -->
+<img src="{% static 'accounts/login/background.jpg' %}" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(6px);transform:scale(1.05)">
+<div aria-hidden="true" style="position:absolute;inset:0;background:radial-gradient(800px 500px at 50% 40%,rgba(10,31,58,.55),rgba(7,23,44,.88))"></div>
+
+<!-- dialog -->
+<div role="main" aria-labelledby="login-title" style="position:relative;width:100%;max-width:960px;display:flex;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 50px 100px -30px rgba(0,0,0,.6),0 0 0 1px rgba(227,207,160,.25)">
+
+<!-- brand side -->
+<div class="side" style="flex:0 0 400px;position:relative;background:radial-gradient(500px 300px at 100% 0%,rgba(198,161,91,.25),transparent 70%),#0A1F3A;padding:44px 40px 0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden">
+<span class="serif" style="font-size:36px;font-weight:700;color:#FAF7F1;line-height:1">done<span style="color:#C6A15B">.</span></span>
+<h2 class="serif" style="margin:44px 0 0;font-size:40px;font-weight:500;line-height:1.08;letter-spacing:-0.8px;color:#FAF7F1">Welcome back.<br><em style="color:#C6A15B">Your academy is waiting.</em></h2>
+<div style="margin-top:28px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:10px;align-items:center;font-size:14.5px;color:#BAC2CF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C6A15B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Pick up your learning where you left off</div>
+<div style="display:flex;gap:10px;align-items:center;font-size:14.5px;color:#BAC2CF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C6A15B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Today's briefing and checklists</div>
+<div style="display:flex;gap:10px;align-items:center;font-size:14.5px;color:#BAC2CF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C6A15B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Your team, your feed, your progress</div>
+</div>
+<div style="margin-top:auto;padding-top:36px;display:flex;justify-content:center;height:300px;overflow:hidden">
+<img src="{% static 'accounts/login/academy-phone.png' %}" alt="" aria-hidden="true" style="width:230px;height:auto;align-self:flex-start;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))">
+</div>
+</div>
+
+<!-- form side -->
+<div class="form-panel" style="flex:1 1 420px;min-width:0;position:relative;padding:56px 56px 40px;box-sizing:border-box">
+<a href="https://done.fyi/" class="x" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+
+<!-- LOGIN -->
+<div class="mono" style="font-size:12px;letter-spacing:2.2px;color:#A9812F;font-weight:600">LOG IN</div>
+<h1 id="login-title" class="serif" style="margin:12px 0 0;font-size:36px;font-weight:500;letter-spacing:-0.6px;color:#0A1F3A">Good to see you.</h1>
+<p style="margin:8px 0 0;font-size:15.5px;color:#5B6472">Log in to your DONE academy.</p>
+
+<form method="post" style="margin-top:30px;display:flex;flex-direction:column;gap:18px">
+{% csrf_token %}
+{% for message in messages %}<div class="notice" role="alert">{{ message }}</div>{% endfor %}
+<div class="field">
+<label for="em">Email or username</label>
+<div class="inp">
+<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B93A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+<input id="em" name="identity" type="text" autocomplete="username" value="{{ request.POST.identity }}" placeholder="Email or username" required>
+</div>
+
+</div>
+<div class="field">
+<div style="display:flex;justify-content:space-between;align-items:center"><label for="pw">Password</label><a class="link-btn" href="#login-help">Forgot password?</a></div>
+<div class="inp">
+<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B93A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg>
+<input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+<button type="button" class="eye" aria-label="Show password" aria-pressed="false" aria-controls="pw">
+
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+</div>
+
+</div>
+
+<button type="submit" class="go">
+
+Log in<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+</button>
+</form>
+
+<div id="login-help" tabindex="-1" style="margin-top:26px;padding:16px 18px;border-radius:14px;background:#FAF7F1;display:flex;gap:12px;align-items:flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9812F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+<p style="margin:0;font-size:13.5px;line-height:1.55;color:#5B6472">Trouble logging in? Contact your DONE administrator for help resetting your access.</p>
+</div>
+
+<div style="margin-top:22px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:#5B6472">
+
+
+</div>
+
+
+</div></div></div>
+<script>
+const eye = document.querySelector('.eye');
+const password = document.getElementById('pw');
+eye.addEventListener('click', () => {
+    const visible = password.type === 'password';
+    password.type = visible ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(visible));
+    eye.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+});
+</script></body></html>

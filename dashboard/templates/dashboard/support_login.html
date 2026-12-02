@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in to Live Help | DONE</title>
+  <link rel="stylesheet" href="{% static 'dashboard/support.css' %}">
+</head>
+<body>
+  <header class="support-header"><a href="{% url 'support_home' %}">DONE <strong>Live Help</strong></a></header>
+  <main class="support-panel support-login">
+    <h1>Sign in to Live Help</h1>
+    <form method="post" class="support-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button>Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+    <!-- ============ IN-FEED ADS ============ -->
+    <div class="view" id="view-ads">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>In-Feed Ads</h1><p>Offers DONE proposes to customers, right inside their feed — with real checkout attached.</p></div></div>
+
+        <div class="chip-row">
+          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n">2</div><div class="l">Active Ads</div></div></div>
+          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">7,010</div><div class="l">Total Impressions</div></div></div>
+          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">18</div><div class="l">Purchases</div></div></div>
+          <div class="stat-chip red"><div class="dot2"></div><div><div class="n">$124,200</div><div class="l">Ad Revenue (MTD)</div></div></div>
+        </div>
+
+        <div class="ca-layout">
+          <div class="ca-main">
+            <div class="card ca-card">
+              <h3 class="sect-label"><span class="ic">🛍</span>Create Ad Offer</h3>
+              <div class="field-row">
+                <div><span class="field-label">Ad title</span><input class="field-input" type="text" id="ad-title" placeholder="e.g. Management Development Program — Limited Offer" oninput="updateAdPreview()"></div>
+                <div><span class="field-label">Product</span>
+                  <select class="field-select" id="ad-product" onchange="updateAdPreview()">
+                    <option value="9750">Management Development Program — $9,750</option>
+                    <option value="4950">Train the Trainer — $4,950</option>
+                    <option value="6790">Future Leaders Program — $6,790</option>
+                    <option value="59">Custom App Add-on — $59/mo</option>
+                    <option value="0">Custom Offer</option>
+                  </select>
+                </div>
+              </div>
+              <span class="field-label">Description</span>
+              <textarea class="reply-box" id="ad-desc" placeholder="Why should they buy this, right now?" oninput="updateAdPreview()"></textarea>
+              <div class="field-row">
+                <div><span class="field-label">Special price <span style="color:var(--ink-400); font-weight:600;">(overrides list price)</span></span><span class="mp-prefix">$</span><input class="field-input" type="number" id="ad-price" placeholder="e.g. 6900" style="display:inline-block; width:calc(100% - 24px);" oninput="updateAdPreview()"></div>
+                <div><span class="field-label">Runs</span><div class="field-row" style="margin-bottom:0;"><input class="field-input" type="date"><input class="field-input" type="date"></div></div>
+              </div>
+              <span class="field-label">Audience</span>
+              <div class="role-select-row" id="ad-audience-row">
+                <div class="role-opt active" data-aud="all"><b>All Users</b><span>7,623 people</span></div>
+                <div class="role-opt" data-aud="free"><b>Free / Ad-Supported</b><span>Only unpaid tier</span></div>
+                <div class="role-opt" data-aud="type"><b>User Type</b><span>e.g. only Managers</span></div>
+              </div>
+              <button class="send-btn" style="max-width:180px;" onclick="launchAd()">Launch Ad</button>
+            </div>
+
+            <div class="card" style="padding:0;">
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th>Ad</th><th>Status</th><th>Impressions</th><th>Clicks</th><th>Purchases</th><th>Revenue</th><th>Actions</th></tr></thead>
+                  <tbody id="ad-performance-body">
+                    <tr><td><b>Management Development Program — Limited Offer</b></td><td><span class="prod-pill high">Active</span></td><td>4,120</td><td>312</td><td>18</td><td>$124,200</td><td><div class="row-actions"><div class="ra-mini">⏸</div></div></td></tr>
+                    <tr><td><b>Free Future Leaders Webinar</b></td><td><span class="prod-pill high">Active</span></td><td>2,890</td><td>401</td><td>0</td><td>$0</td><td><div class="row-actions"><div class="ra-mini">⏸</div></div></td></tr>
+                    <tr><td><b>Custom App Upsell</b></td><td><span class="prod-pill mid">Draft</span></td><td>0</td><td>0</td><td>0</td><td>$0</td><td><div class="row-actions"><div class="ra-mini">▶</div></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="ca-summary-panel">
+            <span class="field-label" style="color:var(--ink-600);">Live Preview — how the offer lands in their feed</span>
+            <div class="feed-preview-card ad-preview-card">
+              <div class="feed-preview-head">
+                <div class="feed-preview-avatar">D!</div>
+                <div><b>DONE Team</b><span>Sponsored</span></div>
+                <span class="ad-sponsored-tag">AD</span>
+              </div>
+              <div class="feed-preview-body">
+                <b id="ad-preview-title">Untitled offer</b>
+                <p id="ad-preview-desc">Your offer description appears here.</p>
+                <div class="ad-preview-buy-row">
+                  <span class="ad-preview-price" id="ad-preview-price">$0</span>
+                  <button class="ai-suggest-btn use" style="flex:none; padding:9px 18px;">Buy Now</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+

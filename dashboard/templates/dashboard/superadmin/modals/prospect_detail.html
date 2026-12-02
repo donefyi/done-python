@@ -1,0 +1,48 @@
+<!-- ===== Prospect Detail Modal ===== -->
+<div class="modal-backdrop" id="modal-prospectdetail">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-head"><h3 id="pd-name">Prospect</h3></div>
+    <div class="modal-body">
+      <p id="pd-company" style="font-size:12px; color:var(--ink-400); margin:-8px 0 4px;">Company</p>
+      <p id="pd-email" style="font-size:11px; color:var(--gold-600); margin:0 0 16px; font-family:'IBM Plex Mono',monospace;">email@example.com</p>
+
+      <span class="field-label">Lead Temperature</span>
+      <div class="role-select-row" id="pd-temp-row" style="margin-bottom:8px;">
+        <div class="role-opt" data-temp="hot" onclick="setProspectTemp(this,'hot')"><b>🔥 Hot</b><span>Hourly reminders</span></div>
+        <div class="role-opt" data-temp="solid" onclick="setProspectTemp(this,'solid')"><b>✅ Solid</b><span>Daily reminders</span></div>
+        <div class="role-opt" data-temp="average" onclick="setProspectTemp(this,'average')"><b>🕐 Average</b><span>Weekly reminders</span></div>
+      </div>
+      <div class="path-explainer" id="pd-temp-explainer">Weekly reminders — a gentle nudge to stay in touch.</div>
+
+      <div class="pd-contact-row">
+        <span class="field-label" style="margin-bottom:0;">Contacts logged</span>
+        <span class="pd-contact-count" id="pd-contact-count">0 of 7</span>
+      </div>
+      <div class="pd-contact-track"><div class="pd-contact-fill" id="pd-contact-fill" style="width:0%;"></div></div>
+      <p style="font-size:10px; color:var(--ink-400); margin:4px 0 16px;">Reaching 7 with no conversion self-archives this lead — then it only gets a low-pressure email every 90 days.</p>
+
+      <span class="field-label">Timeline <span style="color:var(--ink-400); font-weight:600;">— emails and calls, in one place</span></span>
+      <div class="pd-activity-log" id="pd-activity-log"></div>
+
+      <div class="pd-action-tabs">
+        <div class="pd-action-tab active" onclick="setProspectActionTab(this,'email')">✉️ Send Email</div>
+        <div class="pd-action-tab" onclick="setProspectActionTab(this,'call')">📞 Log Call</div>
+      </div>
+      <button class="ai-suggest-btn use" style="width:100%; margin-bottom:14px; padding:11px;" onclick="jumpToOfferBuilder()">🎯 Build Training Offer for This Client</button>
+
+      <div id="pd-email-form">
+        <span class="field-label">Subject</span>
+        <input class="field-input" type="text" id="pd-email-subject" placeholder="e.g. Following up on our call">
+        <span class="field-label">Message</span>
+        <textarea class="reply-box" id="pd-email-body" placeholder="Write your email…"></textarea>
+        <button class="ai-suggest-btn use" style="padding:10px 18px;" onclick="sendProspectEmail()">Send Email</button>
+      </div>
+      <div id="pd-call-form" style="display:none;">
+        <span class="field-label">Call notes</span>
+        <textarea class="reply-box" id="pd-call-notes" placeholder="e.g. Called, left voicemail, will try again Thursday"></textarea>
+        <button class="ai-suggest-btn use" style="padding:10px 18px;" onclick="logProspectCall()">Log Call</button>
+      </div>
+    </div>
+  </div>
+</div>
+

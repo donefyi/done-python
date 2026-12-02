@@ -1,0 +1,61 @@
+    <!-- ============ MARKETING TEAM ============ -->
+    <div class="view" id="view-marketingteam">
+      <div class="scroll-col"><div class="main-wrap">
+        <div class="page-head-row"><div><h1>Marketing Team</h1><p>Everyone with access to the Marketing tab — their own hierarchy, separate from our internal dev/ops team.</p></div></div>
+
+        <div class="hierarchy-band">
+          <p>Marketing has its own three tiers: <b>Super Admin</b> runs the whole Marketing function and can create other marketing team members; <b>Sales Manager</b> has full Marketing access but can't create accounts; <b>Sales Executive</b> sees only their own prospects, calendar, and inbox. Anyone here can also be granted access to other back-end areas individually below.</p>
+        </div>
+
+        <div class="card ca-card">
+          <h3 class="sect-label"><span class="ic">👤</span>Create Marketing Team Member</h3>
+          <div class="field-row">
+            <div><span class="field-label">First name</span><input class="field-input" type="text" id="mt-first"></div>
+            <div><span class="field-label">Last name</span><input class="field-input" type="text" id="mt-last"></div>
+          </div>
+          <div class="field-row">
+            <div><span class="field-label">Email</span><input class="field-input" type="email" id="mt-email"></div>
+            <div><span class="field-label">Phone</span><input class="field-input" type="tel" id="mt-phone"></div>
+          </div>
+          <div class="field-row">
+            <div><span class="field-label">Username</span><input class="field-input" type="text" id="mt-username"></div>
+            <div><span class="field-label">Password</span><input class="field-input" type="password" id="mt-password"></div>
+          </div>
+
+          <span class="field-label">Role</span>
+          <div class="role-select-row" id="mt-role-row">
+            <div class="role-opt active" data-role="Super Admin" onclick="setMktRole(this)"><b>Super Admin</b><span>Runs Marketing</span></div>
+            <div class="role-opt" data-role="Sales Manager" onclick="setMktRole(this)"><b>Sales Manager</b><span>Full access</span></div>
+            <div class="role-opt" data-role="Sales Executive" onclick="setMktRole(this)"><b>Sales Executive</b><span>Own prospects only</span></div>
+          </div>
+          <div class="access-preview-acc" id="mt-access-preview" style="margin-bottom:16px;">
+            <h5>Access as Super Admin</h5>
+            <div class="sub">Marketing tab only, unless granted more below</div>
+            <div class="access-list-acc" id="mt-access-list"></div>
+          </div>
+
+          <span class="field-label">Additional back-end access <span style="color:var(--ink-400); font-weight:600;">(optional — beyond Marketing)</span></span>
+          <div class="mt-extra-grid">
+            <label class="checkbox-row"><input type="checkbox" value="Accounts"><span>Accounts</span></label>
+            <label class="checkbox-row"><input type="checkbox" value="Users / Admin User"><span>Users / Admin User</span></label>
+            <label class="checkbox-row"><input type="checkbox" value="Task Manager"><span>Task Manager</span></label>
+            <label class="checkbox-row"><input type="checkbox" value="Revenue Reports"><span>Revenue Reports</span></label>
+          </div>
+
+          <button class="send-btn" style="max-width:220px; margin-top:16px;" onclick="createMarketingTeamMember()">Create Team Member</button>
+        </div>
+
+        <div class="card" style="padding:0;">
+          <div class="rtable-wrap">
+            <table class="rtable">
+              <thead><tr><th>Name</th><th>Email</th><th>Username</th><th>Role</th><th>Additional Access</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="mt-table-body">
+                <tr><td><b>Samuel Graham</b></td><td>samuel@done.fyi</td><td>samuel.g</td><td><span class="mkt-role-badge superadmin">Super Admin</span></td><td>—</td><td><span class="prod-pill high">Active</span></td><td><div class="row-actions"><div class="ra-mini">✎</div></div></td></tr>
+                <tr><td><b>Karim Aziz</b></td><td>karim@done.fyi</td><td>karim.a</td><td><span class="mkt-role-badge exec">Sales Executive</span></td><td>—</td><td><span class="prod-pill high">Active</span></td><td><div class="row-actions"><div class="ra-mini">✎</div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div></div>
+    </div>
+

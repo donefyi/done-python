@@ -1,0 +1,81 @@
+<div class="modal-backdrop" id="modal-schedule">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Schedule a Meeting</h3>
+    </div>
+
+    <div class="modal-body">
+
+      <span class="field-label">Meeting title</span>
+      <input
+        class="field-input"
+        type="text"
+        id="meeting-title"
+        placeholder="e.g. Weekly Sync"
+      >
+
+      <div class="field-row">
+        <div>
+          <span class="field-label">Start date</span>
+          <input
+            class="field-input"
+            type="date"
+            id="meeting-date"
+          >
+        </div>
+
+        <div>
+          <span class="field-label">Start time</span>
+          <input
+            class="field-input"
+            type="time"
+            id="meeting-time"
+          >
+        </div>
+      </div>
+
+      <span class="field-label">Invite team members</span>
+
+      <div class="team-search" id="ts-meetinginvite">
+        <div
+          class="team-search-chips"
+          id="ts-meetinginvite-chips">
+        </div>
+
+        <div class="team-search-input-wrap">
+          <input
+            type="text"
+            class="team-search-input"
+            id="ts-meetinginvite-input"
+            placeholder="Search team members…"
+            oninput="filterTeamSearch('meetinginvite')"
+            onfocus="openTeamDropdown('meetinginvite')"
+            onblur="setTimeout(()=>closeTeamDropdown('meetinginvite'),120)"
+          >
+
+          <div
+            class="team-search-dropdown"
+            id="ts-meetinginvite-dropdown">
+          </div>
+        </div>
+      </div>
+
+      <p class="invite-note">
+        Pulled live from Team Accounts — type a name to search the full roster, however large it gets.
+      </p>
+
+      <p id="meeting-create-message"></p>
+
+      <button
+        class="send-btn"
+        id="meeting-create-btn"
+        onclick="scheduleMeeting()">
+        Schedule Meeting
+      </button>
+
+    </div>
+  </div>
+</div>
+
+
+

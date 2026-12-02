@@ -1,0 +1,259 @@
+<!-- TASK DETAIL WORKSPACE MODAL -->
+<div class="modal-backdrop" id="modal-task-workspace">
+
+    <div class="modal task-workspace-modal">
+
+        <!-- Header -->
+        <div class="modal-head tw-header">
+            <div>
+                <div class="tw-header-label">TASK WORKSPACE</div>
+                <h3 id="tw-title">Task Details</h3>
+                <div class="tw-header-meta">
+                    <span id="tw-category">Development</span>
+                    <span>•</span>
+                    <span id="tw-task-id">#0</span>
+                </div>
+            </div>
+
+            <button type="button"
+                    class="tw-close"
+                    onclick="closeTaskWorkspace()">
+                &times;
+            </button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tw-tabs">
+
+            <button type="button"
+                    class="tw-tab active"
+                    data-tab="overview"
+                    onclick="showTaskWorkspaceTab('overview', this)">
+                Overview
+            </button>
+
+            <button type="button"
+                    class="tw-tab"
+                    data-tab="comments"
+                    onclick="showTaskWorkspaceTab('comments', this)">
+                Comments
+                <span id="tw-comment-count">0</span>
+            </button>
+
+            <button type="button"
+                    class="tw-tab"
+                    data-tab="history"
+                    onclick="showTaskWorkspaceTab('history', this)">
+                Activity History
+            </button>
+
+            <button type="button"
+                    class="tw-tab"
+                    data-tab="time"
+                    onclick="showTaskWorkspaceTab('time', this)">
+                Time Tracking
+            </button>
+
+        </div>
+
+        <!-- Modal Content -->
+        <div class="modal-body tw-body">
+
+            <!-- OVERVIEW -->
+            <div class="tw-panel active" id="tw-panel-overview">
+
+                <div class="tw-section">
+                    <h4>Task Information</h4>
+
+                    <div class="tw-info-grid">
+
+                        <div class="tw-info-item">
+                            <label>Created By</label>
+                            <strong id="tw-creator">—</strong>
+                        </div>
+
+                        <div class="tw-info-item">
+                            <label>Assigned To</label>
+                            <strong id="tw-assigned">Not assigned</strong>
+                        </div>
+
+                        <div class="tw-info-item">
+                            <label>Created On</label>
+                            <strong id="tw-created">—</strong>
+                        </div>
+
+                        <div class="tw-info-item">
+                            <label>Last Updated</label>
+                            <strong id="tw-updated">—</strong>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="tw-section">
+                    <div class="tw-section-heading">
+                        <h4>Description</h4>
+                    </div>
+
+                    <div id="tw-description"
+                         class="tw-description">
+                        No description available.
+                    </div>
+                </div>
+
+                <div class="tw-section">
+                    <div class="tw-section-heading">
+                        <h4>Task Status</h4>
+                    </div>
+
+                    <div class="tw-status-row">
+                        <select id="tw-status"
+                                class="field-input">
+                            <option value="0">Open</option>
+                            <option value="1">In Progress</option>
+                            <option value="2">Completed</option>
+                             {% if request.user.pk == 1 %}
+                                <option value="5">Verified</option>
+                            {% endif %}
+                        </select>
+
+                        <button type="button"
+                                class="send-btn tw-status-save"
+                                onclick="saveTaskWorkspaceStatus()">
+                            Update Status
+                        </button>
+                    </div>
+
+                    <p class="tw-help">
+                        Additional legacy status values will be mapped
+                        after their meanings are confirmed.
+                    </p>
+                </div>
+
+                <div class="tw-section">
+                    <div class="tw-section-heading">
+                        <h4>Attachments</h4>
+                        <span id="tw-attachment-count">0 files</span>
+                    </div>
+
+                    <div id="tw-attachments"
+                         class="tw-attachments">
+                        <div class="tw-empty">
+                            No attachments available.
+                        </div>
+                    </div>
+
+                    <div id="tw-video"></div>
+                </div>
+
+            </div>
+
+            <!-- COMMENTS -->
+            <div class="tw-panel" id="tw-panel-comments">
+
+                <div class="tw-section">
+                    <h4>Discussion</h4>
+
+                    <div id="tw-comments-list"
+                         class="tw-comments-list">
+                        <div class="tw-empty">
+                            No comments yet.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tw-comment-form">
+
+                    <label for="tw-comment-input">
+                        Add a comment
+                    </label>
+
+                    <textarea id="tw-comment-input"
+                              class="reply-box"
+                              rows="3"
+                              maxlength="10000"
+                              placeholder="Write your comment..."></textarea>
+
+                    <div class="tw-comment-footer">
+                        <span>Share an update with the team.</span>
+
+                        <button type="button"
+                                class="send-btn"
+                                id="tw-comment-submit"
+                                onclick="submitTaskComment()">
+                            Add Comment
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ACTIVITY HISTORY -->
+            <div class="tw-panel" id="tw-panel-history">
+
+                <div class="tw-section">
+                    <h4>Task Activity</h4>
+
+                    <div id="tw-history-list"
+                         class="tw-history-list">
+                        <div class="tw-empty">
+                            No activity recorded yet.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- TIME TRACKING -->
+            <div class="tw-panel" id="tw-panel-time">
+
+                <div class="tw-section">
+                    <h4>Time Tracking Summary</h4>
+
+                    <div class="tw-time-summary">
+
+                        <div class="tw-time-card">
+                            <span>Total Tracked Time</span>
+                            <strong id="tw-total-time">00:00:00</strong>
+                        </div>
+
+                        <div class="tw-time-card">
+                            <span>Current Session</span>
+                            <strong id="tw-current-time">00:00:00</strong>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="tw-section">
+                    <h4>Tracking Sessions</h4>
+
+                    <div id="tw-tracking-list"
+                         class="tw-tracking-list">
+                        <div class="tw-empty">
+                            No tracking sessions available.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="tw-footer">
+            <span>DONE Task Workspace</span>
+
+            <button type="button"
+                    class="ai-suggest-btn"
+                    onclick="closeTaskWorkspace()">
+                Close
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+
