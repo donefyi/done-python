@@ -78,14 +78,15 @@
     inbox.addEventListener('submit', event => {
         event.preventDefault();
         const form = event.target;
+        // Buttons named action shadow the browser's form.action property.
+        const endpoint = new URL(form.getAttribute('action'), document.baseURI);
         const data = new FormData(form);
         if (form.method === 'get') {
-            const url = new URL(form.action);
-            url.search = new URLSearchParams(data).toString();
-            load(url.href);
+            endpoint.search = new URLSearchParams(data).toString();
+            load(endpoint.href);
         } else {
             data.set('action', event.submitter?.value || 'reply');
-            load(form.action, new URLSearchParams(data));
+            load(endpoint.href, new URLSearchParams(data));
         }
     });
 
