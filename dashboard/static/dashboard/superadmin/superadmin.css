@@ -1763,3 +1763,16 @@
     color: #0b203b !important;
 }
 
+
+/* Live Help inbox inside the dashboard */
+#view-livehelp .uq-row,
+#view-livehelp .stab { text-decoration: none; }
+#view-livehelp .chat-head-name { overflow-wrap: anywhere; }
+#view-livehelp .msg-bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+#view-livehelp .live-help-feedback:empty { display: none; }
+#view-livehelp .live-help-feedback { padding: 0 1.5rem; }
+@media (max-width: 760px) {
+  #view-livehelp.active { flex-direction: column; }
+  #view-livehelp .uq-queue { width: 100%; height: auto; max-height: 45vh; }
+  #view-livehelp .uq-detail-pane { min-height: 18rem; }
+}

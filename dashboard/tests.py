@@ -14,10 +14,12 @@ class LiveHelpTests(TestCase):
         self.staff = SimpleNamespace(pk=7, user_type=0, is_authenticated=True, is_active=True)
         self.other = SimpleNamespace(pk=21, user_type=5, is_authenticated=True, is_active=True)
 
-    def send(self, route, user, conversation_id=None, data=None):
+    def send(self, route, user, conversation_id=None, data=None, *, embedded=False):
         kwargs = {'conversation_id': conversation_id} if conversation_id else {}
         url = reverse(route, kwargs=kwargs)
         request = self.factory.get(url) if data is None else self.factory.post(url, data)
+        if embedded:
+            request.META['HTTP_X_LIVE_HELP'] = 'dashboard'
         request.user = user
         match = resolve(url)
         return match.func(request, **match.kwargs)
@@ -56,3 +58,45 @@ class LiveHelpTests(TestCase):
         login = reverse('support_login')
         self.assertRedirects(self.client.get(home), f'{login}?next={home}')
         self.assertContains(self.client.get(login), 'Sign in to Live Help')
+    def test_dashboard_inbox_renders_embedded_conversations_and_replies(self):
+        thread = SupportConversation.objects.create(
+            requester_id=self.requester.pk, subject='Training support'
+        )
+        queue = self.send('support_inbox', self.staff, embedded=True)
+        self.assertContains(queue, 'class="uq-queue"')
+        self.assertContains(queue, thread.subject)
+        self.assertNotContains(queue, '<!doctype html>')
+        self.assertEqual(self.send('support_inbox', self.other, embedded=True).status_code, 403)
+
+        response = self.send('support_inbox_thread', self.staff, thread.pk, {
+            'action': 'reply', 'body': 'Try refreshing.',
+        }, embedded=True)
+        self.assertRedirects(
+            response, reverse('support_inbox_thread', args=[thread.pk]),
+            fetch_redirect_response=False,
+        )
+        detail = self.send('support_inbox_thread', self.staff, thread.pk, embedded=True)
+        self.assertContains(detail, 'Try refreshing.')
+        self.assertContains(detail, 'id="live-help-reply"')
+        self.send('support_inbox_thread', self.staff, thread.pk, {'action': 'resolve'}, embedded=True)
+        detail = self.send('support_inbox_thread', self.staff, thread.pk, embedded=True)
+        self.assertContains(detail, 'Resolved')
+        self.assertNotContains(detail, 'id="live-help-reply"')
+    def test_website_can_frame_requester_pages_but_not_staff_inbox(self):
+        response = self.client.get(reverse('support_login'))
+        self.assertEqual(
+            response.headers['Content-Security-Policy'],
+            "frame-ancestors 'self' https://done.fyi https://www.done.fyi",
+        )
+        self.assertNotIn('X-Frame-Options', response.headers)
+        thread = SupportConversation.objects.create(
+            requester_id=self.requester.pk, subject='Website support'
+        )
+        requester_page = self.send('support_thread', self.requester, thread.pk)
+        self.assertEqual(
+            requester_page.headers['Content-Security-Policy'],
+            response.headers['Content-Security-Policy'],
+        )
+        staff_page = self.client.get(reverse('support_inbox'))
+        self.assertIn('X-Frame-Options', staff_page.headers)
+        self.assertNotIn('Content-Security-Policy', staff_page.headers)

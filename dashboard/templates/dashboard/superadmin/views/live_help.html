@@ -1,8 +1,7 @@
-<div class="view" id="view-livehelp">
+<div class="view" id="view-livehelp" data-inbox-url="{% url 'support_inbox' %}">
   <div class="queue-top">
     <h1>Live Help</h1>
-    <p>Read support conversations, reply to users, and mark conversations resolved.</p>
-    <p><a class="send-reply-btn" href="{% url 'support_inbox' %}">Open support inbox</a></p>
-    <p><a href="{% url 'support_home' %}">Request support</a></p>
+    <p data-live-help-feedback role="status">Loading conversations...</p>
+    <button type="button" class="stab" data-live-help-retry>Reload inbox</button>
   </div>
 </div>

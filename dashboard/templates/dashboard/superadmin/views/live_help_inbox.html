@@ -1,0 +1,70 @@
+<aside class="uq-queue">
+  <div class="queue-top">
+    <h1>Live Help</h1>
+    <p>Read and reply to support conversations.</p>
+    <form class="search-box" action="{% url inbox_url %}" method="get">
+      <input name="q" type="search" value="{{ search }}" maxlength="150" placeholder="Search conversations" aria-label="Search conversation subjects">
+      <input type="hidden" name="status" value="{{ status }}">
+      <button type="submit" class="ai-suggest-btn">Search</button>
+    </form>
+    <nav class="status-tabs" aria-label="Conversation status">
+      <a class="stab{% if status == 'all' %} active{% endif %}" href="{% url inbox_url %}?status=all&amp;q={{ search|urlencode }}">All</a>
+      <a class="stab{% if status == 'open' %} active{% endif %}" href="{% url inbox_url %}?status=open&amp;q={{ search|urlencode }}">Open</a>
+      <a class="stab{% if status == 'resolved' %} active{% endif %}" href="{% url inbox_url %}?status=resolved&amp;q={{ search|urlencode }}">Resolved</a>
+    </nav>
+  </div>
+  <div class="uq-list" id="live-help-queue">
+    {% for item in queue %}
+      <a class="uq-row{% if thread.pk == item.pk %} selected{% endif %}" href="{% url thread_url item.pk %}?status={{ status|urlencode }}&amp;q={{ search|urlencode }}&amp;page={{ queue.number }}" {% if thread.pk == item.pk %}aria-current="page"{% endif %}>
+        <div class="uq-avatar" aria-hidden="true">{{ item.subject|first|upper }}</div>
+        <div class="uq-main">
+          <div class="uq-top"><b>{{ item.subject }}</b></div>
+          <div class="uq-preview">User #{{ item.requester_id }}</div>
+          <div class="uq-tags">
+            {% if item.resolved %}<span class="uq-status-tag resolved">Resolved</span>
+            {% else %}<span class="uq-status-tag needsagent">Open</span>{% endif %}
+          </div>
+        </div>
+      </a>
+    {% empty %}
+      <p class="queue-top">No conversations found.</p>
+    {% endfor %}
+    {% if queue.has_other_pages %}
+      <nav class="queue-top" aria-label="Conversation pages">
+        {% if queue.has_previous %}<a href="{% url inbox_url %}?status={{ status|urlencode }}&amp;q={{ search|urlencode }}&amp;page={{ queue.previous_page_number }}">Previous</a>{% endif %}
+        {% if queue.has_next %}<a href="{% url inbox_url %}?status={{ status|urlencode }}&amp;q={{ search|urlencode }}&amp;page={{ queue.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</aside>
+<section class="uq-detail-pane">
+  <div class="uq-detail active">
+    {% if thread %}
+      <header class="chat-head"><div>
+        <h2 class="chat-head-name">{{ thread.subject }}</h2>
+        <p class="chat-head-sub">User #{{ thread.requester_id }} · <span id="live-help-status">{% if thread.resolved %}Resolved{% else %}Open{% endif %}</span></p>
+      </div></header>
+      <div class="chat-thread" id="live-help-messages" role="log" aria-label="Conversation messages" tabindex="0">
+        {% for entry in thread_messages %}
+          <article class="msg-block {% if entry.from_support %}from-agent{% else %}from-user{% endif %}">
+            <div class="msg-sender">{% if entry.from_support %}Support{% else %}Requester{% endif %} · {{ entry.created_at|date:'j M, g:i a' }}</div>
+            <div class="msg-bubble">{{ entry.body }}</div>
+          </article>
+        {% endfor %}
+      </div>
+      {% if not thread.resolved %}
+        <form class="chat-composer" id="live-help-reply" method="post" action="{% url thread_url thread.pk %}?status={{ status|urlencode }}&amp;q={{ search|urlencode }}&amp;page={{ queue.number }}">
+          {% csrf_token %}
+          {{ form.body.errors }}
+          <label class="field-label" for="live-help-body">Your reply</label>
+          <textarea class="reply-box" id="live-help-body" name="body" maxlength="4000" required>{{ form.body.value|default_if_none:'' }}</textarea>
+          <button class="send-reply-btn" name="action" value="reply">Send reply</button>
+          <button class="ai-suggest-btn regen" name="action" value="resolve" formnovalidate>Mark resolved</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <div class="queue-top"><p>Select a conversation to read it and reply.</p></div>
+    {% endif %}
+    <p class="live-help-feedback" data-live-help-feedback role="status"></p>
+  </div>
+</section>
