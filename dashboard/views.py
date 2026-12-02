@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.http import HttpResponseForbidden
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.utils import timezone
 
 from legacydb.models import Users
@@ -21,7 +21,7 @@ from accounts.querysets import (
 
 # Keep this function because dashboard/urls.py uses it
 def index(request):
-    return render(request, 'dashboard/index.html')
+    return redirect('superadmin_dashboard')
 
 
 @login_required(login_url='/accounts/login/')
