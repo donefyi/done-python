@@ -1,6 +1,6 @@
 import json
 import logging
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.conf import settings
@@ -53,8 +53,12 @@ def first_reply(subject, message):
         reply = '\n'.join(
             part['text'] for part in result['content'] if part['type'] == 'text'
         ).strip()
-    except (URLError, OSError, ValueError, KeyError, TypeError):
-        logger.warning('Live Help AI reply unavailable')
+    except HTTPError as error:
+        logger.warning('Live Help Claude API returned HTTP %s', error.code)
+        error.close()
+        return None
+    except (URLError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        logger.warning('Live Help Claude reply unavailable (%s)', type(error).__name__)
         return None
 
     return reply[:4000] if reply and reply.upper() != 'HANDOFF' else None
