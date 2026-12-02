@@ -205,8 +205,11 @@ def live_help(request, conversation_id=None, *, staff=False):
 
     inbox_counts = None
     if embedded:
+        ai_messages = SupportMessage.objects.filter(conversation_id=OuterRef('pk'), from_ai=True)
+        conversations = conversations.annotate(has_ai_reply=Exists(ai_messages))
         inbox_counts = conversations.aggregate(
             total=Count('pk'),
+            ai_replied=Count('pk', filter=Q(has_ai_reply=True)),
             unresolved=Count('pk', filter=Q(resolved=False)),
             resolved_count=Count('pk', filter=Q(resolved=True)),
             needs_staff=Count('pk', filter=Q(resolved=False, awaiting_staff=True)),
@@ -216,7 +219,6 @@ def live_help(request, conversation_id=None, *, staff=False):
         ).order_by('-pk')
         conversations = conversations.annotate(
             preview=Subquery(latest_message.values('body')[:1]),
-            latest_is_ai=Subquery(latest_message.values('from_ai')[:1]),
         )
 
     status = request.GET.get('status', 'all')
@@ -228,7 +230,7 @@ def live_help(request, conversation_id=None, *, staff=False):
     if status == 'needs-staff' and staff:
         conversations = conversations.filter(resolved=False, awaiting_staff=True)
     if status == 'ai' and embedded:
-        conversations = conversations.filter(resolved=False, awaiting_staff=False, latest_is_ai=True)
+        conversations = conversations.filter(has_ai_reply=True)
     queue = Paginator(conversations, 30).get_page(request.GET.get('page'))
 
     if embedded:

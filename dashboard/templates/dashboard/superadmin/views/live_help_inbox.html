@@ -16,11 +16,12 @@
       <a class="stab{% if status == 'all' %} active{% endif %}" href="{% url inbox_url %}?status=all&amp;q={{ search|urlencode }}">All</a>
       <a class="stab{% if status == 'open' %} active{% endif %}" href="{% url inbox_url %}?status=open&amp;q={{ search|urlencode }}">Open</a>
       <a class="stab{% if status == 'needs-staff' %} active{% endif %}" href="{% url inbox_url %}?status=needs-staff&amp;q={{ search|urlencode }}"><span aria-hidden="true">&#128587;</span> Needs you</a>
-      <a class="stab{% if status == 'ai' %} active{% endif %}" href="{% url inbox_url %}?status=ai&amp;q={{ search|urlencode }}"><span aria-hidden="true">&#129302;</span> AI</a>
+      <a class="stab{% if status == 'ai' %} active{% endif %}" href="{% url inbox_url %}?status=ai&amp;q={{ search|urlencode }}"><span aria-hidden="true">&#129302;</span> AI <span id="live-help-ai-count">({{ inbox_counts.ai_replied }})</span></a>
       <a class="stab{% if status == 'resolved' %} active{% endif %}" href="{% url inbox_url %}?status=resolved&amp;q={{ search|urlencode }}"><span aria-hidden="true">&#9989;</span> Resolved</a>
     </nav>
   </div>
   <div class="uq-list" id="live-help-queue">
+    {% if status == 'ai' %}<p class="queue-top live-help-filter-note">Conversations Claude replied to, including conversations handed to staff or resolved.</p>{% endif %}
     {% for item in queue %}
       <a class="uq-row{% if thread.pk == item.pk %} selected{% endif %}" href="{% url thread_url item.pk %}?status={{ status|urlencode }}&amp;q={{ search|urlencode }}&amp;page={{ queue.number }}" {% if thread.pk == item.pk %}aria-current="page"{% endif %}>
         <div class="uq-avatar" aria-hidden="true">{{ item.requester_name|first|upper }}</div>
@@ -29,12 +30,20 @@
           <div class="uq-preview">{{ item.preview|default:item.subject }}</div>
           <div class="uq-tags">
             {% if item.resolved %}<span class="uq-status-tag resolved"><span aria-hidden="true">&#9989;</span> Resolved</span>
-            {% elif item.awaiting_staff %}<span class="uq-status-tag needsagent"><span aria-hidden="true">&#128587;</span> Needs you</span>{% elif item.latest_is_ai %}<span class="uq-status-tag ai"><span aria-hidden="true">&#129302;</span> AI replied</span>{% else %}<span class="uq-status-tag">Open</span>{% endif %}<span class="uq-cat-tag">{{ item.subject }}</span>
+            {% elif item.awaiting_staff %}<span class="uq-status-tag needsagent"><span aria-hidden="true">&#128587;</span> Needs you</span>{% else %}<span class="uq-status-tag">Open</span>{% endif %}
+            {% if item.has_ai_reply %}<span class="uq-status-tag ai"><span aria-hidden="true">&#129302;</span> AI replied</span>{% endif %}
+            <span class="uq-cat-tag">{{ item.subject }}</span>
           </div>
         </div>
       </a>
     {% empty %}
-      <p class="queue-top">No conversations found.</p>
+      {% if search %}
+        <p class="queue-top">No conversations match your search.</p>
+      {% elif status == 'ai' %}
+        <p class="queue-top">No conversations have received a Claude reply yet.</p>
+      {% else %}
+        <p class="queue-top">No conversations found.</p>
+      {% endif %}
     {% endfor %}
     {% if queue.has_other_pages %}
       <nav class="queue-top" aria-label="Conversation pages">

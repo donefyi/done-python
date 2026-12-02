@@ -39,7 +39,7 @@
             }
 
             if (refresh) {
-                for (const id of ['live-help-stats', 'live-help-queue', 'live-help-status', 'live-help-messages']) {
+                for (const id of ['live-help-stats', 'live-help-ai-count', 'live-help-queue', 'live-help-status', 'live-help-messages']) {
                     const existing = inbox.querySelector('#' + id);
                     const updated = fragment.content.querySelector('#' + id);
                     if (!existing || !updated || existing.innerHTML === updated.innerHTML) continue;

@@ -254,6 +254,31 @@ class LiveHelpTests(TestCase):
         self.assertEqual(SupportImage.objects.count(), 1)
 
 
+    def test_ai_filter_includes_handed_off_and_resolved_threads_with_ai_replies(self):
+        for subject, resolved in [('Handed-off AI chat', False), ('Resolved AI chat', True)]:
+            thread = SupportConversation.objects.create(
+                requester_id=self.requester.pk, subject=subject, resolved=resolved,
+            )
+            thread.messages.create(body='First answer', from_support=True, from_ai=True)
+            thread.messages.create(body='Another AI answer', from_support=True, from_ai=True)
+            thread.messages.create(body='Staff follow-up', from_support=True)
+        SupportConversation.objects.create(
+            requester_id=self.requester.pk, subject='Staff-only chat',
+        )
+
+        with (
+            patch('django.contrib.auth.middleware.auth.get_user', return_value=self.staff),
+            patch('dashboard.support_views.Users.objects.filter'),
+        ):
+            page = self.client.get(reverse('support_inbox'), {'status': 'ai'}, HTTP_X_LIVE_HELP='dashboard')
+
+        self.assertContains(page, 'Handed-off AI chat')
+        self.assertContains(page, 'Resolved AI chat')
+        self.assertNotContains(page, 'Staff-only chat')
+        self.assertContains(page, 'id="live-help-ai-count">(2)</span>')
+        self.assertContains(page, 'AI replied', count=2)
+
+
 @override_settings(
     ANTHROPIC_API_KEY='test-key',
     ANTHROPIC_WORKSPACE_ID='test-workspace',
