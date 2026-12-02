@@ -114,7 +114,7 @@ class LiveHelpTests(TestCase):
         self.assertIn('X-Frame-Options', staff_page.headers)
         self.assertNotIn('Content-Security-Policy', staff_page.headers)
     @patch('dashboard.support_views.first_reply', return_value='Try reopening the DONE app.')
-    def test_ai_first_reply_can_be_handed_to_staff(self, ai_reply):
+    def test_ai_replies_automatically_until_handed_to_staff(self, ai_reply):
         self.send('support_home', self.requester, data={
             'subject': 'App is stuck', 'body': 'What should I try?',
         })
@@ -124,7 +124,16 @@ class LiveHelpTests(TestCase):
         answer = thread.messages.last()
         self.assertTrue(answer.from_ai)
         self.assertContains(self.send('support_thread', self.requester, thread.pk), 'AI Assistant')
+        self.send('support_thread', self.requester, thread.pk, {
+            'action': 'reply', 'body': 'What else should I try?',
+        })
+        ai_reply.assert_called_with('App is stuck', 'What else should I try?')
+        self.assertEqual(thread.messages.filter(from_ai=True).count(), 2)
         self.send('support_thread', self.requester, thread.pk, {'action': 'staff'})
+        self.send('support_thread', self.requester, thread.pk, {
+            'action': 'reply', 'body': 'I would like a person to help.',
+        })
+        self.assertEqual(ai_reply.call_count, 2)
         thread.refresh_from_db()
         self.assertTrue(thread.awaiting_staff)
 
@@ -163,3 +172,9 @@ class ClaudeSupportTests(SimpleTestCase):
                 self.assertEqual(payload['messages'], [
                     {'role': 'user', 'content': 'Subject: App issue\nMessage: It is stuck.'},
                 ])
+    def test_missing_key_uses_staff_without_calling_claude(self):
+        from .support_ai import first_reply
+
+        with override_settings(ANTHROPIC_API_KEY=''), patch('dashboard.support_ai.urlopen') as send:
+            self.assertIsNone(first_reply('App issue', 'Please help.'))
+        send.assert_not_called()

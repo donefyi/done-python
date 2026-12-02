@@ -40,6 +40,23 @@ class StartConversationForm(ReplyForm):
     field_order = ['subject', 'body']
 
 
+def add_ai_reply(thread, message):
+    reply = first_reply(thread.subject, message)
+    if not reply:
+        return
+
+    with transaction.atomic():
+        unchanged = SupportConversation.objects.select_for_update().filter(
+            pk=thread.pk, updated_at=thread.updated_at, resolved=False,
+        ).first()
+        if unchanged:
+            SupportMessage.objects.create(
+                conversation=unchanged, from_support=True, from_ai=True, body=reply,
+            )
+            unchanged.awaiting_staff = False
+            unchanged.save(update_fields=['awaiting_staff', 'updated_at'])
+
+
 @never_cache
 @login_required(login_url='support_login')
 @require_http_methods(['GET', 'POST'])
@@ -68,23 +85,13 @@ def live_help(request, conversation_id=None, *, staff=False):
                     )
                     SupportMessage.objects.create(conversation=thread, body=form.cleaned_data['body'])
                 if request.POST.get('action') != 'staff':
-                    reply = first_reply(thread.subject, form.cleaned_data['body'])
-                    if reply:
-                        with transaction.atomic():
-                            unchanged = SupportConversation.objects.filter(
-                                pk=thread.pk, updated_at=thread.updated_at, resolved=False,
-                            ).select_for_update().first()
-                            if unchanged:
-                                SupportMessage.objects.create(
-                                    conversation=unchanged, from_support=True, from_ai=True, body=reply,
-                                )
-                                unchanged.awaiting_staff = False
-                                unchanged.save(update_fields=['awaiting_staff', 'updated_at'])
+                    add_ai_reply(thread, form.cleaned_data['body'])
                 return redirect(thread_url, conversation_id=thread.pk)
     else:
         form = ReplyForm()
         if request.method == 'POST':
             action = request.POST.get('action')
+            ai_message = None
             with transaction.atomic():
                 thread = get_object_or_404(conversations.select_for_update(), pk=conversation_id)
                 if action == 'resolve' and staff:
@@ -106,14 +113,20 @@ def live_help(request, conversation_id=None, *, staff=False):
                 else:
                     form = ReplyForm(request.POST)
                     if form.is_valid():
+                        if not staff and not thread.awaiting_staff:
+                            previous = thread.messages.last()
+                            if previous and previous.from_ai:
+                                ai_message = form.cleaned_data['body']
                         SupportMessage.objects.create(
                             conversation=thread, from_support=staff, body=form.cleaned_data['body']
                         )
                         thread.awaiting_staff = not staff
                         thread.save(update_fields=['awaiting_staff', 'updated_at'])
-                        if not embedded:
-                            return redirect(thread_url, conversation_id=thread.pk)
                         form = ReplyForm()
+            if ai_message is not None:
+                add_ai_reply(thread, ai_message)
+            if not embedded and not form.errors:
+                return redirect(thread_url, conversation_id=thread.pk)
         else:
             thread = get_object_or_404(conversations, pk=conversation_id)
 

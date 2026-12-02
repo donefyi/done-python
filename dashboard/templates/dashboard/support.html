@@ -62,7 +62,7 @@
             <form method="post" class="support-form">
               {% csrf_token %}
               {{ form.as_p }}
-              <button name="action" value="reply">Send reply</button>
+              <button name="action" value="reply">{% if staff %}Send reply{% else %}Send message{% endif %}</button>
               {% if not staff and not thread.awaiting_staff %}
                 <button name="action" value="staff" formnovalidate>Ask for a person</button>
               {% endif %}
@@ -81,12 +81,9 @@
           {% csrf_token %}
           {{ form.as_p }}
           {% if ai_enabled %}
-            <p>Your first message may be sent to Anthropic to generate a reply. Keep passwords and private account details out of your message.</p>
-            <button name="action" value="ai">Ask AI Assistant</button>
-            <button name="action" value="staff">Send to support team</button>
-          {% else %}
-            <button>Send message</button>
+            <p>Claude may answer your message before the support team. Keep passwords and private account details out of your message.</p>
           {% endif %}
+          <button type="submit">Send message</button>
         </form>
       {% endif %}
     </section>
