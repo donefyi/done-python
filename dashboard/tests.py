@@ -86,7 +86,7 @@ class LiveHelpTests(TestCase):
         response = self.client.get(reverse('support_login'))
         self.assertEqual(
             response.headers['Content-Security-Policy'],
-            "frame-ancestors 'self' https://done.fyi https://www.done.fyi",
+            "frame-ancestors 'self' https://done.fyi https://www.done.fyi https://dev.done.fyi",
         )
         self.assertNotIn('X-Frame-Options', response.headers)
         thread = SupportConversation.objects.create(

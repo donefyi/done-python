@@ -20,7 +20,7 @@ def allow_website_chat_frame(view):
     def wrapped(request, *args, **kwargs):
         response = view(request, *args, **kwargs)
         response.headers['Content-Security-Policy'] = (
-            "frame-ancestors 'self' https://done.fyi https://www.done.fyi"
+            "frame-ancestors 'self' https://done.fyi https://www.done.fyi https://dev.done.fyi"
         )
         return response
 
