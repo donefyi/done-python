@@ -4,9 +4,8 @@ from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
-from django.urls import reverse
+from django.http import HttpResponseForbidden, HttpResponseNotFound
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_http_methods
@@ -51,11 +50,6 @@ def live_help(request, conversation_id=None, *, staff=False):
 
     embedded = staff and request.headers.get('X-Live-Help') == 'dashboard'
 
-    def redirect_to_thread(thread):
-        url = reverse(thread_url, kwargs={'conversation_id': thread.pk})
-        query = request.GET.urlencode() if embedded else ''
-        return HttpResponseRedirect(f'{url}?{query}' if query else url)
-
     thread = None
     if conversation_id is None:
         form = None if staff else StartConversationForm(request.POST if request.method == 'POST' else None)
@@ -68,7 +62,7 @@ def live_help(request, conversation_id=None, *, staff=False):
                         requester_id=request.user.pk, subject=form.cleaned_data['subject']
                     )
                     SupportMessage.objects.create(conversation=thread, body=form.cleaned_data['body'])
-                return redirect_to_thread(thread)
+                return redirect(thread_url, conversation_id=thread.pk)
     else:
         form = ReplyForm()
         if request.method == 'POST':
@@ -79,18 +73,23 @@ def live_help(request, conversation_id=None, *, staff=False):
                     if not thread.resolved:
                         thread.resolved = True
                         thread.save(update_fields=['resolved', 'updated_at'])
-                    return redirect_to_thread(thread)
-                if action != 'reply':
+                    if not embedded:
+                        return redirect(thread_url, conversation_id=thread.pk)
+                elif action != 'reply':
                     return HttpResponseForbidden()
-                if thread.resolved:
-                    return redirect_to_thread(thread)
-                form = ReplyForm(request.POST)
-                if form.is_valid():
-                    SupportMessage.objects.create(
-                        conversation=thread, from_support=staff, body=form.cleaned_data['body']
-                    )
-                    thread.save(update_fields=['updated_at'])
-                    return redirect_to_thread(thread)
+                elif thread.resolved:
+                    if not embedded:
+                        return redirect(thread_url, conversation_id=thread.pk)
+                else:
+                    form = ReplyForm(request.POST)
+                    if form.is_valid():
+                        SupportMessage.objects.create(
+                            conversation=thread, from_support=staff, body=form.cleaned_data['body']
+                        )
+                        thread.save(update_fields=['updated_at'])
+                        if not embedded:
+                            return redirect(thread_url, conversation_id=thread.pk)
+                        form = ReplyForm()
         else:
             thread = get_object_or_404(conversations, pk=conversation_id)
 

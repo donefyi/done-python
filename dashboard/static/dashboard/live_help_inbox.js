@@ -18,8 +18,11 @@
                 body,
                 headers: { 'X-Live-Help': 'dashboard' },
             });
-            if (!response.ok || !response.url.includes(inbox.dataset.inboxUrl)) {
-                throw new Error('Inbox request failed');
+            if (response.status === 403 || response.redirected) {
+                throw new Error('Live Help access expired or was denied. Reload the dashboard and try again.');
+            }
+            if (!response.ok) {
+                throw new Error(`Live Help request failed (HTTP ${response.status}).`);
             }
 
             const fragment = document.createElement('template');
@@ -50,10 +53,10 @@
             loaded = true;
             const messages = inbox.querySelector('#live-help-messages');
             if (messages) messages.scrollTop = messages.scrollHeight;
-        } catch {
+        } catch (error) {
             if (!refresh) {
                 const feedback = inbox.querySelector('[data-live-help-feedback]');
-                if (feedback) feedback.textContent = 'Could not load Live Help. Please try again.';
+                if (feedback) feedback.textContent = error.message || 'Could not load Live Help. Please try again.';
             }
         } finally {
             if (!refresh) busy = false;
@@ -82,7 +85,7 @@
             load(url.href);
         } else {
             data.set('action', event.submitter?.value || 'reply');
-            load(form.action, data);
+            load(form.action, new URLSearchParams(data));
         }
     });
 

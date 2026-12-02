@@ -1,7 +1,9 @@
+from urllib.parse import urlencode
+from unittest.mock import patch
 from types import SimpleNamespace
 
 from django.http import Http404
-from django.test import RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.urls import resolve, reverse
 
 from .models import SupportConversation, SupportMessage
@@ -68,14 +70,18 @@ class LiveHelpTests(TestCase):
         self.assertNotContains(queue, '<!doctype html>')
         self.assertEqual(self.send('support_inbox', self.other, embedded=True).status_code, 403)
 
-        response = self.send('support_inbox_thread', self.staff, thread.pk, {
-            'action': 'reply', 'body': 'Try refreshing.',
-        }, embedded=True)
-        self.assertRedirects(
-            response, reverse('support_inbox_thread', args=[thread.pk]),
-            fetch_redirect_response=False,
-        )
-        detail = self.send('support_inbox_thread', self.staff, thread.pk, embedded=True)
+        client = Client(enforce_csrf_checks=True)
+        url = reverse('support_inbox_thread', args=[thread.pk]) + '?status=open'
+        headers = {'HTTP_X_LIVE_HELP': 'dashboard'}
+        with patch('django.contrib.auth.middleware.auth.get_user', return_value=self.staff):
+            self.assertContains(client.get(url, **headers), 'csrfmiddlewaretoken')
+            body = urlencode({
+                'csrfmiddlewaretoken': client.cookies['csrftoken'].value,
+                'action': 'reply',
+                'body': 'Try refreshing.',
+            })
+            detail = client.post(url, data=body, content_type='application/x-www-form-urlencoded', **headers)
+        self.assertContains(detail, 'name="status" value="open"')
         self.assertContains(detail, 'Try refreshing.')
         self.assertContains(detail, 'id="live-help-reply"')
         self.send('support_inbox_thread', self.staff, thread.pk, {'action': 'resolve'}, embedded=True)
