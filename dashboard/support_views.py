@@ -85,8 +85,11 @@ def support_image(request, message_id):
     return response
 
 
-def add_ai_reply(thread, message):
-    reply = first_reply(thread.subject, message)
+def add_ai_reply(thread, message, *, has_attachment=False):
+    if has_attachment:
+        reply = first_reply(thread.subject, message, has_attachment=True)
+    else:
+        reply = first_reply(thread.subject, message)
     if not reply:
         return
     handoff = reply.upper() == 'HANDOFF' or reply.upper().startswith('HANDOFF:')
@@ -103,7 +106,7 @@ def add_ai_reply(thread, message):
             SupportMessage.objects.create(
                 conversation=unchanged, from_support=True, from_ai=True, body=reply,
             )
-            unchanged.awaiting_staff = handoff
+            unchanged.awaiting_staff = handoff or has_attachment
             unchanged.save(update_fields=['awaiting_staff', 'updated_at'])
 
 
@@ -135,8 +138,10 @@ def live_help(request, conversation_id=None, *, staff=False):
                         requester_id=request.user.pk, subject=form.cleaned_data['subject']
                     )
                     save_chat_message(thread, form.cleaned_data)
-                if request.POST.get('action') != 'staff' and not form.cleaned_data['image']:
-                    add_ai_reply(thread, form.cleaned_data['body'])
+                if request.POST.get('action') != 'staff':
+                    add_ai_reply(
+                        thread, form.cleaned_data['body'], has_attachment=bool(form.cleaned_data['image']),
+                    )
                 return redirect(thread_url, conversation_id=thread.pk)
     else:
         reply_form = ReplyForm if staff else RequesterReplyForm
@@ -183,7 +188,7 @@ def live_help(request, conversation_id=None, *, staff=False):
                 else:
                     form = reply_form(request.POST, request.FILES)
                     if form.is_valid():
-                        if not staff and not thread.awaiting_staff and not form.cleaned_data['image']:
+                        if not staff and not thread.awaiting_staff:
                             previous = thread.messages.last()
                             if previous and previous.from_ai:
                                 ai_message = form.cleaned_data['body']
@@ -192,7 +197,7 @@ def live_help(request, conversation_id=None, *, staff=False):
                         thread.save(update_fields=['awaiting_staff', 'updated_at'])
                         form = reply_form()
             if ai_message is not None:
-                add_ai_reply(thread, ai_message)
+                add_ai_reply(thread, ai_message, has_attachment=bool(request.FILES.get('image')))
             if not embedded and not form.errors:
                 return redirect(thread_url, conversation_id=thread.pk)
         else:

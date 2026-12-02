@@ -230,6 +230,22 @@ class LiveHelpTests(TestCase):
         self.assertFalse(SupportConversation.objects.exists())
 
 
+    @patch('dashboard.support_views.first_reply', return_value='HANDOFF: Thanks for the screenshot.')
+    def test_image_only_first_message_gets_ai_acknowledgement_without_sending_image(self, ai_reply):
+        file = BytesIO()
+        Image.new('RGB', (24, 24), 'red').save(file, 'PNG')
+        response = self.send('support_home', self.requester, data={
+            'subject': 'Screenshot',
+            'image': SimpleUploadedFile('image.png', file.getvalue(), content_type='image/png'),
+        })
+        self.assertEqual(response.status_code, 302)
+        ai_reply.assert_called_once_with('Screenshot', '', has_attachment=True)
+        thread = SupportConversation.objects.get()
+        self.assertTrue(thread.awaiting_staff)
+        self.assertEqual(thread.messages.get(from_ai=True).body, 'Thanks for the screenshot.')
+        self.assertEqual(SupportImage.objects.count(), 1)
+
+
 @override_settings(
     ANTHROPIC_API_KEY='test-key',
     ANTHROPIC_WORKSPACE_ID='test-workspace',

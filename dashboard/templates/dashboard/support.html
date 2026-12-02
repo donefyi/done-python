@@ -82,7 +82,7 @@
           {% csrf_token %}
           {{ form.as_p }}
           {% if ai_enabled %}
-            <p>Claude may answer your message before the support team. Keep passwords and private account details out of your message.</p>
+            <p>Claude may reply before the support team. Attached images go to the support team. Keep passwords and private account details out of your message.</p>
           {% endif %}
           <button type="submit">Send message</button>
           <p role="status" data-support-submit-status></p>

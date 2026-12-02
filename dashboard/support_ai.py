@@ -34,8 +34,15 @@ If an earlier draft is provided, produce a different draft without inventing new
 """
 
 
-def first_reply(subject, message):
-    return _request_reply(INSTRUCTIONS, f'Subject: {subject}\nMessage: {message}')
+def first_reply(subject, message, *, has_attachment=False):
+    instructions = INSTRUCTIONS
+    if has_attachment:
+        instructions += (
+            '\nThe requester attached an image for staff. You cannot see that image. '
+            'Start with HANDOFF: and acknowledge that staff can review it. '
+            'You may offer a brief suggestion based on the text, but never describe the image.'
+        )
+    return _request_reply(instructions, f'Subject: {subject}\nMessage: {message}')
 
 
 def suggested_reply(subject, transcript, previous):
