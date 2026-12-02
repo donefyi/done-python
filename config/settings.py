@@ -12,21 +12,26 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+from dotenv import load_dotenv
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+load_dotenv(BASE_DIR / ".env", interpolate=False)
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+IS_PRODUCTION = os.getenv("DJANGO_ENV", "development") == "production"
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-%9av-=fk=oq=ddu!4kj&kalmcvfsv)02xaq@tvit%v4bmy1-ck'
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        "DJANGO_ALLOWED_HOSTS",
+        "localhost,127.0.0.1"
+    ).split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -99,15 +104,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # }
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'donefyi_db_restore',
-        'USER': 'root',
-        'PASSWORD': '12345',
-        'HOST': '127.0.0.1',
-        'PORT': '3306',
-        'OPTIONS': {
-            'charset': 'utf8mb4',
+    "default": {
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.environ["DB_DATABASE"],
+        "USER": os.environ["DB_USERNAME"],
+        "PASSWORD": os.environ["DB_PASSWORD"],
+        "HOST": os.getenv("DB_HOST", "127.0.0.1"),
+        "PORT": os.getenv("DB_PORT", "3306"),
+        "OPTIONS": {
+            "charset": "utf8mb4",
         },
     }
 }
@@ -131,10 +136,19 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # DigitalOcean Spaces - media storage
-AWS_ACCESS_KEY_ID = "DO00Q4DXZTMP4FBLVANN"
-AWS_SECRET_ACCESS_KEY = "WuGOceSE0DmxFj/GoYSdUN74HoCfl1/VZRnPbzzouSw"
-AWS_STORAGE_BUCKET_NAME = "new-done-file-bucket"
-AWS_S3_REGION_NAME = "nyc3"
+AWS_ACCESS_KEY_ID = os.environ["AWS_ACCESS_KEY_ID"]
+
+AWS_SECRET_ACCESS_KEY = os.environ["AWS_SECRET_ACCESS_KEY"]
+
+AWS_STORAGE_BUCKET_NAME = os.getenv(
+    "AWS_STORAGE_BUCKET_NAME",
+    "new-done-file-bucket"
+)
+
+AWS_S3_REGION_NAME = os.getenv(
+    "AWS_S3_REGION_NAME",
+    "nyc3"
+)
 AWS_S3_ENDPOINT_URL = (
     f"https://{AWS_S3_REGION_NAME}.digitaloceanspaces.com"
     if AWS_S3_REGION_NAME else None
@@ -187,9 +201,12 @@ USE_I18N = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = '/static/'
+STATIC_URL = "/static/"
 
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = os.getenv(
+    "DJANGO_STATIC_ROOT",
+    str(BASE_DIR / "staticfiles")
+)
 
 
 # Email
