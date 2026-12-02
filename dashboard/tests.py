@@ -137,6 +137,17 @@ class LiveHelpTests(TestCase):
         thread.refresh_from_db()
         self.assertTrue(thread.awaiting_staff)
 
+    @patch('dashboard.support_views.first_reply', return_value='HANDOFF: Thanks. Support can take a look.')
+    def test_first_message_gets_acknowledgement_when_handed_off(self, ai_reply):
+        self.send('support_home', self.requester, data={
+            'subject': 'Training error', 'body': 'The page does not work.',
+        })
+        thread = SupportConversation.objects.get()
+        self.assertTrue(thread.awaiting_staff)
+        self.assertEqual(thread.messages.get(from_ai=True).body, 'Thanks. Support can take a look.')
+        self.assertContains(self.send('support_thread', self.requester, thread.pk), 'Waiting for support')
+
+
     @patch('dashboard.support_views.first_reply', return_value=None)
     def test_ai_unavailable_and_explicit_staff_request_stay_in_queue(self, ai_reply):
         for action in ('ai', 'staff'):
@@ -180,7 +191,7 @@ class ClaudeSupportTests(SimpleTestCase):
     def test_claude_message_reply_and_handoff(self, send):
         from .support_ai import first_reply
 
-        for reply, expected in [('Try reopening the app.', 'Try reopening the app.'), ('HANDOFF', None)]:
+        for reply, expected in [('Try reopening the app.', 'Try reopening the app.'), ('HANDOFF: Thanks. Support can help.', 'HANDOFF: Thanks. Support can help.')]:
             with self.subTest(reply=reply):
                 send.return_value = BytesIO(json.dumps({
                     'stop_reason': 'end_turn',

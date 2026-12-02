@@ -44,6 +44,11 @@ def add_ai_reply(thread, message):
     reply = first_reply(thread.subject, message)
     if not reply:
         return
+    handoff = reply.upper() == 'HANDOFF' or reply.upper().startswith('HANDOFF:')
+    if handoff:
+        reply = reply.partition(':')[2].strip() or (
+            'Thanks for your message. The support team can follow up on this.'
+        )
 
     with transaction.atomic():
         unchanged = SupportConversation.objects.select_for_update().filter(
@@ -53,7 +58,7 @@ def add_ai_reply(thread, message):
             SupportMessage.objects.create(
                 conversation=unchanged, from_support=True, from_ai=True, body=reply,
             )
-            unchanged.awaiting_staff = False
+            unchanged.awaiting_staff = handoff
             unchanged.save(update_fields=['awaiting_staff', 'updated_at'])
 
 

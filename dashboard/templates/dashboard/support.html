@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if staff %}Support inbox{% else %}Live Help{% endif %} | DONE</title>
   <link rel="stylesheet" href="{% static 'dashboard/support.css' %}?v=chat-popup">
-  <script src="{% static 'dashboard/support.js' %}" defer></script>
+  <script src="{% static 'dashboard/support.js' %}?v=first-message" defer></script>
 </head>
 <body>
   <header class="support-header">
@@ -59,7 +59,7 @@
         </div>
         {% if not thread.resolved %}
           <div id="support-thread-actions">
-            <form method="post" class="support-form">
+            <form method="post" class="support-form" data-support-message-form>
               {% csrf_token %}
               {{ form.as_p }}
               <button name="action" value="reply">{% if staff %}Send reply{% else %}Send message{% endif %}</button>
@@ -77,13 +77,14 @@
         <p>Select a conversation to read it and reply.</p>
       {% else %}
         <h1>Start a conversation</h1>
-        <form method="post" class="support-form">
+        <form method="post" class="support-form" data-support-message-form>
           {% csrf_token %}
           {{ form.as_p }}
           {% if ai_enabled %}
             <p>Claude may answer your message before the support team. Keep passwords and private account details out of your message.</p>
           {% endif %}
           <button type="submit">Send message</button>
+          <p role="status" data-support-submit-status></p>
         </form>
       {% endif %}
     </section>

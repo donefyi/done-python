@@ -1,3 +1,23 @@
+document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!form.matches('[data-support-message-form]')) return;
+    if (form.dataset.submitting) {
+        event.preventDefault();
+        return;
+    }
+    form.dataset.submitting = 'true';
+    const status = form.querySelector('[data-support-submit-status]');
+    if (status) status.textContent = 'Sending your message…';
+});
+
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('[data-support-message-form]').forEach(form => {
+        delete form.dataset.submitting;
+        const status = form.querySelector('[data-support-submit-status]');
+        if (status) status.textContent = '';
+    });
+});
+
 const supportMessages = document.getElementById('support-messages');
 if (supportMessages) supportMessages.scrollTop = supportMessages.scrollHeight;
 
