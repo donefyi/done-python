@@ -1,6 +1,7 @@
 from functools import wraps
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -14,6 +15,7 @@ from django.views.decorators.http import require_http_methods
 from legacydb.models import Users
 
 from .models import SupportConversation, SupportMessage
+from .support_ai import first_reply
 
 
 def allow_website_chat_frame(view):
@@ -65,6 +67,19 @@ def live_help(request, conversation_id=None, *, staff=False):
                         requester_id=request.user.pk, subject=form.cleaned_data['subject']
                     )
                     SupportMessage.objects.create(conversation=thread, body=form.cleaned_data['body'])
+                if request.POST.get('action') != 'staff':
+                    reply = first_reply(thread.subject, form.cleaned_data['body'])
+                    if reply:
+                        with transaction.atomic():
+                            unchanged = SupportConversation.objects.filter(
+                                pk=thread.pk, updated_at=thread.updated_at, resolved=False,
+                            ).select_for_update().first()
+                            if unchanged:
+                                SupportMessage.objects.create(
+                                    conversation=unchanged, from_support=True, from_ai=True, body=reply,
+                                )
+                                unchanged.awaiting_staff = False
+                                unchanged.save(update_fields=['awaiting_staff', 'updated_at'])
                 return redirect(thread_url, conversation_id=thread.pk)
     else:
         form = ReplyForm()
@@ -78,6 +93,11 @@ def live_help(request, conversation_id=None, *, staff=False):
                         thread.save(update_fields=['resolved', 'updated_at'])
                     if not embedded:
                         return redirect(thread_url, conversation_id=thread.pk)
+                elif action == 'staff' and not staff:
+                    if not thread.resolved:
+                        thread.awaiting_staff = True
+                        thread.save(update_fields=['awaiting_staff', 'updated_at'])
+                    return redirect(thread_url, conversation_id=thread.pk)
                 elif action != 'reply':
                     return HttpResponseForbidden()
                 elif thread.resolved:
@@ -89,7 +109,8 @@ def live_help(request, conversation_id=None, *, staff=False):
                         SupportMessage.objects.create(
                             conversation=thread, from_support=staff, body=form.cleaned_data['body']
                         )
-                        thread.save(update_fields=['updated_at'])
+                        thread.awaiting_staff = not staff
+                        thread.save(update_fields=['awaiting_staff', 'updated_at'])
                         if not embedded:
                             return redirect(thread_url, conversation_id=thread.pk)
                         form = ReplyForm()
@@ -100,8 +121,8 @@ def live_help(request, conversation_id=None, *, staff=False):
     if embedded:
         inbox_counts = conversations.aggregate(
             total=Count('pk'),
-            open=Count('pk', filter=Q(resolved=False)),
-            resolved=Count('pk', filter=Q(resolved=True)),
+            resolved_count=Count('pk', filter=Q(resolved=True)),
+            needs_staff=Count('pk', filter=Q(resolved=False, awaiting_staff=True)),
         )
         latest_message = SupportMessage.objects.filter(
             conversation_id=OuterRef('pk')
@@ -116,6 +137,8 @@ def live_help(request, conversation_id=None, *, staff=False):
         conversations = conversations.filter(subject__icontains=search)
     if status in ('open', 'resolved'):
         conversations = conversations.filter(resolved=status == 'resolved')
+    if status == 'needs-staff' and staff:
+        conversations = conversations.filter(resolved=False, awaiting_staff=True)
     queue = Paginator(conversations, 30).get_page(request.GET.get('page'))
 
     if embedded:
@@ -136,6 +159,7 @@ def live_help(request, conversation_id=None, *, staff=False):
     return render(request, template, {
         'search': search,
         'inbox_counts': inbox_counts,
+        'ai_enabled': bool(settings.ANTHROPIC_API_KEY and settings.LIVE_HELP_CLAUDE_MODEL),
         'staff': staff,
         'inbox_url': inbox_url,
         'thread_url': thread_url,

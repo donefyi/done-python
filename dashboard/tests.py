@@ -1,14 +1,17 @@
+import json
+from io import BytesIO
 from urllib.parse import urlencode
 from unittest.mock import patch
 from types import SimpleNamespace
 
 from django.http import Http404
-from django.test import Client, RequestFactory, TestCase
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
 
 from .models import SupportConversation, SupportMessage
 
 
+@override_settings(ANTHROPIC_API_KEY='')
 class LiveHelpTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
@@ -110,3 +113,53 @@ class LiveHelpTests(TestCase):
         staff_page = self.client.get(reverse('support_inbox'))
         self.assertIn('X-Frame-Options', staff_page.headers)
         self.assertNotIn('Content-Security-Policy', staff_page.headers)
+    @patch('dashboard.support_views.first_reply', return_value='Try reopening the DONE app.')
+    def test_ai_first_reply_can_be_handed_to_staff(self, ai_reply):
+        self.send('support_home', self.requester, data={
+            'subject': 'App is stuck', 'body': 'What should I try?',
+        })
+        thread = SupportConversation.objects.get()
+        ai_reply.assert_called_once_with('App is stuck', 'What should I try?')
+        self.assertFalse(thread.awaiting_staff)
+        answer = thread.messages.last()
+        self.assertTrue(answer.from_ai)
+        self.assertContains(self.send('support_thread', self.requester, thread.pk), 'AI Assistant')
+        self.send('support_thread', self.requester, thread.pk, {'action': 'staff'})
+        thread.refresh_from_db()
+        self.assertTrue(thread.awaiting_staff)
+
+    @patch('dashboard.support_views.first_reply', return_value=None)
+    def test_ai_unavailable_and_explicit_staff_request_stay_in_queue(self, ai_reply):
+        for action in ('ai', 'staff'):
+            self.send('support_home', self.requester, data={
+                'subject': action, 'body': 'Please help.', 'action': action,
+            })
+        self.assertEqual(SupportConversation.objects.filter(awaiting_staff=True).count(), 2)
+        self.assertEqual(SupportMessage.objects.count(), 2)
+        ai_reply.assert_called_once_with('ai', 'Please help.')
+@override_settings(
+    ANTHROPIC_API_KEY='test-key',
+    ANTHROPIC_WORKSPACE_ID='test-workspace',
+    LIVE_HELP_CLAUDE_MODEL='claude-haiku-5-5',
+)
+class ClaudeSupportTests(SimpleTestCase):
+    @patch('dashboard.support_ai.urlopen')
+    def test_claude_message_reply_and_handoff(self, send):
+        from .support_ai import first_reply
+
+        for reply, expected in [('Try reopening the app.', 'Try reopening the app.'), ('HANDOFF', None)]:
+            with self.subTest(reply=reply):
+                send.return_value = BytesIO(json.dumps({
+                    'stop_reason': 'end_turn',
+                    'content': [{'type': 'text', 'text': reply}],
+                }).encode())
+                self.assertEqual(first_reply('App issue', 'It is stuck.'), expected)
+                request = send.call_args.args[0]
+                payload = json.loads(request.data)
+                self.assertEqual(request.full_url, 'https://api.anthropic.com/v1/messages')
+                self.assertEqual(request.get_header('Authorization'), 'Bearer test-key')
+                self.assertEqual(request.get_header('Anthropic-workspace-id'), 'test-workspace')
+                self.assertEqual(payload['model'], 'claude-haiku-5-5')
+                self.assertEqual(payload['messages'], [
+                    {'role': 'user', 'content': 'Subject: App issue\nMessage: It is stuck.'},
+                ])

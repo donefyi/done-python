@@ -18,6 +18,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env", interpolate=False)
 
+ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY', '').strip()
+ANTHROPIC_WORKSPACE_ID = os.getenv('ANTHROPIC_WORKSPACE_ID', '').strip()
+LIVE_HELP_CLAUDE_MODEL = os.getenv('LIVE_HELP_CLAUDE_MODEL', 'claude-haiku-5-5').strip()
+
 IS_PRODUCTION = os.getenv("DJANGO_ENV", "development") == "production"
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]

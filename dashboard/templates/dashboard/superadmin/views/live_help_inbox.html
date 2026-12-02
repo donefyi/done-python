@@ -4,8 +4,8 @@
     <p>Read and reply to support conversations from DONE Live Help.</p>
     <div class="lh-stat-row" id="live-help-stats">
       <div class="lh-stat"><b>{{ inbox_counts.total }}</b><span>Conversations</span></div>
-      <div class="lh-stat"><b>{{ inbox_counts.open }}</b><span>Open</span></div>
-      <div class="lh-stat"><b>{{ inbox_counts.resolved }}</b><span>Resolved</span></div>
+      <div class="lh-stat"><b>{{ inbox_counts.needs_staff }}</b><span>Needs you</span></div>
+      <div class="lh-stat"><b>{{ inbox_counts.resolved_count }}</b><span>Resolved</span></div>
     </div>
     <form class="search-box" action="{% url inbox_url %}" method="get">
       <input name="q" type="search" value="{{ search }}" maxlength="150" placeholder="Search conversations" aria-label="Search conversation subjects">
@@ -15,7 +15,8 @@
     <nav class="status-tabs" aria-label="Conversation status">
       <a class="stab{% if status == 'all' %} active{% endif %}" href="{% url inbox_url %}?status=all&amp;q={{ search|urlencode }}">All</a>
       <a class="stab{% if status == 'open' %} active{% endif %}" href="{% url inbox_url %}?status=open&amp;q={{ search|urlencode }}">Open</a>
-      <a class="stab{% if status == 'resolved' %} active{% endif %}" href="{% url inbox_url %}?status=resolved&amp;q={{ search|urlencode }}">Resolved</a>
+      <a class="stab{% if status == 'needs-staff' %} active{% endif %}" href="{% url inbox_url %}?status=needs-staff&amp;q={{ search|urlencode }}">Needs you</a>
+            <a class="stab{% if status == 'resolved' %} active{% endif %}" href="{% url inbox_url %}?status=resolved&amp;q={{ search|urlencode }}">Resolved</a>
     </nav>
   </div>
   <div class="uq-list" id="live-help-queue">
@@ -27,7 +28,7 @@
           <div class="uq-preview">{{ item.preview|default:item.subject }}</div>
           <div class="uq-tags">
             {% if item.resolved %}<span class="uq-status-tag resolved">Resolved</span>
-            {% else %}<span class="uq-status-tag needsagent">Open</span>{% endif %}<span class="uq-cat-tag">{{ item.subject }}</span>
+            {% elif item.awaiting_staff %}<span class="uq-status-tag needsagent">Needs you</span>{% else %}<span class="uq-status-tag">Open</span>{% endif %}<span class="uq-cat-tag">{{ item.subject }}</span>
           </div>
         </div>
       </a>
@@ -49,13 +50,13 @@
         <h2>{{ thread.requester_name }}</h2>
         <p>{{ thread.subject }}</p>
         <div class="live-help-banner" id="live-help-status" role="status">
-          {% if thread.resolved %}<strong>Resolved</strong>{% else %}<strong>Open conversation</strong>{% endif %}
+          {% if thread.resolved %}<strong>Resolved</strong>{% elif thread.awaiting_staff %}<strong>Waiting for support</strong>{% else %}<strong>Open conversation</strong>{% endif %}
         </div>
       </header>
       <div class="chat-thread" id="live-help-messages" role="log" aria-label="Conversation messages" tabindex="0">
         {% for entry in thread_messages %}
           <article class="msg-block {% if entry.from_support %}from-agent{% else %}from-user{% endif %}">
-            <div class="msg-sender">{% if entry.from_support %}Support{% else %}{{ thread.requester_name }}{% endif %}</div>
+            <div class="msg-sender">{% if entry.from_ai %}AI Assistant{% elif entry.from_support %}Support{% else %}{{ thread.requester_name }}{% endif %}</div>
             <div class="msg-bubble">{{ entry.body }}</div>
             <time class="live-help-message-time" datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'g:i A' }}</time>
           </article>
