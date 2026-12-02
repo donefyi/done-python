@@ -60,12 +60,16 @@ class LiveHelpTests(TestCase):
         login = reverse('support_login')
         self.assertRedirects(self.client.get(home), f'{login}?next={home}')
         self.assertContains(self.client.get(login), 'Sign in to Live Help')
-    def test_dashboard_inbox_renders_embedded_conversations_and_replies(self):
+    @patch('dashboard.support_views.Users.objects.filter')
+    def test_dashboard_inbox_renders_embedded_conversations_and_replies(self, users):
+        users.return_value.values_list.return_value = [(self.requester.pk, 'Sally', 'Rowe')]
         thread = SupportConversation.objects.create(
             requester_id=self.requester.pk, subject='Training support'
         )
         queue = self.send('support_inbox', self.staff, embedded=True)
         self.assertContains(queue, 'class="uq-queue"')
+        self.assertContains(queue, 'Sally Rowe')
+        self.assertContains(queue, 'id="live-help-stats"')
         self.assertContains(queue, thread.subject)
         self.assertNotContains(queue, '<!doctype html>')
         self.assertEqual(self.send('support_inbox', self.other, embedded=True).status_code, 403)

@@ -1776,3 +1776,34 @@
   #view-livehelp .uq-queue { width: 100%; height: auto; max-height: 45vh; }
   #view-livehelp .uq-detail-pane { min-height: 18rem; }
 }
+
+#view-livehelp .lh-stat { padding: 10px 6px; }
+#view-livehelp .lh-stat b { font-size: 15px; }
+#view-livehelp .lh-stat span { font-size: 8px; }
+#view-livehelp .live-help-search {
+  color: var(--navy-950); background: transparent; border: 0;
+  cursor: pointer; padding: 4px 8px; font-size: 15px;
+}
+#view-livehelp .uq-row { align-items: flex-start; }
+#view-livehelp .uq-top b { overflow-wrap: anywhere; }
+#view-livehelp .uq-time { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#view-livehelp .uq-cat-tag { max-width: 65%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#view-livehelp .live-help-thread-head { flex: none; padding: 18px 12px 12px; }
+#view-livehelp .live-help-thread-head h2 {
+  margin: 0 0 12px; font-size: clamp(1.6rem, 3vw, 2rem);
+  color: var(--navy-950); overflow-wrap: anywhere;
+}
+#view-livehelp .live-help-thread-head p { margin: 0 0 8px; overflow-wrap: anywhere; }
+#view-livehelp .live-help-banner {
+  border: 1px solid #eddaac; border-radius: 12px; background: #fbf0d8;
+  color: #865800; padding: 12px 16px; font-size: 12px;
+}
+#view-livehelp .chat-thread { min-height: 0; gap: 16px; }
+#view-livehelp .msg-block { max-width: 80%; }
+#view-livehelp .msg-block.from-user .msg-bubble { background: #f1ecdf; border-color: transparent; }
+#view-livehelp .msg-block.from-agent .msg-bubble { background: #f2e8d2; }
+#view-livehelp .msg-block.from-agent .msg-sender { color: #865800; }
+#view-livehelp .live-help-message-time {
+  display: block; color: var(--ink-400); margin-top: 4px; font-size: 9px;
+}
+#view-livehelp .from-agent .live-help-message-time { text-align: right; }

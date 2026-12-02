@@ -1,11 +1,16 @@
 <aside class="uq-queue">
   <div class="queue-top">
     <h1>Live Help</h1>
-    <p>Read and reply to support conversations.</p>
+    <p>Read and reply to support conversations from DONE Live Help.</p>
+    <div class="lh-stat-row" id="live-help-stats">
+      <div class="lh-stat"><b>{{ inbox_counts.total }}</b><span>Conversations</span></div>
+      <div class="lh-stat"><b>{{ inbox_counts.open }}</b><span>Open</span></div>
+      <div class="lh-stat"><b>{{ inbox_counts.resolved }}</b><span>Resolved</span></div>
+    </div>
     <form class="search-box" action="{% url inbox_url %}" method="get">
       <input name="q" type="search" value="{{ search }}" maxlength="150" placeholder="Search conversations" aria-label="Search conversation subjects">
       <input type="hidden" name="status" value="{{ status }}">
-      <button type="submit" class="ai-suggest-btn">Search</button>
+      <button type="submit" class="live-help-search" aria-label="Search">&#128269;</button>
     </form>
     <nav class="status-tabs" aria-label="Conversation status">
       <a class="stab{% if status == 'all' %} active{% endif %}" href="{% url inbox_url %}?status=all&amp;q={{ search|urlencode }}">All</a>
@@ -16,13 +21,13 @@
   <div class="uq-list" id="live-help-queue">
     {% for item in queue %}
       <a class="uq-row{% if thread.pk == item.pk %} selected{% endif %}" href="{% url thread_url item.pk %}?status={{ status|urlencode }}&amp;q={{ search|urlencode }}&amp;page={{ queue.number }}" {% if thread.pk == item.pk %}aria-current="page"{% endif %}>
-        <div class="uq-avatar" aria-hidden="true">{{ item.subject|first|upper }}</div>
+        <div class="uq-avatar" aria-hidden="true">{{ item.requester_name|first|upper }}</div>
         <div class="uq-main">
-          <div class="uq-top"><b>{{ item.subject }}</b></div>
-          <div class="uq-preview">User #{{ item.requester_id }}</div>
+          <div class="uq-top"><b>{{ item.requester_name }}</b><time class="uq-time" datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|timesince }} ago</time></div>
+          <div class="uq-preview">{{ item.preview|default:item.subject }}</div>
           <div class="uq-tags">
             {% if item.resolved %}<span class="uq-status-tag resolved">Resolved</span>
-            {% else %}<span class="uq-status-tag needsagent">Open</span>{% endif %}
+            {% else %}<span class="uq-status-tag needsagent">Open</span>{% endif %}<span class="uq-cat-tag">{{ item.subject }}</span>
           </div>
         </div>
       </a>
@@ -40,15 +45,19 @@
 <section class="uq-detail-pane">
   <div class="uq-detail active">
     {% if thread %}
-      <header class="chat-head"><div>
-        <h2 class="chat-head-name">{{ thread.subject }}</h2>
-        <p class="chat-head-sub">User #{{ thread.requester_id }} · <span id="live-help-status">{% if thread.resolved %}Resolved{% else %}Open{% endif %}</span></p>
-      </div></header>
+      <header class="live-help-thread-head">
+        <h2>{{ thread.requester_name }}</h2>
+        <p>{{ thread.subject }}</p>
+        <div class="live-help-banner" id="live-help-status" role="status">
+          {% if thread.resolved %}<strong>Resolved</strong>{% else %}<strong>Open conversation</strong>{% endif %}
+        </div>
+      </header>
       <div class="chat-thread" id="live-help-messages" role="log" aria-label="Conversation messages" tabindex="0">
         {% for entry in thread_messages %}
           <article class="msg-block {% if entry.from_support %}from-agent{% else %}from-user{% endif %}">
-            <div class="msg-sender">{% if entry.from_support %}Support{% else %}Requester{% endif %} · {{ entry.created_at|date:'j M, g:i a' }}</div>
+            <div class="msg-sender">{% if entry.from_support %}Support{% else %}{{ thread.requester_name }}{% endif %}</div>
             <div class="msg-bubble">{{ entry.body }}</div>
+            <time class="live-help-message-time" datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'g:i A' }}</time>
           </article>
         {% endfor %}
       </div>

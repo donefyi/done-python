@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link rel="stylesheet" href="{% static 'dashboard/superadmin/superadmin.css' %}">
+<link rel="stylesheet" href="{% static 'dashboard/superadmin/superadmin.css' %}?v=inbox-design">
 </head>
 <body>
 
@@ -73,6 +73,6 @@
 {{ attendance_data|json_script:"attendance-data" }}
 {{ today_total_seconds|json_script:"today-total-data" }}
 <script src="{% static 'dashboard/superadmin/superadmin.js' %}?v=meeting-invite-ids"></script>
-<script src="{% static 'dashboard/live_help_inbox.js' %}?v=reply-form-action" defer></script>
+<script src="{% static 'dashboard/live_help_inbox.js' %}?v=inbox-design" defer></script>
 </body>
 </html>

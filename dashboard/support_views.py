@@ -4,11 +4,14 @@ from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.http import HttpResponseForbidden, HttpResponseNotFound
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_http_methods
+
+from legacydb.models import Users
 
 from .models import SupportConversation, SupportMessage
 
@@ -93,6 +96,20 @@ def live_help(request, conversation_id=None, *, staff=False):
         else:
             thread = get_object_or_404(conversations, pk=conversation_id)
 
+    inbox_counts = None
+    if embedded:
+        inbox_counts = conversations.aggregate(
+            total=Count('pk'),
+            open=Count('pk', filter=Q(resolved=False)),
+            resolved=Count('pk', filter=Q(resolved=True)),
+        )
+        latest_message = SupportMessage.objects.filter(
+            conversation_id=OuterRef('pk')
+        ).order_by('-pk')
+        conversations = conversations.annotate(
+            preview=Subquery(latest_message.values('body')[:1])
+        )
+
     status = request.GET.get('status', 'all')
     search = request.GET.get('q', '').strip()[:150] if embedded else ''
     if search:
@@ -101,9 +118,24 @@ def live_help(request, conversation_id=None, *, staff=False):
         conversations = conversations.filter(resolved=status == 'resolved')
     queue = Paginator(conversations, 30).get_page(request.GET.get('page'))
 
+    if embedded:
+        requester_ids = {item.requester_id for item in queue}
+        if thread:
+            requester_ids.add(thread.requester_id)
+        names = {
+            user_id: f'{first or ""} {last or ""}'.strip()
+            for user_id, first, last in Users.objects.filter(pk__in=requester_ids)
+            .values_list('pk', 'first_name', 'last_name')
+        }
+        for item in queue:
+            item.requester_name = names.get(item.requester_id) or f'User #{item.requester_id}'
+        if thread:
+            thread.requester_name = names.get(thread.requester_id) or f'User #{thread.requester_id}'
+
     template = 'dashboard/superadmin/views/live_help_inbox.html' if embedded else 'dashboard/support.html'
     return render(request, template, {
         'search': search,
+        'inbox_counts': inbox_counts,
         'staff': staff,
         'inbox_url': inbox_url,
         'thread_url': thread_url,
