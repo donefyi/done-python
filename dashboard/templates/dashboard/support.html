@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if staff %}Support inbox{% else %}Live Help{% endif %} | DONE</title>
-  <link rel="stylesheet" href="{% static 'dashboard/support.css' %}">
+  <link rel="stylesheet" href="{% static 'dashboard/support.css' %}?v=chat-popup">
   <script src="{% static 'dashboard/support.js' %}" defer></script>
 </head>
 <body>
@@ -17,7 +17,7 @@
       <form method="post" action="{% url 'support_logout' %}">{% csrf_token %}<button>Sign out</button></form>
     {% endif %}
   </header>
-  <main class="support-layout">
+  <main class="support-layout{% if thread %} has-thread{% endif %}">
     <aside class="support-panel">
       <h2>{% if staff %}Conversations{% else %}Your conversations{% endif %}</h2>
       <nav class="support-filters" aria-label="Filter conversations">
@@ -30,7 +30,7 @@
           <a class="support-ticket" href="{% url thread_url item.pk %}?status={{ status|urlencode }}&amp;page={{ queue.number }}"
             {% if thread.pk == item.pk %}aria-current="page"{% endif %}>
             <strong>{{ item.subject }}</strong>
-            <span>{% if item.resolved %}Resolved{% else %}Open{% endif %}{% if staff %} · User #{{ item.requester_id }}{% endif %}</span>
+            <span><span class="support-ticket-status">{% if item.resolved %}Resolved{% else %}Open{% endif %}</span>{% if staff %} · User #{{ item.requester_id }}{% endif %}</span>
           </a>
         {% empty %}
           <p>No conversations in this view.</p>
@@ -45,8 +45,9 @@
     </aside>
     <section class="support-panel">
       {% if thread %}
+        <a class="support-back" href="{% url inbox_url %}">‹ Conversations</a>
         <h1>{{ thread.subject }}</h1>
-        <p id="support-status" role="status">{% if thread.resolved %}Resolved{% else %}Open{% endif %}</p>
+        <p id="support-status" class="support-status" role="status">{% if thread.resolved %}Resolved{% else %}Open{% endif %}</p>
         <div id="support-messages" class="support-messages" aria-label="Conversation messages" role="log" tabindex="0">
           {% for entry in thread_messages %}
             <article class="support-message{% if entry.from_support %} from-support{% endif %}">
