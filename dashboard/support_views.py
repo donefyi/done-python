@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery
-from django.http import HttpResponseForbidden, HttpResponseNotFound
+from django.http import HttpResponseForbidden, HttpResponseNotFound, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_exempt
@@ -15,7 +15,7 @@ from django.views.decorators.http import require_http_methods
 from legacydb.models import Users
 
 from .models import SupportConversation, SupportMessage
-from .support_ai import first_reply
+from .support_ai import first_reply, suggested_reply
 
 
 def allow_website_chat_frame(view):
@@ -91,6 +91,24 @@ def live_help(request, conversation_id=None, *, staff=False):
         form = ReplyForm()
         if request.method == 'POST':
             action = request.POST.get('action')
+            if action == 'suggest':
+                if not embedded:
+                    return HttpResponseForbidden()
+                thread = get_object_or_404(conversations, pk=conversation_id)
+                if thread.resolved:
+                    return JsonResponse({'error': 'This conversation is resolved.'}, status=409)
+                latest = list(thread.messages.order_by('-pk')[:8])
+                transcript = [
+                    {
+                        'speaker': 'AI' if entry.from_ai else 'Support' if entry.from_support else 'Requester',
+                        'message': entry.body[:1200],
+                    }
+                    for entry in reversed(latest)
+                ]
+                draft = suggested_reply(thread.subject, transcript, request.POST.get('previous', '')[:4000])
+                if not draft:
+                    return JsonResponse({'error': 'Could not generate a draft. Please try again.'}, status=503)
+                return JsonResponse({'draft': draft})
             ai_message = None
             with transaction.atomic():
                 thread = get_object_or_404(conversations.select_for_update(), pk=conversation_id)
@@ -141,7 +159,8 @@ def live_help(request, conversation_id=None, *, staff=False):
             conversation_id=OuterRef('pk')
         ).order_by('-pk')
         conversations = conversations.annotate(
-            preview=Subquery(latest_message.values('body')[:1])
+            preview=Subquery(latest_message.values('body')[:1]),
+            latest_is_ai=Subquery(latest_message.values('from_ai')[:1]),
         )
 
     status = request.GET.get('status', 'all')
@@ -152,6 +171,8 @@ def live_help(request, conversation_id=None, *, staff=False):
         conversations = conversations.filter(resolved=status == 'resolved')
     if status == 'needs-staff' and staff:
         conversations = conversations.filter(resolved=False, awaiting_staff=True)
+    if status == 'ai' and embedded:
+        conversations = conversations.filter(resolved=False, awaiting_staff=False, latest_is_ai=True)
     queue = Paginator(conversations, 30).get_page(request.GET.get('page'))
 
     if embedded:

@@ -1807,3 +1807,10 @@
   display: block; color: var(--ink-400); margin-top: 4px; font-size: 9px;
 }
 #view-livehelp .from-agent .live-help-message-time { text-align: right; }
+
+#view-livehelp .ai-suggest-card { margin-bottom: 12px; }
+#view-livehelp .ai-suggest-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#view-livehelp .ai-suggest-card [role="status"]:empty { display: none; }
+#view-livehelp .ai-suggest-card [role="status"] { font-size: 12px; color: var(--ink-600); }
+#view-livehelp .ai-suggest-card button:disabled { opacity: .55; cursor: default; }
+#view-livehelp .chat-composer { max-height: 65%; overflow: auto; }

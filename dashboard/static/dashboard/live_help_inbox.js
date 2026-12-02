@@ -63,7 +63,62 @@
         }
     }
 
+    async function generateSuggestion(button) {
+        const card = button.closest('[data-live-help-suggestion]');
+        const form = button.closest('form');
+        const text = card.querySelector('[data-suggestion-text]');
+        const status = card.querySelector('[data-suggestion-status]');
+        const use = card.querySelector('[data-use-suggestion]');
+        const endpoint = new URL(form.getAttribute('action'), document.baseURI);
+        const body = new URLSearchParams({
+            action: 'suggest',
+            previous: text.textContent,
+            csrfmiddlewaretoken: new FormData(form).get('csrfmiddlewaretoken'),
+        });
+
+        button.disabled = true;
+        status.textContent = 'Generating draft...';
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                body,
+                headers: { 'X-Live-Help': 'dashboard' },
+            });
+            if (response.redirected || response.status === 403) {
+                throw new Error('Live Help access expired or was denied. Reload the dashboard and try again.');
+            }
+            const result = await response.json();
+            if (!response.ok || !result.draft) {
+                throw new Error(result.error || 'Could not generate a draft. Please try again.');
+            }
+            text.textContent = result.draft;
+            text.hidden = false;
+            use.hidden = false;
+            button.textContent = '↻ Regenerate';
+            status.textContent = '';
+        } catch (error) {
+            status.textContent = error instanceof SyntaxError
+                ? 'Could not generate a draft. Please try again.'
+                : error.message;
+        } finally {
+            if (!form.querySelector('button[value="reply"]').disabled) button.disabled = false;
+        }
+    }
+
     inbox.addEventListener('click', event => {
+        const generate = event.target.closest('[data-generate-suggestion]');
+        if (generate) {
+            generateSuggestion(generate);
+            return;
+        }
+        const use = event.target.closest('[data-use-suggestion]');
+        if (use) {
+            const form = use.closest('form');
+            const reply = form.querySelector('textarea');
+            reply.value = form.querySelector('[data-suggestion-text]').textContent;
+            reply.focus();
+            return;
+        }
         const retry = event.target.closest('[data-live-help-retry]');
         if (retry) {
             load(currentUrl);

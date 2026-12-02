@@ -146,6 +146,30 @@ class LiveHelpTests(TestCase):
         self.assertEqual(SupportConversation.objects.filter(awaiting_staff=True).count(), 2)
         self.assertEqual(SupportMessage.objects.count(), 2)
         ai_reply.assert_called_once_with('ai', 'Please help.')
+    @patch('dashboard.support_views.suggested_reply', return_value='Could you tell us what error you see?')
+    def test_dashboard_suggestion_uses_transcript_without_sending_a_message(self, suggest):
+        thread = SupportConversation.objects.create(requester_id=self.requester.pk, subject='Training issue')
+        thread.messages.create(body='Training fails to open.')
+        data = {'action': 'suggest', 'previous': 'Try again.'}
+        forbidden = self.send('support_thread', self.requester, thread.pk, data, embedded=True)
+        self.assertEqual(forbidden.status_code, 403)
+        suggest.assert_not_called()
+
+        response = self.send('support_inbox_thread', self.staff, thread.pk, data, embedded=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)['draft'], 'Could you tell us what error you see?')
+        suggest.assert_called_once_with('Training issue', [
+            {'speaker': 'Requester', 'message': 'Training fails to open.'},
+        ], 'Try again.')
+        self.assertEqual(thread.messages.count(), 1)
+
+        thread.resolved = True
+        thread.save(update_fields=['resolved'])
+        resolved = self.send('support_inbox_thread', self.staff, thread.pk, data, embedded=True)
+        self.assertEqual(resolved.status_code, 409)
+        self.assertEqual(suggest.call_count, 1)
+
+
 @override_settings(
     ANTHROPIC_API_KEY='test-key',
     ANTHROPIC_WORKSPACE_ID='test-workspace',

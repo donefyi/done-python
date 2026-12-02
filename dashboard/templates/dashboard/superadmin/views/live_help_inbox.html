@@ -15,8 +15,9 @@
     <nav class="status-tabs" aria-label="Conversation status">
       <a class="stab{% if status == 'all' %} active{% endif %}" href="{% url inbox_url %}?status=all&amp;q={{ search|urlencode }}">All</a>
       <a class="stab{% if status == 'open' %} active{% endif %}" href="{% url inbox_url %}?status=open&amp;q={{ search|urlencode }}">Open</a>
-      <a class="stab{% if status == 'needs-staff' %} active{% endif %}" href="{% url inbox_url %}?status=needs-staff&amp;q={{ search|urlencode }}">Needs you</a>
-            <a class="stab{% if status == 'resolved' %} active{% endif %}" href="{% url inbox_url %}?status=resolved&amp;q={{ search|urlencode }}">Resolved</a>
+      <a class="stab{% if status == 'needs-staff' %} active{% endif %}" href="{% url inbox_url %}?status=needs-staff&amp;q={{ search|urlencode }}"><span aria-hidden="true">&#128587;</span> Needs you</a>
+      <a class="stab{% if status == 'ai' %} active{% endif %}" href="{% url inbox_url %}?status=ai&amp;q={{ search|urlencode }}"><span aria-hidden="true">&#129302;</span> AI</a>
+      <a class="stab{% if status == 'resolved' %} active{% endif %}" href="{% url inbox_url %}?status=resolved&amp;q={{ search|urlencode }}"><span aria-hidden="true">&#9989;</span> Resolved</a>
     </nav>
   </div>
   <div class="uq-list" id="live-help-queue">
@@ -27,8 +28,8 @@
           <div class="uq-top"><b>{{ item.requester_name }}</b><time class="uq-time" datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|timesince }} ago</time></div>
           <div class="uq-preview">{{ item.preview|default:item.subject }}</div>
           <div class="uq-tags">
-            {% if item.resolved %}<span class="uq-status-tag resolved">Resolved</span>
-            {% elif item.awaiting_staff %}<span class="uq-status-tag needsagent">Needs you</span>{% else %}<span class="uq-status-tag">Open</span>{% endif %}<span class="uq-cat-tag">{{ item.subject }}</span>
+            {% if item.resolved %}<span class="uq-status-tag resolved"><span aria-hidden="true">&#9989;</span> Resolved</span>
+            {% elif item.awaiting_staff %}<span class="uq-status-tag needsagent"><span aria-hidden="true">&#128587;</span> Needs you</span>{% elif item.latest_is_ai %}<span class="uq-status-tag ai"><span aria-hidden="true">&#129302;</span> AI replied</span>{% else %}<span class="uq-status-tag">Open</span>{% endif %}<span class="uq-cat-tag">{{ item.subject }}</span>
           </div>
         </div>
       </a>
@@ -50,13 +51,13 @@
         <h2>{{ thread.requester_name }}</h2>
         <p>{{ thread.subject }}</p>
         <div class="live-help-banner" id="live-help-status" role="status">
-          {% if thread.resolved %}<strong>Resolved</strong>{% elif thread.awaiting_staff %}<strong>Waiting for support</strong>{% else %}<strong>Open conversation</strong>{% endif %}
+          {% if thread.resolved %}<strong><span aria-hidden="true">&#9989;</span> Resolved</strong>{% elif thread.awaiting_staff %}<strong><span aria-hidden="true">&#128587;</span> Waiting for support</strong>{% else %}<strong>Open conversation</strong>{% endif %}
         </div>
       </header>
       <div class="chat-thread" id="live-help-messages" role="log" aria-label="Conversation messages" tabindex="0">
         {% for entry in thread_messages %}
           <article class="msg-block {% if entry.from_support %}from-agent{% else %}from-user{% endif %}">
-            <div class="msg-sender">{% if entry.from_ai %}AI Assistant{% elif entry.from_support %}Support{% else %}{{ thread.requester_name }}{% endif %}</div>
+            <div class="msg-sender">{% if entry.from_ai %}<span aria-hidden="true">&#129302;</span> AI Assistant{% elif entry.from_support %}Support{% else %}{{ thread.requester_name }}{% endif %}</div>
             <div class="msg-bubble">{{ entry.body }}</div>
             <time class="live-help-message-time" datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'g:i A' }}</time>
           </article>
@@ -65,6 +66,17 @@
       {% if not thread.resolved %}
         <form class="chat-composer" id="live-help-reply" method="post" action="{% url thread_url thread.pk %}?status={{ status|urlencode }}&amp;q={{ search|urlencode }}&amp;page={{ queue.number }}">
           {% csrf_token %}
+          {% if ai_enabled %}
+            <section class="ai-suggest-card" data-live-help-suggestion aria-label="AI suggested reply">
+              <div class="ai-suggest-head"><span aria-hidden="true">&#10024;</span> AI suggested reply</div>
+              <p class="ai-suggest-text" data-suggestion-text hidden></p>
+              <p role="status" data-suggestion-status></p>
+              <div class="ai-suggest-actions">
+                <button type="button" class="ai-suggest-btn use" data-use-suggestion hidden>Use this reply</button>
+                <button type="button" class="ai-suggest-btn regen" data-generate-suggestion>Generate draft</button>
+              </div>
+            </section>
+          {% endif %}
           {{ form.body.errors }}
           <label class="field-label" for="live-help-body">Your reply</label>
           <textarea class="reply-box" id="live-help-body" name="body" maxlength="4000" required>{{ form.body.value|default_if_none:'' }}</textarea>
