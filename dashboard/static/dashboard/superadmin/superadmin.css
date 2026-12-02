@@ -1814,3 +1814,6 @@
 #view-livehelp .ai-suggest-card [role="status"] { font-size: 12px; color: var(--ink-600); }
 #view-livehelp .ai-suggest-card button:disabled { opacity: .55; cursor: default; }
 #view-livehelp .chat-composer { max-height: 65%; overflow: auto; }
+
+#view-livehelp .chat-image { display: block; max-width: 100%; margin-top: 4px; }
+#view-livehelp .chat-image img { display: block; max-width: 100%; height: auto; margin-inline-start: auto; border-radius: 10px; }

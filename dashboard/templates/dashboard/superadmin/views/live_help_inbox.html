@@ -58,7 +58,8 @@
         {% for entry in thread_messages %}
           <article class="msg-block {% if entry.from_support %}from-agent{% else %}from-user{% endif %}">
             <div class="msg-sender">{% if entry.from_ai %}<span aria-hidden="true">&#129302;</span> AI Assistant{% elif entry.from_support %}Support{% else %}{{ thread.requester_name }}{% endif %}</div>
-            <div class="msg-bubble">{{ entry.body }}</div>
+            {% if entry.body %}<div class="msg-bubble">{{ entry.body }}</div>{% endif %}
+            {% include 'dashboard/support_attachment.html' %}
             <time class="live-help-message-time" datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'g:i A' }}</time>
           </article>
         {% endfor %}

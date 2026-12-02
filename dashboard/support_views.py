@@ -5,17 +5,18 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, OuterRef, Q, Subquery
-from django.http import HttpResponseForbidden, HttpResponseNotFound, JsonResponse
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotFound, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_exempt
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from legacydb.models import Users
 
-from .models import SupportConversation, SupportMessage
+from .models import SupportConversation, SupportImage, SupportMessage
 from .support_ai import first_reply, suggested_reply
+from .support_images import clean_chat_image
 
 
 def allow_website_chat_frame(view):
@@ -35,9 +36,53 @@ class ReplyForm(forms.Form):
     body = forms.CharField(label='Message', max_length=4000, widget=forms.Textarea(attrs={'rows': 4}))
 
 
-class StartConversationForm(ReplyForm):
+class RequesterReplyForm(ReplyForm):
+    body = forms.CharField(
+        label='Message', max_length=4000, required=False, widget=forms.Textarea(attrs={'rows': 4}),
+    )
+    image = forms.FileField(
+        label='Attach an image',
+        required=False,
+        help_text='JPEG, PNG, or WebP up to 4 MB.',
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
+    )
+
+    def clean_image(self):
+        upload = self.cleaned_data['image']
+        return clean_chat_image(upload) if upload else None
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not (data.get('body') or data.get('image')):
+            raise forms.ValidationError('Enter a message or attach an image.')
+        return data
+
+
+class StartConversationForm(RequesterReplyForm):
     subject = forms.CharField(max_length=150)
-    field_order = ['subject', 'body']
+    field_order = ['subject', 'body', 'image']
+
+
+def save_chat_message(thread, data, *, staff=False):
+    message = SupportMessage.objects.create(conversation=thread, from_support=staff, body=data['body'])
+    if data.get('image'):
+        SupportImage.objects.create(message=message, content=data['image'])
+
+
+@never_cache
+@login_required(login_url='support_login')
+@require_GET
+def support_image(request, message_id):
+    if not request.user.is_active:
+        return HttpResponseForbidden()
+
+    images = SupportImage.objects.all()
+    if getattr(request.user, 'user_type', None) != 0:
+        images = images.filter(message__conversation__requester_id=request.user.pk)
+    image = get_object_or_404(images, message_id=message_id)
+    response = HttpResponse(bytes(image.content), content_type='image/webp')
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 def add_ai_reply(thread, message):
@@ -79,21 +124,23 @@ def live_help(request, conversation_id=None, *, staff=False):
 
     thread = None
     if conversation_id is None:
-        form = None if staff else StartConversationForm(request.POST if request.method == 'POST' else None)
+        form = None if staff else StartConversationForm()
         if request.method == 'POST':
             if staff:
                 return HttpResponseNotFound()
+            form = StartConversationForm(request.POST, request.FILES)
             if form.is_valid():
                 with transaction.atomic():
                     thread = conversations.create(
                         requester_id=request.user.pk, subject=form.cleaned_data['subject']
                     )
-                    SupportMessage.objects.create(conversation=thread, body=form.cleaned_data['body'])
-                if request.POST.get('action') != 'staff':
+                    save_chat_message(thread, form.cleaned_data)
+                if request.POST.get('action') != 'staff' and not form.cleaned_data['image']:
                     add_ai_reply(thread, form.cleaned_data['body'])
                 return redirect(thread_url, conversation_id=thread.pk)
     else:
-        form = ReplyForm()
+        reply_form = ReplyForm if staff else RequesterReplyForm
+        form = reply_form()
         if request.method == 'POST':
             action = request.POST.get('action')
             if action == 'suggest':
@@ -134,18 +181,16 @@ def live_help(request, conversation_id=None, *, staff=False):
                     if not embedded:
                         return redirect(thread_url, conversation_id=thread.pk)
                 else:
-                    form = ReplyForm(request.POST)
+                    form = reply_form(request.POST, request.FILES)
                     if form.is_valid():
-                        if not staff and not thread.awaiting_staff:
+                        if not staff and not thread.awaiting_staff and not form.cleaned_data['image']:
                             previous = thread.messages.last()
                             if previous and previous.from_ai:
                                 ai_message = form.cleaned_data['body']
-                        SupportMessage.objects.create(
-                            conversation=thread, from_support=staff, body=form.cleaned_data['body']
-                        )
+                        save_chat_message(thread, form.cleaned_data, staff=staff)
                         thread.awaiting_staff = not staff
                         thread.save(update_fields=['awaiting_staff', 'updated_at'])
-                        form = ReplyForm()
+                        form = reply_form()
             if ai_message is not None:
                 add_ai_reply(thread, ai_message)
             if not embedded and not form.errors:
@@ -205,6 +250,8 @@ def live_help(request, conversation_id=None, *, staff=False):
         'queue': queue,
         'status': status,
         'thread': thread,
-        'thread_messages': thread.messages.all() if thread else (),
+        'thread_messages': thread.messages.annotate(
+            has_image=Exists(SupportImage.objects.filter(message_id=OuterRef('pk'))),
+        ) if thread else (),
         'form': form,
     })

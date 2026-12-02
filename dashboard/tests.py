@@ -4,11 +4,14 @@ from urllib.parse import urlencode
 from unittest.mock import patch
 from types import SimpleNamespace
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
 
-from .models import SupportConversation, SupportMessage
+from PIL import Image
+
+from .models import SupportConversation, SupportImage, SupportMessage
 
 
 @override_settings(ANTHROPIC_API_KEY='')
@@ -179,6 +182,52 @@ class LiveHelpTests(TestCase):
         resolved = self.send('support_inbox_thread', self.staff, thread.pk, data, embedded=True)
         self.assertEqual(resolved.status_code, 409)
         self.assertEqual(suggest.call_count, 1)
+
+
+    def test_requester_can_upload_images_and_only_owner_or_staff_can_open_them(self):
+        file = BytesIO()
+        Image.new('RGB', (24, 24), 'red').save(file, 'PNG')
+
+        def upload():
+            return SimpleUploadedFile('screenshot.png', file.getvalue(), content_type='image/png')
+
+        response = self.send('support_home', self.requester, data={
+            'subject': 'Screenshot', 'image': upload(),
+        })
+        self.assertEqual(response.status_code, 302)
+        thread = SupportConversation.objects.get()
+        response = self.send('support_thread', self.requester, thread.pk, {
+            'action': 'reply', 'body': 'Another screenshot', 'image': upload(),
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(thread.messages.count(), 2)
+        self.assertEqual(SupportImage.objects.count(), 2)
+        image_url = reverse('support_image', args=[thread.messages.first().pk])
+        requester_page = self.send('support_thread', self.requester, thread.pk)
+        self.assertContains(requester_page, image_url)
+        with patch('dashboard.support_views.Users.objects.filter'):
+            self.assertContains(
+                self.send('support_inbox_thread', self.staff, thread.pk, embedded=True), image_url,
+            )
+
+        for user in (self.requester, self.staff):
+            with patch('django.contrib.auth.middleware.auth.get_user', return_value=user):
+                image_response = self.client.get(image_url)
+            self.assertEqual(image_response.status_code, 200)
+            self.assertEqual(image_response.headers['Content-Type'], 'image/webp')
+            with Image.open(BytesIO(image_response.content)) as image:
+                self.assertEqual(image.size, (24, 24))
+        with patch('django.contrib.auth.middleware.auth.get_user', return_value=self.other):
+            self.assertEqual(self.client.get(image_url).status_code, 404)
+        self.assertEqual(self.client.get(image_url).status_code, 302)
+
+    def test_image_upload_rejects_non_image_content(self):
+        response = self.send('support_home', self.requester, data={
+            'subject': 'Invalid upload',
+            'image': SimpleUploadedFile('fake.png', b'invalid data', content_type='image/png'),
+        })
+        self.assertContains(response, 'Upload a valid JPEG, PNG, or WebP image.')
+        self.assertFalse(SupportConversation.objects.exists())
 
 
 @override_settings(

@@ -23,3 +23,10 @@ class SupportMessage(models.Model):
 
     class Meta:
         ordering = ['pk']
+
+
+class SupportImage(models.Model):
+    message = models.OneToOneField(
+        SupportMessage, on_delete=models.CASCADE, related_name='image'
+    )
+    content = models.BinaryField()

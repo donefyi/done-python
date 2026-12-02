@@ -14,6 +14,7 @@ website_chat_logout = support_views.allow_website_chat_frame(LogoutView.as_view(
 ))
 
 urlpatterns = [
+    path('support/images/<int:message_id>/', support_views.support_image, name='support_image'),
     path('support/', website_chat, name='support_home'),
     path('support/sign-in/', website_chat_login, name='support_login'),
     path('support/sign-out/', website_chat_logout, name='support_logout'),

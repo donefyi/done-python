@@ -126,3 +126,8 @@ button {
   .support-form textarea { min-height: 3.5rem; height: 4.5rem; resize: vertical; }
   .support-form label { font-size: .85rem; }
 }
+
+.chat-image { display: block; width: fit-content; max-width: 100%; margin-top: .3rem; }
+.chat-image img { display: block; max-width: 100%; height: auto; border-radius: .55rem; }
+.support-form input[type="file"] { font-size: .85rem; }
+.support-form .helptext { color: #445572; font-size: .75rem; }

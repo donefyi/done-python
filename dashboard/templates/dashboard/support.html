@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if staff %}Support inbox{% else %}Live Help{% endif %} | DONE</title>
-  <link rel="stylesheet" href="{% static 'dashboard/support.css' %}?v=chat-popup">
+  <link rel="stylesheet" href="{% static 'dashboard/support.css' %}?v=chat-images">
   <script src="{% static 'dashboard/support.js' %}?v=first-message" defer></script>
 </head>
 <body>
@@ -53,13 +53,14 @@
             <article class="support-message{% if entry.from_support %} from-support{% endif %}">
               <strong>{% if entry.from_ai %}AI Assistant{% elif entry.from_support %}Support{% elif staff %}Requester{% else %}You{% endif %}</strong>
               <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'j M, g:i a' }}</time>
-              <p>{{ entry.body }}</p>
+              {% if entry.body %}<p>{{ entry.body }}</p>{% endif %}
+              {% include 'dashboard/support_attachment.html' %}
             </article>
           {% endfor %}
         </div>
         {% if not thread.resolved %}
           <div id="support-thread-actions">
-            <form method="post" class="support-form" data-support-message-form>
+            <form method="post" class="support-form" data-support-message-form enctype="multipart/form-data">
               {% csrf_token %}
               {{ form.as_p }}
               <button name="action" value="reply">{% if staff %}Send reply{% else %}Send message{% endif %}</button>
@@ -77,7 +78,7 @@
         <p>Select a conversation to read it and reply.</p>
       {% else %}
         <h1>Start a conversation</h1>
-        <form method="post" class="support-form" data-support-message-form>
+        <form method="post" class="support-form" data-support-message-form enctype="multipart/form-data">
           {% csrf_token %}
           {{ form.as_p }}
           {% if ai_enabled %}
