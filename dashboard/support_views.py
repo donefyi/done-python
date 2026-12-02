@@ -207,6 +207,7 @@ def live_help(request, conversation_id=None, *, staff=False):
     if embedded:
         inbox_counts = conversations.aggregate(
             total=Count('pk'),
+            unresolved=Count('pk', filter=Q(resolved=False)),
             resolved_count=Count('pk', filter=Q(resolved=True)),
             needs_staff=Count('pk', filter=Q(resolved=False, awaiting_staff=True)),
         )

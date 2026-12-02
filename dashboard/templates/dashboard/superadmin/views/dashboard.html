@@ -83,7 +83,7 @@
           <div class="stat-chip red clickable my-tasks-chip"><div class="dot2"></div><div class="my-tasks-chip-txt" onclick="jumpToInstantFix()"><div class="l" style="font-size:14px; color:var(--navy-950); font-weight:700; margin-bottom:0;">My Tasks</div></div><button class="my-tasks-chip-btn" onclick="event.stopPropagation(); openCreateItem('instant')">+ Create Item</button></div>
           <div class="stat-chip blue clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Tasks</div></div></div>
           <div class="stat-chip green clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Invites</div></div></div>
-          <div class="stat-chip gold clickable" onclick="switchViewByName('livehelp')"><div class="dot2"></div><div><div class="l">Live Help</div></div></div>
+          <div class="stat-chip gold clickable" onclick="switchViewByName('livehelp')"><div class="dot2"></div><div><div class="n" id="dashboard-live-help-count" aria-live="polite">{{ unresolved_live_help_count }}</div><div class="l">Live Help <span>· Unresolved</span></div></div></div>
         </div>
 
         <div class="grid-2">

@@ -72,7 +72,14 @@ class LiveHelpTests(TestCase):
         thread = SupportConversation.objects.create(
             requester_id=self.requester.pk, subject='Training support'
         )
+        SupportConversation.objects.create(
+            requester_id=self.requester.pk, subject='AI answered this', awaiting_staff=False,
+        )
+        SupportConversation.objects.create(
+            requester_id=self.requester.pk, subject='Already resolved', resolved=True,
+        )
         queue = self.send('support_inbox', self.staff, embedded=True)
+        self.assertContains(queue, 'data-unresolved-count="2"')
         self.assertContains(queue, 'class="uq-queue"')
         self.assertContains(queue, 'Sally Rowe')
         self.assertContains(queue, 'id="live-help-stats"')
@@ -98,6 +105,7 @@ class LiveHelpTests(TestCase):
         detail = self.send('support_inbox_thread', self.staff, thread.pk, embedded=True)
         self.assertContains(detail, 'Resolved')
         self.assertNotContains(detail, 'id="live-help-reply"')
+        self.assertContains(detail, 'data-unresolved-count="1"')
     def test_website_can_frame_requester_pages_but_not_staff_inbox(self):
         response = self.client.get(reverse('support_login'))
         self.assertEqual(

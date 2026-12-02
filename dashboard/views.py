@@ -7,6 +7,7 @@ from django.shortcuts import render, redirect
 from django.utils import timezone
 
 from legacydb.models import Users
+from .models import SupportConversation
 from accounts.models import UserLoginLog
 from accounts.models import Attendance
 from django.db.models import Sum
@@ -173,6 +174,7 @@ def superadmin_dashboard(request):
             # 'header_user_image': request.user.user_img,
         }
 
+    context['unresolved_live_help_count'] = SupportConversation.objects.filter(resolved=False).count()
     return render(
         request,
         'dashboard/superadmin.html',

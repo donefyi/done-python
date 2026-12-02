@@ -27,12 +27,18 @@
 
             const fragment = document.createElement('template');
             fragment.innerHTML = await response.text();
-            if (!fragment.content.querySelector('.uq-queue')) {
+            const queue = fragment.content.querySelector('.uq-queue');
+            if (!queue) {
                 throw new Error('Inbox response missing');
             }
 
+            if (refresh && (requestRevision !== revision || busy)) return;
+            const dashboardCount = document.getElementById('dashboard-live-help-count');
+            if (dashboardCount && queue.dataset.unresolvedCount !== undefined) {
+                dashboardCount.textContent = queue.dataset.unresolvedCount;
+            }
+
             if (refresh) {
-                if (requestRevision !== revision || busy) return;
                 for (const id of ['live-help-stats', 'live-help-queue', 'live-help-status', 'live-help-messages']) {
                     const existing = inbox.querySelector('#' + id);
                     const updated = fragment.content.querySelector('#' + id);
