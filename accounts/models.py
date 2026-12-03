@@ -96,3 +96,8 @@ class AccountContact(models.Model):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
     role = models.CharField(max_length=150, blank=True)
+
+
+class AccountRegionDefaults(models.Model):
+    region_id = models.PositiveIntegerField(primary_key=True)
+    license_share = models.PositiveSmallIntegerField()

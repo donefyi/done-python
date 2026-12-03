@@ -2174,19 +2174,125 @@ function toggleMarketing(el){
 
 
 // ===== Regions =====
-let rgCount = 2;
-function addRegion(){
-  const name = document.getElementById('rg-name').value.trim();
-  const split = document.getElementById('rg-split').value.trim();
-  if(!name){ alert('Region name is required.'); return; }
-  rgCount++;
-  const tbody = document.getElementById('rg-table-body');
-  const row = document.createElement('tr');
-  row.innerHTML = `<td>${rgCount}</td><td><b>${name}</b></td><td>${split?split+'%':'—'}</td><td>0</td><td>0</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td>`;
-  tbody.appendChild(row);
-  document.getElementById('rg-count').textContent = `Showing 1 to ${rgCount} of ${rgCount} entries`;
-  document.getElementById('rg-name').value=''; document.getElementById('rg-split').value='';
-}
+(() => {
+  const view = document.getElementById('view-regions');
+  const form = document.getElementById('rg-form');
+  const table = document.getElementById('rg-table-body');
+  const status = document.getElementById('rg-status');
+  const submit = document.getElementById('rg-submit');
+  const cancel = document.getElementById('rg-cancel');
+  const heading = document.getElementById('rg-heading');
+  const dropdown = document.getElementById('ca-region');
+  let selected = null;
+  let busy = false;
+
+  function setEditRegion(region) {
+    selected = region?.id ?? null;
+    form.reset();
+    if (region) {
+      form.elements.namedItem('name').value = region.name;
+      form.elements.namedItem('license_share').value = region.license_share ?? '';
+      form.elements.namedItem('name').focus();
+    }
+    heading.textContent = region ? 'Edit Region' : 'Create Region';
+    submit.textContent = region ? 'Save changes' : 'Create Region';
+    cancel.hidden = !region;
+  }
+
+  function renderRegions(regions) {
+    table.replaceChildren();
+    for (const region of regions) {
+      const row = table.insertRow();
+      const share = region.license_share === null ? 'Not set' : `${region.license_share}%`;
+      for (const value of [region.name, share, region.accounts, region.partners]) {
+        row.insertCell().textContent = value;
+      }
+      const actions = row.insertCell();
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'ra-mini';
+      edit.textContent = 'Edit';
+      edit.addEventListener('click', () => setEditRegion(region));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'ra-mini danger';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', () => {
+        if (confirm(`Delete ${region.name}?`)) requestRegions({action: 'delete', id: region.id});
+      });
+      actions.append(edit, remove);
+    }
+    if (!regions.length) {
+      const cell = table.insertRow().insertCell();
+      cell.colSpan = 5;
+      cell.textContent = 'No regions yet.';
+    }
+    document.getElementById('rg-count').textContent = `${regions.length} region${regions.length === 1 ? '' : 's'}`;
+
+    const previous = dropdown.value;
+    dropdown.replaceChildren(new Option('Select region', ''), ...regions.map(region => {
+      const option = new Option(region.name, region.id);
+      if (region.license_share !== null) option.dataset.licenseShare = region.license_share;
+      return option;
+    }));
+    dropdown.value = Array.from(dropdown.options).some(option => option.value === previous) ? previous : '';
+  }
+
+  async function requestRegions(data) {
+    if (busy) return;
+    busy = true;
+    submit.disabled = true;
+    if (data) status.textContent = 'Saving...';
+    try {
+      const response = await fetch(view.dataset.regionsUrl, data ? {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getAccountCSRFToken()},
+        body: JSON.stringify(data),
+      } : {cache: 'no-store'});
+      if (response.redirected) throw new Error('Sign in again to manage regions.');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not load regions.');
+      renderRegions(result.regions);
+      if (data && (data.action !== 'delete' || selected === data.id)) setEditRegion(null);
+      status.textContent = data ? (data.action === 'delete' ? 'Region deleted.' : 'Region saved.') : '';
+    } catch (error) {
+      status.textContent = error instanceof SyntaxError ? 'Could not load regions.' : error.message;
+      if (!data) {
+        table.replaceChildren();
+        const cell = table.insertRow().insertCell();
+        cell.colSpan = 5;
+        cell.textContent = 'Unable to load regions.';
+      }
+    } finally {
+      busy = false;
+      submit.disabled = false;
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    requestRegions({
+      ...Object.fromEntries(new FormData(form)),
+      action: selected === null ? 'create' : 'update',
+      id: selected,
+    });
+  });
+  cancel.addEventListener('click', () => setEditRegion(null));
+  dropdown.addEventListener('change', () => {
+    const value = dropdown.value ? dropdown.selectedOptions[0]?.dataset.licenseShare : '0';
+    if (value === undefined) return;
+    const [globalShare, regionShare, partnerShare] = document
+      .querySelector('#view-createaccount .ca-split-row')
+      .querySelectorAll('.ca-split-input');
+    if (!partnerShare) return;
+    regionShare.value = value;
+    globalShare.value = 100 - Number(value) - Number(partnerShare.value || 0);
+  });
+  new MutationObserver(() => {
+    if (view.classList.contains('active')) requestRegions();
+  }).observe(view, {attributes: true, attributeFilter: ['class']});
+})();
+
 
 // ===== Partners =====
 const PATH_EXPLAINERS = {

@@ -1,9 +1,10 @@
 from django.urls import path
 from . import views
-from . import admin_onboarding, create_views, edit_views, owner_views
+from . import admin_onboarding, create_views, edit_views, owner_views, region_views
 
 
 urlpatterns = [
+    path('regions/', region_views.regions_api, name='account_regions_api'),
     path('owners/', owner_views.account_owners_api, name='account_owners_api'),
     path('administrator/<int:user_id>/set-password/<str:token>/', admin_onboarding.administrator_set_password, name='administrator_set_password'),
     path('administrator/<int:user_id>/resend-invitation/', admin_onboarding.resend_administrator_invite, name='resend_administrator_invite'),

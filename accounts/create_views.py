@@ -367,6 +367,8 @@ def create_account_api(request):
         with transaction.atomic():
             if not AccountOwner.objects.select_for_update().filter(pk=owner_id).exists():
                 raise ProvisionError('Unknown account owner.')
+            if region_id and not AccountRegion.objects.select_for_update().filter(pk=region_id).exists():
+                raise ProvisionError('Unknown region.')
             # CI create_account(), with explicit defaults required by legacy models.
             account = Accounts.objects.create(
                 company=company, company_name=company,

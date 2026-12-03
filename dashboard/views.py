@@ -7,7 +7,8 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import render, redirect
 from django.utils import timezone
 
-from legacydb.models import AccountOwner, AccountPartner, AccountRegion, CompanyExtraFeature, CompanyFeatures, CompanyIntegration, Users
+from accounts.region_views import regions_with_defaults
+from legacydb.models import AccountOwner, AccountPartner, CompanyExtraFeature, CompanyFeatures, CompanyIntegration, Users
 from .models import SupportConversation
 from .pricing import current_pricing, serialized_pricing
 from accounts.models import UserLoginLog
@@ -177,7 +178,7 @@ def superadmin_dashboard(request):
         }
 
     context['account_owners'] = AccountOwner.objects.order_by('first_name', 'last_name')
-    context['account_regions'] = AccountRegion.objects.order_by('name')
+    context['account_regions'] = regions_with_defaults()
     context['account_partners'] = AccountPartner.objects.order_by('first_name', 'last_name')
     pricing = current_pricing()
     context['account_pricing'] = pricing

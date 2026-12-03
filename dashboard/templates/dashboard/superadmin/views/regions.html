@@ -1,33 +1,27 @@
-    <!-- ============ REGIONS ============ -->
-    <div class="view" id="view-regions">
-      <div class="scroll-col"><div class="main-wrap">
-        <div class="page-head-row"><div><h1>Regions</h1><p>The revenue centers for accounting purposes — every account and partner sits inside one.</p></div></div>
-
-        <div class="ca-layout">
-          <div class="ca-main">
-            <div class="card ca-card">
-              <h3 class="sect-label"><span class="ic">🌍</span>Create Region</h3>
-              <div class="field-row">
-                <div><span class="field-label">Region name</span><input class="field-input" type="text" id="rg-name" placeholder="e.g. DONE MENAT"></div>
-                <div><span class="field-label">Default distribution split <span style="color:var(--ink-400); font-weight:600;">(this region's cut before any partner terms apply)</span></span><input class="field-input" type="number" id="rg-split" placeholder="e.g. 40" min="0" max="100"><span style="font-size:10.5px; color:var(--ink-400);">% of license revenue, after Global's share</span></div>
-              </div>
-              <button class="send-btn" style="max-width:200px;" onclick="addRegion()">Create Region</button>
-            </div>
-
-            <div class="card" style="padding:0;">
-              <div class="rtable-wrap">
-                <table class="rtable">
-                  <thead><tr><th>#</th><th>Name</th><th>Default Split</th><th>Accounts</th><th>Partners</th><th>Actions</th></tr></thead>
-                  <tbody id="rg-table-body">
-                    <tr><td>1</td><td><b>DONE Global Ltd</b></td><td>60%</td><td>—</td><td>—</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td></tr>
-                    <tr><td>2</td><td><b>DONE MENAT</b></td><td>40%</td><td>22</td><td>1</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div class="table-foot"><span id="rg-count">Showing 1 to 2 of 2 entries</span></div>
-            </div>
+<div class="view" id="view-regions" data-regions-url="{% url 'account_regions_api' %}">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row"><div><h1>Regions</h1><p>Manage regions and their default license revenue shares.</p></div></div>
+    <div class="ca-layout">
+      <div class="ca-main">
+        <form id="rg-form" class="card ca-card">
+          {% csrf_token %}
+          <h2 class="sect-label" id="rg-heading">Create Region</h2>
+          <div class="field-row">
+            <label><span class="field-label">Region name</span><input class="field-input" name="name" maxlength="250" required></label>
+            <label><span class="field-label">Default license share (%)</span><input class="field-input" name="license_share" type="number" min="0" max="100" step="1"></label>
           </div>
+          <button class="send-btn" type="submit" id="rg-submit" style="max-width:200px;">Create Region</button>
+          <button class="ai-suggest-btn regen" type="button" id="rg-cancel" hidden>Cancel</button>
+          <p id="rg-status" role="status"></p>
+        </form>
+        <div class="card" style="padding:0;">
+          <div class="rtable-wrap"><table class="rtable">
+            <thead><tr><th scope="col">Name</th><th scope="col">Default License Share</th><th scope="col">Accounts</th><th scope="col">Partners on Accounts</th><th scope="col">Actions</th></tr></thead>
+            <tbody id="rg-table-body"><tr><td colspan="5">Loading regions...</td></tr></tbody>
+          </table></div>
+          <div class="table-foot"><span id="rg-count"></span></div>
         </div>
-      </div></div>
+      </div>
     </div>
-
+  </div></div>
+</div>
