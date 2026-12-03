@@ -2498,6 +2498,37 @@ def get_effective_attendance_end(attendance, now=None):
     return min(actual_end, maximum_end)
 
 
+def get_completed_tasks_by_day(user_ids, start_dt, end_dt, report_start_hour):
+    completed_logs = DevelopmentActivityLog.objects.filter(
+        user_id__in=user_ids,
+        action='STATUS_CHANGED',
+        created_at__gte=start_dt,
+        created_at__lt=end_dt,
+    ).order_by('created_at', 'pk')
+    completed_by_user_date = defaultdict(dict)
+    for log in completed_logs:
+        transition = re.search(
+            r'^Task status changed from [01]\s+to\s+(\d+)\b',
+            log.description or '',
+            re.IGNORECASE,
+        )
+        if not transition or int(transition.group(1)) in (0, 1):
+            continue
+
+        local_event = timezone.localtime(log.created_at)
+        report_day = local_event.date()
+        if local_event.time() < time(report_start_hour, 0):
+            report_day -= timedelta(days=1)
+
+        completed_by_user_date[(log.user_id, report_day)].setdefault(log.dev_id, {
+            'dev_id': log.dev_id,
+            'date': report_day,
+            'datetime': local_event,
+        })
+    return completed_by_user_date
+
+
+
 @login_required
 @require_GET
 def development_report_api(request):
@@ -2730,47 +2761,10 @@ def development_report_api(request):
     # 7. COMPLETED TASK EVENTS
     # --------------------------------------------------
 
-    completed_logs = DevelopmentActivityLog.objects.filter(
-        user_id__in=user_ids,
-        action='STATUS_CHANGED',
-        created_at__gte=start_dt,
-        created_at__lt=end_dt
+    completed_by_user_date = get_completed_tasks_by_day(
+        user_ids, start_dt, end_dt, REPORT_START_HOUR
     )
 
-    completed_by_user_date = {}
-
-    for log in completed_logs:
-
-        description = log.description or ''
-
-        # Count transitions from an unfinished status to a completed status.
-        transition = re.search(
-            r'^Task status changed from [01]\s+to\s+(\d+)\b',
-            description,
-            re.IGNORECASE
-        )
-        if transition and int(transition.group(1)) not in (0, 1):
-
-            local_event = timezone.localtime(
-                log.created_at
-            )
-
-            report_day = local_event.date()
-
-            if local_event.time() < time(REPORT_START_HOUR, 0):
-                report_day -= timedelta(days=1)
-
-            key = (
-                log.user_id,
-                report_day
-            )
-
-            completed_by_user_date.setdefault(
-                key,
-                set()
-            ).add(log.dev_id)
-
-   
     # --------------------------------------------------
     # 8. PROCESS ATTENDANCE BY USER AND REPORTING DAY
     # --------------------------------------------------
@@ -3383,44 +3377,14 @@ def summary_api(request):
         # COMPLETED TASK EVENTS
         # --------------------------------------------------
 
-        completed_logs = DevelopmentActivityLog.objects.filter(
-            user_id__in=user_ids,
-            action='STATUS_CHANGED',
-            created_at__gte=start_dt,
-            created_at__lt=calculation_end
+        completed_by_user_date = get_completed_tasks_by_day(
+            user_ids, start_dt, end_dt, REPORT_START_HOUR
         )
-
-        completed_by_user_date = defaultdict(set)
-        completed_events = []
-
-        for log in completed_logs:
-
-            description = log.description or ''
-
-            if not re.search(
-                r'\bto\s*3\b',
-                description,
-                re.IGNORECASE
-            ):
-                continue
-
-            local_event = timezone.localtime(log.created_at)
-
-            report_day = local_event.date()
-
-            if local_event.time() < time(REPORT_START_HOUR, 0):
-                report_day -= timedelta(days=1)
-
-            completed_by_user_date[
-                (log.user_id, report_day)
-            ].add(log.dev_id)
-
-            completed_events.append({
-                'user_id': log.user_id,
-                'dev_id': log.dev_id,
-                'date': report_day,
-                'datetime': local_event
-            })
+        completed_events = [
+            event
+            for tasks in completed_by_user_date.values()
+            for event in tasks.values()
+        ]
 
         # --------------------------------------------------
         # ATTENDANCE BY USER / REPORTING DAY
@@ -3596,21 +3560,15 @@ def summary_api(request):
                 active_intervals
             )
 
-            # Completed tasks for this user/day.
-            completed_tasks = len(
-                completed_by_user_date.get(
-                    (user_id, report_day),
-                    set()
-                )
-            )
-
             team[user_id]['hours_seconds'] += clocked_seconds
             team[user_id]['task_seconds'] += active_seconds
-            team[user_id]['tasks_completed'] += completed_tasks
 
             total_hours_seconds += clocked_seconds
             total_task_seconds += active_seconds
-            total_completed_tasks += completed_tasks
+
+        for (user_id, _), tasks in completed_by_user_date.items():
+            team[user_id]['tasks_completed'] += len(tasks)
+            total_completed_tasks += len(tasks)
 
         # --------------------------------------------------
         # INDIVIDUAL PRODUCTIVITY
