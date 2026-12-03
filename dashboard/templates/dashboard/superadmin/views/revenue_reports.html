@@ -1,90 +1,47 @@
-    <!-- ============ REVENUE REPORTS ============ -->
-    <div class="view" id="view-revenuereports">
-      <div class="scroll-col"><div class="main-wrap">
-        <div class="page-head-row"><div><h1>Revenue Reports</h1><p>Cash flow, upcoming renewals, and how every dollar splits between Global, Region, and Partners.</p></div></div>
-
-        <div class="chip-row">
-          <div class="stat-chip gold"><div class="dot2"></div><div><div class="n">$262,030</div><div class="l">Total Annual Revenue</div></div></div>
-          <div class="stat-chip green"><div class="dot2"></div><div><div class="n">$21,836</div><div class="l">MRR</div></div></div>
-          <div class="stat-chip red"><div class="dot2"></div><div><div class="n">2</div><div class="l">Renewing in 7 Days</div></div></div>
-          <div class="stat-chip blue"><div class="dot2"></div><div><div class="n">$52,406</div><div class="l">Avg. Account Value</div></div></div>
-        </div>
-
-        <div class="period-tabs" id="rr-period-tabs">
-          <button class="ptab active" onclick="showRRPeriod(this,'monthly')">Monthly</button>
-          <button class="ptab" onclick="showRRPeriod(this,'quarterly')">Quarterly</button>
-          <button class="ptab" onclick="showRRPeriod(this,'annual')">Annual</button>
-        </div>
-        <div class="card summary-chart-wrap">
-          <div class="section-title" id="rr-chart-title" style="margin-bottom:16px;">Cash flow — last 6 months</div>
-          <div class="summary-chart" id="rr-chart">
-            <div class="sc-col"><div class="sc-bar" style="height:70px;"></div><span class="sc-lbl">Mar</span></div>
-            <div class="sc-col"><div class="sc-bar" style="height:82px;"></div><span class="sc-lbl">Apr</span></div>
-            <div class="sc-col"><div class="sc-bar" style="height:60px;"></div><span class="sc-lbl">May</span></div>
-            <div class="sc-col"><div class="sc-bar" style="height:95px;"></div><span class="sc-lbl">Jun</span></div>
-            <div class="sc-col"><div class="sc-bar" style="height:78px;"></div><span class="sc-lbl">Jul</span></div>
-            <div class="sc-col"><div class="sc-bar" style="height:88px;"></div><span class="sc-lbl">Aug</span></div>
-          </div>
-        </div>
-
-        <div class="section-title">License Renewals</div>
-        <div class="card" style="padding:0; margin-bottom:22px;">
-          <div class="rtable-wrap">
-            <table class="rtable">
-              <thead><tr><th>Account</th><th>Renews</th><th>Days Left</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td><b>Orange Hospitality</b></td><td>20 Aug 2026</td><td><span class="renew-pill urgent">6 days</span></td><td>$73,578</td><td><span class="prod-pill low">Not yet sent</span></td><td><button class="ai-suggest-btn use" style="padding:7px 12px;" onclick="alert('Renewal reminder sent to Orange Hospitality')">Send Reminder</button></td></tr>
-                <tr><td><b>Free Trial</b></td><td>20 Aug 2026</td><td><span class="renew-pill urgent">6 days</span></td><td>$9,986</td><td><span class="prod-pill low">Trial ending</span></td><td><button class="ai-suggest-btn use" style="padding:7px 12px;" onclick="alert('Conversion reminder sent to Free Trial')">Send Reminder</button></td></tr>
-                <tr><td><b>The Maine</b></td><td>03 Sep 2026</td><td><span class="renew-pill soon">20 days</span></td><td>$53,348</td><td><span class="prod-pill mid">Scheduled</span></td><td><button class="ai-suggest-btn regen" style="padding:7px 12px;">Send Reminder</button></td></tr>
-                <tr><td><b>JA The Resort &amp; Hotels</b></td><td>15 Oct 2026</td><td><span class="renew-pill ok">62 days</span></td><td>$53,178</td><td><span class="prod-pill high">Scheduled</span></td><td><button class="ai-suggest-btn regen" style="padding:7px 12px;">Send Reminder</button></td></tr>
-                <tr><td><b>Hospitality Academy by Done!</b></td><td>01 Dec 2026</td><td><span class="renew-pill ok">109 days</span></td><td>$71,940</td><td><span class="prod-pill high">Scheduled</span></td><td><button class="ai-suggest-btn regen" style="padding:7px 12px;">Send Reminder</button></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="table-foot"><span>Auto-reminders would fire at 30 / 14 / 7 / 1 days out once this is wired to email.</span></div>
-        </div>
-
-        <div class="section-title">Revenue Split by Segment</div>
-        <div class="card" style="padding:20px 22px; margin-bottom:22px;">
-          <div class="matrix-wrap">
-            <table class="matrix-table">
-              <thead><tr><th class="area-col">Segment</th><th>License</th><th>Integration</th><th>Training</th></tr></thead>
-              <tbody>
-                <tr><td class="area-cell">DONE Global Ltd</td><td>60%</td><td>55%</td><td>60%</td></tr>
-                <tr><td class="area-cell">DONE MENAT (Distributor)</td><td>25%</td><td>25%</td><td>20%</td></tr>
-                <tr><td class="area-cell">Partner pool (Path 1 / 2 / Commission)</td><td>15%</td><td>20%</td><td>20%</td></tr>
-                <tr style="background:var(--cream-50); font-weight:700;"><td class="area-cell">Total</td><td>100%</td><td>100%</td><td>100%</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p style="font-size:11px; color:var(--ink-400); margin:12px 0 0;">The Partner pool row is the blended average across every active Partner — see each individual's exact terms under Partners.</p>
-        </div>
-
-        <div class="section-title">License Renewal Revenue Schedule</div>
-        <div class="card" style="padding:20px 22px; margin-bottom:22px;">
-          <p style="font-size:11.5px; color:var(--ink-400); margin:0 0 14px;">The Partner share steps down at each renewal — they're rewarded most for landing the deal, less for it simply continuing.</p>
-          <div class="matrix-wrap">
-            <table class="matrix-table">
-              <thead><tr><th class="area-col">Year</th><th>Global</th><th>Distributor</th><th>Partner</th></tr></thead>
-              <tbody>
-                <tr><td class="area-cell">Year 1 (new sale)</td><td>60%</td><td>25%</td><td>15%</td></tr>
-                <tr><td class="area-cell">Year 2 renewal</td><td>75%</td><td>15%</td><td>10%</td></tr>
-                <tr><td class="area-cell">Year 3 and beyond</td><td>85%</td><td>10%</td><td>5%</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="section-title">Monthly Revenue Report</div>
-        <div class="card" style="padding:20px 22px;">
-          <p style="font-size:11.5px; color:var(--ink-400); margin:0 0 14px;">Rolls up cash collected, renewals processed, and the Global/Distributor/Partner split for a single accounting period — the artifact you'd hand to a buyer during diligence.</p>
-          <div class="field-row" style="margin-bottom:0;">
-            <div><span class="field-label">Report month</span><input class="field-input" type="month" value="2026-08"></div>
-            <div><span class="field-label">Format</span><select class="field-select"><option>PDF Summary</option><option>Detailed CSV</option></select></div>
-          </div>
-          <button class="send-btn" style="max-width:220px;" onclick="alert('Generating the August 2026 revenue report…')">Generate Report</button>
-        </div>
-
-      </div></div>
+<div class="view" id="view-revenuereports" data-report-url="{% url 'revenue_report_api' %}">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row"><div><h1>Revenue Reports</h1><p>Estimated license value, upcoming renewals, and saved revenue splits.</p></div></div>
+    <p id="rr-status" role="status"></p>
+    <div class="chip-row">
+      <div class="stat-chip gold"><div class="dot2"></div><div><div class="n" id="rr-annual">—</div><div class="l">Estimated Annual License Value</div></div></div>
+      <div class="stat-chip green"><div class="dot2"></div><div><div class="n" id="rr-monthly">—</div><div class="l">Monthly License Equivalent</div></div></div>
+      <div class="stat-chip red"><div class="dot2"></div><div><div class="n" id="rr-due">—</div><div class="l">Renewing in 7 Days</div></div></div>
+      <div class="stat-chip blue"><div class="dot2"></div><div><div class="n" id="rr-average">—</div><div class="l">Avg. Annual License Value</div></div></div>
+    </div>
+    <div class="period-tabs" id="rr-period-tabs" aria-label="Forecast periods">
+      <button class="ptab active" data-period="monthly" aria-pressed="true">Monthly</button>
+      <button class="ptab" data-period="quarterly" aria-pressed="false">Quarterly</button>
+      <button class="ptab" data-period="annual" aria-pressed="false">Annual</button>
+    </div>
+    <div class="card summary-chart-wrap">
+      <div class="section-title" id="rr-chart-title">Upcoming license renewals</div>
+      <div class="summary-chart" id="rr-chart"></div>
     </div>
 
+    <div class="section-title">License Renewals</div>
+    <div class="card" style="padding:0; margin-bottom:22px;">
+      <div class="rtable-wrap"><table class="rtable">
+        <thead><tr><th scope="col">Account</th><th scope="col">Renews</th><th scope="col">Days left</th><th scope="col">Estimated license amount</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="rr-renewals"></tbody>
+      </table></div>
+      <div class="table-foot"><span id="rr-renewal-count"></span></div>
+    </div>
+
+    <div class="section-title">Revenue Split by Segment</div>
+    <div class="card ca-card">
+      <p>Estimated amounts use the latest year of saved shares for each account.</p>
+      <div class="matrix-wrap"><table class="matrix-table">
+        <thead><tr><th scope="col">Segment</th><th scope="col">License</th><th scope="col">Integration</th><th scope="col">Extras</th></tr></thead>
+        <tbody id="rr-split"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card ca-card">
+      <h2 class="sect-label">Monthly Renewal Export</h2>
+      <form action="{% url 'revenue_renewals_csv' %}" method="get">
+        <label><span class="field-label">Renewal month</span><input class="field-input" type="month" name="month" id="rr-export-month" required></label>
+        <button class="send-btn" style="max-width:220px;" type="submit">Download CSV</button>
+      </form>
+    </div>
+  </div></div>
+</div>

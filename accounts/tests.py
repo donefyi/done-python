@@ -205,3 +205,40 @@ class EditAccountTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 403)
             self.assertEqual(self.client.post(url, {'company': 'Unauthorized'}).status_code, 403)
             save.assert_called_once()
+
+class RevenueReportTests(SimpleTestCase):
+    def test_forecast_uses_saved_renewals_and_ignores_past_dates(self):
+        from decimal import Decimal
+        from .revenue_views import renewal_forecast, renewal_rows
+
+        accounts = [
+            {'id': 1, 'company': 'Future', 'renewal': date(2027, 1, 5), 'license': Decimal('150')},
+            {'id': 2, 'company': 'Past', 'renewal': date(2026, 11, 29), 'license': Decimal('200')},
+        ]
+        today = date(2026, 12, 1)
+        renewals = renewal_rows(accounts, today)
+        self.assertEqual([row['company'] for row in renewals], ['Future'])
+        forecast = renewal_forecast(renewals, today)
+        self.assertEqual(forecast['monthly'][1], {'label': 'Jan 2027', 'amount': Decimal('150')})
+        self.assertEqual(forecast['annual'][0]['amount'], 0)
+
+    def test_split_preserves_unallocated_amounts(self):
+        from decimal import Decimal
+        from unittest.mock import MagicMock
+        from .revenue_views import revenue_split
+
+        global_shares, region_shares, partner_shares = MagicMock(), MagicMock(), MagicMock()
+        for model, rows in (
+            (global_shares, [{'account_id': 1, 'year': '2026', 'license_share': 50}]),
+            (region_shares, [{'account_id': 1, 'year': '2026', 'license_share': 25}]),
+            (partner_shares, []),
+        ):
+            model.objects.filter.return_value.order_by.return_value.values.return_value = rows
+        with patch('accounts.revenue_views.SEGMENTS', {
+            'global': global_shares, 'region': region_shares, 'partner': partner_shares,
+        }):
+            split = revenue_split([{'id': 1, 'license': Decimal('500'), 'integration': Decimal('80'), 'extra': Decimal('0')}])
+        self.assertEqual(split['global']['license'], Decimal('250'))
+        self.assertEqual(split['region']['license'], Decimal('125'))
+        self.assertEqual(split['unallocated']['license'], Decimal('125'))
+        self.assertEqual(split['unallocated']['integration'], Decimal('80'))

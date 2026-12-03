@@ -1,3 +1,4 @@
+from legacydb.models import Locations
 import uuid
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
@@ -378,7 +379,7 @@ def calculate_brand_location_price(
 # ACCOUNT PRICING DATA
 # ==========================================
 
-def build_accounts_data(accounts):
+def build_accounts_data(accounts, *, active_locations_only=False):
 
     account_ids = [account.id for account in accounts]
 
@@ -403,6 +404,11 @@ def build_accounts_data(accounts):
     account_brands = defaultdict(list)
     brand_to_account = {}
 
+    if active_locations_only:
+        active_brand_ids = set(BrandsData.objects.filter(pk__in=[brand['id'] for brand in brands], active=1)
+                               .values_list('pk', flat=True))
+        brands = [brand for brand in brands if brand['id'] in active_brand_ids]
+
     for brand in brands:
         account_id = brand['account_id']
         brand_id = brand['id']
@@ -424,6 +430,9 @@ def build_accounts_data(accounts):
                 brand_id__in=list(brand_to_account.keys())
             ).values('brand_id', 'location_id')
         )
+
+        if active_locations_only:
+            assignments = assignments.filter(location_id__in=Locations.objects.filter(active=1).values('pk'))
 
         for assignment in assignments:
             brand_id = assignment['brand_id']

@@ -2493,18 +2493,113 @@ function toggleMarketing(el){
 
 // ===== Master Pricing: writes straight back into Create Account's live prices =====
 // ===== Revenue Reports =====
-const RR_PERIOD_DATA = {
-  monthly: { title:'Cash flow — last 6 months', labels:['Mar','Apr','May','Jun','Jul','Aug'], bars:[70,82,60,95,78,88] },
-  quarterly: { title:'Cash flow — last 4 quarters', labels:['Q3 \'25','Q4 \'25','Q1 \'26','Q2 \'26'], bars:[55,72,84,90] },
-  annual: { title:'Cash flow — last 3 years', labels:['2024','2025','2026'], bars:[45,68,92] }
-};
-function showRRPeriod(el, period){
-  document.querySelectorAll('#rr-period-tabs .ptab').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active');
-  const d = RR_PERIOD_DATA[period];
-  document.getElementById('rr-chart-title').textContent = d.title;
-  document.getElementById('rr-chart').innerHTML = d.bars.map((h,i)=>`<div class="sc-col"><div class="sc-bar" style="height:${h}px;"></div><span class="sc-lbl">${d.labels[i]}</span></div>`).join('');
-}
+(() => {
+  const view = document.getElementById('view-revenuereports');
+  const tabs = document.getElementById('rr-period-tabs');
+  const status = document.getElementById('rr-status');
+  const money = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
+  const titles = {monthly: 'Next 6 months', quarterly: 'Next 4 quarters', annual: 'Next 3 years'};
+  let report;
+  let period = 'monthly';
+  let busy = false;
+
+  function renderForecast() {
+    if (!report) return;
+    const points = report.forecast[period];
+    const chart = document.getElementById('rr-chart');
+    chart.replaceChildren();
+    document.getElementById('rr-chart-title').textContent = 'Upcoming license renewals · ' + titles[period];
+    const maximum = Math.max(1, ...points.map(point => Number(point.amount)));
+    for (const point of points) {
+      const column = document.createElement('div');
+      column.className = 'sc-col';
+      const amount = document.createElement('span');
+      amount.className = 'sc-lbl';
+      amount.textContent = money.format(point.amount);
+      const bar = document.createElement('div');
+      bar.className = 'sc-bar';
+      bar.style.height = `${Math.max(2, Number(point.amount) / maximum * 110)}px`;
+      bar.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'sc-lbl';
+      label.textContent = point.label;
+      column.append(amount, bar, label);
+      chart.append(column);
+    }
+  }
+
+  function renderReport(result) {
+    report = result;
+    document.getElementById('rr-annual').textContent = money.format(result.summary.annual);
+    document.getElementById('rr-monthly').textContent = money.format(result.summary.monthly);
+    document.getElementById('rr-due').textContent = result.summary.renewing_soon;
+    document.getElementById('rr-average').textContent = money.format(result.summary.average);
+
+    const renewals = document.getElementById('rr-renewals');
+    renewals.replaceChildren();
+    for (const item of result.renewals) {
+      const row = renewals.insertRow();
+      for (const value of [item.company, item.renewal, item.days === 0 ? 'Today' : item.days, money.format(item.license)]) {
+        row.insertCell().textContent = value;
+      }
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.textContent = 'View account';
+      row.insertCell().append(link);
+    }
+    if (!result.renewals.length) {
+      const cell = renewals.insertRow().insertCell();
+      cell.colSpan = 5;
+      cell.textContent = 'No upcoming license renewals.';
+    }
+    document.getElementById('rr-renewal-count').textContent =
+      `Showing ${result.renewals.length} of ${result.renewal_count} upcoming renewals`;
+
+    const split = document.getElementById('rr-split');
+    split.replaceChildren();
+    for (const [key, label] of Object.entries({global: 'Global / Account owner', region: 'Region', partner: 'Partner', unallocated: 'Unallocated'})) {
+      const row = split.insertRow();
+      row.insertCell().textContent = label;
+      for (const category of ['license', 'integration', 'extra']) {
+        row.insertCell().textContent = money.format(result.split[key][category]);
+      }
+    }
+    renderForecast();
+  }
+
+  async function loadReport() {
+    if (busy) return;
+    busy = true;
+    status.textContent = 'Loading revenue report...';
+    try {
+      const response = await fetch(view.dataset.reportUrl, {cache: 'no-store'});
+      if (!response.ok || response.redirected) throw new Error('Could not load Revenue Reports. Check your access and try again.');
+      renderReport(await response.json());
+      status.textContent = '';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+    }
+  }
+
+  tabs.addEventListener('click', event => {
+    const button = event.target.closest('[data-period]');
+    if (!button) return;
+    period = button.dataset.period;
+    for (const tab of tabs.querySelectorAll('[data-period]')) {
+      tab.classList.toggle('active', tab === button);
+      tab.setAttribute('aria-pressed', String(tab === button));
+    }
+    renderForecast();
+  });
+  const now = new Date();
+  document.getElementById('rr-export-month').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  new MutationObserver(() => {
+    if (view.classList.contains('active')) loadReport();
+  }).observe(view, {attributes: true, attributeFilter: ['class']});
+})();
+
 
 // ===== Create Account: real submission, ripples into Account List / Owners / Regions =====
 let accRefCounter = 358;
