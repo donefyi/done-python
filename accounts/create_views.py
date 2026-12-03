@@ -351,12 +351,13 @@ def create_account_api(request):
                     _insert(cursor, 'eval_permissions', {'permission': '1', 'brand_id': brand.pk})
                     brand_locations = []
                     for country_name, locations in countries:
-                        country = Country.objects.create(name=country_name, brand_id=brand.pk)
+                        country = Country.objects.create(name=country_name, brand_id=brand.pk, created_on=now)
                         for loc_name, loc_active, users_count, tz, loc_renewal in locations:
                             location = Locations.objects.create(
                                 name=loc_name, number_of_users=users_count,
                                 timezone=tz, created_at=now,
                                 active=int(loc_active), renew_date=loc_renewal, admin_verification=1,
+                                edit_admin_verification=1, is_admin_in_reports=1,
                             )
                             LocationAssignBrands.objects.create(
                                 location_id=location.pk, brand_id=brand.pk,
