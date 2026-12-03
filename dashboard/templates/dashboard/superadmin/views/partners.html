@@ -3,11 +3,15 @@
     <div class="page-head-row"><div><h1>Partners</h1><p>Manage partner contacts, revenue terms, and signed agreements.</p></div></div>
     <form class="card ca-card" id="pt-form" enctype="multipart/form-data">
       {% csrf_token %}
-      <h2 class="sect-label" id="pt-heading">Create Partner</h2>
-      <div class="field-row">
-        <label><span class="field-label">Partner type</span><select class="field-select" name="entity_type"><option value="individual">Individual</option><option value="company">Company / Entity</option></select></label>
-        <label><span class="field-label">Region</span><select class="field-select" id="pt-region" name="region_id"><option value="">Select region</option>{% for region in account_regions %}<option value="{{ region.id }}">{{ region.name }}</option>{% endfor %}</select></label>
-      </div>
+      <h2 class="sect-label" id="pt-heading"><span class="ic" aria-hidden="true">&#129309;</span><span id="pt-heading-label">Create Partner</span></h2>
+      <fieldset class="pt-fieldset">
+        <legend class="field-label">Partner type</legend>
+        <div class="ca-bill-toggle pt-entity-toggle">
+          <label class="ca-bill-opt pt-choice"><input type="radio" name="entity_type" value="individual" checked><span>Individual</span></label>
+          <label class="ca-bill-opt pt-choice"><input type="radio" name="entity_type" value="company"><span>Company / Entity</span></label>
+        </div>
+      </fieldset>
+
       <fieldset id="pt-individual-fields" class="field-row pt-fieldset">
         <label><span class="field-label">First name</span><input class="field-input" name="first_name" maxlength="250" required></label>
         <label><span class="field-label">Last name</span><input class="field-input" name="last_name" maxlength="250"></label>
@@ -19,18 +23,33 @@
         <label><span class="field-label">Email</span><input class="field-input" name="email" type="email" maxlength="250"></label>
         <label><span class="field-label">Phone</span><input class="field-input" name="phone" type="tel" maxlength="250"></label>
       </div>
-      <label><span class="field-label">Revenue path</span><select class="field-select" name="revenue_path"><option value="path1">Path 1 · Pay by time</option><option value="path2">Path 2 · Pay by time</option><option value="commission">Flat commission</option></select></label>
-      <fieldset id="pt-payby" class="field-row pt-fieldset">
-        <label><span class="field-label">License, year 1 (%)</span><input class="field-input" name="license_year_one" type="number" min="0" max="100" value="20" required></label>
-        <label><span class="field-label">License, year 2 (%)</span><input class="field-input" name="license_year_two" type="number" min="0" max="100" value="10" required></label>
-        <label><span class="field-label">License, year 3+ (%)</span><input class="field-input" name="license_year_three" type="number" min="0" max="100" value="5" required></label>
-        <label><span class="field-label">Integration (%)</span><input class="field-input" name="integration_share" type="number" min="0" max="100" value="20" required></label>
-        <label><span class="field-label">Training (%)</span><input class="field-input" name="training_share" type="number" min="0" max="100" value="20" required></label>
+      <label><span class="field-label">Region</span><select class="field-select" id="pt-region" name="region_id"><option value="">Select region</option>{% for region in account_regions %}<option value="{{ region.id }}">{{ region.name }}</option>{% endfor %}</select></label>
+      <fieldset class="pt-fieldset">
+        <legend class="field-label">Revenue path</legend>
+        <div class="role-select-row">
+          <label class="role-opt pt-choice"><input type="radio" name="revenue_path" value="path1" checked><b>Path 1</b><span>Pay by time</span></label>
+          <label class="role-opt pt-choice"><input type="radio" name="revenue_path" value="path2"><b>Path 2</b><span>Pay by time</span></label>
+          <label class="role-opt pt-choice"><input type="radio" name="revenue_path" value="commission"><b>Commission</b><span>Flat, ongoing</span></label>
+        </div>
+      </fieldset>
+      <p class="path-explainer" id="pt-path-explainer" aria-live="polite">The largest share is in year 1, then it steps down at renewal.</p>
+      <fieldset id="pt-payby" class="pt-fieldset">
+<label class="ca-split-row"><span class="ca-split-label">License, year 1</span><span class="ca-split-inputs"><input class="field-input ca-split-input" name="license_year_one" type="number" min="0" max="100" value="20" required><span>%</span></span></label>
+<label class="ca-split-row"><span class="ca-split-label">License, year 2</span><span class="ca-split-inputs"><input class="field-input ca-split-input" name="license_year_two" type="number" min="0" max="100" value="10" required><span>%</span></span></label>
+<label class="ca-split-row"><span class="ca-split-label">License, year 3+</span><span class="ca-split-inputs"><input class="field-input ca-split-input" name="license_year_three" type="number" min="0" max="100" value="5" required><span>%</span></span></label>
+<label class="ca-split-row"><span class="ca-split-label">Integration</span><span class="ca-split-inputs"><input class="field-input ca-split-input" name="integration_share" type="number" min="0" max="100" value="20" required><span>%</span></span></label>
+<label class="ca-split-row"><span class="ca-split-label">Training</span><span class="ca-split-inputs"><input class="field-input ca-split-input" name="training_share" type="number" min="0" max="100" value="20" required><span>%</span></span></label>
       </fieldset>
       <fieldset id="pt-commission" class="pt-fieldset" hidden disabled>
-        <label><span class="field-label">Flat commission (%)</span><input class="field-input" name="commission_share" type="number" min="0" max="100" value="10" required></label>
+<label class="ca-split-row"><span class="ca-split-label">Flat commission</span><span class="ca-split-inputs"><input class="field-input ca-split-input" name="commission_share" type="number" min="0" max="100" value="10" required><span>%</span></span></label>
       </fieldset>
-      <label><span class="field-label">Signed agreement</span><input class="field-input" type="file" name="agreement" accept=".pdf,.doc,.docx"></label>
+      <span class="field-label">Partner agreement</span>
+      <label class="upload-dropzone pt-agreement-drop" id="pt-agreement-drop">
+        <span class="upload-dropzone-ic" aria-hidden="true">&#128196;</span>
+        <span class="pt-agreement-caption">Drop the signed agreement here or click to browse</span>
+        <input class="pt-file-input" type="file" name="agreement" accept=".pdf,.doc,.docx" aria-label="Upload signed agreement">
+      </label>
+      <p id="pt-agreement-selection" role="status" hidden></p>
       <p id="pt-agreement-current" hidden></p>
       <p>PDF, DOC, or DOCX, up to 4 MB.</p>
       <button class="send-btn" type="submit" id="pt-submit" style="max-width:220px;">Create Partner</button>
@@ -39,8 +58,8 @@
     </form>
     <div class="card" style="padding:0;">
       <div class="rtable-wrap"><table class="rtable">
-        <thead><tr><th scope="col">Name</th><th scope="col">Region</th><th scope="col">Path</th><th scope="col">Terms</th><th scope="col">Agreement</th><th scope="col">Actions</th></tr></thead>
-        <tbody id="pt-table-body"><tr><td colspan="6">Loading partners...</td></tr></tbody>
+        <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Region</th><th scope="col">Path</th><th scope="col">Terms</th><th scope="col">Agreement</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="pt-table-body"><tr><td colspan="7">Loading partners...</td></tr></tbody>
       </table></div>
       <div class="table-foot"><span id="pt-count"></span></div>
     </div>

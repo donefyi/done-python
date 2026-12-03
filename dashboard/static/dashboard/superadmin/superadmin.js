@@ -2307,12 +2307,23 @@ function toggleMarketing(el){
   const submit = document.getElementById('pt-submit');
   const cancel = document.getElementById('pt-cancel');
   const pathNames = {path1: 'Path 1', path2: 'Path 2', commission: 'Commission'};
+  const explainer = document.getElementById('pt-path-explainer');
+  const dropzone = document.getElementById('pt-agreement-drop');
+  const fileInput = form.elements.agreement;
+  const fileStatus = document.getElementById('pt-agreement-selection');
+  const pathHelp = {
+    path1: 'The largest share is in year 1, then it steps down at renewal.',
+    path2: 'A lighter declining schedule for partners who stay involved after the initial sale.',
+    commission: 'A flat percentage for as long as the account stays active.',
+  };
   let selected = null;
   let busy = false;
 
   function updateFields() {
     const company = form.elements.entity_type.value === 'company';
-    const commission = form.elements.revenue_path.value === 'commission';
+    const path = form.elements.revenue_path.value;
+    const commission = path === 'commission';
+    explainer.textContent = pathHelp[path];
     for (const [id, hidden] of [
       ['pt-individual-fields', company], ['pt-company-fields', !company],
       ['pt-payby', commission], ['pt-commission', !commission],
@@ -2326,6 +2337,7 @@ function toggleMarketing(el){
   function editPartner(partner) {
     selected = partner?.id ?? null;
     form.reset();
+    showSelectedAgreement();
     if (partner) {
       for (const name of [
         'entity_type', 'first_name', 'last_name', 'email', 'phone', 'region_id', 'revenue_path',
@@ -2336,7 +2348,7 @@ function toggleMarketing(el){
       }
       if (partner.entity_type === 'company') form.elements.entity_name.value = partner.first_name;
     }
-    document.getElementById('pt-heading').textContent = partner ? 'Edit Partner' : 'Create Partner';
+    document.getElementById('pt-heading-label').textContent = partner ? 'Edit Partner' : 'Create Partner';
     submit.textContent = partner ? 'Save changes' : 'Create Partner';
     cancel.hidden = !partner;
     const current = document.getElementById('pt-agreement-current');
@@ -2348,15 +2360,22 @@ function toggleMarketing(el){
 
   function renderPartners(partners) {
     table.replaceChildren();
-    for (const partner of partners) {
+    for (const [index, partner] of partners.entries()) {
       const row = table.insertRow();
       const name = `${partner.first_name} ${partner.last_name}`.trim();
       let terms = 'Not set';
       if (partner.revenue_path === 'commission') terms = `${partner.commission_share}% flat commission`;
       else if (partner.revenue_path) terms = `${partner.license_year_one}% Y1 · ${partner.license_year_two}% Y2 · ${partner.license_year_three}% Y3+ · ${partner.integration_share}% integration · ${partner.training_share}% training`;
-      for (const value of [name, partner.region_name || 'Not set', pathNames[partner.revenue_path] || 'Not set', terms]) {
-        row.insertCell().textContent = value;
-      }
+      row.insertCell().textContent = index + 1;
+      const nameLabel = document.createElement('strong');
+      nameLabel.textContent = name;
+      row.insertCell().append(nameLabel);
+      row.insertCell().textContent = partner.region_name || 'Not set';
+      const path = document.createElement('span');
+      path.textContent = pathNames[partner.revenue_path] || 'Not set';
+      if (pathNames[partner.revenue_path]) path.className = 'path-badge ' + partner.revenue_path;
+      row.insertCell().append(path);
+      row.insertCell().textContent = terms;
       const agreement = row.insertCell();
       if (partner.agreement_url) {
         const link = document.createElement('a');
@@ -2370,12 +2389,14 @@ function toggleMarketing(el){
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'ra-mini';
-      edit.textContent = 'Edit';
+      edit.textContent = String.fromCodePoint(0x270E);
+      edit.setAttribute('aria-label', 'Edit ' + name);
       edit.addEventListener('click', () => editPartner(partner));
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'ra-mini danger';
-      remove.textContent = 'Delete';
+      remove.textContent = String.fromCodePoint(0x1F5D1);
+      remove.setAttribute('aria-label', 'Delete ' + name);
       remove.addEventListener('click', () => {
         if (!confirm(`Delete ${name}?`)) return;
         const data = new FormData();
@@ -2387,7 +2408,7 @@ function toggleMarketing(el){
     }
     if (!partners.length) {
       const cell = table.insertRow().insertCell();
-      cell.colSpan = 6;
+      cell.colSpan = 7;
       cell.textContent = 'No partners yet.';
     }
     document.getElementById('pt-count').textContent = `${partners.length} partner${partners.length === 1 ? '' : 's'}`;
@@ -2422,7 +2443,7 @@ function toggleMarketing(el){
       if (!data) {
         table.replaceChildren();
         const cell = table.insertRow().insertCell();
-        cell.colSpan = 6;
+        cell.colSpan = 7;
         cell.textContent = 'Unable to load partners.';
       }
     } finally {
@@ -2431,6 +2452,30 @@ function toggleMarketing(el){
     }
   }
 
+  function showSelectedAgreement() {
+    const file = fileInput.files[0];
+    fileStatus.hidden = !file;
+    fileStatus.textContent = file ? file.name : '';
+  }
+
+  fileInput.addEventListener('change', showSelectedAgreement);
+  dropzone.addEventListener('dragover', event => {
+    event.preventDefault();
+    dropzone.classList.add('dragover');
+  });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', event => {
+    event.preventDefault();
+    dropzone.classList.remove('dragover');
+    const files = event.dataTransfer.files;
+    if (files.length !== 1) {
+      fileStatus.hidden = false;
+      fileStatus.textContent = 'Choose one agreement.';
+      return;
+    }
+    fileInput.files = files;
+    showSelectedAgreement();
+  });
   form.addEventListener('change', updateFields);
   form.addEventListener('submit', event => {
     event.preventDefault();

@@ -1863,3 +1863,17 @@ body.account-workspace { height: auto; min-height: 100vh; overflow: auto; }
 
 #view-partners .pt-fieldset { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
 #view-partners .pt-fieldset[hidden] { display: none; }
+
+#view-partners .pt-entity-toggle { max-width: 320px; }
+#view-partners .pt-choice { position: relative; }
+#view-partners .pt-choice input, #view-partners .pt-file-input {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+#view-partners .pt-choice:has(input:checked) { border-color: var(--gold-500); background: var(--gold-100); }
+#view-partners .pt-choice:focus-within, #view-partners .pt-agreement-drop:focus-within {
+  outline: 2px solid var(--navy-950); outline-offset: 2px;
+}
+#view-partners .pt-entity-toggle .ca-bill-opt span { font: inherit; color: inherit; }
+#view-partners .pt-agreement-drop { display: block; position: relative; }
+#view-partners .pt-agreement-drop span { display: block; }
+#view-partners .pt-agreement-caption { font-size: 10.5px; color: var(--ink-400); }
