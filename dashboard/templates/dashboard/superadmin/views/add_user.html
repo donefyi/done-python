@@ -1,100 +1,58 @@
-    <!-- ============ ADD USER ============ -->
-    <div class="view" id="view-adduser">
-      <div class="scroll-col"><div class="main-wrap">
-        <div class="page-head-row"><div><h1>Add User</h1><p>Create a platform login, scoped to exactly the account, brands, and locations they need.</p></div></div>
-
-        <div class="ca-layout">
-          <div class="ca-main">
-
-            <div class="card ca-card">
-              <h3 class="sect-label"><span class="ic">👤</span>Personal Information</h3>
-              <span class="field-label">Is this user active?</span>
-              <div class="ca-bill-toggle" style="max-width:280px; margin-bottom:16px;">
-                <div class="ca-bill-opt active" onclick="setAUField('active','Active',this)">Active</div>
-                <div class="ca-bill-opt" onclick="setAUField('active','Not active',this)">Not active</div>
-              </div>
-              <div class="field-row">
-                <div><span class="field-label">First name</span><input class="field-input" type="text" id="au-first"></div>
-                <div><span class="field-label">Last name</span><input class="field-input" type="text" id="au-last"></div>
-              </div>
-              <div class="field-row">
-                <div><span class="field-label">Phone</span><input class="field-input" type="tel"></div>
-                <div><span class="field-label">Email</span><input class="field-input" type="email" id="au-email"></div>
-              </div>
-              <div class="field-row">
-                <div><span class="field-label">Date of birth</span><input class="field-input" type="date"></div>
-                <div><span class="field-label">Gender</span>
-                  <div class="ca-bill-toggle">
-                    <div class="ca-bill-opt active" onclick="setAUField('gender','Male',this)">Male</div>
-                    <div class="ca-bill-opt" onclick="setAUField('gender','Female',this)">Female</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="card ca-card">
-              <h3 class="sect-label"><span class="ic">💼</span>Professional Information</h3>
-
-              <span class="field-label">Choose account</span>
-              <div class="team-search" id="ts-auaccount">
-                <div class="team-search-chips" id="ts-auaccount-chips"></div>
-                <div class="team-search-input-wrap">
-                  <input type="text" class="team-search-input" id="ts-auaccount-input" placeholder="Search accounts…" oninput="filterAccountSearch()" onfocus="openAccountDropdown()" onblur="setTimeout(()=>closeTeamDropdown('auaccount'),120)">
-                  <div class="team-search-dropdown" id="ts-auaccount-dropdown"></div>
-                </div>
-              </div>
-
-              <span class="field-label">Choose brands <span id="au-brand-hint" style="color:var(--ink-400); font-weight:600;">— pick an account first</span></span>
-              <div class="team-search" id="ts-aubrand">
-                <div class="team-search-chips" id="ts-aubrand-chips"></div>
-                <div class="team-search-input-wrap">
-                  <input type="text" class="team-search-input" id="ts-aubrand-input" placeholder="Search brands…" disabled oninput="filterBrandSearch()" onfocus="openBrandDropdown()" onblur="setTimeout(()=>closeTeamDropdown('aubrand'),120)">
-                  <div class="team-search-dropdown" id="ts-aubrand-dropdown"></div>
-                </div>
-              </div>
-
-              <span class="field-label">Choose locations <span id="au-loc-hint" style="color:var(--ink-400); font-weight:600;">— pick a brand first</span></span>
-              <div class="team-search" id="ts-auloc">
-                <div class="team-search-chips" id="ts-auloc-chips"></div>
-                <div class="team-search-input-wrap">
-                  <input type="text" class="team-search-input" id="ts-auloc-input" placeholder="Search locations…" disabled oninput="filterLocationSearch()" onfocus="openLocationDropdown()" onblur="setTimeout(()=>closeTeamDropdown('auloc'),120)">
-                  <div class="team-search-dropdown" id="ts-auloc-dropdown"></div>
-                </div>
-              </div>
-
-              <div class="field-row" style="margin-top:6px;">
-                <div><span class="field-label">User type</span><select class="field-select" id="au-usertype"><option>Corporate</option><option>HR</option><option>Manager</option><option>Department Head</option><option>Supervisor</option><option>User</option><option>Online User</option><option>Admin</option></select></div>
-                <div><span class="field-label">Start date</span><input class="field-input" type="date"></div>
-              </div>
-              <p class="ca-managed-note" style="border-top:none; padding-top:0; margin-top:0;">"Admin" here means this person can manage <b>their own account</b> — Brands, Locations, and other Users within it. It's separate from our own internal Super Admin / Admin / Developer roles under Team Accounts.</p>
-            </div>
-
-            <div class="card ca-card">
-              <div class="checkbox-row"><input type="checkbox" id="au-temp-pw" onchange="document.getElementById('au-pw-row').style.display=this.checked?'flex':'none'"><label for="au-temp-pw">Add a temporary password for this user?</label></div>
-              <div class="field-row" id="au-pw-row" style="display:none; margin-top:12px;">
-                <div><span class="field-label">Temporary password</span><input class="field-input" type="text" placeholder="Auto-generated or set manually"></div>
-                <div><span class="field-label">Require change on first login</span>
-                  <div class="ca-bill-toggle"><div class="ca-bill-opt active">Yes</div><div class="ca-bill-opt">No</div></div>
-                </div>
-              </div>
-            </div>
-
-            <button class="send-btn" style="max-width:200px;" onclick="submitAddUser()">Add User</button>
-            <div id="au-created-note" style="display:none; margin-top:10px; font-size:11.5px; font-weight:700; color:var(--success-600);">✓ User created — jumping to All Users…</div>
+<div class="view" id="view-adduser" data-add-user-url="{% url 'add_user_api' %}">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row"><div><h1>Add User</h1><p>Create a DONE login and assign access to an account.</p></div></div>
+    <div class="ca-layout">
+      <form id="add-user-form" class="ca-main">
+        {% csrf_token %}
+        <div class="card ca-card">
+          <h2 class="sect-label">Personal Information</h2>
+          <label><span class="field-label">Account status</span><select class="field-select" name="active"><option value="1">Active after password setup</option><option value="0">Inactive</option></select></label>
+          <div class="field-row">
+            <label><span class="field-label">First name</span><input class="field-input" name="first_name" maxlength="500" required></label>
+            <label><span class="field-label">Last name</span><input class="field-input" name="last_name" maxlength="50" required></label>
           </div>
-
-          <div class="ca-summary-panel">
-            <div class="ca-summary-card">
-              <h4>Access Summary</h4>
-              <div class="ca-sum-row"><span>Account</span><b id="au-sum-account">—</b></div>
-              <div class="ca-sum-row"><span>Brands</span><b id="au-sum-brands">0</b></div>
-              <div class="ca-sum-row"><span>Locations</span><b id="au-sum-locations">0</b></div>
-              <div class="ca-sum-row"><span>User type</span><b id="au-sum-usertype">Corporate</b></div>
-              <div class="ca-sum-total-row"><span>Status</span><b id="au-sum-active" style="font-size:13px; color:var(--gold-300);">Active</b></div>
-            </div>
+          <div class="field-row">
+            <label><span class="field-label">Phone</span><input class="field-input" type="tel" name="phone" maxlength="250" required></label>
+            <label><span class="field-label">Email</span><input class="field-input" type="email" name="email" maxlength="100" required></label>
+          </div>
+          <div class="field-row">
+            <label><span class="field-label">Date of birth</span><input class="field-input" type="date" name="dob"></label>
+            <label><span class="field-label">Gender</span><select class="field-select" name="gender"><option value="">Not specified</option><option>Male</option><option>Female</option></select></label>
           </div>
         </div>
 
-      </div></div>
-    </div>
+        <div class="card ca-card">
+          <h2 class="sect-label">Professional Information</h2>
+          <div class="field-row">
+            <label><span class="field-label">Account</span><select class="field-select" name="account_id" required><option value="">Select account</option></select></label>
+            <label><span class="field-label">User type</span><select class="field-select" name="user_type" required><option value="">Select user type</option></select></label>
+          </div>
+          <div class="field-row">
+            <label><span class="field-label">Brands</span><select class="field-select" name="brands" multiple size="5" required disabled></select></label>
+            <label><span class="field-label">Locations</span><select class="field-select" name="locations" multiple size="5" required disabled></select></label>
+          </div>
+          <div class="field-row">
+            <label><span class="field-label">Department</span><select class="field-select" name="department" required disabled></select></label>
+            <label><span class="field-label">Program</span><select class="field-select" name="program" required disabled></select></label>
+          </div>
+          <label><span class="field-label">Start date</span><input class="field-input" type="date" name="start_date"></label>
+        </div>
 
+        <button class="send-btn" style="max-width:200px;" type="submit" id="au-submit" disabled>Add User</button>
+        <button class="ai-suggest-btn regen" type="button" id="au-resend" hidden>Resend invitation</button>
+        <p id="au-status" role="status"></p>
+      </form>
+
+      <div class="ca-summary-panel">
+        <div class="ca-summary-card">
+          <h3>Access Summary</h3>
+          <div class="ca-sum-row"><span>Account</span><b id="au-sum-account">—</b></div>
+          <div class="ca-sum-row"><span>Brands</span><b id="au-sum-brands">0</b></div>
+          <div class="ca-sum-row"><span>Locations</span><b id="au-sum-locations">0</b></div>
+          <div class="ca-sum-row"><span>User type</span><b id="au-sum-usertype">—</b></div>
+          <div class="ca-sum-row"><span>Status</span><b id="au-sum-active">Pending password setup</b></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>

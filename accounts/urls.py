@@ -1,9 +1,12 @@
 from django.urls import path
 from . import views
-from . import admin_onboarding, create_views, edit_views, owner_views, partner_views, region_views, revenue_views, user_directory
+from . import add_user, admin_onboarding, create_views, edit_views, owner_views, partner_views, region_views, revenue_views, user_directory
 
 
 urlpatterns = [
+    path('users/add/', add_user.add_user_api, name='add_user_api'),
+    path('users/<int:user_id>/set-password/<str:token>/', admin_onboarding.administrator_set_password, {'administrator': False}, name='account_user_set_password'),
+    path('users/<int:user_id>/resend-invitation/', admin_onboarding.resend_administrator_invite, {'administrator': False}, name='resend_account_user_invite'),
     path('users/', user_directory.users_directory_api, name='users_directory_api'),
     path('revenue-report/', revenue_views.revenue_report_api, name='revenue_report_api'),
     path('revenue-report/renewals.csv', revenue_views.revenue_renewals_csv, name='revenue_renewals_csv'),

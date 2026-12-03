@@ -132,6 +132,8 @@ def _register_training(cursor, user_id, program_id, bootcamp_id, timestamp):
             'program_id': program_id, 'success': 0,
             'user_id': user_id, 'start_date': timestamp,
         })
+    if not bootcamp_id:
+        return
     cursor.execute(
         'SELECT 1 FROM `users_bootcamps` WHERE `user_id`=%s AND `bootcamp_id`=%s LIMIT 1',
         [user_id, bootcamp_id],

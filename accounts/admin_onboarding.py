@@ -21,6 +21,7 @@ from teamaccounts.models import MasterAdminTeamRole
 logger = logging.getLogger(__name__)
 INVITE_SALT = 'done.account-administrator-invitation'
 INVITE_PASSWORD_PREFIX = '!account-invite:'
+USER_INVITE_PREFIX = '!user-invite:'
 INVITE_MAX_AGE = 48 * 60 * 60
 
 
@@ -34,13 +35,22 @@ def invite_fingerprint(user):
     return salted_hmac(INVITE_SALT, f'{user.pk}:{user.email}:{user.password}').hexdigest()
 
 
+def pending_account_users():
+    return Users.objects.filter(user_type__gt=0, active=0, password__startswith=USER_INVITE_PREFIX)
+
+
 def send_administrator_invite(request, user):
+    return send_account_invitation(request, user, administrator=True)
+
+
+def send_account_invitation(request, user, *, administrator=False):
     token = signing.dumps(invite_fingerprint(user), salt=INVITE_SALT)
-    url = request.build_absolute_uri(reverse('administrator_set_password', args=[user.pk, token]))
+    route = 'administrator_set_password' if administrator else 'account_user_set_password'
+    url = request.build_absolute_uri(reverse(route, args=[user.pk, token]))
     try:
         return send_mail(
             'Set up your DONE account',
-            f'Set your DONE administrator password using this link:\n\n{url}\n\n'
+            f'Set your DONE account password using this link:\n\n{url}\n\n'
             'This link expires in 48 hours. If you did not expect this invitation, you can ignore it.',
             None,
             [user.email],
@@ -76,8 +86,9 @@ class AdministratorPasswordForm(forms.Form):
 
 @never_cache
 @require_http_methods(['GET', 'POST'])
-def administrator_set_password(request, user_id, token):
-    user = pending_administrators().filter(pk=user_id).first()
+def administrator_set_password(request, user_id, token, *, administrator=True):
+    pending = pending_administrators if administrator else pending_account_users
+    user = pending().filter(pk=user_id).first()
     try:
         fingerprint = signing.loads(token, salt=INVITE_SALT, max_age=INVITE_MAX_AGE)
     except signing.BadSignature:
@@ -89,7 +100,7 @@ def administrator_set_password(request, user_id, token):
         password = form.cleaned_data['password'].encode('utf-8')
         hashed = bcrypt.hashpw(password, bcrypt.gensalt()).decode('ascii')
         hashed = '$2y$' + hashed[4:]
-        complete = pending_administrators().filter(
+        complete = pending().filter(
             pk=user.pk, password=user.password, email=user.email,
         ).update(password=hashed, active=1, resettoken='') == 1
         valid = False
@@ -103,14 +114,15 @@ def administrator_set_password(request, user_id, token):
 
 @login_required(login_url='superadmin_login')
 @require_POST
-def resend_administrator_invite(request, user_id):
+def resend_administrator_invite(request, user_id, *, administrator=True):
     if not MasterAdminTeamRole.objects.filter(
         user_id=request.user.pk, role='SUPER_ADMIN', is_active=1,
     ).exists():
         return JsonResponse({'message': 'Permission denied.'}, status=403)
-    user = pending_administrators().filter(pk=user_id).first()
+    pending = pending_administrators if administrator else pending_account_users
+    user = pending().filter(pk=user_id).first()
     if not user:
         return JsonResponse({'message': 'No pending invitation was found.'}, status=404)
-    if not send_administrator_invite(request, user):
+    if not send_account_invitation(request, user, administrator=administrator):
         return JsonResponse({'message': 'The invitation could not be sent. Try again.'}, status=502)
-    return JsonResponse({'message': 'Administrator invitation sent.'})
+    return JsonResponse({'message': 'Invitation sent.'})

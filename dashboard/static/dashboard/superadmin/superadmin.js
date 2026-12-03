@@ -1221,145 +1221,154 @@ function removeTeamMember(id, name) {
 })();
 
 
-// ===== Add User: cascading Account → Brand → Location =====
-const ACCOUNT_BRAND_MAP = {
-  'Hospitality Academy by Done!': ['Corporate Academy'],
-  'The Maine': ['The Maine Dubai','The Maine Abu Dhabi','The Maine Riyadh'],
-  'JA The Resort & Hotels': ['JA Beach Hotel','JA Ocean View','JA Palm Tower','JA Lakeside','JA Mountain Lodge','JA City Suites','JA Desert Retreat'],
-  'Orange Hospitality': ['Orange Café','Orange Bistro','Orange Lounge','Orange Rooftop'],
-  'Free Trial': ['Trial Brand']
-};
-const BRAND_LOCATION_MAP = {
-  'Corporate Academy': ['HQ'],
-  'The Maine Dubai': ['Dubai Marina','JBR'],
-  'The Maine Abu Dhabi': ['Corniche'],
-  'The Maine Riyadh': ['Riyadh Downtown'],
-  'JA Beach Hotel': ['Beach Wing','Pool Deck'],
-  'JA Ocean View': ['Ocean Tower'],
-  'JA Palm Tower': ['Palm Tower Main'],
-  'JA Lakeside': ['Lakeside Main'],
-  'JA Mountain Lodge': ['Lodge Main'],
-  'JA City Suites': ['City Suites Main'],
-  'JA Desert Retreat': ['Desert Main'],
-  'Orange Café': ['Dubai Marina Café','Business Bay Café'],
-  'Orange Bistro': ['JLT Bistro'],
-  'Orange Lounge': ['Lounge Main'],
-  'Orange Rooftop': ['Rooftop Main'],
-  'Trial Brand': ['Trial Location']
-};
-let auSelectedAccount = null, auSelectedBrands = [], auSelectedLocations = [];
+// ===== Add User =====
+(() => {
+  const view = document.getElementById('view-adduser');
+  const form = document.getElementById('add-user-form');
+  const status = document.getElementById('au-status');
+  const submit = document.getElementById('au-submit');
+  const resend = document.getElementById('au-resend');
+  const fields = form.elements;
+  let scope;
+  let controller;
+  let loadingOptions = false;
+  let saving = false;
+  let resendUrl = '';
 
-function openAccountDropdown(){ filterAccountSearch(); }
-function filterAccountSearch(){
-  const input = document.getElementById('ts-auaccount-input');
-  const query = input.value.trim().toLowerCase();
-  const dropdown = document.getElementById('ts-auaccount-dropdown');
-  const results = Object.keys(ACCOUNT_BRAND_MAP).filter(a=>a.toLowerCase().includes(query));
-  dropdown.innerHTML = results.length ? results.map(a=>`<div class="ts-option" onmousedown="selectAccountForUser('${a.replace(/'/g,"\\'")}')"><div class="a">${a.slice(0,2).toUpperCase()}</div><div class="ts-option-main"><b>${a}</b><span>${ACCOUNT_BRAND_MAP[a].length} brand(s)</span></div></div>`).join('') : `<div class="ts-empty-note">No account matches "${tmEscape(input.value)}"</div>`;
-  dropdown.classList.add('open');
-}
-function selectAccountForUser(name){
-  auSelectedAccount = name;
-  auSelectedBrands = [];
-  auSelectedLocations = [];
-  document.getElementById('ts-auaccount-chips').innerHTML = `<div class="ts-chip"><div class="a">${name.slice(0,2).toUpperCase()}</div>${name}<span class="rm" onmousedown="clearAccountForUser()">✕</span></div>`;
-  document.getElementById('ts-auaccount-input').value = '';
-  document.getElementById('ts-auaccount-input').style.display = 'none';
-  closeTeamDropdown('auaccount');
-  document.getElementById('ts-aubrand-input').disabled = false;
-  document.getElementById('au-brand-hint').textContent = '';
-  renderBrandChips();
-  renderLocationChips();
-  document.getElementById('ts-auloc-input').disabled = true;
-  document.getElementById('au-loc-hint').textContent = '— pick a brand first';
-  updateAUSummary();
-}
-function clearAccountForUser(){
-  auSelectedAccount = null; auSelectedBrands = []; auSelectedLocations = [];
-  document.getElementById('ts-auaccount-chips').innerHTML = '';
-  document.getElementById('ts-auaccount-input').style.display = 'block';
-  document.getElementById('ts-aubrand-input').disabled = true;
-  document.getElementById('au-brand-hint').textContent = '— pick an account first';
-  document.getElementById('ts-auloc-input').disabled = true;
-  document.getElementById('au-loc-hint').textContent = '— pick a brand first';
-  renderBrandChips(); renderLocationChips();
-  updateAUSummary();
-}
-function openBrandDropdown(){ if(auSelectedAccount) filterBrandSearch(); }
-function filterBrandSearch(){
-  if(!auSelectedAccount) return;
-  const input = document.getElementById('ts-aubrand-input');
-  const query = input.value.trim().toLowerCase();
-  const dropdown = document.getElementById('ts-aubrand-dropdown');
-  const available = (ACCOUNT_BRAND_MAP[auSelectedAccount]||[]).filter(b=>!auSelectedBrands.includes(b) && b.toLowerCase().includes(query));
-  dropdown.innerHTML = available.length ? available.map(b=>`<div class="ts-option" onmousedown="selectBrandForUser('${b.replace(/'/g,"\\'")}')"><div class="a">${b.slice(0,2).toUpperCase()}</div><div class="ts-option-main"><b>${b}</b></div></div>`).join('') : `<div class="ts-empty-note">No more brands to add</div>`;
-  dropdown.classList.add('open');
-}
-function selectBrandForUser(name){
-  if(!auSelectedBrands.includes(name)) auSelectedBrands.push(name);
-  auSelectedLocations = [];
-  document.getElementById('ts-aubrand-input').value = '';
-  renderBrandChips();
-  renderLocationChips();
-  document.getElementById('ts-auloc-input').disabled = false;
-  document.getElementById('au-loc-hint').textContent = '';
-  filterBrandSearch();
-  updateAUSummary();
-}
-function removeBrandForUser(name){
-  auSelectedBrands = auSelectedBrands.filter(b=>b!==name);
-  auSelectedLocations = [];
-  renderBrandChips(); renderLocationChips();
-  if(auSelectedBrands.length === 0){ document.getElementById('ts-auloc-input').disabled = true; document.getElementById('au-loc-hint').textContent = '— pick a brand first'; }
-  updateAUSummary();
-}
-function renderBrandChips(){
-  document.getElementById('ts-aubrand-chips').innerHTML = auSelectedBrands.map(b=>`<div class="ts-chip"><div class="a">${b.slice(0,2).toUpperCase()}</div>${b}<span class="rm" onmousedown="removeBrandForUser('${b.replace(/'/g,"\\'")}')">✕</span></div>`).join('');
-}
-function openLocationDropdown(){ if(auSelectedBrands.length) filterLocationSearch(); }
-function filterLocationSearch(){
-  if(!auSelectedBrands.length) return;
-  const input = document.getElementById('ts-auloc-input');
-  const query = input.value.trim().toLowerCase();
-  const dropdown = document.getElementById('ts-auloc-dropdown');
-  let allLocs = [];
-  auSelectedBrands.forEach(b=> allLocs = allLocs.concat((BRAND_LOCATION_MAP[b]||[]).map(l=> ({loc:l, brand:b}) )));
-  const available = allLocs.filter(x=> !auSelectedLocations.includes(x.loc) && x.loc.toLowerCase().includes(query));
-  dropdown.innerHTML = available.length ? available.map(x=>`<div class="ts-option" onmousedown="selectLocationForUser('${x.loc.replace(/'/g,"\\'")}')"><div class="a">📍</div><div class="ts-option-main"><b>${x.loc}</b><span>${x.brand}</span></div></div>`).join('') : `<div class="ts-empty-note">No more locations to add</div>`;
-  dropdown.classList.add('open');
-}
-function selectLocationForUser(name){
-  if(!auSelectedLocations.includes(name)) auSelectedLocations.push(name);
-  document.getElementById('ts-auloc-input').value = '';
-  renderLocationChips();
-  filterLocationSearch();
-  updateAUSummary();
-}
-function removeLocationForUser(name){
-  auSelectedLocations = auSelectedLocations.filter(l=>l!==name);
-  renderLocationChips();
-  updateAUSummary();
-}
-function renderLocationChips(){
-  document.getElementById('ts-auloc-chips').innerHTML = auSelectedLocations.map(l=>`<div class="ts-chip"><div class="a">📍</div>${l}<span class="rm" onmousedown="removeLocationForUser('${l.replace(/'/g,"\\'")}')">✕</span></div>`).join('');
-}
-function setAUField(field, value, el){
-  el.closest('.ca-bill-toggle').querySelectorAll('.ca-bill-opt').forEach(o=>o.classList.remove('active'));
-  el.classList.add('active');
-  if(field === 'active') document.getElementById('au-sum-active').textContent = value;
-}
-function updateAUSummary(){
-  document.getElementById('au-sum-account').textContent = auSelectedAccount || '—';
-  document.getElementById('au-sum-brands').textContent = auSelectedBrands.length;
-  document.getElementById('au-sum-locations').textContent = auSelectedLocations.length;
-}
-document.getElementById('au-usertype')?.addEventListener('change', e=>{
-  document.getElementById('au-sum-usertype').textContent = e.target.value;
-});
+  async function read(url, options = {}) {
+    const response = await fetch(url, {cache: 'no-store', ...options});
+    if (response.redirected) throw new Error('Sign in again to add users.');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || data.message || 'Could not complete this request.');
+    return data;
+  }
 
-function submitAddUser() {
-  alert('Add User is not connected to the database yet.');
-}
+  function options(field, values, valueKey, labelKey, placeholder = '') {
+    const selected = new Set(Array.from(field.selectedOptions, option => option.value));
+    const items = values.map(item => new Option(item[labelKey], item[valueKey]));
+    if (!field.multiple) items.unshift(new Option(placeholder, ''));
+    field.replaceChildren(...items);
+    for (const option of field.options) option.selected = selected.has(option.value);
+    if (!field.multiple && field.selectedIndex < 0) field.selectedIndex = 0;
+  }
+
+  function updateSummary() {
+    document.getElementById('au-sum-account').textContent = fields.account_id.value
+      ? fields.account_id.selectedOptions[0].textContent : '—';
+    document.getElementById('au-sum-usertype').textContent = fields.user_type.value
+      ? fields.user_type.selectedOptions[0].textContent : '—';
+    document.getElementById('au-sum-brands').textContent = fields.brands.selectedOptions.length;
+    document.getElementById('au-sum-locations').textContent = fields.locations.selectedOptions.length;
+    document.getElementById('au-sum-active').textContent = fields.active.value === '1' ? 'Pending password setup' : 'Inactive';
+    submit.disabled = saving || Boolean(resendUrl) || !scope || !fields.user_type.value ||
+      !fields.brands.selectedOptions.length || !fields.locations.selectedOptions.length || !fields.program.value;
+  }
+
+  function refreshPrograms() {
+    const department = Number(fields.department.value);
+    const ids = new Set((scope?.program_links || []).filter(link => link.dep_id === department).map(link => link.program_id));
+    options(fields.program, (scope?.programs || []).filter(program => ids.has(program.id)), 'id', 'program_name', 'Select program');
+    fields.program.disabled = !department;
+    updateSummary();
+  }
+
+  function refreshBrandAssignments() {
+    const ids = new Set(Array.from(fields.brands.selectedOptions, option => Number(option.value)));
+    const locationIds = new Set((scope?.location_links || []).filter(link => ids.has(link.brand_id)).map(link => link.location_id));
+    options(fields.locations, (scope?.locations || []).filter(location => locationIds.has(location.id)), 'id', 'name');
+    options(fields.department, (scope?.departments || []).filter(department => ids.has(department.brand_id)), 'id', 'dep_name', 'Select department');
+    fields.locations.disabled = fields.department.disabled = ids.size === 0;
+    refreshPrograms();
+  }
+
+  async function loadScope() {
+    controller?.abort();
+    scope = null;
+    options(fields.brands, [], 'id', 'brand_name');
+    fields.brands.disabled = true;
+    refreshBrandAssignments();
+    if (!fields.account_id.value) {
+      status.textContent = '';
+      return;
+    }
+    controller = new AbortController();
+    const {signal} = controller;
+    status.textContent = 'Loading account assignments...';
+    try {
+      const url = new URL(view.dataset.addUserUrl, document.baseURI);
+      url.searchParams.set('account', fields.account_id.value);
+      const data = await read(url, {signal});
+      if (signal.aborted) return;
+      scope = data;
+      options(fields.brands, scope.brands, 'id', 'brand_name');
+      fields.brands.disabled = !scope.brands.length;
+      status.textContent = scope.brands.length ? '' : 'This account has no active brands.';
+      refreshBrandAssignments();
+    } catch (error) {
+      if (!signal.aborted) status.textContent = error.message;
+    }
+  }
+
+  fields.account_id.addEventListener('change', loadScope);
+  fields.brands.addEventListener('change', refreshBrandAssignments);
+  fields.department.addEventListener('change', refreshPrograms);
+  form.addEventListener('change', updateSummary);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    saving = true;
+    updateSummary();
+    status.textContent = 'Creating user...';
+    try {
+      const data = await read(view.dataset.addUserUrl, {method: 'POST', body: new FormData(form)});
+      status.textContent = data.message;
+      resendUrl = data.resend_url || '';
+      resend.hidden = !resendUrl;
+      form.reset();
+      scope = null;
+      options(fields.brands, [], 'id', 'brand_name');
+      fields.brands.disabled = true;
+      refreshBrandAssignments();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      saving = false;
+      updateSummary();
+    }
+  });
+
+  resend.addEventListener('click', async () => {
+    resend.disabled = true;
+    try {
+      const data = await read(resendUrl, {method: 'POST', headers: {'X-CSRFToken': getAccountCSRFToken()}});
+      status.textContent = data.message;
+      resendUrl = '';
+      resend.hidden = true;
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      resend.disabled = false;
+      updateSummary();
+    }
+  });
+
+  new MutationObserver(async () => {
+    if (!view.classList.contains('active') || loadingOptions) return;
+    loadingOptions = true;
+    try {
+      const data = await read(view.dataset.addUserUrl);
+      options(fields.account_id, data.accounts, 'id', 'company', 'Select account');
+      options(fields.user_type, data.roles, 'id', 'type_name', 'Select user type');
+      if (!fields.start_date.value) fields.start_date.value = data.today;
+      updateSummary();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      loadingOptions = false;
+    }
+  }).observe(view, {attributes: true, attributeFilter: ['class']});
+})();
+
 
 // ===== Create Item: functional uploads =====
 function handleImageUpload(e) {
