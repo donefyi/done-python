@@ -8769,11 +8769,93 @@ function initializeAccountsDashboard() {
 // ==========================================
 
 function viewAccountDetails(accountId) {
-    window.location.assign(`/accounts/${accountId}/view/`);
+    openAccountEditor(`/accounts/${accountId}/view/`);
 }
 
+
+function showAccountListFromEditor() {
+    const entry = document.querySelector(".rnav-sub-item[onclick*=\"'accountlist'\"]");
+    switchView('accountlist', entry);
+}
+
+let accountEditorRevision = 0;
+
+async function openAccountEditor(url, form = null, button = null) {
+    const panel = document.getElementById('account-editor-panel');
+    const revision = ++accountEditorRevision;
+    if (!form) {
+        const entry = document.querySelector(".rnav-sub-item[onclick*=\"'accountlist'\"]");
+        switchView('accounteditor', entry);
+        const content = panel.querySelector('[data-account-editor-content]');
+        if (content) content.remove();
+    }
+
+    let feedback = panel.querySelector('[data-account-editor-feedback]');
+    if (!feedback) {
+        feedback = document.createElement('p');
+        feedback.setAttribute('role', 'status');
+        feedback.dataset.accountEditorFeedback = '';
+        panel.prepend(feedback);
+    }
+    feedback.textContent = form ? 'Saving changes...' : 'Loading account...';
+
+    const body = form ? new FormData(form) : null;
+    if (body && button?.name) body.set(button.name, button.value);
+    if (button) button.disabled = true;
+
+    try {
+        const response = await fetch(url, {
+            method: form ? 'POST' : 'GET',
+            body,
+            headers: { 'X-Account-Editor': 'dashboard' },
+        });
+        if (revision !== accountEditorRevision) return;
+        if (response.status === 204) {
+            if (panel.closest('.view').classList.contains('active')) showAccountListFromEditor();
+            return;
+        }
+        if (!response.ok) throw new Error('Unable to open or save this account.');
+        const fragment = document.createElement('template');
+        fragment.innerHTML = await response.text();
+        if (revision !== accountEditorRevision) return;
+        if (!fragment.content.querySelector('[data-account-editor-content]')) {
+            throw new Error('The account editor could not load. Check that you are still signed in.');
+        }
+        panel.replaceChildren(fragment.content);
+        if (response.redirected && new URL(response.url).searchParams.has('added')) {
+            panel.querySelector('#account-structure')?.scrollIntoView();
+        } else if (!form) {
+            panel.scrollTop = 0;
+        }
+    } catch (error) {
+        if (revision === accountEditorRevision) feedback.textContent = error.message;
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
+const accountEditorPanel = document.getElementById('account-editor-panel');
+accountEditorPanel?.addEventListener('click', event => {
+    const link = event.target.closest('[data-account-editor-back], [data-account-editor-open]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (link.hasAttribute('data-account-editor-back')) {
+        accountEditorRevision++;
+        showAccountListFromEditor();
+    } else {
+        openAccountEditor(link.href);
+    }
+});
+accountEditorPanel?.addEventListener('submit', event => {
+    event.preventDefault();
+    if (event.target.dataset.saving) return;
+    event.target.dataset.saving = 'true';
+    openAccountEditor(event.target.getAttribute('action'), event.target, event.submitter)
+        .finally(() => { delete event.target.dataset.saving; });
+});
+
 function editAccountDetails(accountId) {
-    window.location.assign(`/accounts/${accountId}/edit/`);
+    openAccountEditor(`/accounts/${accountId}/edit/`);
 }
 
 

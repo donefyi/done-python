@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, connection, transaction
-from django.http import HttpResponseForbidden, HttpResponseNotAllowed
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -188,6 +188,7 @@ def edit_account(request, account_id, *, readonly=False):
         return HttpResponseNotAllowed(['GET'])
 
     accounts = Accounts.objects.filter(delete_acc=0)
+    embedded = request.headers.get('X-Account-Editor') == 'dashboard'
     back_url = reverse('superadmin_dashboard') + '?view=accountlist'
 
     def forms_for(account, data=None):
@@ -238,6 +239,8 @@ def edit_account(request, account_id, *, readonly=False):
                         contact.save()
                     elif not contact._state.adding:
                         contact.delete()
+                if embedded:
+                    return HttpResponse(status=204)
                 return redirect(back_url)
     else:
         account = get_object_or_404(accounts, pk=account_id)
@@ -254,7 +257,8 @@ def edit_account(request, account_id, *, readonly=False):
             else:
                 field.widget.attrs['class'] = 'field-input'
 
-    return render(request, 'accounts/edit_account.html', {
+    template = 'accounts/account_editor_content.html' if embedded else 'accounts/edit_account.html'
+    return render(request, template, {
         'readonly': readonly,
         'configuration': account_configuration(account.pk),
         'account': account,

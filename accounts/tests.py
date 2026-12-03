@@ -164,6 +164,10 @@ class EditAccountTests(TestCase):
             page = self.client.get(url)
             self.assertContains(page, 'value="Original"')
             self.assertContains(page, 'Back to Account List')
+            embedded = self.client.get(url, HTTP_X_ACCOUNT_EDITOR='dashboard')
+            self.assertContains(embedded, 'data-account-editor-content')
+            self.assertNotContains(embedded, '<!doctype html>')
+            self.assertContains(embedded, f'action="{url}"')
             view_url = reverse('view_account', args=[account.pk])
             readonly = self.client.get(view_url)
             self.assertContains(readonly, 'View Account')
@@ -187,6 +191,15 @@ class EditAccountTests(TestCase):
             self.assertEqual(account.renudate, date(2027, 12, 15))
             self.assertIn('company_name', save.call_args.kwargs['update_fields'])
             self.assertEqual(AccountContact.objects.get(account_id=42).email, 'sam@example.com')
+            embedded_save = self.client.post(url, {
+                'company': account.company,
+                'address': account.address,
+                'email': account.email,
+                'renudate': account.renudate.isoformat(),
+                'contact-first_name': 'Sam',
+                'contact-email': 'sam@example.com',
+            }, HTTP_X_ACCOUNT_EDITOR='dashboard')
+            self.assertEqual(embedded_save.status_code, 204)
 
             access.return_value = False
             self.assertEqual(self.client.get(url).status_code, 403)

@@ -1,0 +1,132 @@
+<div class="main-wrap account-workspace" data-account-editor-content>
+    <div class="page-head-row">
+      <div>
+        <h1>{% if readonly %}View{% else %}Edit{% endif %} Account</h1>
+        <p>{{ account.company }}</p>
+      </div>
+      <a class="add-member-btn" href="{{ back_url }}" data-account-editor-back>Back to Account List</a>
+    </div>
+    <div class="ca-layout">
+      <div class="ca-main">
+      <form method="post" action="{% url 'edit_account' account.pk %}">
+        {% csrf_token %}
+        <section class="card ca-card">
+          <h2 class="sect-label">The Business</h2>
+          <fieldset class="account-workspace-fields" {% if readonly %}disabled{% endif %}>
+            {{ account_form.non_field_errors }}
+            {% for field in account_form %}
+              <div class="account-workspace-field{% if field.name == 'address' %} full-width{% endif %}">
+                <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {{ field.errors }}
+              </div>
+            {% endfor %}
+          </fieldset>
+        </section>
+
+        <section class="card ca-card" id="account-structure">
+          <h2 class="sect-label">Brands, Countries &amp; Locations</h2>
+          {% if not readonly %}
+            <p><a href="#add-brand">Add brand</a>{% if configuration.brands %} · <a href="#add-location">Add location</a>{% endif %}</p>
+            {% if added == 'brand' %}<p role="status">Brand and first location added.</p>{% endif %}
+            {% if added == 'location' %}<p role="status">Location added.</p>{% endif %}
+          {% endif %}
+          {% for brand in configuration.brands %}
+            <article class="ca-brand-block">
+              <h3>{{ brand.brand_name }}</h3>
+              <p>{% if brand.active %}Active{% else %}Inactive{% endif %} · Custom app {% if brand.custom_app %}enabled{% else %}disabled{% endif %}{% if brand.renew_date %} · Renews {{ brand.renew_date|date:"j M Y" }}{% endif %}</p>
+              {% if brand.features %}<p>Features: {{ brand.features|join:", " }}</p>{% endif %}
+              {% for country in brand.countries %}
+                <div class="ca-country-block">
+                  <h4>{{ country.name }}</h4>
+                  <ul>
+                    {% for location in country.locations %}
+                      <li><strong>{{ location.name }}</strong> · {% if location.active %}Active{% else %}Inactive{% endif %} · {{ location.number_of_users }} users{% if location.timezone %} · {{ location.timezone }}{% endif %}{% if location.renew_date %} · Renews {{ location.renew_date|date:"j M Y" }}{% endif %}</li>
+                    {% empty %}
+                      <li>No locations recorded.</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% empty %}<p>No countries recorded.</p>{% endfor %}
+            </article>
+          {% empty %}<p>No brands recorded.</p>{% endfor %}
+        </section>
+
+        <section class="card ca-card">
+          <h2 class="sect-label">Licensing &amp; Revenue Split</h2>
+          {% for party in configuration.parties %}
+            <p><strong>{{ party.label }}:</strong> {{ party.name }}{% if party.share.year %} ({{ party.share.year }}){% endif %}<br>
+            License {{ party.share.license_share }}% · Integration {{ party.share.integration_share }}% · Extras {{ party.share.extra_share }}%</p>
+          {% empty %}<p>No revenue split recorded.</p>{% endfor %}
+        </section>
+        <section class="card ca-card">
+          <h2 class="sect-label">Integration Package</h2>
+          <ul>{% for item in configuration.integrations %}<li>{{ item.title }}</li>{% empty %}<li>No integration packages selected.</li>{% endfor %}</ul>
+        </section>
+        <section class="card ca-card">
+          <h2 class="sect-label">Video Creation &amp; Live Training</h2>
+          <ul>{% for item in configuration.extras %}<li>{{ item.title }}</li>{% empty %}<li>No extra packages selected.</li>{% endfor %}</ul>
+        </section>
+
+        <section class="card ca-card">
+          <h2 class="sect-label">Point of Contact</h2>
+          <fieldset class="account-workspace-fields" {% if readonly %}disabled{% endif %}>
+            {{ contact_form.non_field_errors }}
+            {% for field in contact_form %}
+              <div class="account-workspace-field">
+                <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {{ field.errors }}
+              </div>
+            {% endfor %}
+          </fieldset>
+        </section>
+        <section class="card ca-card">
+          <h2 class="sect-label">Account Administrator</h2>
+          <ul>
+            {% for admin in configuration.administrators %}
+              <li><strong>{{ admin.first_name }} {{ admin.last_name }}</strong> · {{ admin.email|default:"No email" }}{% if admin.phone %} · {{ admin.phone }}{% endif %} · {% if admin.active %}Active{% else %}Inactive{% endif %}</li>
+            {% empty %}<li>No administrator recorded.</li>{% endfor %}
+          </ul>
+        </section>
+
+        {% if readonly %}
+          <a class="add-member-btn" href="{% url 'edit_account' account.pk %}" data-account-editor-open>Edit Account</a>
+        {% else %}
+          <p class="account-workspace-note">You can edit business details and the Point of Contact here.</p>
+          <button class="send-btn" type="submit">Save changes</button>
+          <a href="{{ back_url }}" data-account-editor-back>Cancel</a>
+        {% endif %}
+      </form>
+      {% if not readonly %}
+        <section class="card ca-card" id="add-brand">
+          <h2 class="sect-label">Add brand</h2>
+          <p>Enter the first location for the new brand.</p>
+          <form method="post" action="{% url 'edit_account' account.pk %}">
+            {% csrf_token %}
+            <div class="account-workspace-fields">{{ brand_form.as_div }}</div>
+            <button class="send-btn" name="action" value="add_brand">Add brand</button>
+          </form>
+        </section>
+        {% if configuration.brands %}
+          <section class="card ca-card" id="add-location">
+            <h2 class="sect-label">Add location</h2>
+            <form method="post" action="{% url 'edit_account' account.pk %}">
+              {% csrf_token %}
+              <div class="account-workspace-fields">{{ location_form.as_div }}</div>
+              <button class="send-btn" name="action" value="add_location">Add location</button>
+            </form>
+          </section>
+        {% endif %}
+      {% endif %}
+      </div>
+      <aside class="ca-summary-panel">
+        <div class="ca-summary-card">
+          <h2 class="sect-label">Account Summary</h2>
+          <div class="ca-sum-row"><span>Status</span><b>{% if account.status %}Active{% else %}Inactive{% endif %}</b></div>
+          <div class="ca-sum-row"><span>Brands / Locations</span><b>{{ configuration.brands|length }} / {{ configuration.location_count }}</b></div>
+          <div class="ca-sum-row"><span>Renewal date</span><b>{{ account.renudate|date:"j M Y"|default:"None" }}</b></div>
+        </div>
+      </aside>
+    </div>
+  </div>
