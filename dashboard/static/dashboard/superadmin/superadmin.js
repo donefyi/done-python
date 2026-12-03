@@ -8794,6 +8794,12 @@ async function viewAccountDetails(accountId) {
 
         const account = data.account;
 
+        const contact = account.contact;
+        const contactDetails = contact
+            ? [`${contact.first_name} ${contact.last_name}`.trim(), contact.role, contact.email, contact.phone]
+                .filter(Boolean).join(' · ')
+            : 'None recorded';
+
         const brandDetails = (account.brand_details || [])
             .map(brand => (
                 `${brand.name || 'Brand'}: ` +
@@ -8807,6 +8813,7 @@ async function viewAccountDetails(accountId) {
             `Reference: ${account.ref}\n` +
             `Email: ${account.email || '—'}\n` +
             `Phone: ${account.phone || '—'}\n` +
+            `Point of Contact: ${contactDetails}\n` +
             `Brands: ${account.brands}\n` +
             `Locations: ${account.locations}\n` +
             `Annual Income: ${formatAccountMoney(account.annual_income)}\n` +

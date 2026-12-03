@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, connection, transaction
 from django.http import JsonResponse
 from django.urls import reverse
@@ -27,6 +29,7 @@ from legacydb.models import (
 from teamaccounts.models import MasterAdminTeamRole
 
 from .admin_onboarding import INVITE_PASSWORD_PREFIX, send_administrator_invite
+from .models import AccountContact
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +45,26 @@ def _text(value, label, max_length=None, required=False):
     if max_length and len(value) > max_length:
         raise ProvisionError(f'{label} exceeds {max_length} characters.')
     return value
+
+
+def _validate_contact(value):
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ProvisionError('Invalid Point of Contact data.')
+    fields = {}
+    for field in ('first_name', 'last_name', 'email', 'phone', 'role'):
+        item = value.get(field)
+        if item is not None and not isinstance(item, str):
+            raise ProvisionError(f'Invalid Point of Contact {field.replace("_", " ")}.')
+        max_length = AccountContact._meta.get_field(field).max_length
+        fields[field] = _text(item, f'Point of Contact {field.replace("_", " ")}', max_length)
+    if fields['email']:
+        try:
+            validate_email(fields['email'])
+        except ValidationError:
+            raise ProvisionError('Enter a valid Point of Contact email.') from None
+    return fields if any(fields.values()) else {}
 
 
 def _positive_id(value, label, required=False):
@@ -252,8 +275,7 @@ def create_account_api(request):
             raise ProvisionError('Complimentary account reason mapping is not configured.')
         if payload.get('price_overrides'):
             raise ProvisionError('Manual price overrides are not configured.')
-        if payload.get('contact') and any(payload['contact'].values()):
-            raise ProvisionError('Point of Contact storage is not yet configured.')
+        contact = _validate_contact(payload.get('contact'))
         if business.get('academy_name'):
             raise ProvisionError('Academy name storage is not yet configured.')
 
@@ -279,6 +301,8 @@ def create_account_api(request):
                 language_translate=0, amount=0,
             )
             account_id = account.pk
+            if contact:
+                AccountContact.objects.create(account_id=account_id, **contact)
 
             with connection.cursor() as cursor:
                 _insert(cursor, 'account_owner_share', {

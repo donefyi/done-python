@@ -2,7 +2,7 @@ from datetime import date
 from unittest.mock import patch
 
 from django.template.loader import render_to_string
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
 from .create_views import ProvisionError, _validate_brands
 
@@ -107,3 +107,33 @@ class AdministratorOnboardingTests(SimpleTestCase):
                 'password': '4!Novel-Blue-Entry', 'confirm': '4!Novel-Blue-Entry',
             }), 'Invitation unavailable', status_code=400)
             queryset.update.assert_not_called()
+
+class PointOfContactTests(TestCase):
+    def test_contact_fields_are_saved_separately_and_returned_in_account_details(self):
+        from types import SimpleNamespace
+        from django.urls import reverse
+        from .create_views import _validate_contact
+        from .models import AccountContact
+
+        contact = _validate_contact({
+            'first_name': ' Sam ', 'last_name': 'Patel', 'email': 'sam@example.com',
+            'phone': '+1 555 0100', 'role': 'Operations',
+        })
+        AccountContact.objects.create(account_id=42, **contact)
+        staff = SimpleNamespace(pk=1, is_authenticated=True)
+        with (
+            patch('django.contrib.auth.middleware.auth.get_user', return_value=staff),
+            patch('accounts.views.is_accounts_super_admin', return_value=True),
+            patch('accounts.views.Accounts.objects.filter') as accounts,
+            patch('accounts.views.build_accounts_data', return_value=[{'company': 'Test Company'}]),
+        ):
+            accounts.return_value.first.return_value = SimpleNamespace(pk=42)
+            response = self.client.get(reverse('account_detail', args=[42]))
+        self.assertEqual(response.json()['account']['contact'], contact)
+
+    def test_blank_contact_and_invalid_email(self):
+        from .create_views import _validate_contact
+
+        self.assertEqual(_validate_contact({'first_name': ' '}), {})
+        with self.assertRaisesMessage(ProvisionError, 'Enter a valid Point of Contact email.'):
+            _validate_contact({'email': 'invalid'})

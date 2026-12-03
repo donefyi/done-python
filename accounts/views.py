@@ -3,7 +3,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.views.decorators.http import require_http_methods
-from accounts.models import UserLoginLog
+from accounts.models import AccountContact, UserLoginLog
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST,require_GET
@@ -822,6 +822,9 @@ def account_detail_api(request, account_id):
         }, status=404)
 
     rows = build_accounts_data([account])
+    rows[0]['contact'] = AccountContact.objects.filter(account_id=account_id).values(
+        'first_name', 'last_name', 'email', 'phone', 'role',
+    ).first()
 
     return JsonResponse({
         'status': True,

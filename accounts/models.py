@@ -87,3 +87,12 @@ class AttendanceBreak(models.Model):
         db_table = 'user_attendance_breaks'
         ordering = ['break_start']
  
+
+
+class AccountContact(models.Model):
+    account_id = models.PositiveBigIntegerField(primary_key=True)
+    first_name = models.CharField(max_length=150, blank=True)
+    last_name = models.CharField(max_length=150, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=50, blank=True)
+    role = models.CharField(max_length=150, blank=True)
