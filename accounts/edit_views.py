@@ -1,12 +1,13 @@
 from collections import defaultdict
 from copy import copy
+import json
 import logging
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, connection, transaction
-from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -21,7 +22,10 @@ from legacydb.models import (
     LocationAssignBrands, Locations, Users,
 )
 
-from .create_views import _renewal_date, provision_brand, provision_location
+from .create_views import (
+    ProvisionError, _renewal_date, _text, _validate_brands, provision_brand, provision_location,
+    validate_location,
+)
 from .models import AccountContact
 from .views import is_accounts_super_admin
 
@@ -223,6 +227,57 @@ def add_account_structure(account, form, action):
     provision_location(brand.pk, country.pk, form.location_data(), now)
 
 
+def save_workspace_structure(account, payload):
+    try:
+        data = json.loads(payload)
+    except (TypeError, ValueError):
+        raise forms.ValidationError('Invalid account changes.') from None
+    if not isinstance(data, dict):
+        raise forms.ValidationError('Invalid account changes.')
+    for key in ('brands', 'locations', 'edits'):
+        if not isinstance(data.get(key, []), list):
+            raise forms.ValidationError('Invalid brand or location changes.')
+
+    now = timezone.now()
+    owned = BrandsData.objects.filter(account_id=account.pk, delete_brand=0)
+    if data.get('brands'):
+        with connection.cursor() as cursor:
+            for brand_data in _validate_brands(data['brands']):
+                if owned.filter(brand_name__iexact=brand_data[0]).exists():
+                    raise forms.ValidationError(f'A brand named {brand_data[0]} already exists.')
+                provision_brand(cursor, account.pk, brand_data, now)
+
+    for draft in data.get('locations', []):
+        if not isinstance(draft, dict):
+            raise forms.ValidationError('Invalid location changes.')
+        brand = get_object_or_404(owned, pk=draft.get('brand_id'))
+        location_data = validate_location(draft.get('location'))
+        country_name = _text(draft.get('country'), 'Country name', 250, required=True)
+        country = Country.objects.filter(brand_id=brand.pk, name__iexact=country_name).order_by('pk').first()
+        if country is None:
+            country = Country.objects.create(brand_id=brand.pk, name=country_name, created_on=now)
+        linked = LocationAssignBrands.objects.filter(brand_id=brand.pk, country_id=country.pk).values('location_id')
+        if Locations.objects.filter(pk__in=linked, name__iexact=location_data[0]).exists():
+            raise forms.ValidationError(f'A location named {location_data[0]} already exists in {country.name}.')
+        provision_location(brand.pk, country.pk, location_data, now)
+
+    for update in data.get('edits', []):
+        if (
+            not isinstance(update, dict) or update.get('target') not in ('edit_brand', 'edit_location')
+            or type(update.get('id')) is not int or not isinstance(update.get('fields'), dict)
+        ):
+            raise forms.ValidationError('Invalid brand or location edit.')
+        fields = QueryDict(mutable=True)
+        for field, values in update['fields'].items():
+            if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+                raise forms.ValidationError('Invalid brand or location fields.')
+            fields.setlist(field, values)
+        failed = _structure_edit(account, update['target'], update['id'], fields)
+        if failed is not None:
+            error = next(iter(failed.errors.values()), ['Check the brand or location fields.'])[0]
+            raise forms.ValidationError(error)
+
+
 def account_configuration(account_id):
     brands = list(BrandsData.objects.filter(account_id=account_id, delete_brand=0).order_by('brand_name'))
     brand_ids = [brand.pk for brand in brands]
@@ -343,7 +398,21 @@ def edit_account(request, account_id, *, readonly=False):
             account_form, contact_form = forms_for(account, request.POST)
             account_valid = account_form.is_valid()
             contact_valid = contact_form.is_valid()
+            workspace = request.POST.get('workspace')
+            if workspace is not None and not (account_valid and contact_valid):
+                error = next(iter((account_form.errors or contact_form.errors).values()))[0]
+                return JsonResponse({'error': error}, status=422)
             if account_valid and contact_valid:
+                if workspace is not None:
+                    try:
+                        with transaction.atomic():
+                            save_workspace_structure(account, workspace)
+                    except (ProvisionError, forms.ValidationError, ValueError, TypeError) as error:
+                        message = error.messages[0] if isinstance(error, forms.ValidationError) else str(error)
+                        return JsonResponse({'error': message}, status=422)
+                    except IntegrityError:
+                        logger.exception('Could not save account structure for account %s', account_id)
+                        return JsonResponse({'error': 'Could not save the brand or location changes.'}, status=409)
                 if account_form.changed_data:
                     changed_fields = list(account_form.changed_data)
                     if 'company' in changed_fields:

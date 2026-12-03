@@ -3025,8 +3025,7 @@ function addManualPayment(){
 }
 loadAccountBilling();
 
-function addBrandBlock(){
-  const list = document.getElementById('ca-brands-list');
+function addBrandBlock(list = document.getElementById('ca-brands-list')) {
   const block = document.createElement('div');
   block.className = 'ca-brand-block';
   block.innerHTML = `
@@ -3045,6 +3044,7 @@ function addBrandBlock(){
     <div class="ca-add-country" onclick="addCountryBlock(this)">+ Add another country</div>`;
   list.appendChild(block);
   updateCASummary();
+  return block;
 }
 function countryBlockHTML(){
   return `<div class="ca-country-block">
@@ -3136,7 +3136,8 @@ function recomputeOptionalGroup(group){
   updateCASummary();
 }
 function updateCASummary(){
-  const brands = document.querySelectorAll('.ca-brand-block');
+  const brands = document.querySelectorAll('#ca-brands-list .ca-brand-block');
+  updateAccountDraftSummary();
   let totalActiveLocations = 0, totalInactiveLocations = 0, monthlyLicense = 0;
   brands.forEach(b=>{
     const activeItems = Array.from(b.querySelectorAll('.ca-loc-item[data-status="active"]'));
@@ -8778,6 +8779,103 @@ function showAccountListFromEditor() {
     switchView('accountlist', entry);
 }
 
+
+const accountEditorInitial = new WeakMap();
+
+function accountFormValues(form) {
+    const values = {};
+    for (const [name, value] of new FormData(form)) {
+        if (name !== 'csrfmiddlewaretoken') (values[name] ||= []).push(value);
+    }
+    return values;
+}
+
+function readDraftLocation(row) {
+    return {
+        name: row.querySelector('.ca-loc-name').value.trim(),
+        active: row.dataset.status !== 'inactive',
+        number_of_users: row.querySelector('.ca-location-users').value,
+        timezone: row.querySelector('.ca-location-timezone').value.trim(),
+        renew_date: row.querySelector('.ca-location-renewal').value,
+    };
+}
+
+function collectAccountWorkspace(panel) {
+    const brands = [];
+    const locations = [];
+    const edits = [];
+    for (const block of panel.querySelectorAll('[data-account-brand-list] > .ca-brand-block')) {
+        const countries = [];
+        for (const country of block.querySelectorAll('.ca-country-block')) {
+            const name = country.dataset.existingCountry ?? country.querySelector('.ca-country-name').value.trim();
+            const newLocations = Array.from(country.querySelectorAll('.ca-loc-item[data-status]'), readDraftLocation);
+            if (block.dataset.existingBrand) {
+                for (const location of newLocations) {
+                    locations.push({brand_id: Number(block.dataset.existingBrand), country: name, location});
+                }
+            } else {
+                countries.push({name, locations: newLocations});
+            }
+        }
+        if (!block.dataset.existingBrand) {
+            brands.push({
+                name: block.querySelector('.field-row input').value.trim(),
+                active: block.querySelector('.ca-brand-status').value === 'active',
+                custom_app: block.dataset.customapp === '1',
+                renew_date: block.querySelector('.ca-brand-renewal').value,
+                feature_ids: Array.from(block.querySelector('.ca-brand-features').selectedOptions, option => option.value),
+                countries,
+            });
+        }
+    }
+
+    for (const form of panel.querySelectorAll('form[data-structure-editor]')) {
+        const fields = accountFormValues(form);
+        if (JSON.stringify(fields) === accountEditorInitial.get(form)) continue;
+        const [type, id] = form.id.split('-');
+        edits.push({target: 'edit_' + type, id: Number(id), fields});
+    }
+    return {brands, locations, edits};
+}
+
+function updateAccountDraftSummary() {
+    const panel = document.getElementById('account-editor-panel');
+    const count = panel?.querySelector('[data-account-structure-count]');
+    const estimate = panel?.querySelector('[data-account-license-estimate]');
+    if (!count || !estimate) return;
+
+    const brands = panel.querySelectorAll('[data-account-brand-list] > .ca-brand-block');
+    let locationCount = 0;
+    let monthly = 0;
+    for (const brand of brands) {
+        const locations = Array.from(brand.querySelectorAll('.ca-loc-item'));
+        locationCount += locations.length;
+        const brandActive = brand.querySelector('.ca-brand-status')?.value !== 'inactive' &&
+            brand.querySelector('select[name$="-active"]')?.value !== '0';
+        if (!brandActive) continue;
+        const activeLocations = locations.filter(row =>
+            row.dataset.status !== 'inactive' && row.querySelector('select[name$="-active"]')?.value !== '0'
+        );
+        for (const [index, row] of activeLocations.entries()) {
+            const primary = index === 0;
+            const rate = primary ? CA_RATES.primary : CA_RATES.other;
+            const label = row.querySelector('.ca-loc-type');
+            if (label) {
+                label.classList.toggle('primary', primary);
+                const price = document.createElement('span');
+                price.className = 'ca-price-tag';
+                price.textContent = `$${rate}/mo`;
+                label.replaceChildren(primary ? 'Primary ' : 'Other ', price);
+            }
+            monthly += rate;
+        }
+        const customApp = brand.dataset.customapp === '1' || brand.querySelector('select[name$="-custom_app"]')?.value === '1';
+        if (customApp) monthly += CA_RATES.customApp;
+    }
+    count.textContent = `${brands.length} / ${locationCount}`;
+    estimate.textContent = '$' + (monthly * 12).toLocaleString();
+}
+
 let accountEditorRevision = 0;
 
 async function openAccountEditor(url, form = null, button = null) {
@@ -8801,6 +8899,9 @@ async function openAccountEditor(url, form = null, button = null) {
 
     const body = form ? new FormData(form) : null;
     if (body && button?.name) body.set(button.name, button.value);
+    if (body && form.matches('[data-account-workspace-form]')) {
+        body.set('workspace', JSON.stringify(collectAccountWorkspace(panel)));
+    }
     if (button) button.disabled = true;
 
     try {
@@ -8814,7 +8915,11 @@ async function openAccountEditor(url, form = null, button = null) {
             if (panel.closest('.view').classList.contains('active')) showAccountListFromEditor();
             return;
         }
-        if (!response.ok) throw new Error('Unable to open or save this account.');
+        if (!response.ok) {
+            const json = response.headers.get('Content-Type')?.includes('application/json');
+            const result = json ? await response.json() : null;
+            throw new Error(result?.error || 'Unable to open or save this account.');
+        }
         const fragment = document.createElement('template');
         fragment.innerHTML = await response.text();
         if (revision !== accountEditorRevision) return;
@@ -8822,13 +8927,20 @@ async function openAccountEditor(url, form = null, button = null) {
             throw new Error('The account editor could not load. Check that you are still signed in.');
         }
         panel.replaceChildren(fragment.content);
+        for (const editor of panel.querySelectorAll('form[data-structure-editor]')) {
+            accountEditorInitial.set(editor, JSON.stringify(accountFormValues(editor)));
+        }
+        updateAccountDraftSummary();
         if (response.redirected && ['added', 'updated'].some(key => new URL(response.url).searchParams.has(key))) {
             panel.querySelector('#account-structure')?.scrollIntoView();
         } else if (!form) {
             panel.scrollTop = 0;
         }
     } catch (error) {
-        if (revision === accountEditorRevision) feedback.textContent = error.message;
+        if (revision === accountEditorRevision) {
+            feedback.textContent = error.message;
+            feedback.scrollIntoView({block: 'nearest'});
+        }
     } finally {
         if (button) button.disabled = false;
     }
@@ -8836,13 +8948,19 @@ async function openAccountEditor(url, form = null, button = null) {
 
 const accountEditorPanel = document.getElementById('account-editor-panel');
 accountEditorPanel?.addEventListener('click', event => {
-    const addLocation = event.target.closest('[data-account-add-location]');
-    if (addLocation) {
-        const brand = accountEditorPanel.querySelector('#id_add-location-brand');
-        const country = accountEditorPanel.querySelector('#id_add-location-country');
-        if (brand && country) {
-            brand.value = addLocation.dataset.brandId;
-            country.value = addLocation.dataset.country || '';
+    const control = event.target.closest('[data-account-draft-brand], [data-account-draft-country], [data-account-draft-location]');
+    if (control) {
+        event.preventDefault();
+        if (control.hasAttribute('data-account-draft-brand')) {
+            const list = accountEditorPanel.querySelector('[data-account-brand-list]');
+            list.querySelector('[data-empty-brands]')?.remove();
+            addBrandBlock(list).querySelector('input').focus();
+        } else if (control.hasAttribute('data-account-draft-country')) {
+            addCountryBlock(control);
+            control.previousElementSibling.lastElementChild.querySelector('.ca-country-name').focus();
+        } else {
+            addLocationRow(control);
+            control.previousElementSibling.lastElementChild.querySelector('.ca-loc-name').focus();
         }
         return;
     }
@@ -8856,6 +8974,7 @@ accountEditorPanel?.addEventListener('click', event => {
         openAccountEditor(link.href);
     }
 });
+accountEditorPanel?.addEventListener('change', updateAccountDraftSummary);
 accountEditorPanel?.addEventListener('submit', event => {
     event.preventDefault();
     if (event.target.dataset.saving) return;

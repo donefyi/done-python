@@ -8,7 +8,7 @@
     </div>
     <div class="ca-layout">
       <div class="ca-main">
-      <form method="post" action="{% url 'edit_account' account.pk %}">
+      <form method="post" data-account-workspace-form action="{% url 'edit_account' account.pk %}">
         {% csrf_token %}
         <section class="card ca-card">
           <h2 class="sect-label">The Business</h2>
@@ -27,14 +27,15 @@
         <section class="card ca-card" id="account-structure">
           <div class="page-head-row">
             <h2 class="sect-label">Brands, Countries &amp; Locations</h2>
-            {% if not readonly %}<a class="add-topic-btn" href="#add-brand">+ Add Brand</a>{% endif %}
+            {% if not readonly %}<a class="add-topic-btn" href="#add-brand" data-account-draft-brand>+ Add Brand</a>{% endif %}
           </div>
           {% if added == 'brand' %}<p role="status">Brand and first location added.</p>{% endif %}
           {% if added == 'location' %}<p role="status">Location added.</p>{% endif %}
           {% if updated == 'brand' %}<p role="status">Brand updated.</p>{% endif %}
           {% if updated == 'location' %}<p role="status">Location updated.</p>{% endif %}
+          <div data-account-brand-list>
           {% for brand in configuration.brands %}
-            <article class="ca-brand-block">
+            <article class="ca-brand-block" data-existing-brand="{{ brand.pk }}">
               {% if brand.editor %}
                 {{ brand.editor.non_field_errors }}
                 <div class="field-row">
@@ -50,7 +51,7 @@
               {% endif %}
               <div class="ca-countries-list">
                 {% for country in brand.countries %}
-                  <div class="ca-country-block">
+                  <div class="ca-country-block" data-existing-country="{{ country.name }}">
                     <div class="ca-country-head"><span class="ca-country-flag" aria-hidden="true">&#127760;</span><strong>{{ country.name }}</strong></div>
                     <div class="ca-locations-list">
                       {% for location in country.locations %}
@@ -71,15 +72,16 @@
                         <p>No locations recorded.</p>
                       {% endfor %}
                     </div>
-                    {% if not readonly %}<a class="ca-add-location" href="#add-location" data-account-add-location data-brand-id="{{ brand.pk }}" data-country="{{ country.name }}">+ Add location in this country</a>{% endif %}
+                    {% if not readonly %}<a class="ca-add-location" href="#add-location" data-account-draft-location>+ Add location in this country</a>{% endif %}
                   </div>
                 {% empty %}
                   <p>No countries recorded.</p>
                 {% endfor %}
               </div>
-              {% if not readonly %}<a class="ca-add-location" href="#add-location" data-account-add-location data-brand-id="{{ brand.pk }}">+ Add location</a>{% endif %}
+              {% if not readonly %}<a class="ca-add-country" href="#add-location" data-account-draft-country>+ Add another country</a>{% endif %}
             </article>
-          {% empty %}<p>No brands recorded.</p>{% endfor %}
+          {% empty %}<p data-empty-brands>No brands recorded.</p>{% endfor %}
+          </div>
         </section>
 
         <section class="card ca-card">
@@ -123,16 +125,16 @@
         {% if readonly %}
           <a class="add-member-btn" href="{% url 'edit_account' account.pk %}" data-account-editor-open>Edit Account</a>
         {% else %}
-          <p class="account-workspace-note">Save business and contact changes here. Use Save brand or Save location for the cards above.</p>
+          <p class="account-workspace-note">Save changes applies the account details and any brand or location changes.</p>
           <button class="send-btn" type="submit">Save changes</button>
           <a href="{{ back_url }}" data-account-editor-back>Cancel</a>
         {% endif %}
       </form>
       {% if not readonly %}
         {% for form_id in structure_form_ids %}
-          <form id="{{ form_id }}" method="post" action="{% url 'edit_account' account.pk %}">{% csrf_token %}</form>
+          <form id="{{ form_id }}" data-structure-editor method="post" action="{% url 'edit_account' account.pk %}">{% csrf_token %}</form>
         {% endfor %}
-        <section class="card ca-card" id="add-brand">
+        <section class="card ca-card account-standalone-add" id="add-brand">
           <h2 class="sect-label">Add brand</h2>
           <p>Enter the first location for the new brand.</p>
           <form method="post" action="{% url 'edit_account' account.pk %}">
@@ -142,7 +144,7 @@
           </form>
         </section>
         {% if configuration.brands %}
-          <section class="card ca-card" id="add-location">
+          <section class="card ca-card account-standalone-add" id="add-location">
             <h2 class="sect-label">Add location</h2>
             <form method="post" action="{% url 'edit_account' account.pk %}">
               {% csrf_token %}
@@ -155,9 +157,10 @@
       </div>
       <aside class="ca-summary-panel">
         <div class="ca-summary-card">
-          <h2 class="sect-label">Account Summary</h2>
+          <h2 class="sect-label">Live Summary</h2>
           <div class="ca-sum-row"><span>Status</span><b>{% if account.status %}Active{% else %}Inactive{% endif %}</b></div>
-          <div class="ca-sum-row"><span>Brands / Locations</span><b>{{ configuration.brands|length }} / {{ configuration.location_count }}</b></div>
+          <div class="ca-sum-row"><span>Brands / Locations</span><b data-account-structure-count>{{ configuration.brands|length }} / {{ configuration.location_count }}</b></div>
+          {% if not readonly %}<div class="ca-sum-row"><span>Annual license estimate</span><b data-account-license-estimate></b></div>{% endif %}
           <div class="ca-sum-row"><span>Renewal date</span><b>{{ account.renudate|date:"j M Y"|default:"None" }}</b></div>
         </div>
       </aside>

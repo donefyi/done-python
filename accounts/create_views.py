@@ -153,6 +153,28 @@ def _renewal_date(value, label):
     return timezone.make_aware(datetime.combine(renewal, midnight_time.min))
 
 
+def validate_location(location):
+    if not isinstance(location, dict):
+        raise ProvisionError('Invalid location data.')
+    location_name = _text(location.get('name'), 'Location name', 250, required=True)
+    active = location.get('active', True)
+    if not isinstance(active, bool):
+        raise ProvisionError('Location active must be true or false.')
+    try:
+        users_count = int(location.get('number_of_users') or 0)
+    except (TypeError, ValueError):
+        raise ProvisionError('Invalid number of users.')
+    if not 0 <= users_count <= 2147483647:
+        raise ProvisionError('User limit must be between 0 and 2147483647.')
+    tz = _text(location.get('timezone') or 'UTC', 'Timezone', 250)
+    try:
+        ZoneInfo(tz)
+    except (ValueError, ZoneInfoNotFoundError):
+        raise ProvisionError(f'Invalid timezone for {location_name}.') from None
+    renewal = _renewal_date(location.get('renew_date'), f'renewal date for {location_name}')
+    return location_name, active, users_count, tz, renewal
+
+
 def _validate_brands(brands):
     if not isinstance(brands, list) or not brands:
         raise ProvisionError('Add at least one brand.')
@@ -174,25 +196,7 @@ def _validate_brands(brands):
                 raise ProvisionError(f'Add a location for {country_name}.')
             clean_locations = []
             for location in locations:
-                if not isinstance(location, dict):
-                    raise ProvisionError('Invalid location data.')
-                location_name = _text(location.get('name'), 'Location name', 250, required=True)
-                active = location.get('active', True)
-                if not isinstance(active, bool):
-                    raise ProvisionError('Location active must be true or false.')
-                try:
-                    users_count = int(location.get('number_of_users') or 0)
-                except (TypeError, ValueError):
-                    raise ProvisionError('Invalid number of users.')
-                if users_count < 0:
-                    raise ProvisionError('Number of users cannot be negative.')
-                tz = _text(location.get('timezone') or 'UTC', 'Timezone', 250)
-                try:
-                    ZoneInfo(tz)
-                except (ValueError, ZoneInfoNotFoundError):
-                    raise ProvisionError(f'Invalid timezone for {location_name}.') from None
-                renewal = _renewal_date(location.get('renew_date'), f'renewal date for {location_name}')
-                clean_locations.append((location_name, active, users_count, tz, renewal))
+                clean_locations.append(validate_location(location))
             clean_countries.append((country_name, clean_locations))
         custom_app = brand.get('custom_app', False)
         if not isinstance(custom_app, bool):

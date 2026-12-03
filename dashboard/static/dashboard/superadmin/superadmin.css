@@ -1854,3 +1854,9 @@ body.account-workspace { height: auto; min-height: 100vh; overflow: auto; }
 .account-workspace .ca-brand-block > .send-btn,
 .account-workspace .ca-loc-item > .send-btn { margin: 8px 0; }
 .account-workspace .ca-add-location, .account-workspace .add-topic-btn { text-decoration: none; }
+
+#account-editor-panel .account-standalone-add { display: none; }
+#account-editor-panel [data-account-editor-feedback] { margin: 16px 32px 0; }
+#account-editor-panel [data-account-editor-feedback]:empty { display: none; }
+#account-editor-panel .ca-brand-block > button[form],
+#account-editor-panel .ca-loc-item > button[form] { display: none; }
