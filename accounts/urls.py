@@ -1,9 +1,10 @@
 from django.urls import path
 from . import views
-from . import admin_onboarding, create_views, edit_views, owner_views, partner_views, region_views, revenue_views
+from . import admin_onboarding, create_views, edit_views, owner_views, partner_views, region_views, revenue_views, user_directory
 
 
 urlpatterns = [
+    path('users/', user_directory.users_directory_api, name='users_directory_api'),
     path('revenue-report/', revenue_views.revenue_report_api, name='revenue_report_api'),
     path('revenue-report/renewals.csv', revenue_views.revenue_renewals_csv, name='revenue_renewals_csv'),
     path('partners/', partner_views.partners_api, name='account_partners_api'),

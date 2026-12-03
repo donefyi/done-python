@@ -1098,66 +1098,128 @@ function removeTeamMember(id, name) {
 }
 
 // ===== All Users: search-gated list =====
-const USERS_DATA = [
-  {name:'Alina Kluiko', email:'alina@themaine.ae', account:'The Maine', scope:'The Maine Dubai / Dubai Marina', type:'Manager', lastLogin:'2026-08-13 09:58', ip:'90.184.22.77', status:'Active'},
-  {name:'Sophie Carter', email:'sophie.c@themaine.ae', account:'The Maine', scope:'The Maine Abu Dhabi / Corniche', type:'User', lastLogin:'2026-08-12 14:20', ip:'41.202.11.63', status:'Active'},
-  {name:'James Wolfe', email:'james.w@themaine.ae', account:'The Maine', scope:'The Maine Riyadh / Riyadh Downtown', type:'Supervisor', lastLogin:'2026-08-11 08:05', ip:'188.55.4.19', status:'Active'},
-  {name:'Dana Speirs', email:'dana@themaine.ae', account:'The Maine', scope:'The Maine Dubai / JBR', type:'Online User', lastLogin:'2026-08-13 07:41', ip:'5.32.188.140', status:'Active'},
-  {name:'Karim Aziz', email:'karim@themaine.ae', account:'The Maine', scope:'The Maine Dubai / Dubai Marina', type:'Admin', lastLogin:'2026-08-13 11:02', ip:'94.204.10.5', status:'Active'},
-  {name:'Noor Haddad', email:'noor@jaresorts.com', account:'JA The Resort & Hotels', scope:'JA Beach Hotel / Beach Wing', type:'HR', lastLogin:'2026-08-10 16:33', ip:'176.45.9.201', status:'Active'},
-  {name:'Faisal Rahman', email:'faisal@jaresorts.com', account:'JA The Resort & Hotels', scope:'JA Ocean View / Ocean Tower', type:'Department Head', lastLogin:'2026-08-12 12:11', ip:'176.45.9.202', status:'Active'},
-  {name:'Layla Nasser', email:'layla@jaresorts.com', account:'JA The Resort & Hotels', scope:'JA Palm Tower', type:'Corporate', lastLogin:'2026-08-09 10:00', ip:'176.45.9.203', status:'Active'},
-  {name:'Tariq Odeh', email:'tariq@jaresorts.com', account:'JA The Resort & Hotels', scope:'JA Beach Hotel / Pool Deck', type:'User', lastLogin:'2026-06-02 09:14', ip:'—', status:'Not Active'},
-  {name:'Amjad Barakat', email:'amjad@brunchandcake.com', account:'Orange Hospitality', scope:'Orange Café / Business Bay Café', type:'Manager', lastLogin:'2026-08-13 08:47', ip:'2.50.88.14', status:'Active'},
-  {name:'Reem Fares', email:'reem@orangehosp.com', account:'Orange Hospitality', scope:'Orange Bistro / JLT Bistro', type:'User', lastLogin:'2026-08-12 19:22', ip:'2.50.88.15', status:'Active'},
-  {name:'Yousef Nabhan', email:'yousef@orangehosp.com', account:'Orange Hospitality', scope:'Orange Lounge', type:'Supervisor', lastLogin:'2026-05-14 09:00', ip:'—', status:'Not Active'},
-  {name:'Salma Idris', email:'salma@orangehosp.com', account:'Orange Hospitality', scope:'Orange Rooftop', type:'Online User', lastLogin:'2026-08-13 10:15', ip:'2.50.88.16', status:'Active'},
-  {name:'Priya Suresh', email:'priya@donefyi-academy.com', account:'Hospitality Academy by Done!', scope:'Corporate Academy / HQ', type:'Corporate', lastLogin:'2026-08-13 09:00', ip:'80.94.10.2', status:'Active'},
-  {name:'Ahmed Salim', email:'ahmed@donefyi-academy.com', account:'Hospitality Academy by Done!', scope:'Corporate Academy / HQ', type:'Admin', lastLogin:'2026-08-13 09:05', ip:'80.94.10.3', status:'Active'},
-  {name:'Jane Dowel', email:'jane.dowel@trial-account.com', account:'Free Trial', scope:'Trial Brand', type:'User', lastLogin:'2026-08-13 10:21', ip:'154.239.18.204', status:'Active'}
-];
-let currentUserTab = 'active';
-function showUserTab(el, name){
-  el.closest('.status-tabs').querySelectorAll('.stab').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active');
-  currentUserTab = name;
-  document.querySelectorAll('.user-tab-panel').forEach(p=>p.style.display='none');
-  document.getElementById('user-tab-'+name).style.display='block';
-  filterUsers();
-}
-function filterUsers(){
-  const search = document.getElementById('user-search-input').value.trim().toLowerCase();
-  const accFilter = document.getElementById('uf-account').value;
-  const typeFilter = document.getElementById('uf-usertype').value;
-  const statusFilter = document.getElementById('uf-status').value;
+(() => {
+  const view = document.getElementById('view-userslist');
+  const url = view.dataset.directoryUrl;
+  const account = document.getElementById('uf-account');
+  const type = document.getElementById('uf-usertype');
+  const search = document.getElementById('user-search-input');
+  const rows = document.getElementById('user-directory-rows');
   const hint = document.getElementById('user-search-hint');
-  const statusBucket = currentUserTab === 'active' ? 'Active' : 'Not Active';
-  const tbody = document.getElementById(currentUserTab === 'active' ? 'user-rows-active' : 'user-rows-inactive');
-  const countEl = document.getElementById(currentUserTab === 'active' ? 'user-count-active' : 'user-count-inactive');
+  const count = document.getElementById('user-directory-count');
+  const prev = document.getElementById('user-directory-prev');
+  const next = document.getElementById('user-directory-next');
+  const tabs = document.getElementById('user-directory-tabs');
+  const dateFormat = new Intl.DateTimeFormat('en-GB', {dateStyle: 'medium', timeStyle: 'short'});
+  let status = 'active';
+  let page = 1;
+  let pages = 1;
+  let controller;
+  let timer;
 
-  const hasOtherFilter = accFilter || typeFilter || statusFilter;
-  if(search.length < 3 && !hasOtherFilter){
-    hint.textContent = 'Enter at least 3 characters to search — with 7,600+ users, we don\'t list everyone by default.';
-    tbody.innerHTML = '';
-    countEl.textContent = 'Type to search users';
-    return;
+  async function readDirectory(params, signal) {
+    const response = await fetch(url + '?' + new URLSearchParams(params), {signal, cache: 'no-store'});
+    if (!response.ok || response.redirected) throw new Error('Could not load users. Check your access and try again.');
+    return response.json();
   }
-  hint.textContent = '';
-  const results = USERS_DATA.filter(u=>{
-    if(u.status !== statusBucket) return false;
-    if(search.length >= 3 && !(u.name.toLowerCase().includes(search) || u.email.toLowerCase().includes(search))) return false;
-    if(accFilter && u.account !== accFilter) return false;
-    if(typeFilter && u.type !== typeFilter) return false;
-    if(statusFilter && u.status !== statusFilter) return false;
-    return true;
+
+  function fillOptions(select, items, label) {
+    const value = select.value;
+    select.replaceChildren(new Option(label, ''), ...items.map(item => new Option(item.name, item.id)));
+    if (Array.from(select.options).some(option => option.value === value)) select.value = value;
+  }
+
+  function resetRows() {
+    rows.replaceChildren();
+    count.textContent = '';
+    prev.disabled = true;
+    next.disabled = true;
+  }
+
+  async function filterDirectory() {
+    controller?.abort();
+    resetRows();
+    const q = search.value.trim();
+    if (q.length < 3 && !account.value && !type.value) {
+      hint.textContent = 'Enter at least 3 characters or choose an account or user type.';
+      return;
+    }
+
+    controller = new AbortController();
+    const {signal} = controller;
+    hint.textContent = 'Searching users...';
+    try {
+      const result = await readDirectory({q, account: account.value, type: type.value, status, page}, signal);
+      if (signal.aborted) return;
+      page = result.page;
+      pages = result.pages;
+      for (const user of result.users) {
+        const row = rows.insertRow();
+        const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username;
+        const scope = [user.brands.join(', '), user.locations.join(', ')].filter(Boolean).join(' / ');
+        const login = user.last_login ? dateFormat.format(new Date(user.last_login * 1000)) : '';
+        for (const value of [name, user.email, user.account, scope, user.type, login, user.ip_address]) {
+          row.insertCell().textContent = value || '—';
+        }
+      }
+      const first = (page - 1) * 25 + 1;
+      count.textContent = result.total
+        ? `Showing ${first}–${first + result.users.length - 1} of ${result.total} users`
+        : 'No users match your filters.';
+      prev.disabled = page <= 1;
+      next.disabled = page >= pages;
+      hint.textContent = '';
+    } catch (error) {
+      if (!signal.aborted) hint.textContent = error.message;
+    }
+  }
+
+  function updateFilters() {
+    clearTimeout(timer);
+    page = 1;
+    filterDirectory();
+  }
+
+  search.addEventListener('input', () => {
+    controller?.abort();
+    resetRows();
+    clearTimeout(timer);
+    timer = setTimeout(updateFilters, 250);
   });
-  if(currentUserTab === 'active'){
-    tbody.innerHTML = results.map(u=>`<tr><td><b>${u.name}</b></td><td>${u.email}</td><td>${u.account}</td><td>${u.scope}</td><td>${u.type}</td><td>${u.lastLogin}</td><td style="font-family:'IBM Plex Mono',monospace; font-size:10.5px;">${u.ip}</td><td><div class="row-actions"><div class="ra-mini">👁</div><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td></tr>`).join('');
-  } else {
-    tbody.innerHTML = results.map(u=>`<tr><td><b>${u.name}</b></td><td>${u.email}</td><td>${u.account}</td><td>${u.type}</td><td>${u.lastLogin}</td><td><div class="row-actions"><div class="ra-mini">↺</div><div class="ra-mini danger">🗑</div></div></td></tr>`).join('');
-  }
-  countEl.textContent = results.length ? `Showing ${results.length} of ${results.length} matching entries` : 'No users match this search';
-}
+  account.addEventListener('change', updateFilters);
+  type.addEventListener('change', updateFilters);
+  tabs.addEventListener('click', event => {
+    const tab = event.target.closest('[data-status]');
+    if (!tab) return;
+    status = tab.dataset.status;
+    tabs.querySelectorAll('[data-status]').forEach(button => {
+      button.classList.toggle('active', button === tab);
+      button.setAttribute('aria-pressed', String(button === tab));
+    });
+    updateFilters();
+  });
+  prev.addEventListener('click', () => { if (page > 1) { page--; filterDirectory(); } });
+  next.addEventListener('click', () => { if (page < pages) { page++; filterDirectory(); } });
+  let loadingOptions = false;
+  new MutationObserver(async () => {
+    if (!view.classList.contains('active') || loadingOptions) return;
+    loadingOptions = true;
+    try {
+      const data = await readDirectory({mode: 'options'});
+      for (const [key, value] of Object.entries(data.counts)) {
+        document.getElementById('user-stat-' + key).textContent = value.toLocaleString();
+      }
+      fillOptions(account, data.accounts.map(item => ({id: item.id, name: item.company})), 'All accounts');
+      fillOptions(type, data.types, 'All user types');
+      updateFilters();
+    } catch (error) {
+      hint.textContent = error.message;
+    } finally {
+      loadingOptions = false;
+    }
+  }).observe(view, {attributes: true, attributeFilter: ['class']});
+})();
+
 
 // ===== Add User: cascading Account → Brand → Location =====
 const ACCOUNT_BRAND_MAP = {
@@ -1295,48 +1357,8 @@ document.getElementById('au-usertype')?.addEventListener('change', e=>{
   document.getElementById('au-sum-usertype').textContent = e.target.value;
 });
 
-function submitAddUser(){
-  const first = document.getElementById('au-first').value.trim();
-  const last = document.getElementById('au-last').value.trim();
-  const email = document.getElementById('au-email').value.trim();
-  if(!first || !email){ alert('First name and email are required.'); return; }
-  if(!auSelectedAccount){ alert('Choose an account before adding this user.'); return; }
-
-  const scopeParts = [];
-  if(auSelectedBrands.length) scopeParts.push(auSelectedBrands.join(', '));
-  if(auSelectedLocations.length) scopeParts.push(auSelectedLocations.join(', '));
-  const scope = scopeParts.length ? scopeParts.join(' / ') : auSelectedAccount;
-  const status = document.getElementById('au-sum-active').textContent;
-  const userType = document.getElementById('au-usertype').value;
-
-  USERS_DATA.unshift({
-    name: `${first} ${last}`.trim(),
-    email: email,
-    account: auSelectedAccount,
-    scope: scope,
-    type: userType,
-    lastLogin: '—',
-    ip: '—',
-    status: status
-  });
-
-  const note = document.getElementById('au-created-note');
-  note.style.display = 'block';
-  setTimeout(()=>{
-    note.style.display = 'none';
-    switchViewByName('userslist');
-    document.getElementById('user-search-input').value = first;
-    if(status === 'Not active'){
-      document.querySelectorAll('#view-userslist .stab').forEach(t=>t.classList.remove('active'));
-      document.querySelectorAll('#view-userslist .stab')[1].classList.add('active');
-      currentUserTab = 'inactive';
-      document.querySelectorAll('.user-tab-panel').forEach(p=>p.style.display='none');
-      document.getElementById('user-tab-inactive').style.display='block';
-    }
-    filterUsers();
-    const firstRow = document.querySelector(currentUserTab==='active' ? '#user-rows-active tr' : '#user-rows-inactive tr');
-    if(firstRow) firstRow.classList.add('flash-row');
-  }, 900);
+function submitAddUser() {
+  alert('Add User is not connected to the database yet.');
 }
 
 // ===== Create Item: functional uploads =====
