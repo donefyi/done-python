@@ -2476,12 +2476,12 @@ function recomputeMasterAnnuals(){
   const discountEl = document.getElementById('mp-discount');
   const discount = discountEl ? (parseFloat(discountEl.value) || 0) : 0;
   ['primary','other','customApp'].forEach(key=>{
-    const monthlyEl = document.getElementById('mp-'+key);
+    const monthlyEl = document.getElementById('mp-' + key.toLowerCase());
     if(!monthlyEl) return;
     const monthly = parseFloat(monthlyEl.value) || 0;
     const fullYear = monthly * 12;
-    const annual = Math.round(fullYear * (1 - discount/100));
-    const savings = Math.round(fullYear - annual);
+    const annual = Math.round(fullYear * (1 - discount / 100) * 100) / 100;
+    const savings = Math.round((fullYear - annual) * 100) / 100;
     const annualEl = document.getElementById('mp-annual-'+key);
     const saveEl = document.getElementById('mp-save-'+key);
     if(annualEl) annualEl.textContent = '$'+annual.toLocaleString()+'/yr';
@@ -2859,43 +2859,75 @@ function publishProgram(){
 }
 renderTrainingLibrary();
 
-function saveMasterPricing(){
-  const fields = ['primary','other','customApp','integrationVideo','integrationLive','readyLaunch','orientationVideos','generalProgram','productList','trainTrainer','mgmtDev','futureLeaders'];
-  const newPrices = {};
-  fields.forEach(f=>{ newPrices[f] = parseInt(document.getElementById('mp-'+f).value) || 0; });
-
-  CA_RATES.primary = newPrices.primary;
-  CA_RATES.other = newPrices.other;
-  CA_RATES.customApp = newPrices.customApp;
-  recomputeMasterAnnuals();
-
-  // update every price-bearing Create Account row: data-value + displayed text + the little "$X/mo" tags
-  ['integrationVideo','integrationLive','readyLaunch','orientationVideos','generalProgram','productList','trainTrainer','mgmtDev','futureLeaders'].forEach(key=>{
-    const row = document.getElementById('ca-opt-'+key);
-    if(row){ row.dataset.value = newPrices[key]; row.querySelector('.ca-opt-price').textContent = '$'+newPrices[key].toLocaleString(); }
-  });
-  document.querySelectorAll('.ca-brand-block .ca-price-tag').forEach(tag=>{
-    if(tag.closest('.ca-loc-type.primary')) tag.textContent = '$'+CA_RATES.primary+'/mo';
-    else if(tag.closest('.ca-loc-type')) tag.textContent = '$'+CA_RATES.other+'/mo';
-  });
-  document.querySelectorAll('.ca-add-location .ca-price-tag').forEach(tag=> tag.textContent = '$'+CA_RATES.other+'/mo each');
-  document.querySelectorAll('.field-label .ca-price-tag').forEach(tag=>{
-    if(tag.closest('.field-label')?.textContent.includes('Custom App')) tag.textContent = '$'+CA_RATES.customApp+'/mo';
-  });
-
-  // reset any live optional selections so stale prices from before the edit can't linger in the summary
-  ['integration','video','live'].forEach(g=>{
-    caOptionalSelections[g] = null;
-    document.querySelectorAll(`.ca-radio-row[data-group="${g}"]`).forEach(r=>r.classList.remove('checked'));
-    const totalEl = document.getElementById('ca-total-'+g);
-    if(totalEl) totalEl.textContent = '$0';
-  });
-  updateCASummary();
-
+async function saveMasterPricing() {
+  const page = document.getElementById('view-masterpricing');
   const note = document.getElementById('mp-saved-note');
-  note.style.display = 'block';
-  setTimeout(()=> note.style.display='none', 3000);
+  const button = page.querySelector('button[onclick="saveMasterPricing()"]');
+  const invalid = Array.from(page.querySelectorAll('input[type="number"]')).find(input =>
+    !input.value || !input.checkValidity()
+  );
+  if (invalid) {
+    note.textContent = 'Enter a valid nonnegative price or discount.';
+    invalid.focus();
+    return;
+  }
+
+  const payload = {
+    rates: {
+      primary: caValue('mp-primary'), other: caValue('mp-other'),
+      custom_app: caValue('mp-customapp'), annual_discount: caValue('mp-discount'),
+    },
+    integrations: {}, extras: {},
+  };
+  for (const input of page.querySelectorAll('[data-pricing-group]')) {
+    payload[input.dataset.pricingGroup][input.dataset.packageId] = input.value;
+  }
+
+  button.disabled = true;
+  note.textContent = 'Saving prices...';
+  try {
+    const response = await fetch(page.dataset.saveUrl, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getAccountCSRFToken()},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save prices.');
+
+    CA_RATES.primary = result.rates.primary;
+    CA_RATES.other = result.rates.other;
+    CA_RATES.customApp = result.rates.custom_app;
+    CA_RATES.annualDiscount = result.rates.annual_discount;
+    for (const row of document.querySelectorAll('#view-createaccount [data-package-id]')) {
+      const group = row.dataset.group === 'integration' ? result.integrations : result.extras;
+      const price = group[row.dataset.packageId];
+      if (price !== undefined) {
+        row.dataset.value = price;
+        row.querySelector('.ca-opt-price').textContent = '$' + Number(price).toLocaleString();
+      }
+    }
+    refreshAccountPriceLabels();
+    for (const group of ['integration', 'video', 'live']) recomputeOptionalGroup(group);
+    recomputeMasterAnnuals();
+    note.textContent = 'Master prices saved.';
+  } catch (error) {
+    note.textContent = error instanceof SyntaxError ? 'Could not save prices. Check your sign-in and try again.' : error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
+
+function refreshAccountPriceLabels() {
+  document.querySelectorAll('#view-createaccount .ca-add-location .ca-price-tag').forEach(tag => {
+    tag.textContent = '$' + CA_RATES.other + '/mo each';
+  });
+  document.querySelectorAll('#view-createaccount .field-label .ca-price-tag').forEach(tag => {
+    if (tag.closest('.field-label').textContent.includes('Custom App')) {
+      tag.textContent = '$' + CA_RATES.customApp + '/mo';
+    }
+  });
+}
+
 
 function showAccTab(el, name){
   el.closest('.status-tabs').querySelectorAll('.stab').forEach(t=>t.classList.remove('active'));
@@ -2905,7 +2937,13 @@ function showAccTab(el, name){
 }
 
 // ===== Create Account =====
-const CA_RATES = { primary: 159, other: 39, customApp: 59 }; // monthly rates
+const savedAccountPricing = JSON.parse(document.getElementById('account-pricing-data')?.textContent || '{}') || {};
+const CA_RATES = {
+  primary: savedAccountPricing.primary ?? 159,
+  other: savedAccountPricing.other ?? 39,
+  customApp: savedAccountPricing.custom_app ?? 59,
+  annualDiscount: savedAccountPricing.annual_discount ?? 18,
+};
 const caOptionalSelections = { integration: null, video: null, live: null };
 let caBillCycle = 'yearly';
 
@@ -3136,6 +3174,7 @@ function recomputeOptionalGroup(group){
   updateCASummary();
 }
 function updateCASummary(){
+  refreshAccountPriceLabels();
   const brands = document.querySelectorAll('#ca-brands-list .ca-brand-block');
   updateAccountDraftSummary();
   let totalActiveLocations = 0, totalInactiveLocations = 0, monthlyLicense = 0;
@@ -3154,13 +3193,13 @@ function updateCASummary(){
     });
     if(b.dataset.customapp === '1') monthlyLicense += getEffectivePrice('customApp', CA_RATES.customApp);
   });
-  const cycleMultiplier = caBillCycle === 'yearly' ? 12 : 1;
-  const licenseRevenue = caBillCycle === 'free' ? 0 : monthlyLicense * cycleMultiplier;
+  const cycleMultiplier = caBillCycle === 'yearly' ? 12 * (1 - CA_RATES.annualDiscount / 100) : 1;
+  const licenseRevenue = caBillCycle === 'free' ? 0 : Math.round(monthlyLicense * cycleMultiplier * 100) / 100;
 
   const integration = caOptionalSelections.integration || 0;
   const video = caOptionalSelections.video || 0;
   const live = caOptionalSelections.live || 0;
-  const total = licenseRevenue + integration + video + live;
+  const total = Math.round((licenseRevenue + integration + video + live) * 100) / 100;
 
   const locLabel = totalInactiveLocations ? `${totalActiveLocations} active / ${totalInactiveLocations} inactive` : `${totalActiveLocations}`;
   document.getElementById('ca-sum-brand-count').textContent = brands.length + ' / ' + locLabel;
@@ -8873,7 +8912,7 @@ function updateAccountDraftSummary() {
         if (customApp) monthly += CA_RATES.customApp;
     }
     count.textContent = `${brands.length} / ${locationCount}`;
-    estimate.textContent = '$' + (monthly * 12).toLocaleString();
+    estimate.textContent = '$' + (monthly * 12 * (1 - CA_RATES.annualDiscount / 100)).toLocaleString(undefined, {maximumFractionDigits: 2});
 }
 
 let accountEditorRevision = 0;

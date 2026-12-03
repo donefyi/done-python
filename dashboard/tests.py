@@ -311,3 +311,36 @@ class ClaudeSupportTests(SimpleTestCase):
         with override_settings(ANTHROPIC_API_KEY=''), patch('dashboard.support_ai.urlopen') as send:
             self.assertIsNone(first_reply('App issue', 'Please help.'))
         send.assert_not_called()
+class MasterPricingTests(TestCase):
+    def test_saves_rates_and_package_prices_for_authorized_staff(self):
+        from types import SimpleNamespace
+        from .models import AccountPricing
+
+        user = SimpleNamespace(pk=1, is_authenticated=True)
+        payload = {
+            'rates': {'primary': '200.50', 'other': '40', 'custom_app': '70', 'annual_discount': '20'},
+            'integrations': {'3': '2499.95'},
+        }
+        url = reverse('save_master_pricing')
+        with (
+            patch('django.contrib.auth.middleware.auth.get_user', return_value=user),
+            patch('dashboard.pricing.is_accounts_super_admin', return_value=True) as allowed,
+            patch('dashboard.pricing.CompanyIntegration.objects.select_for_update') as packages,
+        ):
+            packages.return_value.in_bulk.return_value = {}
+            invalid = self.client.post(url, payload, content_type='application/json')
+            self.assertEqual(invalid.status_code, 400)
+            self.assertFalse(AccountPricing.objects.exists())
+
+            from unittest.mock import Mock
+            package = SimpleNamespace(price='1950', save=Mock())
+            packages.return_value.in_bulk.return_value = {3: package}
+            response = self.client.post(url, payload, content_type='application/json')
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()['rates']['primary'], 200.50)
+            self.assertEqual(str(AccountPricing.objects.get(pk=1).annual_discount), '20.00')
+            self.assertEqual(package.price, '2499.95')
+            package.save.assert_called_once_with(update_fields=['price'])
+
+            allowed.return_value = False
+            self.assertEqual(self.client.post(url, payload, content_type='application/json').status_code, 403)

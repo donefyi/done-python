@@ -30,3 +30,11 @@ class SupportImage(models.Model):
         SupportMessage, on_delete=models.CASCADE, related_name='image'
     )
     content = models.BinaryField()
+
+
+class AccountPricing(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    primary = models.DecimalField(max_digits=10, decimal_places=2, default=159)
+    other = models.DecimalField(max_digits=10, decimal_places=2, default=39)
+    custom_app = models.DecimalField(max_digits=10, decimal_places=2, default=59)
+    annual_discount = models.DecimalField(max_digits=5, decimal_places=2, default=18)
