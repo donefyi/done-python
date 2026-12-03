@@ -1,3 +1,4 @@
+from calendar import monthrange
 import csv
 from collections import defaultdict
 from datetime import date
@@ -40,17 +41,31 @@ def report_accounts():
     ]
 
 
+def next_renewal(saved, today):
+    # A February 29 anniversary falls on February's last day in non-leap years.
+    month, day = saved.month, saved.day
+    year = today.year
+    renewal = date(year, month, min(day, monthrange(year, month)[1]))
+    if renewal < today:
+        year += 1
+        renewal = date(year, month, min(day, monthrange(year, month)[1]))
+    return renewal
+
+
 def renewal_rows(accounts, today):
-    return sorted(
-        ({
+    renewals = []
+    for row in accounts:
+        if not row['renewal'] or row['license'] <= 0:
+            continue
+        renewal = next_renewal(row['renewal'], today)
+        renewals.append({
             'company': row['company'],
-            'renewal': row['renewal'],
-            'days': (row['renewal'] - today).days,
+            'renewal': renewal,
+            'days': (renewal - today).days,
             'license': row['license'],
             'url': reverse('view_account', args=[row['id']]),
-        } for row in accounts if row['renewal'] and row['renewal'] >= today and row['license'] > 0),
-        key=lambda row: (row['renewal'], row['company'].casefold()),
-    )
+        })
+    return sorted(renewals, key=lambda row: (row['renewal'], row['company'].casefold()))
 
 
 def renewal_forecast(renewals, today):

@@ -207,7 +207,7 @@ class EditAccountTests(TestCase):
             save.assert_called_once()
 
 class RevenueReportTests(SimpleTestCase):
-    def test_forecast_uses_saved_renewals_and_ignores_past_dates(self):
+    def test_forecast_rolls_saved_month_and_day_forward(self):
         from decimal import Decimal
         from .revenue_views import renewal_forecast, renewal_rows
 
@@ -217,10 +217,19 @@ class RevenueReportTests(SimpleTestCase):
         ]
         today = date(2026, 12, 1)
         renewals = renewal_rows(accounts, today)
-        self.assertEqual([row['company'] for row in renewals], ['Future'])
+        self.assertEqual([row['company'] for row in renewals], ['Future', 'Past'])
+        self.assertEqual(renewals[1]['renewal'], date(2027, 11, 29))
         forecast = renewal_forecast(renewals, today)
         self.assertEqual(forecast['monthly'][1], {'label': 'Jan 2027', 'amount': Decimal('150')})
         self.assertEqual(forecast['annual'][0]['amount'], 0)
+        self.assertEqual(forecast['annual'][1]['amount'], Decimal('350'))
+
+    def test_february_29_uses_last_day_of_february_in_non_leap_year(self):
+        from .revenue_views import next_renewal
+
+        saved = date(2024, 2, 29)
+        self.assertEqual(next_renewal(saved, date(2027, 2, 28)), date(2027, 2, 28))
+        self.assertEqual(next_renewal(saved, date(2027, 3, 1)), date(2028, 2, 29))
 
     def test_split_preserves_unallocated_amounts(self):
         from decimal import Decimal
