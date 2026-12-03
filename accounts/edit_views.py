@@ -1,4 +1,5 @@
 from collections import defaultdict
+from copy import copy
 import logging
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -58,12 +59,7 @@ class AddLocationForm(forms.Form):
     renew_date = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}))
 
     def clean_timezone(self):
-        value = self.cleaned_data['timezone']
-        try:
-            ZoneInfo(value)
-        except (ValueError, ZoneInfoNotFoundError):
-            raise forms.ValidationError('Enter an IANA timezone such as Asia/Kolkata.') from None
-        return value
+        return validate_location_timezone(self.cleaned_data['timezone'])
 
     def location_data(self):
         data = self.cleaned_data
@@ -89,6 +85,114 @@ class AddExistingBrandLocationForm(AddLocationForm):
             account_id=account_id, delete_brand=0,
         ).order_by('brand_name')
         self.fields['brand'].label_from_instance = lambda brand: brand.brand_name or f'Brand #{brand.pk}'
+
+
+class BrandDetailsForm(forms.ModelForm):
+    renew_date = forms.DateField(required=False, widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
+    active = forms.TypedChoiceField(choices=((1, 'Active'), (0, 'Inactive')), coerce=int)
+    custom_app = forms.TypedChoiceField(choices=((0, 'No'), (1, 'Yes')), coerce=int)
+    features = forms.ModelMultipleChoiceField(queryset=CompanyFeatures.objects.order_by('title'), required=False)
+
+    class Meta:
+        model = BrandsData
+        fields = ('brand_name', 'custom_app', 'renew_date', 'active')
+        labels = {'renew_date': 'Brand renewal date'}
+
+    def __init__(self, *args, feature_ids=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial['features'] = list(feature_ids)
+        self.fields['features'].label_from_instance = lambda feature: feature.title
+        self.initial['active'] = int(bool(self.instance.active))
+        self.initial['custom_app'] = int(bool(self.instance.custom_app))
+        self.initial['renew_date'] = _date_value(self.instance.renew_date)
+
+    def clean_renew_date(self):
+        value = self.cleaned_data['renew_date']
+        return _renewal_date(value.isoformat(), 'brand renewal date') if value else None
+
+
+class LocationDetailsForm(forms.ModelForm):
+    renew_date = forms.DateField(required=False, widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
+    active = forms.TypedChoiceField(choices=((1, 'Active'), (0, 'Inactive')), coerce=int)
+    number_of_users = forms.IntegerField(label='User limit', min_value=0, max_value=2147483647)
+
+    class Meta:
+        model = Locations
+        fields = ('name', 'active', 'number_of_users', 'timezone', 'renew_date')
+        labels = {'name': 'Location name', 'renew_date': 'Location renewal date'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial['active'] = int(bool(self.instance.active))
+        self.initial['renew_date'] = _date_value(self.instance.renew_date)
+
+    def clean_timezone(self):
+        return validate_location_timezone(self.cleaned_data['timezone'])
+
+    def clean_renew_date(self):
+        value = self.cleaned_data['renew_date']
+        return _renewal_date(value.isoformat(), 'location renewal date') if value else None
+
+
+def _date_value(value):
+    return timezone.localtime(value).date() if value and timezone.is_aware(value) else value
+
+
+def validate_location_timezone(value):
+    if value:
+        try:
+            ZoneInfo(value)
+        except (ValueError, ZoneInfoNotFoundError):
+            raise forms.ValidationError('Enter an IANA timezone such as Asia/Kolkata.') from None
+    return value
+
+
+def style_fields(form):
+    for field in form.fields.values():
+        if isinstance(field.widget, forms.CheckboxInput):
+            continue
+        if isinstance(field.widget, forms.Textarea):
+            field.widget.attrs['class'] = 'reply-box'
+        elif isinstance(field.widget, forms.Select):
+            field.widget.attrs['class'] = 'field-select'
+        else:
+            field.widget.attrs['class'] = 'field-input'
+    return form
+
+
+def _structure_edit(account, action, item_id, data):
+    owned = BrandsData.objects.filter(account_id=account.pk)
+    active_brands = owned.filter(delete_brand=0)
+    if action == 'edit_brand':
+        brand = get_object_or_404(active_brands.select_for_update(), pk=item_id)
+        assignments = AssignCompanyFeatureToAccount.objects.filter(account_id=account.pk, brand_id=item_id)
+        form = BrandDetailsForm(data, instance=brand, prefix=f'brand-{item_id}',
+                                feature_ids=assignments.values_list('company_feature_id', flat=True))
+        if not form.is_valid():
+            return form
+        fields = [field for field in form.changed_data if field != 'features']
+        if fields:
+            form.save(commit=False).save(update_fields=fields)
+        if 'features' in form.changed_data:
+            assignments.delete()
+            AssignCompanyFeatureToAccount.objects.bulk_create([
+                AssignCompanyFeatureToAccount(account_id=account.pk, brand_id=item_id, company_feature_id=feature.pk)
+                for feature in form.cleaned_data['features']
+            ])
+        return None
+
+    links = LocationAssignBrands.objects.filter(location_id=item_id)
+    location_ids = links.filter(brand_id__in=active_brands.values('pk')).values('location_id')
+    location = get_object_or_404(Locations.objects.select_for_update().filter(pk__in=location_ids), pk=item_id)
+    form = LocationDetailsForm(data, instance=location, prefix=f'location-{item_id}')
+    if not form.is_valid():
+        return form
+    if links.exclude(brand_id__in=owned.values('pk')).exists():
+        form.add_error(None, 'This location is shared with another account. It cannot be changed here.')
+        return form
+    if form.changed_data:
+        form.save(commit=False).save(update_fields=form.changed_data)
+    return None
 
 
 def add_account_structure(account, form, action):
@@ -130,7 +234,7 @@ def account_configuration(account_id):
     for row in assignments:
         location = locations.get(row.location_id)
         if location:
-            by_country[row.brand_id, row.country_id].append(location)
+            by_country[row.brand_id, row.country_id].append(copy(location))
     by_brand = defaultdict(list)
     for country in countries:
         country.locations = by_country[country.brand_id, country.pk]
@@ -138,14 +242,17 @@ def account_configuration(account_id):
 
     feature_rows = list(AssignCompanyFeatureToAccount.objects.filter(account_id=account_id))
     feature_names = CompanyFeatures.objects.in_bulk({row.company_feature_id for row in feature_rows})
+    feature_ids = defaultdict(list)
     features = defaultdict(list)
     for row in feature_rows:
+        feature_ids[row.brand_id].append(row.company_feature_id)
         feature = feature_names.get(row.company_feature_id)
         if feature:
             features[row.brand_id].append(feature.title)
     for brand in brands:
         brand.countries = by_brand[brand.pk]
         brand.features = features[brand.pk]
+        brand.feature_ids = feature_ids[brand.pk]
 
     integrations = CompanyIntegration.objects.filter(pk__in=AssignCompanyIntegrationToAccount.objects.filter(
         account_id=account_id,
@@ -198,13 +305,24 @@ def edit_account(request, account_id, *, readonly=False):
             AccountContactEditForm(data, instance=contact, prefix='contact'),
         )
 
-    action = request.POST.get('action') if request.method == 'POST' else None
+    action, _, item_id = request.POST.get('action', '').partition(':') if request.method == 'POST' else ('', '', '')
+    structure_error = None
     brand_form = AddBrandForm(request.POST if action == 'add_brand' else None, prefix='add-brand')
     location_form = AddExistingBrandLocationForm(
         account_id, request.POST if action == 'add_location' else None, prefix='add-location',
     )
 
-    if action in ('add_brand', 'add_location'):
+    if action in ('edit_brand', 'edit_location'):
+        if not item_id.isascii() or not item_id.isdecimal() or len(item_id) > 19:
+            return HttpResponse(status=400)
+        item_id = int(item_id)
+        with transaction.atomic():
+            account = get_object_or_404(accounts.select_for_update(), pk=account_id)
+            structure_error = _structure_edit(account, action, item_id, request.POST)
+            if structure_error is None:
+                return redirect(f"{reverse('edit_account', args=[account.pk])}?updated={action[5:]}#account-structure")
+        account_form, contact_form = forms_for(account)
+    elif action in ('add_brand', 'add_location'):
         structure_form = brand_form if action == 'add_brand' else location_form
         try:
             with transaction.atomic():
@@ -246,21 +364,39 @@ def edit_account(request, account_id, *, readonly=False):
         account = get_object_or_404(accounts, pk=account_id)
         account_form, contact_form = forms_for(account)
 
+    configuration = account_configuration(account.pk)
     for form in (account_form, contact_form, brand_form, location_form):
-        for field in form.fields.values():
-            if isinstance(field.widget, forms.CheckboxInput):
+        style_fields(form)
+    structure_form_ids = []
+    if not readonly:
+        location_editors = set()
+        for brand in configuration['brands']:
+            if not isinstance(brand, BrandsData):
                 continue
-            if isinstance(field.widget, forms.Textarea):
-                field.widget.attrs['class'] = 'reply-box'
-            elif isinstance(field.widget, forms.Select):
-                field.widget.attrs['class'] = 'field-select'
-            else:
-                field.widget.attrs['class'] = 'field-input'
+            form = structure_error if action == 'edit_brand' and item_id == brand.pk else BrandDetailsForm(
+                instance=brand, prefix=f'brand-{brand.pk}', feature_ids=brand.feature_ids,
+            )
+            brand.editor = style_fields(form)
+            for field in form.fields.values():
+                field.widget.attrs['form'] = form.prefix
+            structure_form_ids.append(form.prefix)
+            for country in brand.countries:
+                for location in country.locations:
+                    if location.pk not in location_editors:
+                        form = structure_error if action == 'edit_location' and item_id == location.pk else LocationDetailsForm(
+                            instance=location, prefix=f'location-{location.pk}',
+                        )
+                        location.editor = style_fields(form)
+                        for field in form.fields.values():
+                            field.widget.attrs['form'] = form.prefix
+                        structure_form_ids.append(form.prefix)
+                        location_editors.add(location.pk)
+
 
     template = 'accounts/account_editor_content.html' if embedded else 'accounts/edit_account.html'
     return render(request, template, {
         'readonly': readonly,
-        'configuration': account_configuration(account.pk),
+        'configuration': configuration,
         'account': account,
         'account_form': account_form,
         'contact_form': contact_form,
@@ -268,4 +404,6 @@ def edit_account(request, account_id, *, readonly=False):
         'brand_form': brand_form,
         'location_form': location_form,
         'added': request.GET.get('added'),
+        'updated': request.GET.get('updated'),
+        'structure_form_ids': structure_form_ids,
     })

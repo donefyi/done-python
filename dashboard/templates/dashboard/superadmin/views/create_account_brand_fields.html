@@ -1,3 +1,10 @@
+{% if brand_editor %}
+<div class="field-row">
+  <div>{{ brand_editor.renew_date.label_tag }}{{ brand_editor.renew_date }}{{ brand_editor.renew_date.errors }}</div>
+  <div>{{ brand_editor.active.label_tag }}{{ brand_editor.active }}{{ brand_editor.active.errors }}</div>
+</div>
+<div>{{ brand_editor.features.label_tag }}{{ brand_editor.features }}{{ brand_editor.features.errors }}</div>
+{% else %}
 <div class="field-row">
   <label><span class="field-label">Brand renewal date</span><input class="field-input ca-brand-renewal" type="date"></label>
   <label><span class="field-label">Brand status</span><select class="field-select ca-brand-status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
@@ -8,3 +15,4 @@
     {% for feature in account_brand_features %}<option value="{{ feature.id }}">{{ feature.title }}</option>{% endfor %}
   </select>
 </label>
+{% endif %}

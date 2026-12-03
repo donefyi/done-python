@@ -8822,7 +8822,7 @@ async function openAccountEditor(url, form = null, button = null) {
             throw new Error('The account editor could not load. Check that you are still signed in.');
         }
         panel.replaceChildren(fragment.content);
-        if (response.redirected && new URL(response.url).searchParams.has('added')) {
+        if (response.redirected && ['added', 'updated'].some(key => new URL(response.url).searchParams.has(key))) {
             panel.querySelector('#account-structure')?.scrollIntoView();
         } else if (!form) {
             panel.scrollTop = 0;
@@ -8836,6 +8836,16 @@ async function openAccountEditor(url, form = null, button = null) {
 
 const accountEditorPanel = document.getElementById('account-editor-panel');
 accountEditorPanel?.addEventListener('click', event => {
+    const addLocation = event.target.closest('[data-account-add-location]');
+    if (addLocation) {
+        const brand = accountEditorPanel.querySelector('#id_add-location-brand');
+        const country = accountEditorPanel.querySelector('#id_add-location-country');
+        if (brand && country) {
+            brand.value = addLocation.dataset.brandId;
+            country.value = addLocation.dataset.country || '';
+        }
+        return;
+    }
     const link = event.target.closest('[data-account-editor-back], [data-account-editor-open]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();

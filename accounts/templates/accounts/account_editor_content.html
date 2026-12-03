@@ -25,29 +25,59 @@
         </section>
 
         <section class="card ca-card" id="account-structure">
-          <h2 class="sect-label">Brands, Countries &amp; Locations</h2>
-          {% if not readonly %}
-            <p><a href="#add-brand">Add brand</a>{% if configuration.brands %} · <a href="#add-location">Add location</a>{% endif %}</p>
-            {% if added == 'brand' %}<p role="status">Brand and first location added.</p>{% endif %}
-            {% if added == 'location' %}<p role="status">Location added.</p>{% endif %}
-          {% endif %}
+          <div class="page-head-row">
+            <h2 class="sect-label">Brands, Countries &amp; Locations</h2>
+            {% if not readonly %}<a class="add-topic-btn" href="#add-brand">+ Add Brand</a>{% endif %}
+          </div>
+          {% if added == 'brand' %}<p role="status">Brand and first location added.</p>{% endif %}
+          {% if added == 'location' %}<p role="status">Location added.</p>{% endif %}
+          {% if updated == 'brand' %}<p role="status">Brand updated.</p>{% endif %}
+          {% if updated == 'location' %}<p role="status">Location updated.</p>{% endif %}
           {% for brand in configuration.brands %}
             <article class="ca-brand-block">
-              <h3>{{ brand.brand_name }}</h3>
-              <p>{% if brand.active %}Active{% else %}Inactive{% endif %} · Custom app {% if brand.custom_app %}enabled{% else %}disabled{% endif %}{% if brand.renew_date %} · Renews {{ brand.renew_date|date:"j M Y" }}{% endif %}</p>
-              {% if brand.features %}<p>Features: {{ brand.features|join:", " }}</p>{% endif %}
-              {% for country in brand.countries %}
-                <div class="ca-country-block">
-                  <h4>{{ country.name }}</h4>
-                  <ul>
-                    {% for location in country.locations %}
-                      <li><strong>{{ location.name }}</strong> · {% if location.active %}Active{% else %}Inactive{% endif %} · {{ location.number_of_users }} users{% if location.timezone %} · {{ location.timezone }}{% endif %}{% if location.renew_date %} · Renews {{ location.renew_date|date:"j M Y" }}{% endif %}</li>
-                    {% empty %}
-                      <li>No locations recorded.</li>
-                    {% endfor %}
-                  </ul>
+              {% if brand.editor %}
+                {{ brand.editor.non_field_errors }}
+                <div class="field-row">
+                  <div>{{ brand.editor.brand_name.label_tag }}{{ brand.editor.brand_name }}{{ brand.editor.brand_name.errors }}</div>
+                  <div>{{ brand.editor.custom_app.label_tag }}{{ brand.editor.custom_app }}{{ brand.editor.custom_app.errors }}</div>
                 </div>
-              {% empty %}<p>No countries recorded.</p>{% endfor %}
+                {% include "dashboard/superadmin/views/create_account_brand_fields.html" with brand_editor=brand.editor %}
+                <button class="send-btn" type="submit" form="{{ brand.editor.prefix }}" name="action" value="edit_brand:{{ brand.pk }}">Save brand</button>
+              {% else %}
+                <h3>{{ brand.brand_name }}</h3>
+                <p>{% if brand.active %}Active{% else %}Inactive{% endif %} · Custom app {% if brand.custom_app %}enabled{% else %}disabled{% endif %}{% if brand.renew_date %} · Renews {{ brand.renew_date|date:"j M Y" }}{% endif %}</p>
+                {% if brand.features %}<p>Features: {{ brand.features|join:", " }}</p>{% endif %}
+              {% endif %}
+              <div class="ca-countries-list">
+                {% for country in brand.countries %}
+                  <div class="ca-country-block">
+                    <div class="ca-country-head"><span class="ca-country-flag" aria-hidden="true">&#127760;</span><strong>{{ country.name }}</strong></div>
+                    <div class="ca-locations-list">
+                      {% for location in country.locations %}
+                        <div class="ca-loc-item">
+                          {% if location.editor %}
+                            {{ location.editor.non_field_errors }}
+                            <div class="field-row ca-location-fields">
+                              <div>{{ location.editor.name.label_tag }}{{ location.editor.name }}{{ location.editor.name.errors }}</div>
+                              <div>{{ location.editor.active.label_tag }}{{ location.editor.active }}{{ location.editor.active.errors }}</div>
+                            </div>
+                            {% include "dashboard/superadmin/views/create_account_location_fields.html" with location_editor=location.editor %}
+                            <button class="send-btn" type="submit" form="{{ location.editor.prefix }}" name="action" value="edit_location:{{ location.pk }}">Save location</button>
+                          {% else %}
+                            <p><strong>{{ location.name }}</strong> · {% if location.active %}Active{% else %}Inactive{% endif %} · {{ location.number_of_users }} users{% if location.timezone %} · {{ location.timezone }}{% endif %}</p>
+                          {% endif %}
+                        </div>
+                      {% empty %}
+                        <p>No locations recorded.</p>
+                      {% endfor %}
+                    </div>
+                    {% if not readonly %}<a class="ca-add-location" href="#add-location" data-account-add-location data-brand-id="{{ brand.pk }}" data-country="{{ country.name }}">+ Add location in this country</a>{% endif %}
+                  </div>
+                {% empty %}
+                  <p>No countries recorded.</p>
+                {% endfor %}
+              </div>
+              {% if not readonly %}<a class="ca-add-location" href="#add-location" data-account-add-location data-brand-id="{{ brand.pk }}">+ Add location</a>{% endif %}
             </article>
           {% empty %}<p>No brands recorded.</p>{% endfor %}
         </section>
@@ -93,12 +123,15 @@
         {% if readonly %}
           <a class="add-member-btn" href="{% url 'edit_account' account.pk %}" data-account-editor-open>Edit Account</a>
         {% else %}
-          <p class="account-workspace-note">You can edit business details and the Point of Contact here.</p>
+          <p class="account-workspace-note">Save business and contact changes here. Use Save brand or Save location for the cards above.</p>
           <button class="send-btn" type="submit">Save changes</button>
           <a href="{{ back_url }}" data-account-editor-back>Cancel</a>
         {% endif %}
       </form>
       {% if not readonly %}
+        {% for form_id in structure_form_ids %}
+          <form id="{{ form_id }}" method="post" action="{% url 'edit_account' account.pk %}">{% csrf_token %}</form>
+        {% endfor %}
         <section class="card ca-card" id="add-brand">
           <h2 class="sect-label">Add brand</h2>
           <p>Enter the first location for the new brand.</p>

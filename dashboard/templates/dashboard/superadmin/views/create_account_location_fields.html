@@ -1,5 +1,13 @@
+{% if location_editor %}
+<div class="field-row ca-location-fields">
+  <div>{{ location_editor.number_of_users.label_tag }}{{ location_editor.number_of_users }}{{ location_editor.number_of_users.errors }}</div>
+  <div>{{ location_editor.timezone.label_tag }}{{ location_editor.timezone }}{{ location_editor.timezone.errors }}</div>
+  <div>{{ location_editor.renew_date.label_tag }}{{ location_editor.renew_date }}{{ location_editor.renew_date.errors }}</div>
+</div>
+{% else %}
 <div class="field-row ca-location-fields">
   <label><span class="field-label">User limit</span><input class="field-input ca-location-users" type="number" min="0" step="1" value="0"></label>
   <label><span class="field-label">Timezone</span><input class="field-input ca-location-timezone" type="text" value="UTC" list="ca-timezones"></label>
   <label><span class="field-label">Location renewal date</span><input class="field-input ca-location-renewal" type="date"></label>
 </div>
+{% endif %}
