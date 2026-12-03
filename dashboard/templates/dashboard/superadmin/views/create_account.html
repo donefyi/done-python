@@ -160,9 +160,11 @@
             <div class="card ca-card">
               <h3 class="sect-label"><span class="ic">🎓</span>Live Training by the Experts <span class="ca-optional-tag">Optional — select as many as you like</span></h3>
               <p style="font-size:11px; color:var(--ink-400); margin:0 0 12px;">Engage the DONE team to train your people live — choose the program that fits.</p>
-              <div class="ca-radio-row" id="ca-opt-trainTrainer" data-group="live" data-value="4950" onclick="selectOptional('live', this)"><span class="ca-opt-label">Train the Trainer</span><span class="ca-opt-price">$4,950</span></div>
-              <div class="ca-radio-row" id="ca-opt-mgmtDev" data-group="live" data-value="9750" onclick="selectOptional('live', this)"><span class="ca-opt-label">Management Development Program</span><span class="ca-opt-price">$9,750</span></div>
-              <div class="ca-radio-row" id="ca-opt-futureLeaders" data-group="live" data-value="6790" onclick="selectOptional('live', this)"><span class="ca-opt-label">Future Leaders Program</span><span class="ca-opt-price">$6,790</span></div>
+              {% for package in account_live_training %}
+                <div class="ca-radio-row" id="ca-catalog-live-{{ package.pk }}" data-group="live" data-package-id="{{ package.pk }}" data-value="{{ package.price }}" onclick="selectOptional('live', this)">
+                  <span class="ca-opt-label">{{ package.title }}</span><span class="ca-opt-price">{{ package.price }}</span>
+                </div>
+              {% empty %}<p>No live training packages available.</p>{% endfor %}
               <div class="ca-group-total">Total Extra Revenue <b id="ca-total-live">$0</b></div>
             </div>
 

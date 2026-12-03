@@ -245,8 +245,9 @@ def create_account_api(request):
 
         integration_ids = _package_ids(packages.get('integrations') or [], CompanyIntegration, 'Integration')
         extra_ids = _package_ids(packages.get('video') or [], CompanyExtraFeature, 'Video package')
-        if packages.get('live'):
-            raise ProvisionError('Live training package database mapping is not configured.')
+        live_ids = _package_ids(packages.get('live') or [], CompanyExtraFeature, 'Live training package')
+        extra_ids = list(dict.fromkeys(extra_ids + live_ids))
+
         if complimentary.get('enabled'):
             raise ProvisionError('Complimentary account reason mapping is not configured.')
         if payload.get('price_overrides'):

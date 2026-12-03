@@ -44,11 +44,13 @@ class AccountCreationTests(SimpleTestCase):
         html = render_to_string('dashboard/superadmin/views/create_account.html', {
             'account_owners': [{'pk': 21, 'first_name': 'Test', 'last_name': 'Owner'}],
             'account_brand_features': [{'id': 5, 'title': 'Test feature'}],
+            'account_live_training': [{'pk': 19, 'title': 'Train the Trainer', 'price': '4950'}],
             'account_integrations': [{'pk': 15, 'title': 'Test integration', 'price': '200'}],
         })
         self.assertIn('<option value="21">Test Owner</option>', html)
         self.assertIn('<option value="5">Test feature</option>', html)
         self.assertIn('data-package-id="15"', html)
+        self.assertIn('data-group="live" data-package-id="19"', html)
         self.assertIn('id="ca-admin-email"', html)
         self.assertIn('id="ca-account-renewal"', html)
 

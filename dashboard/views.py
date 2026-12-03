@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
+from django.db.models.functions import Lower
 from django.http import HttpResponseForbidden
 from django.shortcuts import render, redirect
 from django.utils import timezone
@@ -178,7 +179,10 @@ def superadmin_dashboard(request):
     context['account_regions'] = AccountRegion.objects.order_by('name')
     context['account_partners'] = AccountPartner.objects.order_by('first_name', 'last_name')
     context['account_integrations'] = CompanyIntegration.objects.order_by('title')
-    context['account_extras'] = CompanyExtraFeature.objects.order_by('title')
+    live_training_titles = ('train the trainer', 'management development program', 'future leaders program')
+    extras = CompanyExtraFeature.objects.order_by('title').annotate(normalized_title=Lower('title'))
+    context['account_live_training'] = extras.filter(normalized_title__in=live_training_titles)
+    context['account_extras'] = extras.exclude(normalized_title__in=live_training_titles)
     context['account_brand_features'] = CompanyFeatures.objects.order_by('title').values('id', 'title')
     context['unresolved_live_help_count'] = SupportConversation.objects.filter(resolved=False).count()
     return render(

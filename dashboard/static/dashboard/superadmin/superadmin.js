@@ -2356,7 +2356,7 @@ function collectCreateAccountData() {
         packages: {
             integrations: getSelectedPackages('integration'),
             video: getSelectedPackages('video'),
-            live: Array.from(document.querySelectorAll('.ca-radio-row[data-group="live"].checked'), row => row.id)
+            live: getSelectedPackages('live')
         },
         administrator: administrator,
         complimentary: complimentary,
