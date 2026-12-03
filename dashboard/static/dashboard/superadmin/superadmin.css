@@ -1944,3 +1944,6 @@ body.account-workspace { height: auto; min-height: 100vh; overflow: auto; }
 .wiki-actions-cell button { margin: 3px 6px 3px 0; }
 #view-wikicategories [hidden] { display: none; }
 #view-wikicategories button:disabled, #view-wikicreate button:disabled { opacity: .55; cursor: default; }
+
+.wiki-upload-progress { display: block; width: min(100%, 440px); height: 12px; margin-top: 12px; accent-color: #a9812f; }
+.wiki-upload-progress[hidden] { display: none; }

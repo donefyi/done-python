@@ -9,11 +9,13 @@
     const cancel = document.querySelector('#wiki-category-cancel');
     const add = document.querySelector('#wiki-add-section');
     const submitArticle = article.querySelector('[type=submit]');
+    const progress = article.querySelector('[data-wiki-progress]');
     const articleStatus = article.querySelector('[data-wiki-status]');
     const categoryStatus = category.querySelector('[data-wiki-status]');
     const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     let nextSection = 0;
     let categoryBusy = false;
+    let articleBusy = false;
     let activeRecording = false;
 
     async function fetchWiki(url, body) {
@@ -26,6 +28,37 @@
             throw new Error(content.error || (response.status === 413 ? 'The attachments exceed the server upload limit.' : 'Could not complete the request. Please try again.'));
         }
         return content;
+    }
+
+    function uploadArticle(body) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', article.action);
+            xhr.setRequestHeader('Accept', 'application/json');
+            xhr.responseType = 'json';
+            xhr.upload.addEventListener('progress', event => {
+                if (!event.lengthComputable || !event.total) return;
+                const percent = Math.min(99, Math.floor(event.loaded * 100 / event.total));
+                progress.value = percent;
+                articleStatus.textContent = `Uploading attachments… ${percent}%`;
+            });
+            xhr.upload.addEventListener('load', () => {
+                progress.removeAttribute('value');
+                articleStatus.textContent = 'Upload received. Saving attachments to DigitalOcean Spaces…';
+            });
+            xhr.addEventListener('load', () => {
+                if (xhr.status === 201 && xhr.response?.id) {
+                    resolve(xhr.response);
+                } else if (xhr.status === 413) {
+                    reject(new Error('The attachments exceed the server upload limit.'));
+                } else {
+                    reject(new Error(xhr.response?.error || 'Could not save the article. Check your session and try again.'));
+                }
+            });
+            xhr.addEventListener('error', () => reject(new Error('The connection was interrupted. Please try again.')));
+            xhr.addEventListener('abort', () => reject(new Error('The upload was interrupted. Please try again.')));
+            xhr.send(body);
+        });
     }
 
     function action(label, handler, disabled = false) {
@@ -42,7 +75,7 @@
         const selection = select.value;
         select.replaceChildren(new Option('Select a category', ''), ...items.map(item => new Option(item.title, item.id)));
         if (items.some(item => String(item.id) === selection)) select.value = selection;
-        submitArticle.disabled = !items.length || activeRecording;
+        submitArticle.disabled = !items.length || activeRecording || articleBusy;
         if (!items.length) articleStatus.textContent = 'Create a category before saving an article.';
         rows.replaceChildren();
         if (!items.length) {
@@ -122,7 +155,7 @@
             record.disabled = remove.disabled = false;
             pause.disabled = stop.disabled = true;
             pause.textContent = 'Pause';
-            submitArticle.disabled = select.options.length < 2;
+            submitArticle.disabled = select.options.length < 2 || articleBusy;
         }
 
         record.addEventListener('click', async () => {
@@ -190,11 +223,16 @@
     });
     article.addEventListener('submit', async event => {
         event.preventDefault();
-        if (submitArticle.disabled) return;
+        if (submitArticle.disabled || articleBusy) return;
+        articleBusy = true;
         submitArticle.disabled = true;
-        articleStatus.textContent = 'Saving article…';
+        const body = new FormData(article);
+        const hasAttachments = [...body.values()].some(value => value instanceof File && value.size > 0);
+        progress.hidden = !hasAttachments;
+        progress.removeAttribute('value');
+        articleStatus.textContent = hasAttachments ? 'Uploading attachments…' : 'Saving article…';
         try {
-            const result = await fetchWiki(article.action, new FormData(article));
+            const result = hasAttachments ? await uploadArticle(body) : await fetchWiki(article.action, body);
             article.reset();
             sections.replaceChildren();
             nextSection = 0;
@@ -203,6 +241,8 @@
         } catch (error) {
             articleStatus.textContent = error.message;
         } finally {
+            progress.hidden = true;
+            articleBusy = false;
             submitArticle.disabled = select.options.length < 2 || activeRecording;
         }
     });
