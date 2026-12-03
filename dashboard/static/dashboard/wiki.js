@@ -212,6 +212,68 @@
         add.disabled = sections.children.length >= 20;
     }
 
+    const listFilters = document.querySelector('#wiki-list-filters');
+    const listRows = document.querySelector('#wiki-list-rows');
+    const listStatus = document.querySelector('#wiki-list-status');
+    const prevPage = document.querySelector('#wiki-list-prev');
+    const nextPage = document.querySelector('#wiki-list-next');
+    let listRequest = 0;
+    let listPage = 1;
+    let listQuery;
+
+    async function loadArticles(page = 1, readFilters = true) {
+        const requestId = ++listRequest;
+        if (readFilters) listQuery = new URLSearchParams(new FormData(listFilters));
+        listQuery.set('page', page);
+        listRows.replaceChildren();
+        listStatus.textContent = 'Loading articles…';
+        prevPage.disabled = nextPage.disabled = true;
+        try {
+            const url = new URL(listFilters.action);
+            url.search = listQuery.toString();
+            const result = await fetchWiki(url);
+            if (requestId !== listRequest) return;
+            const labels = new Map(result.categories.map(item => [item.id, item.title]));
+            const filter = listFilters.elements.category;
+            const currentFilter = filter.value;
+            const options = result.categories.map(item => new Option(item.title, item.id));
+            if (currentFilter && !labels.has(Number(currentFilter))) options.push(new Option('Deleted category', currentFilter));
+            filter.replaceChildren(new Option('All categories', ''), ...options);
+            filter.value = currentFilter;
+            for (const entry of result.articles) {
+                const row = listRows.insertRow();
+                const approval = { PENDING: 'Pending', ACCEPTED: 'Accepted', REJECTED: 'Rejected' };
+                const values = [
+                    entry.title, labels.get(entry.type) || 'Uncategorized', entry.created_by || '—',
+                    approval[entry.approval] || '—', entry.active === 1 ? 'Active' : 'Inactive',
+                    entry.created_at ? date.format(new Date(entry.created_at)) : '—',
+                ];
+                values.forEach(value => { row.insertCell().textContent = value; });
+            }
+            listPage = result.page;
+            prevPage.disabled = result.page <= 1;
+            nextPage.disabled = result.page >= result.pages;
+            listStatus.textContent = result.total
+                ? `${result.total} ${result.total === 1 ? 'article' : 'articles'} · Page ${result.page} of ${result.pages}`
+                : 'No articles found.';
+        } catch (error) {
+            if (requestId === listRequest) listStatus.textContent = error.message;
+        }
+    }
+
+    document.querySelector('#nav-wiki-list').addEventListener('click', () => loadArticles());
+    document.querySelector('#wiki-list-create').addEventListener('click', () => document.querySelector('#nav-wiki-create').click());
+    document.querySelector('#wiki-list-clear').addEventListener('click', () => {
+        listFilters.reset();
+        loadArticles();
+    });
+    listFilters.addEventListener('submit', event => {
+        event.preventDefault();
+        loadArticles();
+    });
+    prevPage.addEventListener('click', () => loadArticles(listPage - 1, false));
+    nextPage.addEventListener('click', () => loadArticles(listPage + 1, false));
+
     category.addEventListener('submit', event => {
         event.preventDefault();
         const id = category.elements.id.value;

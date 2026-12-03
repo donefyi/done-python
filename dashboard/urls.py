@@ -15,6 +15,7 @@ website_chat_logout = support_views.allow_website_chat_frame(LogoutView.as_view(
 
 urlpatterns = [
     path('superadmin/wiki/categories/', wiki_views.wiki_categories, name='wiki_categories'),
+    path('superadmin/wiki/articles/', wiki_views.wiki_articles, name='wiki_articles'),
     path('superadmin/wiki/create/', wiki_views.create_wiki, name='create_wiki'),
     path('superadmin/account-health/data/', account_health.account_health_api, name='account_health_api'),
     path('superadmin/account-health/<int:account_id>/locations/', account_health.account_health_locations_api, name='account_health_locations_api'),

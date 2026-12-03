@@ -5,11 +5,12 @@ from uuid import uuid4
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.files.storage import default_storage
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import F, Max
 from django.http import JsonResponse
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from legacydb.models import Wiki, WikiDescription, WikiType
 
@@ -170,3 +171,37 @@ def create_wiki(request):
                 logger.exception('Wiki upload cleanup failed.')
         return error('Could not save the article. Please try again.', 500)
     return JsonResponse({'id': article.pk, 'message': 'Article saved for approval.'}, status=201)
+
+
+@login_required(login_url='superadmin_login')
+@require_GET
+def wiki_articles(request):
+    if request.user.user_type != 0:
+        return error('Permission denied.', 403)
+
+    articles = Wiki.objects.order_by('-created_at', '-pk')
+    title = request.GET.get('q', '').strip()[:250]
+    category_id = request.GET.get('category', '')
+    approval = request.GET.get('approval', '')
+    if title:
+        articles = articles.filter(title__icontains=title)
+    if category_id:
+        if not category_id.isascii() or not category_id.isdecimal() or len(category_id) > 10:
+            return error('Invalid category.')
+        articles = articles.filter(type=int(category_id))
+    if approval:
+        if approval not in ('PENDING', 'ACCEPTED', 'REJECTED'):
+            return error('Invalid approval status.')
+        articles = articles.filter(approval=approval)
+
+    page = Paginator(
+        articles.values('id', 'title', 'type', 'created_by', 'approval', 'created_at', 'active'),
+        25,
+    ).get_page(request.GET.get('page'))
+    return JsonResponse({
+        'articles': list(page.object_list),
+        'categories': list(categories().values('id', 'title')),
+        'page': page.number,
+        'pages': page.paginator.num_pages,
+        'total': page.paginator.count,
+    })

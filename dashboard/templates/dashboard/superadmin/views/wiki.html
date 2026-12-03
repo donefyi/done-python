@@ -74,3 +74,33 @@
     </section>
   </div></div>
 </div>
+
+<div class="view" id="view-wikilist">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row">
+      <div><h1>Wiki List</h1><p>Browse existing Wiki articles and check their approval status.</p></div>
+      <button class="ai-suggest-btn use" type="button" id="wiki-list-create">+ Create Wiki</button>
+    </div>
+    <section class="card ca-card">
+      <form id="wiki-list-filters" action="{% url 'wiki_articles' %}" method="get">
+        <div class="field-row">
+          <label><span class="field-label">Search title</span><input name="q" type="search" class="field-input" maxlength="250"></label>
+          <label><span class="field-label">Category</span><select name="category" class="field-select"><option value="">All categories</option></select></label>
+          <label><span class="field-label">Approval</span><select name="approval" class="field-select">
+            <option value="">All statuses</option><option value="PENDING">Pending</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Rejected</option>
+          </select></label>
+        </div>
+        <div class="wiki-actions"><button class="ai-suggest-btn use" type="submit">Search</button><button class="ai-suggest-btn regen" type="button" id="wiki-list-clear">Clear filters</button></div>
+      </form>
+      <p id="wiki-list-status" role="status"></p>
+      <div class="rtable-wrap"><table class="rtable">
+        <thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Credit</th><th scope="col">Approval</th><th scope="col">Article status</th><th scope="col">Created</th></tr></thead>
+        <tbody id="wiki-list-rows"></tbody>
+      </table></div>
+      <div class="wiki-actions" aria-label="Wiki list pages">
+        <button class="ai-suggest-btn regen" type="button" id="wiki-list-prev" disabled>Previous</button>
+        <button class="ai-suggest-btn regen" type="button" id="wiki-list-next" disabled>Next</button>
+      </div>
+    </section>
+  </div></div>
+</div>
