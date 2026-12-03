@@ -1,9 +1,11 @@
 from django.urls import path
 from . import views
-from . import create_views
+from . import admin_onboarding, create_views
 
 
 urlpatterns = [
+    path('administrator/<int:user_id>/set-password/<str:token>/', admin_onboarding.administrator_set_password, name='administrator_set_password'),
+    path('administrator/<int:user_id>/resend-invitation/', admin_onboarding.resend_administrator_invite, name='resend_administrator_invite'),
     path('login/', views.superadmin_login, name='superadmin_login'),
     path('logout/', views.superadmin_logout, name='superadmin_logout'),
     path('attendance/clock-in/',views.attendance_clock_in,name='attendance_clock_in'),

@@ -2204,6 +2204,7 @@ function collectCreateAccountData() {
     const business = {
         company: caValue('ca-company-name'),
         company_number: caValue('ca-company-number'),
+        renew_date: caValue('ca-account-renewal'),
         phone: caValue('ca-main-phone'),
         website: caValue('ca-website'),
         organization_size: caValue('ca-organization-size'),
@@ -2267,7 +2268,10 @@ function collectCreateAccountData() {
                     name: locEl.querySelector(
                         '.ca-loc-name'
                     )?.value.trim() || '',
-                    active: locEl.dataset.status !== 'inactive'
+                    active: locEl.dataset.status !== 'inactive',
+                    number_of_users: locEl.querySelector('.ca-location-users')?.value || 0,
+                    timezone: locEl.querySelector('.ca-location-timezone')?.value.trim() || 'UTC',
+                    renew_date: locEl.querySelector('.ca-location-renewal')?.value || ''
                 });
 
             });
@@ -2282,6 +2286,9 @@ function collectCreateAccountData() {
         brands.push({
             name: brandName,
             custom_app: customApp,
+            active: brandEl.querySelector('.ca-brand-status')?.value !== 'inactive',
+            renew_date: brandEl.querySelector('.ca-brand-renewal')?.value || '',
+            feature_ids: Array.from(brandEl.querySelector('.ca-brand-features')?.selectedOptions || [], option => option.value),
             countries: countries
         });
 
@@ -2291,7 +2298,7 @@ function collectCreateAccountData() {
     function getSelectedPackages(group) {
         return Array.from(
             document.querySelectorAll(
-                `.ca-radio-row[data-group="${group}"].selected`
+                `.ca-radio-row[data-group="${group}"].checked`
             )
         ).map(el => Number(el.dataset.packageId))
          .filter(id => Number.isInteger(id) && id > 0);
@@ -2330,7 +2337,9 @@ function collectCreateAccountData() {
         first_name: caValue('ca-admin-first'),
         last_name: caValue('ca-admin-last'),
         email: caValue('ca-admin-email'),
-        phone: caValue('ca-admin-phone')
+        phone: caValue('ca-admin-phone'),
+        dob: caValue('ca-admin-dob'),
+        gender: caValue('ca-admin-gender')
     };
 
     // Complimentary account
@@ -2347,7 +2356,7 @@ function collectCreateAccountData() {
         packages: {
             integrations: getSelectedPackages('integration'),
             video: getSelectedPackages('video'),
-            live: getSelectedPackages('live')
+            live: Array.from(document.querySelectorAll('.ca-radio-row[data-group="live"].checked'), row => row.id)
         },
         administrator: administrator,
         complimentary: complimentary,
@@ -2416,11 +2425,37 @@ async function submitCreateAccount() {
             );
         }
 
-        alert(
-            `Account created successfully. ID: ${result.account_id}`
-        );
-
-        switchViewByName('accountlist');
+        const note = document.getElementById('ca-created-note');
+        const resend = document.getElementById('ca-resend-admin-invite');
+        note.textContent = result.message;
+        if (result.invitation_sent) {
+            alert(result.message);
+            switchViewByName('accountlist');
+        } else {
+            resend.hidden = false;
+            resend.onclick = async () => {
+                resend.disabled = true;
+                try {
+                    const response = await fetch(result.resend_invitation_url, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRFToken': getAccountCSRFToken(),
+                        },
+                    });
+                    const invitation = await response.json();
+                    note.textContent = invitation.message;
+                    if (response.ok) {
+                        resend.hidden = true;
+                        if (button) button.disabled = false;
+                    }
+                } catch {
+                    note.textContent = 'The invitation could not be sent. Try again.';
+                } finally {
+                    resend.disabled = false;
+                }
+            };
+        }
 
     } catch (error) {
         console.error('Create Account:', error);
@@ -2430,7 +2465,7 @@ async function submitCreateAccount() {
         creatingAccount = false;
 
         if (button) {
-            button.disabled = false;
+            button.disabled = !document.getElementById('ca-resend-admin-invite').hidden;
             button.textContent = 'Create Company Account';
         }
     }
@@ -3005,6 +3040,7 @@ function addBrandBlock(){
         </div>
       </div>
     </div>
+    ${document.getElementById('ca-brand-fields-template').innerHTML}
     <div class="ca-countries-list">${countryBlockHTML()}</div>
     <div class="ca-add-country" onclick="addCountryBlock(this)">+ Add another country</div>`;
   list.appendChild(block);
@@ -3027,6 +3063,7 @@ function locationItemHTML(){
       <input class="field-input ca-loc-name" type="text" placeholder="Location name" oninput="updateCASummary()">
       <span class="loc-status-badge active">Active</span>
       <div class="loc-actions"><span class="loc-act deactivate" onclick="deactivateLocation(this)">Deactivate</span></div>
+      ${document.getElementById('ca-location-fields-template').innerHTML}
     </div>`;
 }
 function addCountryBlock(el){
@@ -3090,7 +3127,7 @@ function recomputeOptionalGroup(group){
   let sum = 0;
   document.querySelectorAll(`.ca-radio-row[data-group="${group}"].checked`).forEach(row=>{
     const key = row.id.replace('ca-opt-','');
-    const base = parseInt(row.dataset.value) || 0;
+    const base = Number.parseFloat(row.dataset.value.replace(/[^0-9.-]/g, '')) || 0;
     sum += getEffectivePrice(key, base);
   });
   caOptionalSelections[group] = sum;

@@ -6,7 +6,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import render, redirect
 from django.utils import timezone
 
-from legacydb.models import Users
+from legacydb.models import AccountOwner, AccountPartner, AccountRegion, CompanyExtraFeature, CompanyFeatures, CompanyIntegration, Users
 from .models import SupportConversation
 from accounts.models import UserLoginLog
 from accounts.models import Attendance
@@ -174,6 +174,12 @@ def superadmin_dashboard(request):
             # 'header_user_image': request.user.user_img,
         }
 
+    context['account_owners'] = AccountOwner.objects.order_by('first_name', 'last_name')
+    context['account_regions'] = AccountRegion.objects.order_by('name')
+    context['account_partners'] = AccountPartner.objects.order_by('first_name', 'last_name')
+    context['account_integrations'] = CompanyIntegration.objects.order_by('title')
+    context['account_extras'] = CompanyExtraFeature.objects.order_by('title')
+    context['account_brand_features'] = CompanyFeatures.objects.order_by('title').values('id', 'title')
     context['unresolved_live_help_count'] = SupportConversation.objects.filter(resolved=False).count()
     return render(
         request,

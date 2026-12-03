@@ -7,22 +7,26 @@ import json
 import logging
 import secrets
 import time
-from datetime import date
+from datetime import date, datetime, time as midnight_time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, connection, transaction
 from django.http import JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from legacydb.models import (
-    Accounts, BrandsData, Country, Locations, LocationAssignBrands,
-    CompanyIntegration, CompanyExtraFeature,
-    AssignCompanyIntegrationToAccount, AssignCompanyExtraToAccount,
-    Users,
+    AccountOwner, AccountPartner, AccountRegion, Accounts, BrandsData, Country, Locations, LocationAssignBrands,
+    CompanyFeatures, CompanyIntegration, CompanyExtraFeature,
+    AssignCompanyFeatureToAccount, AssignCompanyIntegrationToAccount, AssignCompanyExtraToAccount,
+    UserRoles, Users, UsersTypesRoles,
 )
 from teamaccounts.models import MasterAdminTeamRole
+
+from .admin_onboarding import INVITE_PASSWORD_PREFIX, send_administrator_invite
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +83,7 @@ def _package_ids(value, model, label):
     ids = [_positive_id(v, label, required=True) for v in value]
     if len(ids) != len(set(ids)):
         raise ProvisionError(f'Duplicate {label} selections.')
-    if set(model.objects.filter(pk__in=ids).values_list('pk', flat=True)) != set(ids):
+    if ids and set(model.objects.filter(pk__in=ids).values_list('pk', flat=True)) != set(ids):
         raise ProvisionError(f'Unknown {label} selection.')
     return ids
 
@@ -116,6 +120,16 @@ def _register_training(cursor, user_id, program_id, bootcamp_id, timestamp):
         })
 
 
+def _renewal_date(value, label):
+    if not value:
+        return None
+    try:
+        renewal = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        raise ProvisionError(f'Invalid {label}.') from None
+    return timezone.make_aware(datetime.combine(renewal, midnight_time.min))
+
+
 def _validate_brands(brands):
     if not isinstance(brands, list) or not brands:
         raise ProvisionError('Add at least one brand.')
@@ -150,12 +164,22 @@ def _validate_brands(brands):
                 if users_count < 0:
                     raise ProvisionError('Number of users cannot be negative.')
                 tz = _text(location.get('timezone') or 'UTC', 'Timezone', 250)
-                clean_locations.append((location_name, active, users_count, tz))
+                try:
+                    ZoneInfo(tz)
+                except (ValueError, ZoneInfoNotFoundError):
+                    raise ProvisionError(f'Invalid timezone for {location_name}.') from None
+                renewal = _renewal_date(location.get('renew_date'), f'renewal date for {location_name}')
+                clean_locations.append((location_name, active, users_count, tz, renewal))
             clean_countries.append((country_name, clean_locations))
         custom_app = brand.get('custom_app', False)
         if not isinstance(custom_app, bool):
             raise ProvisionError('Custom app must be true or false.')
-        cleaned.append((name, custom_app, clean_countries))
+        active = brand.get('active', True)
+        if not isinstance(active, bool):
+            raise ProvisionError('Brand active must be true or false.')
+        renewal = _renewal_date(brand.get('renew_date'), f'renewal date for {name}')
+        feature_ids = _package_ids(brand.get('feature_ids', []), CompanyFeatures, 'Brand feature')
+        cleaned.append((name, custom_app, active, renewal, feature_ids, clean_countries))
     return cleaned
 
 
@@ -188,6 +212,14 @@ def create_account_api(request):
         owner_id = _positive_id(business.get('owner_id'), 'Account owner', required=True)
         region_id = _positive_id(business.get('region_id'), 'Region')
         partner_id = _positive_id(business.get('partner_id'), 'Partner')
+        for item_id, model, label in (
+            (owner_id, AccountOwner, 'account owner'),
+            (region_id, AccountRegion, 'region'),
+            (partner_id, AccountPartner, 'partner'),
+        ):
+            if item_id and not model.objects.filter(pk=item_id).exists():
+                raise ProvisionError(f'Unknown {label}.')
+        renewal = _renewal_date(business.get('renew_date'), 'account renewal date')
         cycle = business.get('billing_cycle', 'yearly')
         if cycle != 'yearly':
             raise ProvisionError('Only yearly billing is configured for this legacy endpoint.')
@@ -196,6 +228,8 @@ def create_account_api(request):
         last_name = _text(administrator.get('last_name'), 'Administrator last name', 50, required=True)
         email = _text(administrator.get('email'), 'Administrator email', 100, required=True).lower()
         admin_phone = _text(administrator.get('phone'), 'Administrator phone', 250)
+        dob = _renewal_date(administrator.get('dob'), 'administrator date of birth')
+        gender = _text(administrator.get('gender'), 'Administrator gender', 250)
         if '@' not in email or email.startswith('@') or email.endswith('@'):
             raise ProvisionError('Enter a valid administrator email.')
         if Users.objects.filter(email__iexact=email).exists():
@@ -237,6 +271,7 @@ def create_account_api(request):
                 company_number=company_number or None,
                 phone=phone or None, address=address,
                 website=website or None, organization_size=org_size,
+                renudate=renewal.date() if renewal else None,
                 created_at=now, landing_image='', is_online_account=0,
                 is_complimentary=0, payment_option='payment',
                 delete_acc=0, status=1, onboarding_check=0,
@@ -275,24 +310,28 @@ def create_account_api(request):
                         account_id=account_id, company_extra_id=extra_id
                     )
 
-                for brand_name, custom_app, countries in brands:
+                for brand_name, custom_app, active, renewal, feature_ids, countries in brands:
                     brand = BrandsData.objects.create(
                         brand_name=brand_name, account_id=account_id,
-                        active=1, delete_brand=0, custom_app=int(custom_app),
+                        active=int(active), renew_date=renewal, delete_brand=0, custom_app=int(custom_app),
                         add_date=timestamp, activation_date=timestamp,
                         active_until=timestamp + 365 * 24 * 60 * 60,
                     )
                     brand_ids.append(brand.pk)
+                    for feature_id in feature_ids:
+                        AssignCompanyFeatureToAccount.objects.create(
+                            account_id=account_id, brand_id=brand.pk, company_feature_id=feature_id,
+                        )
                     _insert(cursor, 'exams_config', {'brand_id': brand.pk})
                     _insert(cursor, 'eval_permissions', {'permission': '1', 'brand_id': brand.pk})
                     brand_locations = []
                     for country_name, locations in countries:
                         country = Country.objects.create(name=country_name, brand_id=brand.pk)
-                        for loc_name, active, users_count, tz in locations:
+                        for loc_name, loc_active, users_count, tz, loc_renewal in locations:
                             location = Locations.objects.create(
                                 name=loc_name, number_of_users=users_count,
                                 timezone=tz, created_at=now,
-                                active=int(active), admin_verification=1,
+                                active=int(loc_active), renew_date=loc_renewal, admin_verification=1,
                             )
                             LocationAssignBrands.objects.create(
                                 location_id=location.pk, brand_id=brand.pk,
@@ -339,10 +378,11 @@ def create_account_api(request):
                 primary_department_id = setup_records[0]['department_id']
                 admin = Users.objects.create(
                     ip_address='0.0.0.0', username=None,
-                    password=secrets.token_urlsafe(48), salt=None,
+                    password=INVITE_PASSWORD_PREFIX + secrets.token_urlsafe(48), salt=None,
                     email=email, active=0,
                     first_name=first_name, last_name=last_name,
                     phone=admin_phone, user_type=13,
+                    dob=dob.date() if dob else None, gender=gender or None,
                     account_id=account_id, dep_id=primary_department_id,
                     start_date=now, created_on=timestamp,
                     created_by=request.user.pk,
@@ -354,6 +394,10 @@ def create_account_api(request):
                     dev_password='', ori_prog_session=0,
                 )
                 user_id = admin.pk
+                role_ids = UsersTypesRoles.objects.filter(type_id=13).values_list('role_id', flat=True).distinct()
+                UserRoles.objects.bulk_create([
+                    UserRoles(userid=user_id, roleid=role_id, adddate=now) for role_id in role_ids
+                ])
                 for brand_id in brand_ids:
                     _insert(cursor, 'users_brands', {
                         'user_id': user_id, 'brand_id': brand_id,
@@ -368,12 +412,16 @@ def create_account_api(request):
                         cursor, user_id, setup['program_id'],
                         setup['bootcamp_id'], timestamp,
                     )
-                # Legacy role table and type->role mapping are not yet supplied.
-                # Do not guess role assignments.
 
+        invitation_sent = send_administrator_invite(request, admin)
         return JsonResponse({
             'status': True,
-            'message': 'Account and inactive administrator created. Role assignment and password onboarding are pending.',
+            'message': (
+                'Account created. Administrator invitation sent.' if invitation_sent else
+                'Account created, but the administrator invitation could not be sent.'
+            ),
+            'invitation_sent': invitation_sent,
+            'resend_invitation_url': reverse('resend_administrator_invite', args=[user_id]),
             'account_id': account_id, 'administrator_id': user_id,
             'brand_ids': brand_ids, 'location_ids': location_ids,
             'setup': setup_records,

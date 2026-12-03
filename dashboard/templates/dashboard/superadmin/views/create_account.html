@@ -10,18 +10,19 @@
               <h3 class="sect-label"><span class="ic">🏢</span>The Business</h3>
               <div class="field-row">
                 <div><span class="field-label">Company name</span><input class="field-input" type="text" id="ca-company-name" placeholder="e.g. Orange Hospitality LLC"></div>
-                <div><span class="field-label">Official registration or Trade License Number</span><input class="field-input" type="text"></div>
+                <div><span class="field-label">Official registration or Trade License Number</span><input class="field-input" id="ca-company-number" type="text"></div>
               </div>
               <div class="field-row">
                 <div><span class="field-label">Main office phone</span><input class="field-input" type="tel" id="ca-main-phone"></div>
-                <div><span class="field-label">Website of the business</span><input class="field-input" type="url" placeholder="https://"></div>
+                <div><span class="field-label">Website of the business</span><input class="field-input" type="url" id="ca-website" placeholder="https://"></div>
               </div>
               <div class="field-row">
-                <div><span class="field-label">Organization size <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><select class="field-select"><option>— Select —</option><option>1–10</option><option>11–50</option><option>51–200</option><option>200+</option></select></div>
+                <div><span class="field-label">Organization size <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><select class="field-select" id="ca-organization-size"><option value="">— Select —</option><option>1–10</option><option>11–50</option><option>51–200</option><option>200+</option></select></div>
                 <div><span class="field-label">Academy name</span><input class="field-input" type="text" placeholder="What shows up inside the platform"></div>
               </div>
               <span class="field-label">Business address</span>
               <textarea class="reply-box" id="ca-address" style="min-height:70px;" placeholder="Full registered address…"></textarea>
+              <label><span class="field-label">Account renewal date</span><input class="field-input" id="ca-account-renewal" type="date"></label>
               <span class="field-label" style="margin-top:14px;">Billing cycle</span>
               <div class="ca-bill-toggle">
                 <div class="ca-bill-opt active" onclick="setBillCycle(this,'yearly')">Bill yearly <span>save up to 18%</span></div>
@@ -29,13 +30,13 @@
                 <div class="ca-bill-opt" onclick="setBillCycle(this,'free')">Free <span>ad-supported</span></div>
               </div>
               <div class="field-row" style="margin-top:14px;">
-                <div><span class="field-label">Account owner</span><select class="field-select" id="ca-account-owner"><option>Samuel Graham</option><option>Mark Dickinson</option></select></div>
+                <div><span class="field-label">Account owner</span><select class="field-select" id="ca-account-owner"><option value="">Select owner</option>{% for owner in account_owners %}<option value="{{ owner.pk }}">{{ owner.first_name }} {{ owner.last_name }}</option>{% endfor %}</select></div>
                 <div><span class="field-label">Country</span><select class="field-select" id="ca-country"><option>UAE</option><option>Kuwait</option><option>Bahrain</option><option>Saudi Arabia</option><option>Lebanon</option></select></div>
               </div>
               <div class="field-row">
-                <div><span class="field-label">Distribution region <span style="color:var(--ink-400); font-weight:600;">— for revenue accounting</span></span><select class="field-select" id="ca-region"><option>DONE MENAT</option><option>DONE Global Ltd</option></select></div>
+                <div><span class="field-label">Distribution region <span style="color:var(--ink-400); font-weight:600;">— for revenue accounting</span></span><select class="field-select" id="ca-region"><option value="">Select region</option>{% for region in account_regions %}<option value="{{ region.pk }}">{{ region.name }}</option>{% endfor %}</select></div>
               </div>
-              <div><span class="field-label">Account partner <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><select class="field-select"><option>— None —</option></select></div>
+              <div><span class="field-label">Account partner <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><select class="field-select" id="ca-partner"><option value="">None</option>{% for partner in account_partners %}<option value="{{ partner.pk }}">{{ partner.first_name }} {{ partner.last_name }}</option>{% endfor %}</select></div>
               <p class="ca-managed-note">Custom URL and landing page image are no longer set here — the customer manages both from their own Account dashboard once they're live.</p>
             </div>
 
@@ -45,6 +46,12 @@
                 <div class="add-topic-btn" onclick="addBrandBlock()">+ Add Brand</div>
               </div>
               <p style="font-size:11px; color:var(--ink-400); margin:0 0 14px;">Each brand can operate in several countries, and each country can have several locations. The first active location across the brand is priced as Primary — every other active one is Other. Deactivating a location stops it being billed without deleting its history.</p>
+              <template id="ca-brand-fields-template">{% include "dashboard/superadmin/views/create_account_brand_fields.html" %}</template>
+              <template id="ca-location-fields-template">{% include "dashboard/superadmin/views/create_account_location_fields.html" %}</template>
+              <datalist id="ca-timezones">
+                <option value="UTC"><option value="Asia/Dubai"><option value="Asia/Kolkata">
+                <option value="Asia/Riyadh"><option value="Asia/Kuwait"><option value="Europe/London">
+              </datalist>
               <div id="ca-brands-list">
                 <div class="ca-brand-block">
                   <div class="field-row">
@@ -56,6 +63,7 @@
                       </div>
                     </div>
                   </div>
+                  {% include "dashboard/superadmin/views/create_account_brand_fields.html" %}
                   <div class="ca-countries-list">
                     <div class="ca-country-block">
                       <div class="ca-country-head">
@@ -71,6 +79,7 @@
                           <div class="loc-actions">
                             <span class="loc-act deactivate" onclick="deactivateLocation(this)">Deactivate</span>
                           </div>
+                          {% include "dashboard/superadmin/views/create_account_location_fields.html" %}
                         </div>
                       </div>
                       <div class="ca-add-location" onclick="addLocationRow(this)">+ Add location in this country <span class="ca-price-tag">$39/mo each</span></div>
@@ -129,18 +138,22 @@
             <div class="card ca-card">
               <h3 class="sect-label"><span class="ic">🎬</span>Integration Package <span class="ca-optional-tag">Optional — select as many as you like</span></h3>
               <p style="font-size:11px; color:var(--ink-400); margin:0 0 12px;">Select how you want us to help build the academy. Click a selected option again to clear it.</p>
-              <div class="ca-radio-row" id="ca-opt-integrationVideo" data-group="integration" data-value="1950" onclick="selectOptional('integration', this)"><span class="ca-opt-label">Integration by video</span><span class="ca-opt-price">$1,950</span></div>
-              <div class="ca-radio-row" id="ca-opt-integrationLive" data-group="integration" data-value="7500" onclick="selectOptional('integration', this)"><span class="ca-opt-label">Integration live</span><span class="ca-opt-price">$7,500</span></div>
-              <div class="ca-radio-row" id="ca-opt-readyLaunch" data-group="integration" data-value="24750" onclick="selectOptional('integration', this)"><span class="ca-opt-label">Ready to launch</span><span class="ca-opt-price">$24,750</span></div>
+              {% for package in account_integrations %}
+                <div class="ca-radio-row" id="ca-catalog-integration-{{ package.pk }}" data-group="integration" data-package-id="{{ package.pk }}" data-value="{{ package.price }}" onclick="selectOptional('integration', this)">
+                  <span class="ca-opt-label">{{ package.title }}</span><span class="ca-opt-price">{{ package.price }}</span>
+                </div>
+              {% empty %}<p>No packages available.</p>{% endfor %}
               <div class="ca-group-total">Total Integration <b id="ca-total-integration">$0</b></div>
             </div>
 
             <div class="card ca-card">
               <h3 class="sect-label"><span class="ic">🎥</span>Video Creation Packages <span class="ca-optional-tag">Optional — select as many as you like</span></h3>
               <p style="font-size:11px; color:var(--ink-400); margin:0 0 12px;">We shoot video with your team — would you like us to create yours?</p>
-              <div class="ca-radio-row" id="ca-opt-orientationVideos" data-group="video" data-value="4950" onclick="selectOptional('video', this)"><span class="ca-opt-label">Orientation videos</span><span class="ca-opt-price">$4,950</span></div>
-              <div class="ca-radio-row" id="ca-opt-generalProgram" data-group="video" data-value="9750" onclick="selectOptional('video', this)"><span class="ca-opt-label">General program videos</span><span class="ca-opt-price">$9,750</span></div>
-              <div class="ca-radio-row" id="ca-opt-productList" data-group="video" data-value="6750" onclick="selectOptional('video', this)"><span class="ca-opt-label">Product list</span><span class="ca-opt-price">$6,750</span></div>
+              {% for package in account_extras %}
+                <div class="ca-radio-row" id="ca-catalog-video-{{ package.pk }}" data-group="video" data-package-id="{{ package.pk }}" data-value="{{ package.price }}" onclick="selectOptional('video', this)">
+                  <span class="ca-opt-label">{{ package.title }}</span><span class="ca-opt-price">{{ package.price }}</span>
+                </div>
+              {% empty %}<p>No packages available.</p>{% endfor %}
               <div class="ca-group-total">Total Extra Revenue <b id="ca-total-video">$0</b></div>
             </div>
 
@@ -169,6 +182,23 @@
               <div><span class="field-label">Role / title <span style="color:var(--ink-400); font-weight:600;">(optional)</span></span><input class="field-input" type="text" placeholder="e.g. Owner, Finance Manager, Ops Director"></div>
             </div>
 
+            <div class="card ca-card">
+              <h3 class="sect-label">Account administrator</h3>
+              <p>The administrator receives an invitation to set a password and activate their account.</p>
+              <div class="field-row">
+                <label><span class="field-label">First name</span><input class="field-input" id="ca-admin-first" type="text" autocomplete="given-name"></label>
+                <label><span class="field-label">Last name</span><input class="field-input" id="ca-admin-last" type="text" autocomplete="family-name"></label>
+              </div>
+              <div class="field-row">
+                <label><span class="field-label">Email</span><input class="field-input" id="ca-admin-email" type="email" autocomplete="email"></label>
+                <label><span class="field-label">Phone</span><input class="field-input" id="ca-admin-phone" type="tel" autocomplete="tel"></label>
+              </div>
+              <div class="field-row">
+                <label><span class="field-label">Date of birth</span><input class="field-input" id="ca-admin-dob" type="date" autocomplete="bday"></label>
+                <label><span class="field-label">Gender</span><input class="field-input" id="ca-admin-gender" type="text"></label>
+              </div>
+            </div>
+
             <div class="card ca-card" id="offer-step-card">
               <h3 class="sect-label"><span class="ic">✨</span>Send Offer <span class="ca-optional-tag" style="background:var(--blue-100); color:var(--blue-600);">Before payment</span></h3>
               <p style="font-size:11.5px; color:var(--ink-400); margin:0 0 14px;">Once requirements are set but before they've paid — generate a formatted offer letter from what's configured above, powered by our offer library, and send it for acceptance.</p>
@@ -177,7 +207,8 @@
             </div>
 
             <button class="send-btn" style="max-width:280px;" onclick="submitCreateAccount()">Create Company Account</button>
-            <div id="ca-created-note" style="display:none; margin-top:10px; font-size:11.5px; font-weight:700; color:var(--success-600);">✓ Account created — jumping to Account List…</div>
+            <div id="ca-created-note" role="status"></div>
+            <button id="ca-resend-admin-invite" type="button" class="ai-suggest-btn regen" hidden>Resend administrator invitation</button>
           </div>
 
           <div class="ca-summary-panel">

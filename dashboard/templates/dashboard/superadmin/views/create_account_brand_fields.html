@@ -1,0 +1,10 @@
+<div class="field-row">
+  <label><span class="field-label">Brand renewal date</span><input class="field-input ca-brand-renewal" type="date"></label>
+  <label><span class="field-label">Brand status</span><select class="field-select ca-brand-status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+</div>
+<label>
+  <span class="field-label">Brand features</span>
+  <select class="field-select ca-brand-features" multiple size="3">
+    {% for feature in account_brand_features %}<option value="{{ feature.id }}">{{ feature.title }}</option>{% endfor %}
+  </select>
+</label>
