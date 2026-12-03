@@ -1,72 +1,48 @@
-    <!-- ============ PARTNERS ============ -->
-    <div class="view" id="view-partners">
-      <div class="scroll-col"><div class="main-wrap">
-        <div class="page-head-row"><div><h1>Partners</h1><p>Third parties or individuals with a formal revenue-sharing agreement within a region.</p></div></div>
-
-        <div class="card ca-card">
-          <h3 class="sect-label"><span class="ic">🤝</span>Create Partner</h3>
-
-          <span class="field-label">Partner type</span>
-          <div class="ca-bill-toggle" style="max-width:320px; margin-bottom:16px;" id="pt-entity-toggle">
-            <div class="ca-bill-opt active" onclick="setPartnerEntityType(this,'individual')">Individual</div>
-            <div class="ca-bill-opt" onclick="setPartnerEntityType(this,'company')">Company / Entity</div>
-          </div>
-
-          <div id="pt-individual-fields" class="field-row">
-            <div><span class="field-label">First name</span><input class="field-input" type="text" id="pt-first"></div>
-            <div><span class="field-label">Last name</span><input class="field-input" type="text" id="pt-last"></div>
-          </div>
-          <div id="pt-company-fields" style="display:none;">
-            <span class="field-label">Entity name</span><input class="field-input" type="text" id="pt-entity-name" placeholder="e.g. The LightUp Group">
-          </div>
-
-          <div class="field-row">
-            <div><span class="field-label">Email</span><input class="field-input" type="email" id="pt-email"></div>
-            <div><span class="field-label">Phone</span><input class="field-input" type="tel" id="pt-phone"></div>
-          </div>
-          <div><span class="field-label">Region</span><select class="field-select" id="pt-region"><option>DONE MENAT</option><option>DONE Global Ltd</option></select></div>
-
-          <span class="field-label" style="margin-top:16px;">Revenue path</span>
-          <div class="role-select-row" id="partner-path-row" style="margin-bottom:12px;">
-            <div class="role-opt active" data-path="path1" onclick="selectPartnerPath(this,'path1')"><b>Path 1</b><span>Pay by time</span></div>
-            <div class="role-opt" data-path="path2" onclick="selectPartnerPath(this,'path2')"><b>Path 2</b><span>Pay by time</span></div>
-            <div class="role-opt" data-path="commission" onclick="selectPartnerPath(this,'commission')"><b>Commission</b><span>Flat, ongoing</span></div>
-          </div>
-          <div class="path-explainer" id="path-explainer">Front-loaded — the strongest share lands in Year 1, then steps down at each renewal. Best for partners who do the heavy lifting to close the deal.</div>
-
-          <div id="partner-fields-payby">
-            <div class="ca-split-row"><span class="ca-split-label">License — Year 1</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="20" min="0" max="100" id="pt-lic-y1"><span>%</span></div></div>
-            <div class="ca-split-row"><span class="ca-split-label">License — Year 2 renewal</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="10" min="0" max="100" id="pt-lic-y2"><span>%</span></div></div>
-            <div class="ca-split-row"><span class="ca-split-label">License — Year 3+</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="5" min="0" max="100" id="pt-lic-y3"><span>%</span></div></div>
-            <div class="ca-split-row"><span class="ca-split-label">Integration revenue</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="20" min="0" max="100" id="pt-int"><span>%</span></div></div>
-            <div class="ca-split-row"><span class="ca-split-label">Training revenue</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="20" min="0" max="100" id="pt-trn"><span>%</span></div></div>
-          </div>
-          <div id="partner-fields-commission" style="display:none;">
-            <div class="ca-split-row"><span class="ca-split-label">Flat commission</span><div class="ca-split-inputs"><input class="field-input ca-split-input" type="number" value="10" min="0" max="100" id="pt-comm"><span>% of every sale, indefinitely</span></div></div>
-          </div>
-
-          <span class="field-label" style="margin-top:10px;">Partner agreement</span>
-          <div class="upload-dropzone" id="pt-doc-zone" onclick="document.getElementById('pt-doc-input').click()">
-            <div class="upload-dropzone-ic">📄</div>
-            <p>Drop the signed agreement here or click to browse</p>
-            <input type="file" id="pt-doc-input" accept=".pdf,.doc,.docx" style="display:none;" onchange="handlePartnerDoc(event)">
-          </div>
-          <div id="pt-doc-preview"></div>
-
-          <button class="send-btn" style="max-width:200px; margin-top:6px;" onclick="addPartner()">Create Partner</button>
-        </div>
-
-        <div class="card" style="padding:0;">
-          <div class="rtable-wrap">
-            <table class="rtable">
-              <thead><tr><th>#</th><th>Name</th><th>Region</th><th>Path</th><th>Terms</th><th>Agreement</th><th>Actions</th></tr></thead>
-              <tbody id="pt-table-body">
-                <tr><td>1</td><td><b>The LightUp Group</b></td><td>DONE MENAT</td><td><span class="path-badge path1">Path 1</span></td><td>20% Y1 → 10% Y2 → 5% Y3+</td><td>samuel_agreement.pdf</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="table-foot"><span id="pt-count">Showing 1 to 1 of 1 entries</span></div>
-        </div>
-      </div></div>
+<div class="view" id="view-partners" data-partners-url="{% url 'account_partners_api' %}">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row"><div><h1>Partners</h1><p>Manage partner contacts, revenue terms, and signed agreements.</p></div></div>
+    <form class="card ca-card" id="pt-form" enctype="multipart/form-data">
+      {% csrf_token %}
+      <h2 class="sect-label" id="pt-heading">Create Partner</h2>
+      <div class="field-row">
+        <label><span class="field-label">Partner type</span><select class="field-select" name="entity_type"><option value="individual">Individual</option><option value="company">Company / Entity</option></select></label>
+        <label><span class="field-label">Region</span><select class="field-select" id="pt-region" name="region_id"><option value="">Select region</option>{% for region in account_regions %}<option value="{{ region.id }}">{{ region.name }}</option>{% endfor %}</select></label>
+      </div>
+      <fieldset id="pt-individual-fields" class="field-row pt-fieldset">
+        <label><span class="field-label">First name</span><input class="field-input" name="first_name" maxlength="250" required></label>
+        <label><span class="field-label">Last name</span><input class="field-input" name="last_name" maxlength="250"></label>
+      </fieldset>
+      <fieldset id="pt-company-fields" class="pt-fieldset" hidden disabled>
+        <label><span class="field-label">Entity name</span><input class="field-input" name="entity_name" maxlength="250" required></label>
+      </fieldset>
+      <div class="field-row">
+        <label><span class="field-label">Email</span><input class="field-input" name="email" type="email" maxlength="250"></label>
+        <label><span class="field-label">Phone</span><input class="field-input" name="phone" type="tel" maxlength="250"></label>
+      </div>
+      <label><span class="field-label">Revenue path</span><select class="field-select" name="revenue_path"><option value="path1">Path 1 · Pay by time</option><option value="path2">Path 2 · Pay by time</option><option value="commission">Flat commission</option></select></label>
+      <fieldset id="pt-payby" class="field-row pt-fieldset">
+        <label><span class="field-label">License, year 1 (%)</span><input class="field-input" name="license_year_one" type="number" min="0" max="100" value="20" required></label>
+        <label><span class="field-label">License, year 2 (%)</span><input class="field-input" name="license_year_two" type="number" min="0" max="100" value="10" required></label>
+        <label><span class="field-label">License, year 3+ (%)</span><input class="field-input" name="license_year_three" type="number" min="0" max="100" value="5" required></label>
+        <label><span class="field-label">Integration (%)</span><input class="field-input" name="integration_share" type="number" min="0" max="100" value="20" required></label>
+        <label><span class="field-label">Training (%)</span><input class="field-input" name="training_share" type="number" min="0" max="100" value="20" required></label>
+      </fieldset>
+      <fieldset id="pt-commission" class="pt-fieldset" hidden disabled>
+        <label><span class="field-label">Flat commission (%)</span><input class="field-input" name="commission_share" type="number" min="0" max="100" value="10" required></label>
+      </fieldset>
+      <label><span class="field-label">Signed agreement</span><input class="field-input" type="file" name="agreement" accept=".pdf,.doc,.docx"></label>
+      <p id="pt-agreement-current" hidden></p>
+      <p>PDF, DOC, or DOCX, up to 4 MB.</p>
+      <button class="send-btn" type="submit" id="pt-submit" style="max-width:220px;">Create Partner</button>
+      <button class="ai-suggest-btn regen" type="button" id="pt-cancel" hidden>Cancel</button>
+      <p id="pt-status" role="status"></p>
+    </form>
+    <div class="card" style="padding:0;">
+      <div class="rtable-wrap"><table class="rtable">
+        <thead><tr><th scope="col">Name</th><th scope="col">Region</th><th scope="col">Path</th><th scope="col">Terms</th><th scope="col">Agreement</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="pt-table-body"><tr><td colspan="6">Loading partners...</td></tr></tbody>
+      </table></div>
+      <div class="table-foot"><span id="pt-count"></span></div>
     </div>
-
+  </div></div>
+</div>

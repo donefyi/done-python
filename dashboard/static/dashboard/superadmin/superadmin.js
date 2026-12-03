@@ -2236,6 +2236,10 @@ function toggleMarketing(el){
       return option;
     }));
     dropdown.value = Array.from(dropdown.options).some(option => option.value === previous) ? previous : '';
+    const regionForPartner = document.getElementById('pt-region');
+    const partnerRegion = regionForPartner.value;
+    regionForPartner.replaceChildren(new Option('Select region', ''), ...regions.map(region => new Option(region.name, region.id)));
+    regionForPartner.value = Array.from(regionForPartner.options).some(option => option.value === partnerRegion) ? partnerRegion : '';
   }
 
   async function requestRegions(data) {
@@ -2295,59 +2299,152 @@ function toggleMarketing(el){
 
 
 // ===== Partners =====
-const PATH_EXPLAINERS = {
-  path1: 'Front-loaded — the strongest share lands in Year 1, then steps down at each renewal. Best for partners who do the heavy lifting to close the deal.',
-  path2: 'A lighter declining schedule than Path 1 — for partners with a smaller role in landing the account, but still rewarded for the initial sale.',
-  commission: 'A flat percentage, for as long as the account exists. Best for ongoing referral or reseller relationships rather than a one-time close.'
-};
-function setPartnerEntityType(el, type){
-  el.closest('#pt-entity-toggle').querySelectorAll('.ca-bill-opt').forEach(o=>o.classList.remove('active'));
-  el.classList.add('active');
-  document.getElementById('pt-individual-fields').style.display = type==='individual' ? 'grid' : 'none';
-  document.getElementById('pt-company-fields').style.display = type==='company' ? 'block' : 'none';
-}
-function selectPartnerPath(el, path){
-  document.querySelectorAll('#partner-path-row .role-opt').forEach(o=>o.classList.remove('active'));
-  el.classList.add('active');
-  document.getElementById('path-explainer').textContent = PATH_EXPLAINERS[path];
-  const isCommission = path === 'commission';
-  document.getElementById('partner-fields-payby').style.display = isCommission ? 'none' : 'block';
-  document.getElementById('partner-fields-commission').style.display = isCommission ? 'block' : 'none';
-}
-function handlePartnerDoc(e){
-  const file = e.target.files[0];
-  const preview = document.getElementById('pt-doc-preview');
-  if(!file) return;
-  preview.innerHTML = `<div class="video-filename" style="text-align:left; margin-top:-6px; margin-bottom:14px;">📄 ${file.name} <span class="rm" style="cursor:pointer; color:var(--danger-600); font-weight:700;" onclick="document.getElementById('pt-doc-preview').innerHTML=''; document.getElementById('pt-doc-input').value='';"> ✕ Remove</span></div>`;
-}
-let ptCount = 1;
-function addPartner(){
-  const isIndividual = document.getElementById('pt-individual-fields').style.display !== 'none';
-  const name = isIndividual
-    ? (document.getElementById('pt-first').value.trim() + ' ' + document.getElementById('pt-last').value.trim()).trim()
-    : document.getElementById('pt-entity-name').value.trim();
-  const region = document.getElementById('pt-region').value;
-  const pathEl = document.querySelector('#partner-path-row .role-opt.active');
-  const path = pathEl.dataset.path;
-  if(!name){ alert('Partner name is required.'); return; }
-  let terms, badgeClass, badgeLabel;
-  if(path === 'commission'){
-    terms = document.getElementById('pt-comm').value + '% flat, ongoing';
-    badgeClass = 'commission'; badgeLabel = 'Commission';
-  } else {
-    const y1 = document.getElementById('pt-lic-y1').value, y2 = document.getElementById('pt-lic-y2').value, y3 = document.getElementById('pt-lic-y3').value;
-    terms = `${y1}% Y1 → ${y2}% Y2 → ${y3}% Y3+`;
-    badgeClass = path; badgeLabel = path === 'path1' ? 'Path 1' : 'Path 2';
+(() => {
+  const view = document.getElementById('view-partners');
+  const form = document.getElementById('pt-form');
+  const table = document.getElementById('pt-table-body');
+  const status = document.getElementById('pt-status');
+  const submit = document.getElementById('pt-submit');
+  const cancel = document.getElementById('pt-cancel');
+  const pathNames = {path1: 'Path 1', path2: 'Path 2', commission: 'Commission'};
+  let selected = null;
+  let busy = false;
+
+  function updateFields() {
+    const company = form.elements.entity_type.value === 'company';
+    const commission = form.elements.revenue_path.value === 'commission';
+    for (const [id, hidden] of [
+      ['pt-individual-fields', company], ['pt-company-fields', !company],
+      ['pt-payby', commission], ['pt-commission', !commission],
+    ]) {
+      const fieldset = document.getElementById(id);
+      fieldset.hidden = hidden;
+      fieldset.disabled = hidden;
+    }
   }
-  const docInput = document.getElementById('pt-doc-input');
-  const docName = docInput.files[0] ? docInput.files[0].name : '—';
-  ptCount++;
-  const tbody = document.getElementById('pt-table-body');
-  const row = document.createElement('tr');
-  row.innerHTML = `<td>${ptCount}</td><td><b>${name}</b></td><td>${region}</td><td><span class="path-badge ${badgeClass}">${badgeLabel}</span></td><td>${terms}</td><td>${docName}</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td>`;
-  tbody.appendChild(row);
-  document.getElementById('pt-count').textContent = `Showing 1 to ${ptCount} of ${ptCount} entries`;
-}
+
+  function editPartner(partner) {
+    selected = partner?.id ?? null;
+    form.reset();
+    if (partner) {
+      for (const name of [
+        'entity_type', 'first_name', 'last_name', 'email', 'phone', 'region_id', 'revenue_path',
+        'license_year_one', 'license_year_two', 'license_year_three', 'integration_share',
+        'training_share', 'commission_share',
+      ]) {
+        if (partner[name] !== null && partner[name] !== undefined) form.elements.namedItem(name).value = partner[name];
+      }
+      if (partner.entity_type === 'company') form.elements.entity_name.value = partner.first_name;
+    }
+    document.getElementById('pt-heading').textContent = partner ? 'Edit Partner' : 'Create Partner';
+    submit.textContent = partner ? 'Save changes' : 'Create Partner';
+    cancel.hidden = !partner;
+    const current = document.getElementById('pt-agreement-current');
+    current.hidden = !partner?.agreement_name;
+    current.textContent = partner?.agreement_name ? `Current agreement: ${partner.agreement_name}` : '';
+    updateFields();
+    if (partner) form.scrollIntoView({block: 'start'});
+  }
+
+  function renderPartners(partners) {
+    table.replaceChildren();
+    for (const partner of partners) {
+      const row = table.insertRow();
+      const name = `${partner.first_name} ${partner.last_name}`.trim();
+      let terms = 'Not set';
+      if (partner.revenue_path === 'commission') terms = `${partner.commission_share}% flat commission`;
+      else if (partner.revenue_path) terms = `${partner.license_year_one}% Y1 · ${partner.license_year_two}% Y2 · ${partner.license_year_three}% Y3+ · ${partner.integration_share}% integration · ${partner.training_share}% training`;
+      for (const value of [name, partner.region_name || 'Not set', pathNames[partner.revenue_path] || 'Not set', terms]) {
+        row.insertCell().textContent = value;
+      }
+      const agreement = row.insertCell();
+      if (partner.agreement_url) {
+        const link = document.createElement('a');
+        link.href = partner.agreement_url;
+        link.textContent = partner.agreement_name;
+        agreement.append(link);
+      } else {
+        agreement.textContent = 'None';
+      }
+      const actions = row.insertCell();
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'ra-mini';
+      edit.textContent = 'Edit';
+      edit.addEventListener('click', () => editPartner(partner));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'ra-mini danger';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', () => {
+        if (!confirm(`Delete ${name}?`)) return;
+        const data = new FormData();
+        data.set('action', 'delete');
+        data.set('id', partner.id);
+        requestPartners(data);
+      });
+      actions.append(edit, remove);
+    }
+    if (!partners.length) {
+      const cell = table.insertRow().insertCell();
+      cell.colSpan = 6;
+      cell.textContent = 'No partners yet.';
+    }
+    document.getElementById('pt-count').textContent = `${partners.length} partner${partners.length === 1 ? '' : 's'}`;
+
+    const dropdown = document.getElementById('ca-partner');
+    const previous = dropdown.value;
+    dropdown.replaceChildren(new Option('None', ''), ...partners.map(partner =>
+      new Option(`${partner.first_name} ${partner.last_name}`.trim(), partner.id)
+    ));
+    dropdown.value = Array.from(dropdown.options).some(option => option.value === previous) ? previous : '';
+  }
+
+  async function requestPartners(data) {
+    if (busy) return;
+    busy = true;
+    submit.disabled = true;
+    if (data) status.textContent = 'Saving...';
+    try {
+      const response = await fetch(view.dataset.partnersUrl, data ? {
+        method: 'POST',
+        headers: {'X-CSRFToken': getAccountCSRFToken()},
+        body: data,
+      } : {cache: 'no-store'});
+      if (response.redirected) throw new Error('Sign in again to manage partners.');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not load partners.');
+      renderPartners(result.partners);
+      if (data && (data.get('action') !== 'delete' || selected === Number(data.get('id')))) editPartner(null);
+      status.textContent = data ? (data.get('action') === 'delete' ? 'Partner deleted.' : 'Partner saved.') : '';
+    } catch (error) {
+      status.textContent = error instanceof SyntaxError ? 'Could not load partners.' : error.message;
+      if (!data) {
+        table.replaceChildren();
+        const cell = table.insertRow().insertCell();
+        cell.colSpan = 6;
+        cell.textContent = 'Unable to load partners.';
+      }
+    } finally {
+      busy = false;
+      submit.disabled = false;
+    }
+  }
+
+  form.addEventListener('change', updateFields);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    data.set('action', selected === null ? 'create' : 'update');
+    if (selected !== null) data.set('id', selected);
+    requestPartners(data);
+  });
+  cancel.addEventListener('click', () => editPartner(null));
+  new MutationObserver(() => {
+    if (view.classList.contains('active')) requestPartners();
+  }).observe(view, {attributes: true, attributeFilter: ['class']});
+})();
+
 
 // ===== Master Pricing: writes straight back into Create Account's live prices =====
 // ===== Revenue Reports =====

@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from legacydb.models import AccountPartnerShare, AccountRegion, AccountRegionShare, Accounts
 
-from .models import AccountRegionDefaults
+from .models import AccountPartnerTerms, AccountRegionDefaults
 from .views import is_accounts_super_admin
 
 
@@ -90,8 +90,8 @@ def regions_api(request):
                     return JsonResponse({'error': 'Region not found.'}, status=404)
 
             if action == 'delete':
-                if AccountRegionShare.objects.filter(region_id=region.pk).exists():
-                    return JsonResponse({'error': 'This region has account assignments or revenue history.'}, status=409)
+                if AccountRegionShare.objects.filter(region_id=region.pk).exists() or AccountPartnerTerms.objects.filter(region_id=region.pk).exists():
+                    return JsonResponse({'error': 'This region has account or partner assignments or revenue history.'}, status=409)
                 AccountRegionDefaults.objects.filter(region_id=region.pk).delete()
                 region.delete()
             else:

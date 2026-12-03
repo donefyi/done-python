@@ -1860,3 +1860,6 @@ body.account-workspace { height: auto; min-height: 100vh; overflow: auto; }
 #account-editor-panel [data-account-editor-feedback]:empty { display: none; }
 #account-editor-panel .ca-brand-block > button[form],
 #account-editor-panel .ca-loc-item > button[form] { display: none; }
+
+#view-partners .pt-fieldset { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
+#view-partners .pt-fieldset[hidden] { display: none; }

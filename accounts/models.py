@@ -101,3 +101,22 @@ class AccountContact(models.Model):
 class AccountRegionDefaults(models.Model):
     region_id = models.PositiveIntegerField(primary_key=True)
     license_share = models.PositiveSmallIntegerField()
+
+
+class AccountPartnerTerms(models.Model):
+    partner_id = models.PositiveIntegerField(primary_key=True)
+    region_id = models.PositiveIntegerField(db_index=True, null=True)
+    entity_type = models.CharField(max_length=12, default='individual')
+    revenue_path = models.CharField(max_length=12)
+    license_year_one = models.PositiveSmallIntegerField(null=True)
+    license_year_two = models.PositiveSmallIntegerField(null=True)
+    license_year_three = models.PositiveSmallIntegerField(null=True)
+    integration_share = models.PositiveSmallIntegerField(null=True)
+    training_share = models.PositiveSmallIntegerField(null=True)
+    commission_share = models.PositiveSmallIntegerField(null=True)
+
+
+class AccountPartnerAgreement(models.Model):
+    partner_id = models.PositiveIntegerField(primary_key=True)
+    filename = models.CharField(max_length=250)
+    content = models.BinaryField()
