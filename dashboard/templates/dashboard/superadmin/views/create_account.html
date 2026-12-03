@@ -25,7 +25,7 @@
               <label><span class="field-label">Account renewal date</span><input class="field-input" id="ca-account-renewal" type="date"></label>
               <span class="field-label" style="margin-top:14px;">Billing cycle</span>
               <div class="ca-bill-toggle">
-                <div class="ca-bill-opt active" onclick="setBillCycle(this,'yearly')">Bill yearly <span>save up to 18%</span></div>
+                <div class="ca-bill-opt active" onclick="setBillCycle(this,'yearly')">Bill yearly <span id="ca-annual-discount-label"{% if not account_pricing.annual_discount %} hidden{% endif %}>save {{ account_pricing.annual_discount|floatformat:"-2" }}%</span></div>
                 <div class="ca-bill-opt" onclick="setBillCycle(this,'monthly')">Bill monthly</div>
                 <div class="ca-bill-opt" onclick="setBillCycle(this,'free')">Free <span>ad-supported</span></div>
               </div>

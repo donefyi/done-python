@@ -2918,6 +2918,11 @@ async function saveMasterPricing() {
 }
 
 function refreshAccountPriceLabels() {
+  const discount = document.getElementById('ca-annual-discount-label');
+  if (discount) {
+    discount.hidden = CA_RATES.annualDiscount === 0;
+    discount.textContent = 'save ' + CA_RATES.annualDiscount.toLocaleString() + '%';
+  }
   document.querySelectorAll('#view-createaccount .ca-add-location .ca-price-tag').forEach(tag => {
     tag.textContent = '$' + CA_RATES.other + '/mo each';
   });
