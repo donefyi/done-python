@@ -58,7 +58,11 @@
       <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L19 9l-4.5 3.3L15.8 18 12 15l-3.8 3 1.3-5.7L5 9l5.1-1.2L12 3Z"/></svg></span>AI Prompts</div>
       <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg></span>Roles &amp; Permission</div>
       <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-4 10 4-10 4-10-4Z"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4"/></svg></span>Programs</div>
-      <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/></svg></span>Wiki</div>
+      <div class="rnav-item" onclick="this.classList.toggle('expanded'); this.nextElementSibling.classList.toggle('open')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/></svg></span>Wiki<span class="chev" aria-hidden="true">&#8250;</span></div>
+      <div class="rnav-sub" id="wiki-sub">
+        <div class="rnav-sub-item" id="nav-wiki-create" onclick="switchView('wikicreate', this)"><span class="dot"></span>Create Wiki</div>
+        <div class="rnav-sub-item" id="nav-wiki-categories" onclick="switchView('wikicategories', this)"><span class="dot"></span>Categories</div>
+      </div>
       <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V16h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/><path d="M9 18h6M10 21h4"/></svg></span>Suggestions</div>
     </div>
 

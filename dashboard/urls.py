@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path, reverse_lazy
 
-from . import account_health, pricing, support_views, views
+from . import account_health, pricing, support_views, views, wiki_views
 
 website_chat = support_views.allow_website_chat_frame(support_views.live_help)
 website_chat_login = support_views.allow_website_chat_frame(LoginView.as_view(
@@ -14,6 +14,8 @@ website_chat_logout = support_views.allow_website_chat_frame(LogoutView.as_view(
 ))
 
 urlpatterns = [
+    path('superadmin/wiki/categories/', wiki_views.wiki_categories, name='wiki_categories'),
+    path('superadmin/wiki/create/', wiki_views.create_wiki, name='create_wiki'),
     path('superadmin/account-health/data/', account_health.account_health_api, name='account_health_api'),
     path('superadmin/account-health/<int:account_id>/locations/', account_health.account_health_locations_api, name='account_health_locations_api'),
     path('superadmin/master-pricing/save/', pricing.save_master_pricing, name='save_master_pricing'),

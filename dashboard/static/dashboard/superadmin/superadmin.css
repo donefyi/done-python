@@ -1936,3 +1936,11 @@ body.account-workspace { height: auto; min-height: 100vh; overflow: auto; }
 
 .ah-bubble:not(button) { cursor: default; }
 .ah-toolbar button[aria-pressed="true"] { outline: 2px solid var(--navy-950); outline-offset: 2px; }
+
+.wiki-section { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 0 0 14px; min-width: 0; }
+.wiki-section legend { padding: 0 6px; font-weight: 650; }
+.wiki-section textarea { resize: vertical; }
+.wiki-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.wiki-actions-cell button { margin: 3px 6px 3px 0; }
+#view-wikicategories [hidden] { display: none; }
+#view-wikicategories button:disabled, #view-wikicreate button:disabled { opacity: .55; cursor: default; }

@@ -1,0 +1,75 @@
+<div class="view" id="view-wikicreate">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row"><div><h1>Create Wiki</h1><p>Write an article and submit it for approval.</p></div></div>
+    <form class="ca-main" id="wiki-article" action="{% url 'create_wiki' %}" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="card ca-card">
+        <h2 class="sect-label">Article details</h2>
+        <div class="field-row">
+          <label><span class="field-label">Category</span><select name="category" class="field-select" required></select></label>
+          <label><span class="field-label">Title</span><input name="title" class="field-input" maxlength="250" required></label>
+        </div>
+        <div class="field-row">
+          <label><span class="field-label">Wiki credit</span><input name="credit" class="field-input" maxlength="250" placeholder="{{ request.user.get_username }}"></label>
+          <label><input type="checkbox" name="display_logo"> Display logo</label>
+        </div>
+      </div>
+      <div class="card ca-card">
+        <h2 class="sect-label">Description</h2>
+        <div id="wiki-sections"></div>
+        <button type="button" class="ai-suggest-btn regen" id="wiki-add-section">+ Add section</button>
+      </div>
+      <div class="card ca-card">
+        <h2 class="sect-label">Attachments</h2>
+        <div class="field-row">
+          <label><span class="field-label">Article video</span><input class="field-input" type="file" name="video" accept=".mp4,.webm,.mov"></label>
+          <label><span class="field-label">Image (up to 4 MB)</span><input class="field-input" type="file" name="image" accept=".jpg,.jpeg,.png,.gif,.webp"></label>
+          <label><span class="field-label">PDF</span><input class="field-input" type="file" name="pdf" accept=".pdf,application/pdf"></label>
+        </div>
+      </div>
+      <button class="ai-suggest-btn use" type="submit">Save article</button>
+      <p role="status" data-wiki-status></p>
+    </form>
+    <template id="wiki-section-template">
+      <fieldset class="wiki-section">
+        <legend>Description section</legend>
+        <input type="hidden" data-section-id name="section">
+        <label><span class="field-label">Description</span><textarea class="field-input" data-section-field="description" rows="4" maxlength="50000"></textarea></label>
+        <div class="field-row">
+          <label><span class="field-label">Audio</span><input class="field-input" type="file" data-section-field="audio" accept=".webm,.ogg,.mp4,.m4a,.mp3,.wav"></label>
+          <label><span class="field-label">Video</span><input class="field-input" type="file" data-section-field="video" accept=".mp4,.webm,.mov"></label>
+        </div>
+        <div class="wiki-actions">
+          <button type="button" class="ai-suggest-btn regen" data-record>Record audio</button>
+          <button type="button" class="ai-suggest-btn regen" data-pause disabled>Pause</button>
+          <button type="button" class="ai-suggest-btn regen" data-stop disabled>Stop</button>
+          <button type="button" class="ai-suggest-btn regen" data-remove>Remove section</button>
+        </div>
+        <p role="status" data-record-status></p>
+      </fieldset>
+    </template>
+  </div></div>
+</div>
+<div class="view" id="view-wikicategories">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row"><div><h1>Wiki Categories</h1><p>Create and organize the categories used by Wiki articles.</p></div></div>
+    <form id="wiki-category" method="post" action="{% url 'wiki_categories' %}" class="card ca-card">
+      {% csrf_token %}
+      <h2 class="sect-label" id="wiki-category-heading">Create category</h2>
+      <input type="hidden" name="id">
+      <label><span class="field-label">Title</span><input class="field-input" name="title" required maxlength="250"></label>
+      <div class="wiki-actions">
+        <button class="ai-suggest-btn use" type="submit">Save category</button>
+        <button class="ai-suggest-btn regen" type="button" id="wiki-category-cancel" hidden>Cancel</button>
+      </div>
+      <p role="status" data-wiki-status></p>
+    </form>
+    <section class="card ca-card">
+      <h2 class="sect-label">Categories</h2>
+      <div class="rtable-wrap"><table class="rtable">
+        <thead><tr><th scope="col">Title</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="wiki-category-rows"></tbody>
+      </table></div>
+    </section>
+  </div></div>
+</div>
