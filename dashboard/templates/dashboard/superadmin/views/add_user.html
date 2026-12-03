@@ -6,7 +6,7 @@
         {% csrf_token %}
         <div class="card ca-card">
           <h2 class="sect-label">Personal Information</h2>
-          <label><span class="field-label">Account status</span><select class="field-select" name="active"><option value="1">Active after password setup</option><option value="0">Inactive</option></select></label>
+          <label><span class="field-label">Account status</span><select class="field-select" name="active"><option value="1">Active</option><option value="0">Inactive</option></select></label>
           <div class="field-row">
             <label><span class="field-label">First name</span><input class="field-input" name="first_name" maxlength="500" required></label>
             <label><span class="field-label">Last name</span><input class="field-input" name="last_name" maxlength="50" required></label>
@@ -28,8 +28,28 @@
             <label><span class="field-label">User type</span><select class="field-select" name="user_type" required><option value="">Select user type</option></select></label>
           </div>
           <div class="field-row">
-            <label><span class="field-label">Brands</span><select class="field-select" name="brands" multiple size="5" required disabled></select></label>
-            <label><span class="field-label">Locations</span><select class="field-select" name="locations" multiple size="5" required disabled></select></label>
+            <div>
+              <span class="field-label">Brands</span>
+              <details class="au-picker" data-user-picker="brands">
+                <summary class="field-input" aria-label="Choose brands">Choose brands</summary>
+                <div class="au-picker-menu">
+                  <input class="field-input au-picker-search" type="search" placeholder="Search brands" aria-label="Search brands">
+                  <div class="au-picker-options"></div>
+                </div>
+              </details>
+              <select name="brands" multiple hidden disabled></select>
+            </div>
+            <div>
+              <span class="field-label">Locations</span>
+              <details class="au-picker" data-user-picker="locations">
+                <summary class="field-input" aria-label="Choose locations">Choose locations</summary>
+                <div class="au-picker-menu">
+                  <input class="field-input au-picker-search" type="search" placeholder="Search locations" aria-label="Search locations">
+                  <div class="au-picker-options"></div>
+                </div>
+              </details>
+              <select name="locations" multiple hidden disabled></select>
+            </div>
           </div>
           <div class="field-row">
             <label><span class="field-label">Department</span><select class="field-select" name="department" required disabled></select></label>
@@ -50,7 +70,7 @@
           <div class="ca-sum-row"><span>Brands</span><b id="au-sum-brands">0</b></div>
           <div class="ca-sum-row"><span>Locations</span><b id="au-sum-locations">0</b></div>
           <div class="ca-sum-row"><span>User type</span><b id="au-sum-usertype">—</b></div>
-          <div class="ca-sum-row"><span>Status</span><b id="au-sum-active">Pending password setup</b></div>
+          <div class="ca-sum-row"><span>Status</span><b id="au-sum-active">Active</b></div>
         </div>
       </div>
     </div>

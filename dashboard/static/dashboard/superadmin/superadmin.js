@@ -1229,6 +1229,73 @@ function removeTeamMember(id, name) {
   const submit = document.getElementById('au-submit');
   const resend = document.getElementById('au-resend');
   const fields = form.elements;
+  const pickers = Array.from(form.querySelectorAll('[data-user-picker]'));
+
+  function renderPicker(picker) {
+    const name = picker.dataset.userPicker;
+    const select = fields.namedItem(name);
+    const summary = picker.querySelector('summary');
+    const search = picker.querySelector('.au-picker-search').value.trim().toLowerCase();
+    const list = picker.querySelector('.au-picker-options');
+    const selected = Array.from(select.selectedOptions, option => option.textContent);
+    summary.textContent = selected.length > 1 ? `${selected.length} ${name} selected` : selected[0] || `Choose ${name}`;
+    const unavailable = select.disabled || !select.options.length;
+    summary.setAttribute('aria-disabled', String(unavailable));
+    if (unavailable) picker.open = false;
+
+    const visible = Array.from(select.options).filter(option => option.textContent.toLowerCase().includes(search));
+    const key = JSON.stringify(visible.map(option => [option.value, option.textContent]));
+    if (list.dataset.options !== key) {
+      list.dataset.options = key;
+      list.replaceChildren();
+      for (const option of visible) {
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = option.value;
+        label.append(checkbox, document.createTextNode(option.textContent));
+        list.append(label);
+      }
+      if (!visible.length) list.textContent = 'No matches.';
+    }
+    const selectedIds = new Set(Array.from(select.selectedOptions, option => option.value));
+    for (const checkbox of list.querySelectorAll('input[type="checkbox"]')) {
+      checkbox.checked = selectedIds.has(checkbox.value);
+    }
+  }
+
+  for (const picker of pickers) {
+    const select = fields.namedItem(picker.dataset.userPicker);
+    const summary = picker.querySelector('summary');
+    summary.addEventListener('click', event => {
+      if (summary.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+    picker.addEventListener('toggle', () => {
+      if (picker.open) {
+        for (const other of pickers) if (other !== picker) other.open = false;
+        picker.querySelector('.au-picker-search').focus();
+      }
+    });
+    picker.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && picker.open) {
+        picker.open = false;
+        summary.focus();
+      }
+    });
+    picker.querySelector('.au-picker-search').addEventListener('input', () => renderPicker(picker));
+    picker.addEventListener('change', event => {
+      const checkbox = event.target.closest('.au-picker-options input[type="checkbox"]');
+      if (!checkbox) return;
+      const option = Array.from(select.options).find(item => item.value === checkbox.value);
+      if (option) {
+        option.selected = checkbox.checked;
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+    });
+  }
+  document.addEventListener('click', event => {
+    for (const picker of pickers) if (!picker.contains(event.target)) picker.open = false;
+  });
   let scope;
   let controller;
   let loadingOptions = false;
@@ -1253,13 +1320,14 @@ function removeTeamMember(id, name) {
   }
 
   function updateSummary() {
+    pickers.forEach(renderPicker);
     document.getElementById('au-sum-account').textContent = fields.account_id.value
       ? fields.account_id.selectedOptions[0].textContent : '—';
     document.getElementById('au-sum-usertype').textContent = fields.user_type.value
       ? fields.user_type.selectedOptions[0].textContent : '—';
     document.getElementById('au-sum-brands').textContent = fields.brands.selectedOptions.length;
     document.getElementById('au-sum-locations').textContent = fields.locations.selectedOptions.length;
-    document.getElementById('au-sum-active').textContent = fields.active.value === '1' ? 'Pending password setup' : 'Inactive';
+    document.getElementById('au-sum-active').textContent = fields.active.value === '1' ? 'Active' : 'Inactive';
     submit.disabled = saving || Boolean(resendUrl) || !scope || !fields.user_type.value ||
       !fields.brands.selectedOptions.length || !fields.locations.selectedOptions.length || !fields.program.value;
   }
@@ -1325,6 +1393,10 @@ function removeTeamMember(id, name) {
       resendUrl = data.resend_url || '';
       resend.hidden = !resendUrl;
       form.reset();
+      for (const picker of pickers) {
+        picker.open = false;
+        picker.querySelector('.au-picker-search').value = '';
+      }
       scope = null;
       options(fields.brands, [], 'id', 'brand_name');
       fields.brands.disabled = true;

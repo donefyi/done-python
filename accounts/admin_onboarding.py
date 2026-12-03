@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core import signing
 from django.core.mail import send_mail
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 INVITE_SALT = 'done.account-administrator-invitation'
 INVITE_PASSWORD_PREFIX = '!account-invite:'
 USER_INVITE_PREFIX = '!user-invite:'
+ACTIVE_USER_INVITE_PREFIX = '!active-user-invite:'
 INVITE_MAX_AGE = 48 * 60 * 60
 
 
@@ -36,7 +38,10 @@ def invite_fingerprint(user):
 
 
 def pending_account_users():
-    return Users.objects.filter(user_type__gt=0, active=0, password__startswith=USER_INVITE_PREFIX)
+    return Users.objects.filter(user_type__gt=0).filter(
+        Q(active=0, password__startswith=USER_INVITE_PREFIX) |
+        Q(active=1, password__startswith=ACTIVE_USER_INVITE_PREFIX)
+    )
 
 
 def send_administrator_invite(request, user):

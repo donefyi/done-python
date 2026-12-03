@@ -17,7 +17,7 @@ from legacydb.models import (
     UsersTypes, UsersTypesRoles,
 )
 
-from .admin_onboarding import USER_INVITE_PREFIX, send_account_invitation
+from .admin_onboarding import ACTIVE_USER_INVITE_PREFIX, send_account_invitation
 from .create_views import _register_training
 from .views import is_accounts_super_admin
 
@@ -128,8 +128,8 @@ def create_user(data, creator_id):
     start = timezone.make_aware(datetime.combine(data['start_date'], time.min)) if data['start_date'] else now
     user = Users.objects.create(
         ip_address='0.0.0.0', username=None, email=data['email'],
-        password=(USER_INVITE_PREFIX if data['active'] else '!inactive:') + secrets.token_urlsafe(48),
-        dev_password='', active=0, first_name=data['first_name'], last_name=data['last_name'],
+        password=(ACTIVE_USER_INVITE_PREFIX if data['active'] else '!inactive:') + secrets.token_urlsafe(48),
+        dev_password='', active=data['active'], first_name=data['first_name'], last_name=data['last_name'],
         phone=data['phone'], dob=data['dob'], gender=data['gender'] or None,
         user_type=data['user_type'], account_id=account_id, dep_id=data['department'],
         start_date=start, created_on=timestamp, created_by=creator_id,
