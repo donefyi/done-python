@@ -47,7 +47,7 @@ def users_directory_api(request):
         counts['inactive'] = get_inactive_users().count()
         return JsonResponse({
             'counts': counts,
-            'accounts': list(Accounts.objects.filter(delete_acc=0).order_by('company', 'pk').values('id', 'company')),
+            'accounts': list(Accounts.objects.filter(delete_acc=0, status=1).order_by('company', 'pk').values('id', 'company')),
             'types': [{'id': key, 'name': value} for key, value in type_labels.items()],
         })
 
