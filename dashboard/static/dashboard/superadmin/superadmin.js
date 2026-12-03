@@ -2059,21 +2059,119 @@ function toggleMarketing(el){
 }
 
 // ===== Account Owners =====
-let aoCount = 2;
-function addAccountOwner(){
-  const first = document.getElementById('ao-first').value.trim();
-  const last = document.getElementById('ao-last').value.trim();
-  const email = document.getElementById('ao-email').value.trim();
-  const phone = document.getElementById('ao-phone').value.trim();
-  if(!first || !email){ alert('First name and email are required.'); return; }
-  aoCount++;
-  const tbody = document.getElementById('ao-table-body');
-  const row = document.createElement('tr');
-  row.innerHTML = `<td>${aoCount}</td><td><b>${first} ${last}</b></td><td>${email}</td><td>${phone||'—'}</td><td>0</td><td><div class="row-actions"><div class="ra-mini">✎</div><div class="ra-mini danger">🗑</div></div></td>`;
-  tbody.appendChild(row);
-  document.getElementById('ao-count').textContent = `Showing 1 to ${aoCount} of ${aoCount} entries`;
-  ['ao-first','ao-last','ao-email','ao-phone'].forEach(id=>document.getElementById(id).value='');
-}
+(() => {
+  const view = document.getElementById('view-accountowners');
+  const form = document.getElementById('ao-form');
+  const table = document.getElementById('ao-table-body');
+  const status = document.getElementById('ao-status');
+  const submit = document.getElementById('ao-submit');
+  const cancel = document.getElementById('ao-cancel');
+  const heading = document.getElementById('ao-heading');
+  let selected = null;
+  let busy = false;
+
+  function setEditOwner(owner) {
+    selected = owner?.id ?? null;
+    form.reset();
+    if (owner) {
+      for (const name of ['first_name', 'last_name', 'email', 'phone']) {
+        form.elements.namedItem(name).value = owner[name];
+      }
+      form.elements.namedItem('first_name').focus();
+    }
+    heading.textContent = owner ? 'Edit Account Owner' : 'Create Account Owner';
+    submit.textContent = owner ? 'Save changes' : 'Create Account Owner';
+    cancel.hidden = !owner;
+  }
+
+  function renderOwners(owners) {
+    table.replaceChildren();
+    for (const owner of owners) {
+      const row = table.insertRow();
+      for (const value of [`${owner.first_name} ${owner.last_name}`, owner.email, owner.phone, owner.accounts_owned]) {
+        row.insertCell().textContent = value;
+      }
+      const actions = row.insertCell();
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'ra-mini';
+      edit.textContent = 'Edit';
+      edit.addEventListener('click', () => setEditOwner(owner));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'ra-mini danger';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', () => {
+        if (confirm(`Delete ${owner.first_name} ${owner.last_name}?`)) {
+          requestOwners({action: 'delete', id: owner.id});
+        }
+      });
+      actions.append(edit, remove);
+    }
+    if (!owners.length) {
+      const cell = table.insertRow().insertCell();
+      cell.colSpan = 5;
+      cell.textContent = 'No account owners yet.';
+    }
+    document.getElementById('ao-count').textContent = `${owners.length} owner${owners.length === 1 ? '' : 's'}`;
+
+    const dropdown = document.getElementById('ca-account-owner');
+    const previous = dropdown.value;
+    dropdown.replaceChildren(new Option('Select owner', ''), ...owners.map(owner =>
+      new Option(`${owner.first_name} ${owner.last_name}`, owner.id)
+    ));
+    dropdown.value = Array.from(dropdown.options).some(option => option.value === previous) ? previous : '';
+  }
+
+  async function requestOwners(data) {
+    if (busy) return;
+    busy = true;
+    submit.disabled = true;
+    if (data) status.textContent = 'Saving...';
+    try {
+      const response = await fetch(view.dataset.ownersUrl, data ? {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getAccountCSRFToken()},
+        body: JSON.stringify(data),
+      } : {cache: 'no-store'});
+      if (response.redirected) throw new Error('Sign in again to manage account owners.');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not load account owners.');
+      renderOwners(result.owners);
+      if (data) {
+        if (data.action !== 'delete' || selected === data.id) setEditOwner(null);
+        status.textContent = data.action === 'delete' ? 'Owner deleted.' : 'Owner saved.';
+      } else {
+        status.textContent = '';
+      }
+    } catch (error) {
+      status.textContent = error instanceof SyntaxError ? 'Could not load account owners.' : error.message;
+      if (!data) {
+        table.replaceChildren();
+        const cell = table.insertRow().insertCell();
+        cell.colSpan = 5;
+        cell.textContent = 'Unable to load owners.';
+      }
+    } finally {
+      busy = false;
+      submit.disabled = false;
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    requestOwners({
+      ...Object.fromEntries(new FormData(form)),
+      action: selected === null ? 'create' : 'update',
+      id: selected,
+    });
+  });
+  cancel.addEventListener('click', () => setEditOwner(null));
+  new MutationObserver(() => {
+    if (view.classList.contains('active')) requestOwners();
+  }).observe(view, {attributes: true, attributeFilter: ['class']});
+})();
+
 
 // ===== Regions =====
 let rgCount = 2;

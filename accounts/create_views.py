@@ -365,6 +365,8 @@ def create_account_api(request):
         setup_records = []
 
         with transaction.atomic():
+            if not AccountOwner.objects.select_for_update().filter(pk=owner_id).exists():
+                raise ProvisionError('Unknown account owner.')
             # CI create_account(), with explicit defaults required by legacy models.
             account = Accounts.objects.create(
                 company=company, company_name=company,
