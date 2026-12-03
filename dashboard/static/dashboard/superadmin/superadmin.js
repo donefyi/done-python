@@ -8834,12 +8834,7 @@ async function viewAccountDetails(accountId) {
 // ==========================================
 
 function editAccountDetails(accountId) {
-    // Connect this to your existing edit-account
-    // form when its HTML and API are available.
-    alert(
-        `Edit Account ${accountId}: ` +
-        'The account editing form is not connected yet.'
-    );
+    window.location.assign(`/accounts/${accountId}/edit/`);
 }
 
 
@@ -8855,3 +8850,11 @@ window.filterMeetingAssignUsers = filterMeetingAssignUsers;
 window.toggleMeetingAssignDropdown = toggleMeetingAssignDropdown;
 
 
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (new URLSearchParams(window.location.search).get('view') === 'accountlist') {
+        const entry = document.querySelector(".rnav-sub-item[onclick*=\"'accountlist'\"]");
+        switchView('accountlist', entry);
+    }
+});

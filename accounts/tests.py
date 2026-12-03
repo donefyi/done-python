@@ -137,3 +137,45 @@ class PointOfContactTests(TestCase):
         self.assertEqual(_validate_contact({'first_name': ' '}), {})
         with self.assertRaisesMessage(ProvisionError, 'Enter a valid Point of Contact email.'):
             _validate_contact({'email': 'invalid'})
+
+class EditAccountTests(TestCase):
+    def test_account_list_edit_loads_and_saves_the_selected_account(self):
+        from types import SimpleNamespace
+
+        from django.urls import reverse
+
+        from legacydb.models import Accounts
+        from .models import AccountContact
+
+        account = Accounts(id=42, company='Original', company_name='Original', address='Original address')
+        url = reverse('edit_account', args=[account.pk])
+        user = SimpleNamespace(pk=1, is_authenticated=True)
+        with (
+            patch('django.contrib.auth.middleware.auth.get_user', return_value=user),
+            patch('accounts.edit_views.is_accounts_super_admin', return_value=True) as access,
+            patch('accounts.edit_views.get_object_or_404', return_value=account) as load,
+            patch.object(Accounts, 'save') as save,
+        ):
+            page = self.client.get(url)
+            self.assertContains(page, 'value="Original"')
+            self.assertContains(page, 'Back to Account List')
+            response = self.client.post(url, {
+                'company': 'Updated Company',
+                'address': 'Updated address',
+                'email': 'office@example.com',
+                'renudate': '2027-12-15',
+                'contact-first_name': 'Sam',
+                'contact-email': 'sam@example.com',
+            })
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.url, reverse('superadmin_dashboard') + '?view=accountlist')
+            self.assertEqual(load.call_args.kwargs['pk'], 42)
+            self.assertEqual(account.company_name, 'Updated Company')
+            self.assertEqual(account.renudate, date(2027, 12, 15))
+            self.assertIn('company_name', save.call_args.kwargs['update_fields'])
+            self.assertEqual(AccountContact.objects.get(account_id=42).email, 'sam@example.com')
+
+            access.return_value = False
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url, {'company': 'Unauthorized'}).status_code, 403)
+            save.assert_called_once()

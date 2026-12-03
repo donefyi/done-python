@@ -1,0 +1,27 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Account | DONE</title>
+  <link rel="stylesheet" href="{% static 'dashboard/support.css' %}">
+</head>
+<body>
+  <header class="support-header">
+    <a href="{{ back_url }}">DONE <strong>Master Admin</strong></a>
+    <a href="{{ back_url }}">Back to Account List</a>
+  </header>
+  <main class="support-panel support-login">
+    <h1>Edit Account</h1>
+    <form method="post" class="support-form">
+      {% csrf_token %}
+      {{ account_form.as_p }}
+      <h2>Point of Contact</h2>
+      {{ contact_form.as_p }}
+      <button type="submit">Save changes</button>
+      <a href="{{ back_url }}">Cancel</a>
+    </form>
+  </main>
+</body>
+</html>
