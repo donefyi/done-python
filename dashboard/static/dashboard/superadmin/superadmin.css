@@ -1824,3 +1824,24 @@
 #view-createaccount .ca-loc-item { flex-wrap: wrap; }
 #view-createaccount .ca-location-fields { flex: 1 0 100%; }
 #view-createaccount .ca-brand-features { margin-bottom: 10px; }
+
+/* Account view and edit use the Create Account cards and summary. */
+body.account-workspace { height: auto; min-height: 100vh; overflow: auto; }
+.account-workspace .main-wrap { margin-inline: auto; }
+.account-workspace .ca-main { min-width: 0; }
+.account-workspace .ca-card h3, .account-workspace .ca-card h4 { margin: 0 0 6px; }
+.account-workspace .ca-card p, .account-workspace .ca-card li { overflow-wrap: anywhere; }
+.account-workspace .ca-country-block + .ca-country-block { margin-top: 8px; }
+.account-workspace-fields {
+  border: 0; margin: 0; padding: 0; min-width: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.account-workspace-field.full-width, .account-workspace-fields > .errorlist { grid-column: 1 / -1; }
+.account-workspace-fields :disabled { opacity: 1; color: var(--ink-900); }
+.account-workspace .errorlist { color: var(--danger-600); }
+.account-workspace-note { margin-bottom: 12px; }
+.account-workspace .send-btn { width: auto; margin-right: 12px; }
+@media (max-width: 600px) {
+  .account-workspace .main-wrap { padding-inline: 16px; }
+  .account-workspace-fields { grid-template-columns: 1fr; }
+}

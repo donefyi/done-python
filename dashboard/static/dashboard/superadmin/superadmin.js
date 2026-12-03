@@ -8768,70 +8768,9 @@ function initializeAccountsDashboard() {
 // VIEW ACCOUNT DETAILS
 // ==========================================
 
-async function viewAccountDetails(accountId) {
-    try {
-        const response = await fetch(
-            `/accounts/${accountId}/`,
-            {
-                credentials: 'same-origin',
-                headers: {
-                    'Accept': 'application/json'
-                }
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error('Unable to load account details');
-        }
-
-        const data = await response.json();
-
-        if (!data.status) {
-            throw new Error(
-                data.message || 'Account not found'
-            );
-        }
-
-        const account = data.account;
-
-        const contact = account.contact;
-        const contactDetails = contact
-            ? [`${contact.first_name} ${contact.last_name}`.trim(), contact.role, contact.email, contact.phone]
-                .filter(Boolean).join(' · ')
-            : 'None recorded';
-
-        const brandDetails = (account.brand_details || [])
-            .map(brand => (
-                `${brand.name || 'Brand'}: ` +
-                `${brand.locations} locations, ` +
-                formatAccountMoney(brand.annual_income)
-            ))
-            .join('\n');
-
-        alert(
-            `Account: ${account.company}\n` +
-            `Reference: ${account.ref}\n` +
-            `Email: ${account.email || '—'}\n` +
-            `Phone: ${account.phone || '—'}\n` +
-            `Point of Contact: ${contactDetails}\n` +
-            `Brands: ${account.brands}\n` +
-            `Locations: ${account.locations}\n` +
-            `Annual Income: ${formatAccountMoney(account.annual_income)}\n` +
-            `Integration: ${formatAccountMoney(account.integration)}\n` +
-            `Extras: ${formatAccountMoney(account.extras)}\n` +
-            `Total: ${formatAccountMoney(account.total)}\n\n` +
-            `Brand Details:\n${brandDetails || 'No brands'}`
-        );
-
-    } catch (error) {
-        console.error('Account details:', error);
-        alert(error.message);
-    }
+function viewAccountDetails(accountId) {
+    window.location.assign(`/accounts/${accountId}/view/`);
 }
-
-// ==========================================
-// EDIT ACCOUNT PLACEHOLDER
-// ==========================================
 
 function editAccountDetails(accountId) {
     window.location.assign(`/accounts/${accountId}/edit/`);

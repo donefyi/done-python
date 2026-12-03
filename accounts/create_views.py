@@ -206,6 +206,79 @@ def _validate_brands(brands):
     return cleaned
 
 
+def provision_location(brand_id, country_id, location_data, now):
+    loc_name, loc_active, users_count, tz, loc_renewal = location_data
+    location = Locations.objects.create(
+        name=loc_name, number_of_users=users_count,
+        timezone=tz, created_at=now,
+        active=int(loc_active), renew_date=loc_renewal, admin_verification=1,
+        edit_admin_verification=1, is_admin_in_reports=1,
+    )
+    LocationAssignBrands.objects.create(
+        location_id=location.pk, brand_id=brand_id,
+        country_id=country_id, is_video_subtitle=0,
+    )
+    return location
+
+
+def provision_brand(cursor, account_id, brand_data, now):
+    brand_name, custom_app, active, renewal, feature_ids, countries = brand_data
+    timestamp = int(now.timestamp())
+    brand = BrandsData.objects.create(
+        brand_name=brand_name, account_id=account_id,
+        active=int(active), renew_date=renewal, delete_brand=0, custom_app=int(custom_app),
+        add_date=timestamp, activation_date=timestamp,
+        active_until=timestamp + 365 * 24 * 60 * 60,
+    )
+    for feature_id in feature_ids:
+        AssignCompanyFeatureToAccount.objects.create(
+            account_id=account_id, brand_id=brand.pk, company_feature_id=feature_id,
+        )
+    _insert(cursor, 'exams_config', {'brand_id': brand.pk})
+    _insert(cursor, 'eval_permissions', {'permission': '1', 'brand_id': brand.pk})
+    brand_locations = []
+    for country_name, locations in countries:
+        country = Country.objects.create(name=country_name, brand_id=brand.pk, created_on=now)
+        for loc_name, loc_active, users_count, tz, loc_renewal in locations:
+            location = provision_location(
+                brand.pk, country.pk, (loc_name, loc_active, users_count, tz, loc_renewal), now,
+            )
+            brand_locations.append(location.pk)
+
+    # Initialize each brand, rather than accidentally using
+    # the last brand's IDs as in the old CI controller.
+    # Default content is assigned to the brand's first location.
+    primary_location_id = brand_locations[0]
+    department_id = _insert(cursor, 'brand_departments', {
+        'dep_name': 'Human Resources & Administration',
+        'brand_id': brand.pk, 'location_id': primary_location_id,
+    })
+    _insert(cursor, 'assign_by_locations', {
+        'location_id': primary_location_id,
+        'program_id': department_id, 'type': 'departments',
+    })
+    bootcamp_id = _insert(cursor, 'bootcamp_data', {
+        'title': 'Our Orientation Program',
+        'brand_id': brand.pk, 'active': 1,
+        'location_id': primary_location_id,
+    })
+    _insert(cursor, 'assign_by_locations', {
+        'location_id': primary_location_id,
+        'program_id': bootcamp_id, 'type': 'orientation_program',
+    })
+    program_id = _insert(cursor, 'department_programs', {
+        'program_name': 'System Administrator',
+        'dep_id': department_id, 'bootcamp_id': bootcamp_id,
+    })
+    _insert(cursor, 'linked_program', {
+        'dep_id': department_id, 'program_id': program_id,
+    })
+    return brand, brand_locations, {
+        'brand_id': brand.pk, 'department_id': department_id,
+        'program_id': program_id, 'bootcamp_id': bootcamp_id,
+    }
+
+
 @login_required
 @require_POST
 def create_account_api(request):
@@ -335,69 +408,12 @@ def create_account_api(request):
                         account_id=account_id, company_extra_id=extra_id
                     )
 
-                for brand_name, custom_app, active, renewal, feature_ids, countries in brands:
-                    brand = BrandsData.objects.create(
-                        brand_name=brand_name, account_id=account_id,
-                        active=int(active), renew_date=renewal, delete_brand=0, custom_app=int(custom_app),
-                        add_date=timestamp, activation_date=timestamp,
-                        active_until=timestamp + 365 * 24 * 60 * 60,
-                    )
+                for brand_data in brands:
+                    brand, new_locations, setup = provision_brand(cursor, account_id, brand_data, now)
                     brand_ids.append(brand.pk)
-                    for feature_id in feature_ids:
-                        AssignCompanyFeatureToAccount.objects.create(
-                            account_id=account_id, brand_id=brand.pk, company_feature_id=feature_id,
-                        )
-                    _insert(cursor, 'exams_config', {'brand_id': brand.pk})
-                    _insert(cursor, 'eval_permissions', {'permission': '1', 'brand_id': brand.pk})
-                    brand_locations = []
-                    for country_name, locations in countries:
-                        country = Country.objects.create(name=country_name, brand_id=brand.pk, created_on=now)
-                        for loc_name, loc_active, users_count, tz, loc_renewal in locations:
-                            location = Locations.objects.create(
-                                name=loc_name, number_of_users=users_count,
-                                timezone=tz, created_at=now,
-                                active=int(loc_active), renew_date=loc_renewal, admin_verification=1,
-                                edit_admin_verification=1, is_admin_in_reports=1,
-                            )
-                            LocationAssignBrands.objects.create(
-                                location_id=location.pk, brand_id=brand.pk,
-                                country_id=country.pk, is_video_subtitle=0,
-                            )
-                            brand_locations.append(location.pk)
-                            location_ids.append(location.pk)
+                    location_ids.extend(new_locations)
+                    setup_records.append(setup)
 
-                    # Initialize each brand, rather than accidentally using
-                    # the last brand's IDs as in the old CI controller.
-                    # Default content is assigned to the brand's first location.
-                    primary_location_id = brand_locations[0]
-                    department_id = _insert(cursor, 'brand_departments', {
-                        'dep_name': 'Human Resources & Administration',
-                        'brand_id': brand.pk, 'location_id': primary_location_id,
-                    })
-                    _insert(cursor, 'assign_by_locations', {
-                        'location_id': primary_location_id,
-                        'program_id': department_id, 'type': 'departments',
-                    })
-                    bootcamp_id = _insert(cursor, 'bootcamp_data', {
-                        'title': 'Our Orientation Program',
-                        'brand_id': brand.pk, 'active': 1,
-                        'location_id': primary_location_id,
-                    })
-                    _insert(cursor, 'assign_by_locations', {
-                        'location_id': primary_location_id,
-                        'program_id': bootcamp_id, 'type': 'orientation_program',
-                    })
-                    program_id = _insert(cursor, 'department_programs', {
-                        'program_name': 'System Administrator',
-                        'dep_id': department_id, 'bootcamp_id': bootcamp_id,
-                    })
-                    _insert(cursor, 'linked_program', {
-                        'dep_id': department_id, 'program_id': program_id,
-                    })
-                    setup_records.append({
-                        'brand_id': brand.pk, 'department_id': department_id,
-                        'program_id': program_id, 'bootcamp_id': bootcamp_id,
-                    })
 
                 # Users.dep_id is a single ID. Use the first brand as
                 # administrator's primary department; enroll in every brand.

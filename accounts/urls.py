@@ -12,6 +12,7 @@ urlpatterns = [
     path('attendance/clock-out/', views.attendance_clock_out,name='attendance_clock_out'),
     path('dashboard/', views.accounts_dashboard_api,name='accounts_dashboard'),
     path('<int:account_id>/',views.account_detail_api,name='account_detail'),
+    path('<int:account_id>/view/', edit_views.edit_account, {'readonly': True}, name='view_account'),
     path('<int:account_id>/edit/', edit_views.edit_account, name='edit_account'),
 ]
 

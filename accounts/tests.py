@@ -144,7 +144,7 @@ class EditAccountTests(TestCase):
 
         from django.urls import reverse
 
-        from legacydb.models import Accounts
+        from legacydb.models import Accounts, BrandsData
         from .models import AccountContact
 
         account = Accounts(id=42, company='Original', company_name='Original', address='Original address')
@@ -155,10 +155,23 @@ class EditAccountTests(TestCase):
             patch('accounts.edit_views.is_accounts_super_admin', return_value=True) as access,
             patch('accounts.edit_views.get_object_or_404', return_value=account) as load,
             patch.object(Accounts, 'save') as save,
+            patch('accounts.edit_views.BrandsData.objects.filter', return_value=BrandsData.objects.none()),
+            patch('accounts.edit_views.account_configuration', return_value={
+                'brands': [{'brand_name': 'Existing Brand', 'countries': []}],
+                'integrations': [{'title': 'Existing Integration'}],
+            }),
         ):
             page = self.client.get(url)
             self.assertContains(page, 'value="Original"')
             self.assertContains(page, 'Back to Account List')
+            view_url = reverse('view_account', args=[account.pk])
+            readonly = self.client.get(view_url)
+            self.assertContains(readonly, 'View Account')
+            self.assertContains(readonly, 'Existing Brand')
+            self.assertContains(readonly, 'Existing Integration')
+            self.assertContains(readonly, 'disabled')
+            self.assertNotContains(readonly, 'Save changes')
+            self.assertEqual(self.client.post(view_url, {'company': 'Unauthorized'}).status_code, 405)
             response = self.client.post(url, {
                 'company': 'Updated Company',
                 'address': 'Updated address',
