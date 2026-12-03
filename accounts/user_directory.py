@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET
 
 from legacydb.models import Accounts, BrandsData, Locations, UserLocations, Users, UsersBrands, UsersTypes
 
+from .querysets import get_active_users, get_inactive_users
 from .views import is_accounts_super_admin
 
 
@@ -40,10 +41,10 @@ def users_directory_api(request):
         admins = [row['id'] for row in user_types if row['is_admin'] or row['is_god']]
         counts = users.aggregate(
             total=Count('pk'),
-            active_count=Count('pk', filter=Q(active=1)),
             admins=Count('pk', filter=Q(user_type__in=[0, *admins])),
         )
-        counts['inactive'] = counts['total'] - counts['active_count']
+        counts['active_count'] = get_active_users().count()
+        counts['inactive'] = get_inactive_users().count()
         return JsonResponse({
             'counts': counts,
             'accounts': list(Accounts.objects.filter(delete_acc=0).order_by('company', 'pk').values('id', 'company')),
@@ -64,7 +65,7 @@ def users_directory_api(request):
     if len(search) < 3 and account_id is None and user_type is None:
         return JsonResponse({'users': [], 'total': 0, 'page': 1, 'pages': 1})
 
-    users = users.filter(active=1) if status == 'active' else users.exclude(active=1)
+    users = get_active_users() if status == 'active' else get_inactive_users()
     if account_id is not None:
         users = users.filter(account_id=account_id)
     if user_type is not None:

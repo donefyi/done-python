@@ -9,7 +9,7 @@ from django.db.models import Count
 from django.db import connection
 
 
-def get_active_users():
+def _users_with_status(active):
 
     active_accounts = Accounts.objects.filter(
         delete_acc=0,
@@ -21,7 +21,7 @@ def get_active_users():
     )
 
     return Users.objects.filter(
-        active=1,
+        active=active,
         account_id__in=active_accounts
     ).exclude(
         id=449
@@ -30,6 +30,14 @@ def get_active_users():
     ).filter(
         has_location=True
     ).distinct()
+
+def get_active_users():
+    return _users_with_status(1)
+
+
+def get_inactive_users():
+    return _users_with_status(0)
+
 
 def get_active_users_today_count():
 
