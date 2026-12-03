@@ -1,0 +1,44 @@
+<div class="view" id="view-accounthealth">
+  <div class="scroll-col"><div class="main-wrap ah-full">
+    <div class="page-head-row"><div><h1>Account Health</h1><p>Review renewal risk and compare adoption by account and location.</p></div></div>
+    <div class="ah-toolbar">
+      <button class="ai-suggest-btn regen" type="button" data-health-back>Back to Live Now</button>
+      <button class="ai-suggest-btn use" type="button" data-health-candidates aria-pressed="false">Adoption candidates</button>
+      <button class="ai-suggest-btn regen" type="button" data-health-refresh>Refresh</button>
+    </div>
+    <p data-health-status role="status"></p>
+    <div class="ah-summary-grid" data-health-summary></div>
+    <section class="card ah-card">
+      <h2>Adoption against admin activity</h2>
+      <p>Account circles are sized by estimated annual license value. Location circles are sized by assigned users.</p>
+      <div class="ah-toolbar" data-health-location-actions data-locations-url="{% url 'account_health_locations_api' 0 %}" hidden>
+        <button class="ai-suggest-btn regen" data-health-all type="button">Show all accounts</button>
+        <b data-health-location-title></b>
+      </div>
+      <p data-health-location-status role="status"></p>
+      {% include "dashboard/superadmin/views/account_health_chart.html" %}
+      <div class="rtable-wrap" data-health-location-detail hidden>
+        <table class="rtable"><thead><tr><th scope="col">Location</th><th scope="col">Risk</th><th scope="col">Health</th><th scope="col">Active 30 days</th><th scope="col">Users</th><th scope="col">Never logged in</th><th scope="col">Admins active</th></tr></thead>
+          <tbody data-health-location-rows></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card ah-card">
+      <h2 data-health-table-title>Every account, highest risk first</h2>
+      <p>Select an account to see its locations.</p>
+      <div class="rtable-wrap"><table class="rtable ah-table">
+        <thead><tr><th scope="col">Account</th><th scope="col">Risk</th><th scope="col">Health</th><th scope="col">Active 30 days</th><th scope="col">Users</th><th scope="col">Never logged in</th><th scope="col">Admins active</th><th scope="col">Last admin login</th><th scope="col">Est. annual license</th><th scope="col">Renews</th></tr></thead>
+        <tbody data-health-rows></tbody>
+      </table></div>
+    </section>
+    <section class="card ah-card">
+      <h2>How the score works</h2>
+      <ul>
+        <li>User adoption makes up 60% of the score. It reaches full credit at 40% adoption, with a smaller contribution for accounts with fewer than 10 users.</li>
+        <li>Admin activity makes up 40% of the score. It combines the latest admin login (60%) with the share of admins who logged in during the last 30 days (40%). Latest login gets full credit within 7 days, half at 30 days, and none at 60 days.</li>
+        <li>Under 25 is high risk, 25–44 is at risk, 45–69 is watch, and 70 or above is low risk. Fewer than 5 users or under 5% adoption also triggers high risk.</li>
+        <li>Accounts without eligible users are excluded. Location scores use only users and admins assigned to that location.</li>
+      </ul>
+    </section>
+  </div></div>
+</div>

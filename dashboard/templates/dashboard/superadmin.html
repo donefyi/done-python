@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link rel="stylesheet" href="{% static 'dashboard/superadmin/superadmin.css' %}?v=user-pickers">
+<link rel="stylesheet" href="{% static 'dashboard/superadmin/superadmin.css' %}?v=account-health">
 </head>
 <body>
 
@@ -20,6 +20,7 @@
   <div class="main-content">
 
 {% include "dashboard/superadmin/views/dashboard.html" %}
+{% include "dashboard/superadmin/views/account_health.html" %}
 {% include "dashboard/superadmin/views/task_manager.html" %}
 {% include "dashboard/superadmin/views/account_list.html" %}
 {% include "dashboard/superadmin/views/create_account.html" %}
@@ -80,5 +81,6 @@
 {{ account_pricing_data|json_script:"account-pricing-data" }}
 <script src="{% static 'dashboard/superadmin/superadmin.js' %}?v=user-pickers"></script>
 <script src="{% static 'dashboard/live_help_inbox.js' %}?v=ai-filter" defer></script>
+<script src="{% static 'dashboard/account_health.js' %}" defer></script>
 </body>
 </html>

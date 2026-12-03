@@ -1,0 +1,10 @@
+<section class="card ah-card" id="account-health-preview" data-health-url="{% url 'account_health_api' %}">
+  <div class="ah-header">
+    <div><h2>Account Health</h2><p>Renewal risk from user and admin logins. Select an account to see its locations.</p></div>
+    <button class="ai-suggest-btn regen" type="button" data-open-account-health>Full view</button>
+    <button class="ai-suggest-btn use" type="button" data-open-adoption>Adoption candidates</button>
+  </div>
+  <p data-health-status role="status"></p>
+  <div class="ah-inline-metrics" data-health-summary></div>
+  {% include "dashboard/superadmin/views/account_health_chart.html" %}
+</section>
