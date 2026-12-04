@@ -1,0 +1,38 @@
+﻿<div class="rtable-wrap">
+  <table class="rtable">
+    <thead><tr><th scope="col">Title</th><th scope="col">Message</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Created by</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+      {% for suggestion in page %}
+        <tr>
+          <th scope="row">{{ suggestion.subject|default:"Untitled" }}</th>
+          <td>
+            {% if suggestion.message|length > 180 %}
+              <details><summary>{{ suggestion.message|truncatechars:180 }}</summary><div>{{ suggestion.message|linebreaksbr }}</div></details>
+            {% else %}
+              {{ suggestion.message|linebreaksbr|default:"—" }}
+            {% endif %}
+          </td>
+          <td>{{ suggestion.status_label }}</td>
+          <td>{{ suggestion.created|date:"d M Y, H:i" }}</td>
+          <td>{{ suggestion.author }}</td>
+          <td>
+            <form method="post" action="{% url 'suggestion_status' suggestion.id %}">
+              {% csrf_token %}
+              {% if suggestion.status != 3 %}<button class="ai-suggest-btn regen" type="submit" name="status" value="3">Accept</button>{% endif %}
+              {% if suggestion.status != 0 %}<button class="ai-suggest-btn regen" type="submit" name="status" value="0">Reject</button>{% endif %}
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No suggestions found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.paginator.count %}
+  <div class="wiki-actions">
+    {% if page.has_previous %}<button class="ai-suggest-btn regen" type="button" data-suggestions-page="{{ page.previous_page_number }}">Previous</button>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} suggestions</span>
+    {% if page.has_next %}<button class="ai-suggest-btn regen" type="button" data-suggestions-page="{{ page.next_page_number }}">Next</button>{% endif %}
+  </div>
+{% endif %}
