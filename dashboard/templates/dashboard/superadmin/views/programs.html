@@ -1,0 +1,46 @@
+﻿{% if dashboard_super_admin or 'programs_view' in dashboard_permissions %}
+<div class="view" id="view-programs" data-list-url="{% url 'advanced_program_list' %}"
+     data-options-url="{% url 'advanced_program_options' %}" data-status-url="{% url 'advanced_program_status' 0 %}">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row"><div><h1>Programs</h1><p>Manage advanced programs across accounts and locations.</p></div></div>
+    <section class="card ca-card">
+      <h2 class="sect-label">Advanced Programs</h2>
+      <form id="advanced-program-search">
+        <div class="field-row">
+          <label><span class="field-label">Program title</span><input type="search" name="q" class="field-input" maxlength="250"></label>
+        </div>
+        <button class="ai-suggest-btn regen" type="submit">Search</button>
+      </form>
+      <p id="advanced-program-list-status" role="status"></p>
+      <div class="rtable-wrap"><table class="rtable">
+        <thead><tr><th scope="col">Program</th><th scope="col">Location</th><th scope="col">Brand</th><th scope="col">Account</th><th scope="col">Status</th>{% if dashboard_super_admin %}<th scope="col">Action</th>{% endif %}</tr></thead>
+        <tbody id="advanced-program-rows"></tbody>
+      </table></div>
+      <div class="wiki-actions">
+        <button class="ai-suggest-btn regen" type="button" id="advanced-program-prev" disabled>Previous</button>
+        <button class="ai-suggest-btn regen" type="button" id="advanced-program-next" disabled>Next</button>
+      </div>
+    </section>
+    {% if dashboard_super_admin %}
+    <section class="card ca-card">
+      <h2 class="sect-label">Copy an Advanced Program</h2>
+      <p>Select a destination to copy the program, its sessions, and quiz questions and answers.</p>
+      <form id="advanced-program-copy" method="post" action="{% url 'advanced_program_copy' %}">
+        {% csrf_token %}
+        <fieldset class="notification-fields" disabled>
+          <div class="field-row">
+            <label><span class="field-label">Account</span><select name="account" class="field-select" required></select></label>
+            <label><span class="field-label">Brand</span><select name="brand" class="field-select" required></select></label>
+            <label><span class="field-label">Country</span><select name="country" class="field-select" required></select></label>
+            <label><span class="field-label">Location</span><select name="location" class="field-select" required></select></label>
+          </div>
+          <label><span class="field-label">Source program</span><select name="program" class="field-select" required></select></label>
+          <div class="wiki-actions"><button class="ai-suggest-btn use" type="submit">Copy Program</button></div>
+        </fieldset>
+        <p id="advanced-program-copy-status" role="status"></p>
+      </form>
+    </section>
+    {% endif %}
+  </div></div>
+</div>
+{% endif %}

@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path, reverse_lazy
 
-from . import account_health, notification_views, pricing, suggestion_views, support_views, views, wiki_views
+from . import account_health, notification_views, pricing, program_views, suggestion_views, support_views, views, wiki_views
 
 website_chat = support_views.allow_website_chat_frame(support_views.live_help)
 website_chat_login = support_views.allow_website_chat_frame(LoginView.as_view(
@@ -14,6 +14,10 @@ website_chat_logout = support_views.allow_website_chat_frame(LogoutView.as_view(
 ))
 
 urlpatterns = [
+    path('superadmin/programs/', program_views.program_list, name='advanced_program_list'),
+    path('superadmin/programs/options/', program_views.program_options, name='advanced_program_options'),
+    path('superadmin/programs/copy/', program_views.program_copy, name='advanced_program_copy'),
+    path('superadmin/programs/<int:program_id>/status/', program_views.program_status, name='advanced_program_status'),
     path('superadmin/notifications/', notification_views.notification_rules, name='notification_rules'),
     path('superadmin/notifications/<int:rule_id>/', notification_views.notification_rules, name='notification_rule_detail'),
     path('superadmin/suggestions/', suggestion_views.suggestions_list, name='suggestions_list'),
