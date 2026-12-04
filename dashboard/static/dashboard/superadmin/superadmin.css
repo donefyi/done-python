@@ -1587,49 +1587,16 @@
     padding: 12px;
     color: #888;
 }
-/* Permission checkbox */
-.perm-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+.permission-checkbox {
+    width: 18px;
+    height: 18px;
     margin: 0;
+    vertical-align: middle;
+    accent-color: var(--success-600);
     cursor: pointer;
 }
+.permission-checkbox:disabled { cursor: default; }
 
-.perm-toggle input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.perm-toggle .perm-chk {
-    cursor: pointer;
-    transition: background 0.2s ease;
-}
-
-.perm-toggle input:disabled + .perm-chk {
-    cursor: default;
-    opacity: 0.85;
-}
-.perm-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    margin: 0;
-}
-
-.perm-toggle input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-    pointer-events: none;
-}
-
-.perm-toggle .perm-chk {
-    pointer-events: none;
-}
 .meeting-avatar-img {
     width: 30px;
     height: 30px;

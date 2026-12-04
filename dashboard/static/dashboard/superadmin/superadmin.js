@@ -150,7 +150,6 @@ function renderPermissionMatrix() {
         const key = escapePermissionHTML(permission.permission_key);
         const label = escapePermissionHTML(permission.label);
 
-        const superAdmin = permission.super_admin;
         const admin = permission.admin;
         const developer = permission.developer;
 
@@ -164,35 +163,15 @@ function renderPermissionMatrix() {
                 </td>
 
                 <td>
-                    <label class="perm-toggle">
-                        <input
-                            type="checkbox"
-                            class="permission-checkbox"
-                            data-key="${key}"
-                            data-role="admin"
-                            ${admin ? 'checked' : ''}
-                            ${permissionCanEdit ? '' : 'disabled'}
-                        >
-                        <span class="perm-chk ${admin ? 'on' : 'off'}">
-                            ${admin ? '✓' : ''}
-                        </span>
-                    </label>
+                    <input type="checkbox" class="permission-checkbox"
+                           aria-label="admin access for ${label}" data-key="${key}" data-role="admin"
+                           ${admin ? 'checked' : ''} ${permissionCanEdit ? '' : 'disabled'}>
                 </td>
 
                 <td>
-                    <label class="perm-toggle">
-                        <input
-                            type="checkbox"
-                            class="permission-checkbox"
-                            data-key="${key}"
-                            data-role="developer"
-                            ${developer ? 'checked' : ''}
-                            ${permissionCanEdit ? '' : 'disabled'}
-                        >
-                        <span class="perm-chk ${developer ? 'on' : 'off'}">
-                            ${developer ? '✓' : ''}
-                        </span>
-                    </label>
+                    <input type="checkbox" class="permission-checkbox"
+                           aria-label="developer access for ${label}" data-key="${key}" data-role="developer"
+                           ${developer ? 'checked' : ''} ${permissionCanEdit ? '' : 'disabled'}>
                 </td>
 
             </tr>
@@ -205,36 +184,12 @@ function renderPermissionMatrix() {
         saveArea.style.display = permissionCanEdit ? 'block' : 'none';
     }
 
-    // Update checkbox appearance when changed
-    tbody.querySelectorAll('.permission-checkbox').forEach(function(checkbox) {
-
-            checkbox.addEventListener('click', function(event) {
-                event.stopPropagation();
-            });
-
-            checkbox.addEventListener('change', function() {
-
-                const indicator = this.parentElement.querySelector('.perm-chk');
-
-                if (this.checked) {
-                    indicator.classList.remove('off');
-                    indicator.classList.add('on');
-                    indicator.textContent = '✓';
-                } else {
-                    indicator.classList.remove('on');
-                    indicator.classList.add('off');
-                    indicator.textContent = '';
-                }
-
-                const message = document.getElementById('perm-save-message');
-
-                if (message) {
-                    message.style.color = '#b7791f';
-                    message.textContent = 'Unsaved changes';
-                }
-            });
-
-        });
+    tbody.onchange = event => {
+        if (!event.target.matches('.permission-checkbox')) return;
+        const message = document.getElementById('perm-save-message');
+        message.style.color = '#b7791f';
+        message.textContent = 'Unsaved changes';
+    };
 }
 
 
@@ -258,11 +213,11 @@ async function savePermissions() {
         const updates = permissionRows.map(permission => {
 
             const adminCheckbox = document.querySelector(
-                `.permission-checkbox[data-key="${permission.permission_key}"][data-role="admin"]`
+                `.permission-checkbox[data-key="${CSS.escape(permission.permission_key)}"][data-role="admin"]`
             );
 
             const developerCheckbox = document.querySelector(
-                `.permission-checkbox[data-key="${permission.permission_key}"][data-role="developer"]`
+                `.permission-checkbox[data-key="${CSS.escape(permission.permission_key)}"][data-role="developer"]`
             );
 
             if (!adminCheckbox || !developerCheckbox) {
@@ -299,8 +254,7 @@ async function savePermissions() {
         message.style.color = '#198754';
         message.textContent = data.message;
 
-        // Refresh permissions from database
-        await loadPermissions();
+
 
     } catch (error) {
 
@@ -5143,10 +5097,6 @@ function highlightPermCol(el, idx){
   });
   document.querySelectorAll('#perm-matrix-table thead th').forEach((th,i)=>{ if(i !== 0 && i !== idx) th.classList.add('col-dim'); });
 }
-document.querySelectorAll('#perm-matrix-body tr:not(.matrix-cat-hdr) td:not(.area-cell)').forEach(td=>{
-  const v = td.textContent.trim();
-  td.innerHTML = v === '1' ? '<span class="perm-chk on">✓</span>' : '<span class="perm-chk off"></span>';
-});
 
 setInterval(function () {
 
