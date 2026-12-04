@@ -81,9 +81,9 @@
 
         <div class="chip-row">
           <div class="stat-chip red clickable my-tasks-chip"><div class="dot2"></div><div class="my-tasks-chip-txt" onclick="jumpToInstantFix()"><div class="l" style="font-size:14px; color:var(--navy-950); font-weight:700; margin-bottom:0;">My Tasks</div></div><button class="my-tasks-chip-btn" onclick="event.stopPropagation(); openCreateItem('instant')">+ Create Item</button></div>
-          <div class="stat-chip blue clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Tasks</div></div></div>
-          <div class="stat-chip green clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Invites</div></div></div>
-          <div class="stat-chip gold clickable" onclick="switchViewByName('livehelp')"><div class="dot2"></div><div><div class="n" id="dashboard-live-help-count" aria-live="polite">{{ unresolved_live_help_count }}</div><div class="l">Live Help <span>· Unresolved</span></div></div></div>
+          {% if dashboard_super_admin or 'weeklymeeting' in dashboard_pages %}<div class="stat-chip blue clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Tasks</div></div></div>{% endif %}
+          {% if dashboard_super_admin or 'weeklymeeting' in dashboard_pages %}<div class="stat-chip green clickable" onclick="switchViewByName('weeklymeeting')"><div class="dot2"></div><div><div class="n">0</div><div class="l">Meeting Invites</div></div></div>{% endif %}
+          {% if dashboard_super_admin or 'livehelp' in dashboard_pages %}<div class="stat-chip gold clickable" onclick="switchViewByName('livehelp')"><div class="dot2"></div><div><div class="n" id="dashboard-live-help-count" aria-live="polite">{{ unresolved_live_help_count }}</div><div class="l">Live Help <span>· Unresolved</span></div></div></div>{% endif %}
         </div>
 
         <div class="grid-2">
@@ -252,10 +252,10 @@
 
         <div class="board-head"><div><h2>Quick Access</h2><p>Jump straight to the tools that run day to day.</p></div></div>
         <div class="tile-grid">
-          <div class="tile c1" onclick="switchViewByName('devreport')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/></svg></div><div class="tile-txt"><b>Development Report</b><span>Team logins &amp; task performance</span></div></div>
-          <div class="tile c2" onclick="switchViewByName('weeklymeeting')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="4" x2="9" y2="20"/></svg></div><div class="tile-txt"><b>Weekly Meeting</b><span>Agenda, notes &amp; assignments</span></div></div>
-          <div class="tile c3" onclick="switchViewByName('timeoff')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg></div><div class="tile-txt"><b>Time Off</b><span>Calendar, balances &amp; requests</span></div></div>
-          <div class="tile c4" onclick="switchViewByName('livehelp')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a6 6 0 1 0-11.3 2.7L5 18l5.3-1.7A6 6 0 0 0 18 10Z"/></svg></div><div class="tile-txt"><b>Live Help</b><span>Support conversations</span></div></div>
+          {% if dashboard_super_admin or 'devreport' in dashboard_pages %}<div class="tile c1" onclick="switchViewByName('devreport')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/></svg></div><div class="tile-txt"><b>Development Report</b><span>Team logins &amp; task performance</span></div></div>{% endif %}
+          {% if dashboard_super_admin or 'weeklymeeting' in dashboard_pages %}<div class="tile c2" onclick="switchViewByName('weeklymeeting')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="4" x2="9" y2="20"/></svg></div><div class="tile-txt"><b>Weekly Meeting</b><span>Agenda, notes &amp; assignments</span></div></div>{% endif %}
+          {% if dashboard_super_admin or 'timeoff' in dashboard_pages %}<div class="tile c3" onclick="switchViewByName('timeoff')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg></div><div class="tile-txt"><b>Time Off</b><span>Calendar, balances &amp; requests</span></div></div>{% endif %}
+          {% if dashboard_super_admin or 'livehelp' in dashboard_pages %}<div class="tile c4" onclick="switchViewByName('livehelp')"><div class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a6 6 0 1 0-11.3 2.7L5 18l5.3-1.7A6 6 0 0 0 18 10Z"/></svg></div><div class="tile-txt"><b>Live Help</b><span>Support conversations</span></div></div>{% endif %}
         </div>
 
         <div class="board-head"><div><h2>Platform Pulse</h2><p>The numbers behind the whole operation, at a glance.</p></div></div>
@@ -268,7 +268,7 @@
           <div class="pp-tile"><b>{{get_sessions_count.total_sessions}}</b><span>Sessions</span></div>
         </div>
 
-        {% include "dashboard/superadmin/views/account_health_preview.html" %}
+        {% if dashboard_super_admin %}{% include "dashboard/superadmin/views/account_health_preview.html" %}{% endif %}
       </div></div>
     </div>
 

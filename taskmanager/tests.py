@@ -43,7 +43,7 @@ class DevelopmentReportTests(SimpleTestCase):
             patch('taskmanager.views.MasterAdminTeamRole.objects.filter') as roles,
             patch('taskmanager.views.Users.objects.filter'),
             patch('taskmanager.views.Attendance.objects.filter') as attendance,
-            patch('taskmanager.views.has_permission', return_value=True),
+            patch('taskmanager.views.has_permission', side_effect=lambda user_id, key: key in ('development_report_own', 'summary_team_stats')),
             patch('taskmanager.views.close_expired_attendance'),
             patch('taskmanager.views.timezone.now', return_value=now),
             patch('taskmanager.views.Development.objects.filter'),
@@ -57,6 +57,7 @@ class DevelopmentReportTests(SimpleTestCase):
             ),
         ):
             roles.return_value.first.return_value = SimpleNamespace(role='DEVELOPER')
+            roles.return_value.values_list.return_value = [7]
             attendance.return_value.values.return_value.distinct.return_value.count.return_value = 0
             response = development_report_api(request)
             summary_response = summary_api(summary_request)

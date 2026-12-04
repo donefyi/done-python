@@ -343,7 +343,7 @@ def account_configuration(account_id):
 @login_required(login_url='superadmin_login')
 @require_http_methods(['GET', 'POST'])
 def edit_account(request, account_id, *, readonly=False):
-    if not is_accounts_super_admin(request.user.pk):
+    if not (readonly and getattr(request, "dashboard_granted", False)) and not is_accounts_super_admin(request.user.pk):
         return HttpResponseForbidden()
 
     if readonly and request.method != 'GET':

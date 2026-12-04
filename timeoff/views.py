@@ -439,7 +439,7 @@ def time_off_dashboard_api(request):
     # CHECK SUPER ADMIN
     # =====================================
 
-    super_admin = is_super_admin(current_user_id)
+    super_admin = is_super_admin(current_user_id) or 'timeoff_approve' in getattr(request, 'dashboard_permissions', ())
 
     # =====================================
     # GET USERS TO DISPLAY
@@ -703,10 +703,10 @@ def time_off_dashboard_api(request):
 @require_POST
 @transaction.atomic
 def decide_leave_request_api(request, leave_id):
-    if not is_super_admin(request.user.pk):
+    if not (getattr(request, "dashboard_granted", False) or is_super_admin(request.user.pk)):
         return JsonResponse({
             'status': False,
-            'message': 'Only Super Admin can approve or decline leave.'
+            'message': 'You do not have permission to approve or decline leave.'
         }, status=403)
 
     decision = request.POST.get('decision', '').strip().lower()
@@ -965,7 +965,7 @@ def submit_leave_request_api(request):
 def time_off_calendar_api(request):
 
     current_user_id = request.user.pk
-    super_admin = is_super_admin(current_user_id)
+    super_admin = is_super_admin(current_user_id) or 'timeoff_approve' in getattr(request, 'dashboard_permissions', ())
 
     try:
         year = int(

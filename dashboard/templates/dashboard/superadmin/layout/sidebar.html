@@ -2,69 +2,77 @@
   <div class="rail">
     <div class="rail-brand">
       <div class="rail-brand-row"><div class="rail-mark">D!</div><div class="rail-brand-txt"><b>DONE</b><span>MASTER ADMIN</span></div></div>
-      <span class="rail-env-tag">● Super Admin Access</span>
+      <span class="rail-env-tag">● {{ dashboard_role_label }} Access</span>
     </div>
 
     <div class="rail-nav">
-      <div class="rnav-item active" onclick="switchView('dashboard', this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Dashboard</div>
+      {% if dashboard_super_admin or 'dashboard' in dashboard_pages %}<div class="rnav-item active" onclick="switchView('dashboard', this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Dashboard</div>{% endif %}
 
       <div class="rnav-item expanded" onclick="toggleDevelopers(this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="8,6 3,12 8,18"/><polyline points="16,6 21,12 16,18"/></svg></span>Developers<span class="chev">›</span></div>
       <div class="rnav-sub open" id="dev-sub">
-        <div class="rnav-sub-item" id="nav-live-now" onclick="switchView('dashboard', this)"><span class="dot"></span>Live Now</div>
-        <div class="rnav-sub-item" onclick="switchView('taskmanager', this)"><span class="dot"></span>Task Manager</div>
-        <div class="rnav-sub-item" onclick="switchView('teamaccounts', this)"><span class="dot"></span>Team Accounts</div>
-        <div class="rnav-sub-item" onclick="switchView('accesspermissions', this)"><span class="dot"></span>Access &amp; Permissions</div>
-        <div class="rnav-sub-item" onclick="switchView('devreport', this)"><span class="dot"></span>Development Report</div>
-        <div class="rnav-sub-item" onclick="switchView('summary', this)"><span class="dot"></span>Summary</div>
-        <div class="rnav-sub-item" onclick="switchView('weeklymeeting', this)"><span class="dot"></span>Weekly Meeting</div>
-        <div class="rnav-sub-item" onclick="switchView('timeoff', this)"><span class="dot"></span>Time Off</div>
-        <div class="rnav-sub-item" onclick="switchView('livehelp', this)"><span class="dot"></span>Live Help</div>
+        {% if dashboard_super_admin or 'dashboard' in dashboard_pages %}<div class="rnav-sub-item" id="nav-live-now" onclick="switchView('dashboard', this)"><span class="dot"></span>Live Now</div>{% endif %}
+        {% if dashboard_super_admin or 'taskmanager' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('taskmanager', this)"><span class="dot"></span>Task Manager</div>{% endif %}
+        {% if dashboard_super_admin or 'teamaccounts' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('teamaccounts', this)"><span class="dot"></span>Team Accounts</div>{% endif %}
+        {% if dashboard_super_admin or 'accesspermissions' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('accesspermissions', this)"><span class="dot"></span>Access &amp; Permissions</div>{% endif %}
+        {% if dashboard_super_admin or 'devreport' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('devreport', this)"><span class="dot"></span>Development Report</div>{% endif %}
+        {% if dashboard_super_admin or 'summary' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('summary', this)"><span class="dot"></span>Summary</div>{% endif %}
+        {% if dashboard_super_admin or 'weeklymeeting' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('weeklymeeting', this)"><span class="dot"></span>Weekly Meeting</div>{% endif %}
+        {% if dashboard_super_admin or 'timeoff' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('timeoff', this)"><span class="dot"></span>Time Off</div>{% endif %}
+        {% if dashboard_super_admin or 'livehelp' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('livehelp', this)"><span class="dot"></span>Live Help</div>{% endif %}
       </div>
 
+      {% if dashboard_super_admin or 'accountlist' in dashboard_pages or 'revenuereports' in dashboard_pages %}
       <div class="rnav-item" onclick="toggleAccounts(this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></span>Accounts<span class="chev">›</span></div>
       <div class="rnav-sub" id="acc-sub">
-        <div class="rnav-sub-item" onclick="switchView('accountlist', this)"><span class="dot"></span>Account List</div>
-        <div class="rnav-sub-item" onclick="switchView('createaccount', this)"><span class="dot"></span>Create Account</div>
-        <div class="rnav-sub-item" onclick="switchView('masterpricing', this)"><span class="dot"></span>Master Pricing</div>
-        <div class="rnav-sub-item" onclick="switchView('accountowners', this)"><span class="dot"></span>Account Owners</div>
-        <div class="rnav-sub-item" onclick="switchView('regions', this)"><span class="dot"></span>Regions</div>
-        <div class="rnav-sub-item" onclick="switchView('partners', this)"><span class="dot"></span>Partners</div>
-        <div class="rnav-sub-item" onclick="switchView('revenuereports', this)"><span class="dot"></span>Revenue Reports</div>
+        {% if dashboard_super_admin or 'accountlist' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('accountlist', this)"><span class="dot"></span>Account List</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" onclick="switchView('createaccount', this)"><span class="dot"></span>Create Account</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" onclick="switchView('masterpricing', this)"><span class="dot"></span>Master Pricing</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" onclick="switchView('accountowners', this)"><span class="dot"></span>Account Owners</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" onclick="switchView('regions', this)"><span class="dot"></span>Regions</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" onclick="switchView('partners', this)"><span class="dot"></span>Partners</div>{% endif %}
+        {% if dashboard_super_admin or 'revenuereports' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('revenuereports', this)"><span class="dot"></span>Revenue Reports</div>{% endif %}
       </div>
+      {% endif %}
+      {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}
       <div class="rnav-item" onclick="toggleMarketing(this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 8h18"/><path d="M8 21h8"/></svg></span>Marketing<span class="chev">›</span></div>
       <div class="rnav-sub" id="mkt-sub">
-        <div class="rnav-sub-item" onclick="switchView('myinbox', this)"><span class="dot"></span>My Inbox</div>
-        <div class="rnav-sub-item" onclick="switchView('prospects', this)"><span class="dot"></span>Prospects &amp; Funnel</div>
-        <div class="rnav-sub-item" onclick="switchView('salescalendar', this)"><span class="dot"></span>Sales Calendar</div>
-        <div class="rnav-sub-item" onclick="switchView('sentemails', this)"><span class="dot"></span>Sent Emails</div>
-        <div class="rnav-sub-item" onclick="switchView('traininglibrary', this)"><span class="dot"></span>Training Library</div>
-        <div class="rnav-sub-item" onclick="switchView('offertemplates', this)"><span class="dot"></span>Offer Templates</div>
-        <div class="rnav-sub-item" onclick="switchView('autoemail', this)"><span class="dot"></span>Auto Email Tool</div>
-        <div class="rnav-sub-item" onclick="switchView('feedcomposer', this)"><span class="dot"></span>Feed Composer</div>
-        <div class="rnav-sub-item" onclick="switchView('journey', this)"><span class="dot"></span>Customer Journey</div>
-        <div class="rnav-sub-item" onclick="switchView('ads', this)"><span class="dot"></span>In-Feed Ads</div>
-        <div class="rnav-sub-item" onclick="switchView('referralcodes', this)"><span class="dot"></span>Referral Codes</div>
-        <div class="rnav-sub-item" onclick="switchView('videolibrary', this)"><span class="dot"></span>Video Library</div>
-        <div class="rnav-sub-item" onclick="switchView('campaignhistory', this)"><span class="dot"></span>Campaign History</div>
-        <div class="rnav-sub-item" onclick="switchView('marketingteam', this)"><span class="dot"></span>Marketing Team</div>
-        <div class="rnav-sub-item" onclick="switchView('revenueideas', this)"><span class="dot"></span>Revenue Ideas</div>
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('myinbox', this)"><span class="dot"></span>My Inbox</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('prospects', this)"><span class="dot"></span>Prospects &amp; Funnel</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('salescalendar', this)"><span class="dot"></span>Sales Calendar</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('sentemails', this)"><span class="dot"></span>Sent Emails</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('traininglibrary', this)"><span class="dot"></span>Training Library</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('offertemplates', this)"><span class="dot"></span>Offer Templates</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('autoemail', this)"><span class="dot"></span>Auto Email Tool</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('feedcomposer', this)"><span class="dot"></span>Feed Composer</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('journey', this)"><span class="dot"></span>Customer Journey</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('ads', this)"><span class="dot"></span>In-Feed Ads</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('referralcodes', this)"><span class="dot"></span>Referral Codes</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('videolibrary', this)"><span class="dot"></span>Video Library</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('campaignhistory', this)"><span class="dot"></span>Campaign History</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('marketingteam', this)"><span class="dot"></span>Marketing Team</div>{% endif %}
+        {% if dashboard_super_admin or 'marketing_view' in dashboard_permissions %}<div class="rnav-sub-item" onclick="switchView('revenueideas', this)"><span class="dot"></span>Revenue Ideas</div>{% endif %}
       </div>
+      {% endif %}
+      {% if dashboard_super_admin or 'userslist' in dashboard_pages %}
       <div class="rnav-item" onclick="toggleUsers(this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-5.7 6-5.7S15 16.4 15 20"/><circle cx="17.3" cy="9" r="2.2"/><path d="M15.9 14.3c2.4 0.1 4.6 1.6 5 5.7"/></svg></span>Users / Admin User<span class="chev">›</span></div>
       <div class="rnav-sub" id="usr-sub">
-        <div class="rnav-sub-item" onclick="switchView('userslist', this)"><span class="dot"></span>All Users</div>
-        <div class="rnav-sub-item" onclick="switchView('adduser', this)"><span class="dot"></span>Add User</div>
+        {% if dashboard_super_admin or 'userslist' in dashboard_pages %}<div class="rnav-sub-item" onclick="switchView('userslist', this)"><span class="dot"></span>All Users</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" onclick="switchView('adduser', this)"><span class="dot"></span>Add User</div>{% endif %}
       </div>
-      <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>Notifications</div>
-      <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L19 9l-4.5 3.3L15.8 18 12 15l-3.8 3 1.3-5.7L5 9l5.1-1.2L12 3Z"/></svg></span>AI Prompts</div>
-      <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg></span>Roles &amp; Permission</div>
-      <div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-4 10 4-10 4-10-4Z"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4"/></svg></span>Programs</div>
+      {% endif %}
+      {% if dashboard_super_admin or 'notifications_manage' in dashboard_permissions %}<div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>Notifications</div>{% endif %}
+      {% if dashboard_super_admin or 'ai_prompts_manage' in dashboard_permissions %}<div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L19 9l-4.5 3.3L15.8 18 12 15l-3.8 3 1.3-5.7L5 9l5.1-1.2L12 3Z"/></svg></span>AI Prompts</div>{% endif %}
+      {% if dashboard_super_admin or 'platform_roles_manage' in dashboard_permissions %}<div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg></span>Roles &amp; Permission</div>{% endif %}
+      {% if dashboard_super_admin or 'programs_view' in dashboard_permissions %}<div class="rnav-item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-4 10 4-10 4-10-4Z"/><path d="M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4"/></svg></span>Programs</div>{% endif %}
+      {% if dashboard_super_admin or 'wikilist' in dashboard_pages %}
       <div class="rnav-item" onclick="this.classList.toggle('expanded'); this.nextElementSibling.classList.toggle('open')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/></svg></span>Wiki<span class="chev" aria-hidden="true">&#8250;</span></div>
       <div class="rnav-sub" id="wiki-sub">
-        <div class="rnav-sub-item" id="nav-wiki-list" onclick="switchView('wikilist', this)"><span class="dot"></span>Wiki List</div>
-        <div class="rnav-sub-item" id="nav-wiki-create" onclick="switchView('wikicreate', this)"><span class="dot"></span>Create Wiki</div>
-        <div class="rnav-sub-item" id="nav-wiki-categories" onclick="switchView('wikicategories', this)"><span class="dot"></span>Categories</div>
+        {% if dashboard_super_admin or 'wikilist' in dashboard_pages %}<div class="rnav-sub-item" id="nav-wiki-list" onclick="switchView('wikilist', this)"><span class="dot"></span>Wiki List</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" id="nav-wiki-create" onclick="switchView('wikicreate', this)"><span class="dot"></span>Create Wiki</div>{% endif %}
+        {% if dashboard_super_admin %}<div class="rnav-sub-item" id="nav-wiki-categories" onclick="switchView('wikicategories', this)"><span class="dot"></span>Categories</div>{% endif %}
       </div>
-      <a class="rnav-item{% if show_suggestions %} active{% endif %}" id="nav-suggestions" href="{% url 'suggestions_list' %}" style="text-decoration:none"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V16h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/><path d="M9 18h6M10 21h4"/></svg></span>Suggestions</a>
+      {% endif %}
+      {% if dashboard_super_admin or 'suggestions' in dashboard_pages %}<a class="rnav-item{% if show_suggestions %} active{% endif %}" id="nav-suggestions" href="{% url 'suggestions_list' %}" style="text-decoration:none"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V16h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/><path d="M9 18h6M10 21h4"/></svg></span>Suggestions</a>{% endif %}
     </div>
 
     <div class="rail-foot">DONE MASTER ADMIN v1.0<br>© Copyright 2026 · Internal Use Only</div>

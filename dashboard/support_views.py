@@ -14,6 +14,8 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from legacydb.models import Users
 
+from teamaccounts.dashboard_access import dashboard_access
+
 from .models import SupportConversation, SupportImage, SupportMessage
 from .support_ai import first_reply, suggested_reply
 from .support_images import clean_chat_image
@@ -77,7 +79,8 @@ def support_image(request, message_id):
         return HttpResponseForbidden()
 
     images = SupportImage.objects.all()
-    if getattr(request.user, 'user_type', None) != 0:
+    role, permissions = dashboard_access(request.user)
+    if role != 'SUPER_ADMIN' and 'live_help' not in permissions:
         images = images.filter(message__conversation__requester_id=request.user.pk)
     image = get_object_or_404(images, message_id=message_id)
     response = HttpResponse(bytes(image.content), content_type='image/webp')

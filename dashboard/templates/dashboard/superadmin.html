@@ -79,10 +79,13 @@
 {% include "dashboard/superadmin/modals/countries.html" %}
 {% include "dashboard/superadmin/modals/add_topic.html" %}
 {% include "dashboard/superadmin/modals/create_item.html" %}
+{{ dashboard_pages|json_script:"dashboard-access-pages" }}
+{{ dashboard_permission_keys|json_script:"dashboard-permission-keys" }}
+{{ dashboard_super_admin|json_script:"dashboard-super-admin" }}
 {{ attendance_data|json_script:"attendance-data" }}
 {{ today_total_seconds|json_script:"today-total-data" }}
 {{ account_pricing_data|json_script:"account-pricing-data" }}
-<script src="{% static 'dashboard/superadmin/superadmin.js' %}?v=permissions-checkbox"></script>
+<script src="{% static 'dashboard/superadmin/superadmin.js' %}?v=role-access"></script>
 <script src="{% static 'dashboard/live_help_inbox.js' %}?v=ai-filter" defer></script>
 <script src="{% static 'dashboard/account_health.js' %}" defer></script>
 <script src="{% static 'dashboard/wiki.js' %}?v=wiki-list" defer></script>

@@ -1,4 +1,4 @@
-﻿<div class="rtable-wrap">
+<div class="rtable-wrap">
   <table class="rtable">
     <thead><tr><th scope="col">Title</th><th scope="col">Message</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Created by</th><th scope="col">Action</th></tr></thead>
     <tbody>
@@ -16,11 +16,11 @@
           <td>{{ suggestion.created|date:"d M Y, H:i" }}</td>
           <td>{{ suggestion.author }}</td>
           <td>
-            <form method="post" action="{% url 'suggestion_status' suggestion.id %}">
+            {% if can_update_suggestions %}<form method="post" action="{% url 'suggestion_status' suggestion.id %}">
               {% csrf_token %}
               {% if suggestion.status != 3 %}<button class="ai-suggest-btn regen" type="submit" name="status" value="3">Accept</button>{% endif %}
               {% if suggestion.status != 0 %}<button class="ai-suggest-btn regen" type="submit" name="status" value="0">Reject</button>{% endif %}
-            </form>
+            </form>{% endif %}
           </td>
         </tr>
       {% empty %}

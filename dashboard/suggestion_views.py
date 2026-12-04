@@ -51,7 +51,8 @@ def suggestion_list_context(request):
         row['status_label'] = STATUS_LABELS.get(row['status'], f"Status {row['status']}")
         row['message'] = unescape(strip_tags(row['message']))
 
-    return {'page': page, 'suggestion_search': search, 'suggestion_status_filter': status}
+    return {'page': page, 'suggestion_search': search, 'suggestion_status_filter': status,
+            'can_update_suggestions': getattr(request, 'dashboard_role', None) == 'SUPER_ADMIN'}
 
 
 @never_cache

@@ -408,6 +408,9 @@ def add_team_member(request):
             'message': 'Please select a valid role.'
         }, status=400)
 
+    if getattr(request, 'dashboard_role', 'SUPER_ADMIN') != 'SUPER_ADMIN' and role != 'DEVELOPER':
+        return JsonResponse({'status': False, 'message': 'Only Super Admin can add an Admin or Super Admin.'}, status=403)
+
     # -----------------------------------------
     # 5. Validate reporting manager
     # -----------------------------------------

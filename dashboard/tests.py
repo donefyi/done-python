@@ -90,7 +90,10 @@ class LiveHelpTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         url = reverse('support_inbox_thread', args=[thread.pk]) + '?status=open'
         headers = {'HTTP_X_LIVE_HELP': 'dashboard'}
-        with patch('django.contrib.auth.middleware.auth.get_user', return_value=self.staff):
+        with (
+            patch('django.contrib.auth.middleware.auth.get_user', return_value=self.staff),
+            patch('teamaccounts.dashboard_access.dashboard_access', return_value=('SUPER_ADMIN', set())),
+        ):
             self.assertContains(client.get(url, **headers), 'csrfmiddlewaretoken')
             body = urlencode({
                 'csrfmiddlewaretoken': client.cookies['csrftoken'].value,
@@ -219,7 +222,11 @@ class LiveHelpTests(TestCase):
             )
 
         for user in (self.requester, self.staff):
-            with patch('django.contrib.auth.middleware.auth.get_user', return_value=user):
+            role_access = ('SUPER_ADMIN', set()) if user == self.staff else (None, set())
+            with (
+                patch('django.contrib.auth.middleware.auth.get_user', return_value=user),
+                patch('dashboard.support_views.dashboard_access', return_value=role_access),
+            ):
                 image_response = self.client.get(image_url)
             self.assertEqual(image_response.status_code, 200)
             self.assertEqual(image_response.headers['Content-Type'], 'image/webp')
@@ -268,6 +275,7 @@ class LiveHelpTests(TestCase):
 
         with (
             patch('django.contrib.auth.middleware.auth.get_user', return_value=self.staff),
+            patch('teamaccounts.dashboard_access.dashboard_access', return_value=('SUPER_ADMIN', set())),
             patch('dashboard.support_views.Users.objects.filter'),
         ):
             page = self.client.get(reverse('support_inbox'), {'status': 'ai'}, HTTP_X_LIVE_HELP='dashboard')
@@ -324,6 +332,7 @@ class MasterPricingTests(TestCase):
         url = reverse('save_master_pricing')
         with (
             patch('django.contrib.auth.middleware.auth.get_user', return_value=user),
+            patch('teamaccounts.dashboard_access.dashboard_access', return_value=('SUPER_ADMIN', set())),
             patch('dashboard.pricing.is_accounts_super_admin', return_value=True) as allowed,
             patch('dashboard.pricing.CompanyIntegration.objects.select_for_update') as packages,
         ):

@@ -72,6 +72,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'teamaccounts.dashboard_access.DashboardPermissionMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'accounts.middleware.UserActivityMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

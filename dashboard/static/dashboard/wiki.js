@@ -261,8 +261,8 @@
         }
     }
 
-    document.querySelector('#nav-wiki-list').addEventListener('click', () => loadArticles());
-    document.querySelector('#wiki-list-create').addEventListener('click', () => document.querySelector('#nav-wiki-create').click());
+    document.querySelector('#nav-wiki-list')?.addEventListener('click', () => loadArticles());
+    document.querySelector('#wiki-list-create')?.addEventListener('click', () => document.querySelector('#nav-wiki-create').click());
     document.querySelector('#wiki-list-clear').addEventListener('click', () => {
         listFilters.reset();
         loadArticles();
@@ -281,7 +281,7 @@
     });
     cancel.addEventListener('click', resetCategory);
     ['nav-wiki-create', 'nav-wiki-categories'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => changeCategory());
+        document.getElementById(id)?.addEventListener('click', () => changeCategory());
     });
     article.addEventListener('submit', async event => {
         event.preventDefault();

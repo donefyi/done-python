@@ -1544,7 +1544,20 @@ setupDropzone('citem-img-zone','citem-img-input');
 setupDropzone('citem-video-zone','citem-video-input');
 
 // ===== View switching =====
+const dashboardIsSuperAdmin = JSON.parse(document.getElementById('dashboard-super-admin').textContent);
+const dashboardAllowedPages = new Set(JSON.parse(document.getElementById('dashboard-access-pages').textContent));
+const dashboardPermissionKeys = new Set(JSON.parse(document.getElementById('dashboard-permission-keys').textContent));
+
+function canOpenDashboardView(name) {
+    return dashboardIsSuperAdmin || dashboardAllowedPages.has(name);
+}
+
+function canCreateDashboardItem(category) {
+    return dashboardIsSuperAdmin || dashboardPermissionKeys.has(category === 'ticket' ? 'task_create_ticket' : 'task_create_general');
+}
+
 function switchView(name, subEl) {
+    if (!canOpenDashboardView(name) || !document.getElementById('view-' + name)) return;
 
     // Hide all views
     document.querySelectorAll('.view').forEach(v => {
@@ -2078,6 +2091,7 @@ function changeTMPage(page) {
 }
 
 function switchViewByName(name){
+  if (!canOpenDashboardView(name) || !document.getElementById('view-' + name)) return;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-'+name).classList.add('active');
   document.querySelectorAll('.rnav-item').forEach(i=>i.classList.remove('active'));
@@ -3900,6 +3914,12 @@ let selectedImageFiles = [];
 let selectedVideoFile = null;
 
 function openCreateItem(cat) {
+    const choices = [...document.querySelectorAll('.citem-cat[data-cat]')];
+    choices.forEach(choice => { choice.style.display = canCreateDashboardItem(choice.dataset.cat) ? '' : 'none'; });
+    if (!canCreateDashboardItem(cat)) {
+        cat = choices.find(choice => canCreateDashboardItem(choice.dataset.cat))?.dataset.cat;
+        if (!cat) return;
+    }
 
     document.getElementById('modal-createitem').classList.add('open');
 
@@ -3920,6 +3940,7 @@ function closeCreateItem() {
 }
 
 function setItemCategory(el, cat) {
+    if (!canCreateDashboardItem(cat)) return;
 
     if (!el) return;
 

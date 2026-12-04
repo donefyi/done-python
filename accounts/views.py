@@ -618,7 +618,7 @@ def build_accounts_data(accounts, *, active_locations_only=False):
 @require_GET
 def accounts_dashboard_api(request):
 
-    if not is_accounts_super_admin(request.user.pk):
+    if not (getattr(request, "dashboard_granted", False) or is_accounts_super_admin(request.user.pk)):
         return accounts_permission_denied()
 
     try:
@@ -816,7 +816,7 @@ def accounts_dashboard_api(request):
 @require_GET
 def account_detail_api(request, account_id):
 
-    if not is_accounts_super_admin(request.user.pk):
+    if not (getattr(request, "dashboard_granted", False) or is_accounts_super_admin(request.user.pk)):
         return accounts_permission_denied()
 
     account = Accounts.objects.filter(

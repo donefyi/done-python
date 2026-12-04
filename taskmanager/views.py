@@ -126,7 +126,7 @@ def create_item(request):
       video: optional single video file
     """
 
-    if not is_super_admin(request.user):
+    if not (getattr(request, "dashboard_granted", False) or is_super_admin(request.user)):
         return json_error('You do not have permission to create items.', 403)
 
     category = request.POST.get('category', '').strip().lower()
@@ -293,20 +293,20 @@ def create_item(request):
             500
         )
     
+def visible_dashboard_tasks(request):
+    if (
+        getattr(request, 'dashboard_role', None) == 'SUPER_ADMIN'
+        or 'task_view_all' in getattr(request, 'dashboard_permissions', ())
+    ):
+        return Development.objects.all()
+    return Development.objects.filter(Q(user_id=request.user.pk) | Q(assigned=request.user.pk))
+
+
 @login_required
 @require_GET
 def task_detail(request, task_id):
 
-    user_id = request.user.pk
-
-    # Only allow access to tasks created by or assigned to this user
-    task = get_object_or_404(
-        Development.objects.filter(
-            Q(user_id=user_id) | Q(assigned=user_id),
-            is_deleted=0
-        ),
-        pk=task_id
-    )
+    task = get_object_or_404(visible_dashboard_tasks(request), pk=task_id, is_deleted=0)
 
     creator = Users.objects.filter(pk=task.user_id).first()
 
@@ -1036,13 +1036,7 @@ def task_workspace_detail(request, dev_id):
 
     user_id = request.user.pk
 
-    # 1. Check task access
-    task = Development.objects.filter(
-        id=dev_id,
-        is_deleted=0
-    ).filter(
-        Q(user_id=user_id) | Q(assigned=user_id)
-    ).first()
+    task = visible_dashboard_tasks(request).filter(id=dev_id, is_deleted=0).first()
 
     if not task:
         return JsonResponse({
@@ -1978,12 +1972,7 @@ def task_manager_list(request):
 
     user_id = request.user.pk
 
-    # -------------------------------------------------
-    # 1. Base queryset: tasks created by me OR assigned to me
-    # -------------------------------------------------
-    base_queryset = Development.objects.filter(
-        Q(user_id=user_id) | Q(assigned=user_id)
-    )
+    base_queryset = visible_dashboard_tasks(request)
 
     # Active and deleted tasks
     active_queryset = base_queryset.filter(is_deleted=0)
@@ -2608,58 +2597,14 @@ def development_report_api(request):
             'message': 'Access denied.'
         }, status=403)
 
-    if team_role.role == 'SUPER_ADMIN':
+    can_view_team = has_permission(request.user.pk, 'development_report_team')
+    if not can_view_team and not has_permission(request.user.pk, 'development_report_own'):
+        return JsonResponse({'status': False, 'message': 'Permission denied.'}, status=403)
 
-        if not has_permission(
-            request.user.pk,
-            'development_report_team'
-        ):
-            return JsonResponse({
-                'status': False,
-                'message': 'Permission denied.'
-            }, status=403)
+    selected_user = request.GET.get('user_id', '').strip()
+    search = request.GET.get('search', '').strip()
 
-    elif team_role.role == 'ADMIN':
-
-        if not has_permission(
-            request.user.pk,
-            'development_report_team'
-        ):
-            return JsonResponse({
-                'status': False,
-                'message': 'Permission denied.'
-            }, status=403)
-
-    elif team_role.role == 'DEVELOPER':
-
-        if not has_permission(
-            request.user.pk,
-            'development_report_own'
-        ):
-            return JsonResponse({
-                'status': False,
-                'message': 'Permission denied.'
-            }, status=403)
-
-    else:
-        return JsonResponse({
-            'status': False,
-            'message': 'Access denied.'
-        }, status=403)
-
-    # --------------------------------------------------
-    # 3. TEAM MEMBER FILTER
-    # --------------------------------------------------
-
-    selected_user = request.GET.get(
-        'user_id', ''
-    ).strip()
-
-    search = request.GET.get(
-        'search', ''
-    ).strip()
-
-    if team_role.role == 'DEVELOPER':
+    if not can_view_team:
 
         user_ids = [request.user.pk]
 
@@ -3233,53 +3178,10 @@ def summary_api(request):
             'message': 'Access denied.'
         }, status=403)
 
-    if team_role.role in ('SUPER_ADMIN', 'ADMIN'):
-
-        if not has_permission(
-            request.user.pk,
-            'development_report_team'
-        ):
-            return JsonResponse({
-                'status': False,
-                'message': 'Permission denied.'
-            }, status=403)
-
-    elif team_role.role == 'DEVELOPER':
-
-        if not has_permission(
-            request.user.pk,
-            'development_report_own'
-        ):
-            return JsonResponse({
-                'status': False,
-                'message': 'Permission denied.'
-            }, status=403)
-
-    else:
-
-        return JsonResponse({
-            'status': False,
-            'message': 'Access denied.'
-        }, status=403)
-
-    # --------------------------------------------------
-    # 3. TEAM MEMBERS
-    # --------------------------------------------------
-
-    if team_role.role == 'DEVELOPER':
-
-        user_ids = [request.user.pk]
-
-    else:
-
-        user_ids = list(
-            MasterAdminTeamRole.objects.filter(
-                is_active=True
-            ).values_list(
-                'user_id',
-                flat=True
-            )
-        )
+    can_view_team = has_permission(request.user.pk, 'summary_team_stats')
+    user_ids = list(
+        MasterAdminTeamRole.objects.filter(is_active=True).values_list('user_id', flat=True)
+    )
 
     user_records = Users.objects.filter(
         id__in=user_ids

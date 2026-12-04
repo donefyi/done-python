@@ -136,7 +136,7 @@ def _csv_cell(value):
 @login_required(login_url='superadmin_login')
 @require_GET
 def revenue_report_api(request):
-    if not is_accounts_super_admin(request.user.pk):
+    if not (getattr(request, "dashboard_granted", False) or is_accounts_super_admin(request.user.pk)):
         return JsonResponse({'error': 'Permission denied.'}, status=403)
     today = timezone.localdate()
     accounts = report_accounts()
@@ -164,7 +164,7 @@ def revenue_report_api(request):
 @login_required(login_url='superadmin_login')
 @require_GET
 def revenue_renewals_csv(request):
-    if not is_accounts_super_admin(request.user.pk):
+    if not (getattr(request, "dashboard_granted", False) or is_accounts_super_admin(request.user.pk)):
         return JsonResponse({'error': 'Permission denied.'}, status=403)
     month = request.GET.get('month', '')
     if not re.fullmatch(r'\d{4}-(?:0[1-9]|1[0-2])', month) or month.startswith('0000'):

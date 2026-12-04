@@ -30,7 +30,7 @@
         load();
     }
 
-    nav.addEventListener('click', event => {
+    nav?.addEventListener('click', event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || typeof switchView !== 'function') return;
         event.preventDefault();
         switchView('suggestions', nav);

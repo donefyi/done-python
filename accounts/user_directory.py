@@ -30,7 +30,7 @@ def _filter_id(request, field, *, allow_zero=False):
 @login_required(login_url='superadmin_login')
 @require_GET
 def users_directory_api(request):
-    if not is_accounts_super_admin(request.user.pk):
+    if not (getattr(request, "dashboard_granted", False) or is_accounts_super_admin(request.user.pk)):
         return JsonResponse({'error': 'Permission denied.'}, status=403)
 
     user_types = list(UsersTypes.objects.order_by('ord', 'type_name').values('id', 'type_name', 'is_admin', 'is_god'))

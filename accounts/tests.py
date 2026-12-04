@@ -123,6 +123,7 @@ class PointOfContactTests(TestCase):
         staff = SimpleNamespace(pk=1, is_authenticated=True)
         with (
             patch('django.contrib.auth.middleware.auth.get_user', return_value=staff),
+            patch('teamaccounts.dashboard_access.dashboard_access', return_value=('SUPER_ADMIN', set())),
             patch('accounts.views.is_accounts_super_admin', return_value=True),
             patch('accounts.views.Accounts.objects.filter') as accounts,
             patch('accounts.views.build_accounts_data', return_value=[{'company': 'Test Company'}]),
@@ -152,6 +153,7 @@ class EditAccountTests(TestCase):
         user = SimpleNamespace(pk=1, is_authenticated=True)
         with (
             patch('django.contrib.auth.middleware.auth.get_user', return_value=user),
+            patch('teamaccounts.dashboard_access.dashboard_access', return_value=('SUPER_ADMIN', set())),
             patch('accounts.edit_views.is_accounts_super_admin', return_value=True) as access,
             patch('accounts.edit_views.get_object_or_404', return_value=account) as load,
             patch.object(Accounts, 'save') as save,

@@ -79,7 +79,7 @@
   <div class="scroll-col"><div class="main-wrap">
     <div class="page-head-row">
       <div><h1>Wiki List</h1><p>Browse existing Wiki articles and check their approval status.</p></div>
-      <button class="ai-suggest-btn use" type="button" id="wiki-list-create">+ Create Wiki</button>
+      {% if dashboard_super_admin %}<button class="ai-suggest-btn use" type="button" id="wiki-list-create">+ Create Wiki</button>{% endif %}
     </div>
     <section class="card ca-card">
       <form id="wiki-list-filters" action="{% url 'wiki_articles' %}" method="get">
