@@ -1,9 +1,9 @@
-﻿(() => {
+(() => {
     const nav = document.querySelector('#nav-suggestions');
     const filters = document.querySelector('#suggestions-filters');
     const results = document.querySelector('#suggestions-results');
     const status = document.querySelector('#suggestions-status');
-    let query;
+    let query = new URLSearchParams(new FormData(filters));
     let latestRequest = 0;
     let saving = false;
 
@@ -14,7 +14,7 @@
         try {
             const url = new URL(filters.action);
             url.search = query.toString();
-            const response = await fetch(url);
+            const response = await fetch(url, { headers: { 'X-Dashboard-Fragment': 'suggestions' } });
             if (!response.ok || response.redirected) throw new Error('Could not load suggestions.');
             const html = await response.text();
             if (version !== latestRequest) return;
@@ -30,7 +30,12 @@
         load();
     }
 
-    nav.addEventListener('click', search);
+    nav.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || typeof switchView !== 'function') return;
+        event.preventDefault();
+        switchView('suggestions', nav);
+        search();
+    });
     filters.addEventListener('submit', event => {
         event.preventDefault();
         search();

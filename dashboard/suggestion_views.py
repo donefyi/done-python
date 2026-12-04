@@ -1,4 +1,4 @@
-﻿from html import unescape
+from html import unescape
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -23,6 +23,16 @@ def suggestions_list(request):
     if request.user.user_type != 0:
         return JsonResponse({'error': 'Permission denied.'}, status=403)
 
+    context = suggestion_list_context(request)
+    if request.headers.get('X-Dashboard-Fragment') == 'suggestions':
+        return render(request, 'dashboard/superadmin/views/suggestions_list.html', context)
+
+    from .views import superadmin_dashboard
+
+    return superadmin_dashboard(request, suggestions_context=context)
+
+
+def suggestion_list_context(request):
     suggestions = DoneTasks.objects.filter(is_deleted=0).order_by('-created', '-pk')
     status = request.GET.get('status')
     search = request.GET.get('q', '').strip()[:250]
@@ -41,7 +51,7 @@ def suggestions_list(request):
         row['status_label'] = STATUS_LABELS.get(row['status'], f"Status {row['status']}")
         row['message'] = unescape(strip_tags(row['message']))
 
-    return render(request, 'dashboard/superadmin/views/suggestions_list.html', {'page': page})
+    return {'page': page, 'suggestion_search': search, 'suggestion_status_filter': status}
 
 
 @never_cache

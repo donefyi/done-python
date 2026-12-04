@@ -29,7 +29,7 @@ def index(request):
 
 
 @login_required(login_url='/accounts/login/')
-def superadmin_dashboard(request):
+def superadmin_dashboard(request, suggestions_context=None):
 
     if request.user.user_type != 0:
         return HttpResponseForbidden(
@@ -190,6 +190,8 @@ def superadmin_dashboard(request):
     context['account_extras'] = extras.exclude(normalized_title__in=live_training_titles)
     context['account_brand_features'] = CompanyFeatures.objects.order_by('title').values('id', 'title')
     context['unresolved_live_help_count'] = SupportConversation.objects.filter(resolved=False).count()
+    if suggestions_context is not None:
+        context.update(suggestions_context, show_suggestions=True)
     return render(
         request,
         'dashboard/superadmin.html',

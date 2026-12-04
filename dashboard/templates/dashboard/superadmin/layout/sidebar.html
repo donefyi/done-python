@@ -64,7 +64,7 @@
         <div class="rnav-sub-item" id="nav-wiki-create" onclick="switchView('wikicreate', this)"><span class="dot"></span>Create Wiki</div>
         <div class="rnav-sub-item" id="nav-wiki-categories" onclick="switchView('wikicategories', this)"><span class="dot"></span>Categories</div>
       </div>
-      <div class="rnav-item" id="nav-suggestions" onclick="switchView('suggestions', this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V16h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/><path d="M9 18h6M10 21h4"/></svg></span>Suggestions</div>
+      <a class="rnav-item{% if show_suggestions %} active{% endif %}" id="nav-suggestions" href="{% url 'suggestions_list' %}" style="text-decoration:none"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V16h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/><path d="M9 18h6M10 21h4"/></svg></span>Suggestions</a>
     </div>
 
     <div class="rail-foot">DONE MASTER ADMIN v1.0<br>© Copyright 2026 · Internal Use Only</div>

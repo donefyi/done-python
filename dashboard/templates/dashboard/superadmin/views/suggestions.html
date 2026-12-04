@@ -1,18 +1,18 @@
-﻿<div class="view" id="view-suggestions">
+<div class="view{% if show_suggestions %} active{% endif %}" id="view-suggestions">
   <div class="scroll-col"><div class="main-wrap">
     <div class="page-head-row"><div><h1>Suggestions</h1><p>Review suggestions and update their status.</p></div></div>
     <section class="card ca-card">
       <form id="suggestions-filters" method="get" action="{% url 'suggestions_list' %}">
         <div class="field-row">
-          <label><span class="field-label">Search title or message</span><input class="field-input" name="q" type="search" maxlength="250"></label>
+          <label><span class="field-label">Search title or message</span><input class="field-input" name="q" type="search" maxlength="250" value="{{ suggestion_search }}"></label>
           <label><span class="field-label">Status</span><select class="field-select" name="status">
-            <option value="">All statuses</option><option value="3">Accepted</option><option value="0">Rejected</option><option value="1">Pending</option>
+            <option value="">All statuses</option><option value="3"{% if suggestion_status_filter == '3' %} selected{% endif %}>Accepted</option><option value="0"{% if suggestion_status_filter == '0' %} selected{% endif %}>Rejected</option><option value="1"{% if suggestion_status_filter == '1' %} selected{% endif %}>Pending</option>
           </select></label>
         </div>
         <button class="ai-suggest-btn use" type="submit">Search</button>
       </form>
       <p id="suggestions-status" role="status"></p>
-      <div id="suggestions-results"></div>
+      <div id="suggestions-results">{% if show_suggestions %}{% include "dashboard/superadmin/views/suggestions_list.html" %}{% endif %}</div>
     </section>
   </div></div>
 </div>
