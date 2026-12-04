@@ -124,6 +124,7 @@
   .ca-group-total{ display:flex; justify-content:flex-end; gap:8px; font-size:12px; font-weight:700; color:var(--navy-950); padding-top:12px; margin-top:4px; border-top:1px solid var(--line); }
   .ca-group-total b{ font-family:'IBM Plex Mono',monospace; color:var(--gold-600); }
   .ca-cycle-badge{ font-size:9px; font-weight:700; background:rgba(198,161,91,0.16); color:var(--gold-300); padding:2px 8px; border-radius:999px; margin-left:8px; vertical-align:middle; }
+  .rail-sign-out{ width:100%; margin-bottom:10px; border:1px solid rgba(255,255,255,0.16); background:transparent; font-family:inherit; }
   .rail-foot{ padding:14px 20px 18px; border-top:1px solid rgba(255,255,255,0.08); font-size:9px; color:rgba(255,255,255,0.3); line-height:1.5; }
 
   /* ===== View switching ===== */
