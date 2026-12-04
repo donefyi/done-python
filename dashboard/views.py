@@ -10,6 +10,7 @@ from django.utils import timezone
 from accounts.region_views import regions_with_defaults
 from legacydb.models import AccountOwner, AccountPartner, CompanyExtraFeature, CompanyFeatures, CompanyIntegration, Users
 from .models import SupportConversation
+from .notification_views import RECIPIENTS as NOTIFICATION_RECIPIENTS
 from teamaccounts.dashboard_access import PAGE_PERMISSIONS, ROLE_LABELS, dashboard_access
 from teamaccounts.models import MasterAdminTeamRole
 from .pricing import current_pricing, serialized_pricing
@@ -170,6 +171,7 @@ def superadmin_dashboard(request, suggestions_context=None):
     context['dashboard_role_label'] = ROLE_LABELS[role]
     context['dashboard_permissions'] = permissions
     context['dashboard_permission_keys'] = sorted(permissions)
+    context['notification_recipients'] = NOTIFICATION_RECIPIENTS
     context['dashboard_pages'] = [page for page, keys in PAGE_PERMISSIONS.items() if permissions.intersection(keys)]
     context['account_pricing_data'] = {}
     if role == 'SUPER_ADMIN':

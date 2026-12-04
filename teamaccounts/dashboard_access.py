@@ -35,6 +35,8 @@ PAGE_PERMISSIONS = {
     'revenuereports': ('billing_view',),
     'userslist': ('platform_users_view',),
     'wikilist': ('wiki_view',),
+    'notificationlist': ('notifications_manage',),
+    'notificationeditor': ('notifications_manage',),
     'suggestions': ('suggestions_view',),
     **dict.fromkeys(
         ('myinbox', 'prospects', 'salescalendar', 'sentemails', 'traininglibrary',
@@ -74,6 +76,8 @@ ENDPOINT_PERMISSIONS = {
     'wiki_articles': PAGE_PERMISSIONS['wikilist'],
     'suggestions_list': PAGE_PERMISSIONS['suggestions'],
     'suggestion_status': (),
+    'notification_rules': ('notifications_manage',),
+    'notification_rule_detail': ('notifications_manage',),
     'create_wiki': (),
     'add_user_api': (),
     'create_account_api': (),

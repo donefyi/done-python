@@ -1,0 +1,66 @@
+﻿{% if dashboard_super_admin or 'notifications_manage' in dashboard_permissions %}
+<div class="view" id="view-notificationlist">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row">
+      <div><h1>Notifications</h1><p>Manage activity notification rules, recipients, and reminders.</p></div>
+      <button class="ai-suggest-btn use" type="button" id="notification-create">+ Create Notification</button>
+    </div>
+    <section class="card ca-card" id="notification-rules" data-url="{% url 'notification_rules' %}" data-detail-url="{% url 'notification_rule_detail' 0 %}">
+      <label><span class="field-label">Search subject</span><input type="search" class="field-input" id="notification-search"></label>
+      <p role="status" id="notification-list-status"></p>
+      <div class="rtable-wrap"><table class="rtable">
+        <thead><tr><th scope="col">Title</th><th scope="col">Recipients</th><th scope="col">Email</th><th scope="col">On App</th><th scope="col">Done Mail</th><th scope="col">Frequency</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="notification-rows"></tbody>
+      </table></div>
+    </section>
+  </div></div>
+</div>
+<div class="view" id="view-notificationeditor">
+  <div class="scroll-col"><div class="main-wrap">
+    <div class="page-head-row">
+      <div><h1 id="notification-heading">Create Notification</h1><p>Save the template and delivery settings for an activity.</p></div>
+      <button class="ai-suggest-btn regen" id="notification-back" type="button">Back to Notifications</button>
+    </div>
+    <form id="notification-form" class="ca-main">
+      {% csrf_token %}
+      <p id="notification-form-status" role="status"></p>
+      <fieldset class="notification-fields">
+        <div class="card ca-card">
+          <h2 class="sect-label">Content</h2>
+          <label><span class="field-label">Subject</span><input class="field-input" name="title" required maxlength="250"></label>
+          <label><span class="field-label">Message</span><textarea class="field-input" name="message" rows="7" maxlength="20000" required></textarea></label>
+        </div>
+        <div class="card ca-card">
+          <h2 class="sect-label">Frequency and reminders</h2>
+          <p>Use T for the target day, negative offsets for days before it, and positive offsets for days after it.</p>
+          <div id="notification-reminders"></div>
+          <button class="ai-suggest-btn regen" type="button" id="notification-add-reminder">+ Add Reminder</button>
+          <p><label><input type="checkbox" name="daily_reminder"> Remind daily until the task is completed</label></p>
+        </div>
+        <div class="card ca-card">
+          <h2 class="sect-label">Send to</h2>
+          <div class="field-row">
+            <label><input type="checkbox" name="email"> User’s email</label>
+            <label><input type="checkbox" name="app"> On-app notification</label>
+            <label><input type="checkbox" name="done_mail"> Done Mail</label>
+          </div>
+        </div>
+        <div class="card ca-card">
+          <h2 class="sect-label">Recipients</h2>
+          <div class="field-row">
+            {% for id, label in notification_recipients.items %}<label><input type="checkbox" name="recipients" value="{{ id }}"> {{ label }}</label>{% endfor %}
+          </div>
+        </div>
+        <button class="ai-suggest-btn use" type="submit">Save Notification</button>
+      </fieldset>
+    </form>
+    <template id="notification-reminder-template">
+      <div class="wiki-actions">
+        <label><span class="field-label">Days from target</span><input class="field-input" name="reminder" type="number" min="-365" max="365" step="1" placeholder="0"></label>
+        <button class="ai-suggest-btn regen" type="button">Remove</button>
+      </div>
+    </template>
+  </div></div>
+</div>
+{{ notification_recipients|json_script:"notification-recipients" }}
+{% endif %}
