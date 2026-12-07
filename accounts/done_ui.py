@@ -6,11 +6,13 @@ from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseForbidden
-from django.middleware.csrf import get_token
+from django.shortcuts import redirect
+from django.template import engines
 from django.urls import reverse
-from django.utils.html import format_html
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_http_methods, require_safe
+
+from .academy_locations import assigned_brands, load_location
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -25,7 +27,6 @@ ASSETS = {
 def academy_access(view):
     @never_cache
     @login_required(login_url="superadmin_login")
-    @require_safe
     @wraps(view)
     def gated(request, *args, **kwargs):
         if not request.user.is_active or request.user.user_type == 0:
@@ -35,23 +36,36 @@ def academy_access(view):
     return gated
 
 
-def render_template(name):
+def render_template(name, context, request):
     source = (UI / name).read_text(encoding="utf-8")
-    return INCLUDE.sub(lambda match: render_template(match[1]), source)
+    if name in {"views/brand.html", "views/home.html", "layout/session.html"}:
+        return engines["django"].from_string(source).render(context, request)
+    return INCLUDE.sub(lambda match: render_template(match[1], context, request), source)
 
 
 @academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
 def home(request):
-    logout_form = format_html(
-        '<form id="done-logout" method="post" action="{}" data-user-id="{}" hidden>'
-        '<input type="hidden" name="csrfmiddlewaretoken" value="{}"></form>',
-        reverse("superadmin_logout"), request.user.pk, get_token(request),
-    )
-    page = render_template("index.html").replace("<!-- done-logout -->", logout_form)
-    return HttpResponse(page)
+    brands = assigned_brands(request.user)
+    choices = {location["key"]: (brand, location) for brand in brands for location in brand["locations"]}
+    if request.method == "POST":
+        selection = request.POST.get("location")
+        if selection not in choices:
+            return HttpResponseForbidden("This location is unavailable for your account.")
+        request.session["academy_location"] = selection
+        return redirect(reverse("done_ui") + "#home")
+
+    selection = request.session.get("academy_location")
+    if selection not in choices:
+        request.session.pop("academy_location", None)
+        selection = next(iter(choices)) if len(choices) == 1 else None
+    selected = load_location(request.user, *choices[selection]) if selection else None
+    context = {"brands": brands, "selection": selection, "selected": selected}
+    return HttpResponse(render_template("index.html", context, request))
 
 
 @academy_access
+@require_safe
 def asset(request, name):
     if name == "app.js":
         scripts = sorted((UI / "scripts").glob("*.js"))
