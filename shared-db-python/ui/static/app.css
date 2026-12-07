@@ -82,6 +82,7 @@ body{
 /* ===== App view switching ===== */
 .app-main{ flex:1; overflow-y:auto; min-width:0; height:100vh; }
 .app-view{ display:none; }
+.app-view[hidden]{ display:none !important; }
 .app-view.active{ display:block; animation:viewfade .25s ease; }
 /* SAFETY NET — do not remove. This has broken multiple times: a later
    bare-ID rule like "#view-x{ display:flex; }" always beats the class

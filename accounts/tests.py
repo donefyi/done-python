@@ -6,7 +6,7 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from .create_views import ProvisionError, _validate_brands
-from .done_ui import home
+from .done_ui import DYNAMIC_FRAGMENTS, UI, home
 
 
 class AcademyRenderingTests(SimpleTestCase):
@@ -37,8 +37,17 @@ class AcademyRenderingTests(SimpleTestCase):
         self.assertContains(response, 'value="10:11"')
         self.assertContains(response, 'data-location-key="10:11"')
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        self.assertContains(response, 'class="app-view active" id="view-home"')
+        self.assertContains(response, 'class="app-view" id="view-brand"')
         self.assertNotContains(response, "{% if selected %}")
         self.assertNotContains(response, "{{ selected.location.name }}")
+
+    def test_legacy_static_includes_cannot_expose_django_templates(self):
+        for fragment in DYNAMIC_FRAGMENTS:
+            with self.subTest(fragment=fragment):
+                source = (UI / fragment).read_text(encoding="utf-8")
+                self.assertNotIn("{%", source)
+                self.assertNotIn("{{", source)
 
 
 class AccountCreationTests(SimpleTestCase):

@@ -1,4 +1,1 @@
-<form id="done-logout" method="post" action="{% url 'superadmin_logout' %}"
-      data-user-id="{{ request.user.pk }}" data-location-key="{{ selection|default_if_none:'' }}" hidden>
-  {% csrf_token %}
-</form>
+<!-- The academy adds the session form when Django renders this fragment. -->

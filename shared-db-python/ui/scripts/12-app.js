@@ -4,7 +4,7 @@
 window.App = (function(){
   let toastTimer = null;
   const VALID_VIEWS = ['brand','briefing','cert','checklists','evaluation','feed','flag','hadachat','home','jobdesc','livetraining','masterdash','messages','settings','training','verification','wiki'];
-  const hasLocation = Boolean(document.getElementById('done-logout').dataset.locationKey);
+  const hasLocation = Boolean(document.getElementById('done-logout')?.dataset.locationKey);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
   // Tiny build stamp in the rail footer — Version, then a real HH/MM DD.MM.YY
@@ -28,9 +28,12 @@ window.App = (function(){
 
   function switchView(name){
     if(!hasLocation) name = 'brand';
-    document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
     const target = document.getElementById('view-'+name);
-    if(target) target.classList.add('active');
+    if(!target) return;
+    document.querySelectorAll('.app-view').forEach(view=>{
+      view.classList.toggle('active', view === target);
+      view.hidden = view !== target;
+    });
     document.querySelectorAll('.rail-btn').forEach(b=>b.classList.remove('active'));
     const railBtn = document.querySelector('.rail-btn[data-rail="'+name+'"]');
     if(railBtn) railBtn.classList.add('active');

@@ -1,0 +1,101 @@
+<div class="app-view{% if not selected %} active{% endif %}" id="view-brand">
+  <div class="main">
+    <div class="layout">
+      <div>
+        <div class="crumb">Brand Admin</div>
+        <h1 class="gold-title">{{ account_name|default:"Your academy" }}</h1>
+        <p class="page-sub">Browse your assigned brands and choose a location to open its Home page.</p>
+
+        <div class="top-actions academy-brand-actions">
+          <button type="button" class="action-card" onclick="document.getElementById('academy-brands').scrollIntoView({behavior: 'smooth'})">
+            <span class="ic" aria-hidden="true">↗</span><span><b>Your brands</b><span>Browse assigned locations</span></span>
+          </button>
+          <button type="button" class="action-card" onclick="document.getElementById('academy-profile').focus()">
+            <span class="ic" aria-hidden="true">◉</span><span><b>My profile</b><span>View your signed-in account</span></span>
+          </button>
+          {% if selected %}
+          <button type="button" class="action-card" onclick="App.switchView('home')">
+            <span class="ic" aria-hidden="true">⌂</span><span><b>Location Home</b><span>{{ selected.location.name }}</span></span>
+          </button>
+          {% endif %}
+        </div>
+
+        <h2 class="sect-title" id="academy-brands">Your brands</h2>
+        <div class="brand-grid">
+          {% for brand in brands %}
+            <article class="brand-card academy-brand-card">
+              <div class="brand-top">
+                <div class="brand-logo"{% if brand.color %} style="background:{{ brand.color }}"{% endif %} aria-hidden="true">{{ brand.brand_name|default:"B"|slice:":1"|upper }}</div>
+                <div>
+                  <h3 class="brand-name">{{ brand.brand_name|default:"Brand" }}</h3>
+                  <div class="brand-meta">{% if brand.country_count %}{{ brand.country_count }} countr{{ brand.country_count|pluralize:"y,ies" }} · {% endif %}{{ brand.locations|length }} location{{ brand.locations|pluralize }}</div>
+                </div>
+              </div>
+              <form method="post" action="{% url 'done_ui' %}" class="brand-locs">
+                {% csrf_token %}
+                {% for location in brand.locations %}
+                  <button type="submit" name="location" value="{{ location.key }}" class="brand-loc-chip"
+                          {% if location.key == selection %}aria-current="location"{% endif %}>{{ location.name }}</button>
+                {% endfor %}
+              </form>
+              <div class="brand-actions">
+                <button type="button" class="manage-btn" data-brand-id="{{ brand.id }}" aria-haspopup="dialog"
+                        onclick="Brand.open(this.dataset.brandId)">Manage Brand →</button>
+              </div>
+            </article>
+          {% empty %}
+            <p>No active brand locations are assigned to your account.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <aside class="side">
+        <section id="academy-profile" class="profile-card" tabindex="-1" aria-label="My profile">
+          <div class="avatar">{{ profile_initials }}</div>
+          <div class="p-name">{{ profile_name }}</div>
+          {% if selected %}
+          <div class="p-pills">
+            <button type="button" class="p-pill" aria-label="Messages" onclick="App.switchView('messages')">✉</button>
+            <button type="button" class="p-pill" aria-label="Live Training" onclick="App.switchView('livetraining')">▦</button>
+          </div>
+          <div class="lang-label">Location language</div>
+          <div class="academy-profile-language">{{ selected.primary_language|default:"Unspecified" }}</div>
+          {% endif %}
+        </section>
+        <section class="support-card">
+          <h4>Feeling stuck?</h4>
+          <p>Get help with your academy.</p>
+          <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
+        </section>
+      </aside>
+    </div>
+  </div>
+  {% for brand in brands %}
+        <dialog id="academy-brand-{{ brand.id }}" class="bcc-modal academy-location-dialog"
+                aria-labelledby="academy-brand-title-{{ brand.id }}">
+          <div class="bcc-head">
+            <div class="bcc-head-row">
+              <div class="bcc-head-title">
+                <div class="bcc-logo"{% if brand.color %} style="background:{{ brand.color }}"{% endif %}>{{ brand.brand_name|default:"B"|slice:":1"|upper }}</div>
+                <div><h2 id="academy-brand-title-{{ brand.id }}">{{ brand.brand_name|default:"Brand" }}</h2>
+                  <span>{{ brand.locations|length }} assigned location{{ brand.locations|pluralize }}</span></div>
+              </div>
+              <form method="dialog"><button class="modal-close" aria-label="Close locations">✕</button></form>
+            </div>
+          </div>
+          <div class="bcc-body">
+            <form method="post" action="{% url 'done_ui' %}" class="loc-group">
+              {% csrf_token %}
+              <h5>Locations</h5>
+              {% for location in brand.locations %}
+                <button class="loc-row academy-location-row" type="submit" name="location" value="{{ location.key }}">
+                  <span class="loc-thumb" aria-hidden="true"></span>
+                  <b>{{ location.name }}{% if location.key == selection %} · Current location{% endif %}</b>
+                  <span class="loc-jump">Jump to Home →</span>
+                </button>
+              {% endfor %}
+            </form>
+          </div>
+        </dialog>
+  {% endfor %}
+</div>

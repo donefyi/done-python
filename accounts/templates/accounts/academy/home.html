@@ -1,0 +1,51 @@
+<div class="app-view{% if selected %} active{% endif %}" id="view-home">
+  {% if selected %}
+  <div class="main">
+    <div class="topline">
+      <div>
+        <h1 class="page-title">Home</h1>
+        <div class="welcome">Welcome back, {{ request.user.first_name|default:request.user.username|default:"there" }}!</div>
+      </div>
+      <button type="button" class="btn-ghost" onclick="App.switchView('brand')">Change location</button>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="hero"{% if selected.brand_color %} style="background:{{ selected.brand_color }}"{% endif %}>
+          <div class="hero-text">
+            <div class="hero-eyebrow">{{ selected.brand.brand_name|default:"Your brand" }}</div>
+            <h2>{{ selected.location.name }}</h2>
+          </div>
+        </div>
+        <div class="card courses-card">
+          <div class="courses-head"><h3>Advanced programs at this location</h3></div>
+          {% for program in selected.programs %}
+            <div class="course-row">
+              <div class="c-body">
+                <div class="c-title">{{ program.title }}</div>
+                {% if program.description %}<div class="c-sub">{{ program.description|striptags }}</div>{% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <p>No advanced programs are assigned to this location.</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="side">
+        <section class="profile-card academy-location-settings">
+          <h3>Location settings</h3>
+          <dl>
+            <dt>Time zone</dt><dd>{{ selected.location.timezone|default:"Unspecified" }}</dd>
+            <dt>Default language</dt><dd>{{ selected.primary_language|default:"Unspecified" }}</dd>
+            {% if selected.secondary_language %}<dt>Second language</dt><dd>{{ selected.secondary_language }}</dd>{% endif %}
+            <dt>Video subtitles</dt><dd>{{ selected.location.is_video_subtitle|yesno:"On,Off" }}</dd>
+            <dt>Admin verification</dt><dd>{{ selected.location.admin_verification|yesno:"On,Off" }}</dd>
+            <dt>Edit admin verification</dt><dd>{{ selected.location.edit_admin_verification|yesno:"On,Off" }}</dd>
+            <dt>Include admins in reports</dt><dd>{{ selected.location.is_admin_in_reports|yesno:"On,Off" }}</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>

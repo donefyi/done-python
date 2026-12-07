@@ -1,5 +1,5 @@
 // Provide the storage interface used by the prototype on a regular web origin.
-const doneStorageContext = document.getElementById('done-logout').dataset;
+const doneStorageContext = document.getElementById('done-logout')?.dataset ?? {};
 
 window.storage = {
   async get(key, shared) {

@@ -7,7 +7,7 @@ from pathlib import Path
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect
-from django.template import engines
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
@@ -19,6 +19,11 @@ from .academy_locations import assigned_brands, load_location
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
+DYNAMIC_FRAGMENTS = {
+    "views/brand.html": "accounts/academy/brand.html",
+    "views/home.html": "accounts/academy/home.html",
+    "layout/session.html": "accounts/academy/session.html",
+}
 ASSETS = {
     "app.css": "text/css",
     "cert-flag-style.css": "text/css",
@@ -39,9 +44,9 @@ def academy_access(view):
 
 
 def render_template(name, context, request):
+    if name in DYNAMIC_FRAGMENTS:
+        return render_to_string(DYNAMIC_FRAGMENTS[name], context, request=request)
     source = (UI / name).read_text(encoding="utf-8")
-    if name in {"views/brand.html", "views/home.html", "layout/session.html"}:
-        return engines["django"].from_string(source).render(context, request)
     return INCLUDE.sub(lambda match: render_template(match[1], context, request), source)
 
 
