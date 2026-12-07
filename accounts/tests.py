@@ -9,11 +9,67 @@ from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
-from .academy_orientation import sequence
+from .academy_orientation import sequence, video_url
+from .academy_quiz import playback_token, scope
 from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_session_quiz_requires_full_playback_before_showing_questions(self):
+        factory = RequestFactory()
+        user = SimpleNamespace(pk=42, user_type=1, is_active=True, is_authenticated=True,
+                               first_name="Tess", last_name="Lee", username="tess", account_id=None, rdone=1)
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        row = {"key": "2", "title": "Training tools", "complete": False, "flagged": False,
+               "program_id": 7, "content": SimpleNamespace(video_link="lesson.mp4")}
+        learning = {"orientation": {**sequence([row], "orientation"), "id": 7, "name": "Orientation"}}
+        browser_session = {}
+        pool = {1: {"id": 1, "text": "What is the first step?", "multiple": False,
+                    "choices": [{"id": "10", "text": "Read the guide"}], "correct": {"10"}}}
+
+        def page(action=None, quiz=False):
+            url = "/app/orientation/?session=2" + ("&quiz=1" if quiz else "")
+            request = factory.post(url, action) if action is not None else factory.get(url)
+            request.user = user
+            request.session = browser_session
+            return request
+
+        identity = scope(page(), location, "orientation", row)
+        with patch("accounts.academy_quiz.time.time", return_value=100):
+            token = playback_token(identity)
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.load_learning", return_value=learning),
+            patch("accounts.done_ui.player_content", return_value={"has_quiz": True, "inline_video": True}),
+            patch("accounts.done_ui.academy_quiz.quiz_definition", return_value=(pool, 1, 70)),
+            patch("accounts.academy_quiz.time.time", return_value=140),
+        ):
+            self.assertContains(orientation(page()), "Watch the full video to unlock the quiz.")
+            self.assertEqual(orientation(page(quiz=True)).status_code, 403)
+            watch = {"token": token, "action": "watch", "duration": 60, "coverage": 2}
+            self.assertEqual(orientation(page(watch)).status_code, 400)
+            watch["coverage"] = 60
+            self.assertJSONEqual(orientation(page(watch)).content, {"unlocked": True})
+            self.assertContains(orientation(page()), "Take quiz")
+            self.assertContains(orientation(page(quiz=True)), "What is the first step?")
+
+    def test_legacy_video_paths_sign_the_spaces_filename_only(self):
+        with patch("accounts.academy_orientation.default_storage.url", return_value="https://spaces.example/video.mp4") as sign:
+            for link in (
+                "done.fyi/app/assets/videos/video.mp4",
+                "https://done.fyi/app/assets/videos/archive/video.mp4?old=1",
+                "/app/assets/videos/video.mp4",
+            ):
+                with self.subTest(link=link):
+                    self.assertEqual(video_url(link), "https://spaces.example/video.mp4")
+                    sign.assert_called_with("video.mp4")
+            self.assertEqual(video_url("https://done.fyi/app/assets/videos/a%2Fb.mp4"), "")
+            self.assertEqual(video_url("https://youtu.be/abcdefghijk"), "https://youtu.be/abcdefghijk")
+            self.assertEqual(sign.call_count, 3)
+
     def test_orientation_renders_assigned_sessions_and_guards_direct_links(self):
         factory = RequestFactory()
         user = SimpleNamespace(pk=42, user_type=1, is_active=True, is_authenticated=True,
@@ -38,7 +94,9 @@ class AcademyRenderingTests(SimpleTestCase):
             patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
             patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
             patch("accounts.done_ui.load_learning", return_value=learning) as load_learning,
-            patch("accounts.done_ui.player_content", return_value={"description": "The assigned video"}) as player,
+            patch("accounts.done_ui.player_content", return_value={
+                "description": "The assigned video", "youtube": "abcdefghijk",
+            }) as player,
         ):
             landing = request_page()
             self.assertContains(landing, "Welcome session")
@@ -46,7 +104,11 @@ class AcademyRenderingTests(SimpleTestCase):
             self.assertContains(landing, "Locked")
             self.assertContains(landing, 'src="/app/assets/app.js"')
             load_learning.assert_called_once_with(user, 10, 11)
-            self.assertContains(request_page({"session": "2"}), "The assigned video")
+            response = request_page({"session": "2"})
+            self.assertContains(response, "The assigned video")
+            self.assertContains(response, 'referrerpolicy="strict-origin-when-cross-origin"')
+            self.assertContains(response, "https://www.youtube.com/watch?v=abcdefghijk")
+            self.assertEqual(response["Referrer-Policy"], "strict-origin-when-cross-origin")
             self.assertEqual(request_page({"session": "3"}).status_code, 403)
             with self.assertRaises(Http404):
                 request_page({"session": "99"})

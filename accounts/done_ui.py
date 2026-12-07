@@ -17,6 +17,7 @@ from legacydb.models import Accounts
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, player_content
+from . import academy_quiz
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -104,7 +105,7 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
 
 
 @academy_access
-@require_safe
+@require_http_methods(["GET", "HEAD", "POST"])
 def orientation(request):
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -125,6 +126,7 @@ def orientation(request):
     track = learning.get(track_key)
     session = None
     media = {}
+    quiz = {}
     if "session" in request.GET:
         session = next((row for row in (track or {}).get("rows", []) if row["key"] == request.GET["session"]), None)
         if session is None:
@@ -132,12 +134,52 @@ def orientation(request):
         if session["locked"]:
             return HttpResponseForbidden("Complete the earlier or flagged session first.")
         media = player_content(session)
+        if media.get("has_quiz") and (not session["complete"] or session["flagged"]):
+            identity = academy_quiz.scope(request, location, track_key, session)
+            video_required = bool((session["content"].video_link or "").strip())
+            unlocked = not video_required or academy_quiz.watched(request, identity)
+            if request.method == "POST" and request.POST.get("action") == "watch":
+                if not video_required or not (media.get("youtube") or media.get("inline_video")):
+                    return JsonResponse({"error": "This video cannot be tracked in this player."}, status=400)
+                if not academy_quiz.record_watch(request, identity):
+                    return JsonResponse({"error": "Watch the full video to unlock the quiz."}, status=400)
+                return JsonResponse({"unlocked": True})
+            quiz = {
+                "url": session["url"] + "&quiz=1", "unlocked": unlocked,
+                "token": academy_quiz.playback_token(identity) if not unlocked else "",
+                "trackable": media.get("youtube") or media.get("inline_video"),
+            }
+            if request.GET.get("quiz") == "1":
+                if not unlocked:
+                    return HttpResponseForbidden("Watch the full video to unlock the quiz.")
+                definition = academy_quiz.quiz_definition(brand["id"], track_key, session["key"])
+                if definition is None:
+                    if request.method == "POST":
+                        return HttpResponseForbidden("This quiz is available in the legacy academy.")
+                    quiz["legacy"] = True
+                elif request.method == "POST":
+                    result = academy_quiz.grade_quiz(
+                        request, definition, identity, track_key, session, location["id"],
+                        learning["orientation"]["id"], learning["program"]["id"],
+                    )
+                    if result is None:
+                        quiz["error"] = "Answer every question and try again."
+                    else:
+                        quiz["result"] = {"passed": result[0], "score": result[1]}
+                if definition and not quiz.get("result", {}).get("passed"):
+                    quiz["questions"], quiz["attempt"] = academy_quiz.start_quiz(definition, identity)
+    if request.method == "POST" and not (request.GET.get("quiz") == "1" and (quiz.get("attempt") or quiz.get("result"))):
+        return HttpResponseForbidden("This session does not accept that action.")
 
-    return render_academy(
+    response = render_academy(
         request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
-        track=track, track_key=track_key, session=session, media=media,
+        track=track, track_key=track_key, session=session, media=media, quiz=quiz,
+        player_origin=f"{request.scheme}://{request.get_host()}" if media.get("youtube") else "",
         legacy_orientation_url=LEGACY_ORIENTATION_URL,
     )
+    if media.get("youtube"):
+        response["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 
 @academy_access

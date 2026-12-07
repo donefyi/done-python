@@ -1,0 +1,155 @@
+"""Playback and choice-quiz handling for academy training sessions."""
+
+import math
+import random
+import time
+from hashlib import sha256
+from html import unescape
+
+from django.core import signing
+from django.db import transaction
+from django.utils import timezone
+from django.utils.html import strip_tags
+
+from legacydb import models
+
+
+TRACKS = {
+    "orientation": (models.BootcampQuestions, models.BootcampQuestionsAnswers,
+                    models.UsersBootcampsSessionsState, "bootcamp_id", "session"),
+    "program": (models.SessionsQuestions, models.SessionsQuestionsAnswers,
+                models.UsersProgramsSessionsState, "program_id", "prog_session"),
+}
+WATCH_SALT = "academy-video-watch"
+QUIZ_SALT = "academy-choice-quiz"
+
+
+def scope(request, location, track, session):
+    video = (session["content"].video_link or "").encode()
+    return [request.user.pk, location["key"], track, session["program_id"], session["key"], sha256(video).hexdigest()[:16]]
+
+
+def watched(request, identity):
+    return identity in request.session.get("academy_videos_watched", [])
+
+
+def playback_token(identity):
+    return signing.dumps([identity, time.time()], salt=WATCH_SALT)
+
+
+def record_watch(request, identity):
+    try:
+        signed_identity, opened = signing.loads(request.POST["token"], salt=WATCH_SALT, max_age=86400)
+        duration = float(request.POST["duration"])
+        coverage = float(request.POST["coverage"])
+    except (signing.BadSignature, KeyError, TypeError, ValueError):
+        return False
+    if (
+        signed_identity != identity or not math.isfinite(duration) or not math.isfinite(coverage)
+        or duration <= 0 or coverage < duration - min(0.75, duration * 0.02) or coverage > duration + 1
+        or time.time() - opened < duration / 2 - 1
+    ):
+        return False
+    if not watched(request, identity):
+        recent = request.session.get("academy_videos_watched", [])
+        request.session["academy_videos_watched"] = [*recent[-19:], identity]
+    return True
+
+
+def quiz_definition(brand_id, track, session_id):
+    questions, answers, _, _, prefix = TRACKS[track]
+    config = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values(
+        f"{prefix}_min_questions", f"{prefix}_min",
+    ).first() or {}
+    limit = config.get(f"{prefix}_min_questions")
+    passing = config.get(f"{prefix}_min")
+    if not limit or not passing:
+        return None
+    question_rows = list(questions.objects.filter(session_id=session_id).order_by("pk"))
+    if not question_rows or any(question.qtype not in (1, 3, 4) or question.image for question in question_rows):
+        return None
+    options = {}
+    for answer in answers.objects.filter(question_id__in=[row.pk for row in question_rows], deleted=0):
+        options.setdefault(answer.question_id, []).append(answer)
+    pool = {}
+    for question in question_rows:
+        choices = options.get(question.pk, [])
+        correct = {str(answer.pk) for answer in choices if answer.answer_validity == 1}
+        if len(choices) < 2 or not correct or (question.qtype != 3 and len(correct) != 1):
+            return None
+        pool[question.pk] = {
+            "id": question.pk, "text": strip_tags(unescape(question.question_text)),
+            "multiple": question.qtype == 3, "correct": correct,
+            "choices": [{"id": str(answer.pk), "text": strip_tags(unescape(answer.answer_text))} for answer in choices],
+        }
+    return pool, limit, passing
+
+
+def start_quiz(definition, identity):
+    pool, limit, _ = definition
+    ids = random.sample(list(pool), min(limit, len(pool)))
+    questions = []
+    for question_id in ids:
+        question = pool[question_id]
+        questions.append({
+            "id": question_id, "text": question["text"], "multiple": question["multiple"],
+            "choices": random.sample(question["choices"], len(question["choices"])),
+        })
+    return questions, signing.dumps([identity, ids], salt=QUIZ_SALT)
+
+
+def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id):
+    pool, limit, passing = definition
+    try:
+        signed_identity, ids = signing.loads(request.POST["token"], salt=QUIZ_SALT, max_age=3600)
+    except (signing.BadSignature, KeyError):
+        return None
+    if signed_identity != identity or len(ids) != min(len(pool), limit) or not set(ids) <= pool.keys():
+        return None
+
+    points = 0
+    for question_id in ids:
+        question = pool[question_id]
+        selected = set(request.POST.getlist(f"question-{question_id}"))
+        if not selected or not selected <= {choice["id"] for choice in question["choices"]}:
+            return None
+        points += selected == question["correct"]
+    score = math.ceil(points * 100 / len(ids))
+    passed = points * 100 >= passing * len(ids)
+    _, _, state_model, program_field, _ = TRACKS[track]
+    now = timezone.now()
+    with transaction.atomic():
+        models.Users.objects.select_for_update().only("pk").get(pk=request.user.pk)
+        state = state_model.objects.filter(user_id=request.user.pk, session_id=session["key"], **{
+            program_field: session["program_id"],
+        }).order_by("-pk").first()
+        if state and state.success == 1 and state.flagit != 2:
+            return True, state.score
+        if state is None:
+            state = state_model(
+                user_id=request.user.pk, session_id=session["key"], attempts=0,
+                success=0, start_date=int(now.timestamp()), score=0, reviewd=0,
+                flagit=0, retake=0, flagtime=0, pending=0, by_app=0,
+                userstamp="0", userstampr="0", **{program_field: session["program_id"]},
+            )
+        state.attempts += 1
+        state.pending = int(not passed)
+        if passed:
+            state.success = 1
+            state.score = score
+            state.end_date = int(now.timestamp())
+            state.reviewd = 1
+            state.flagit = state.retake = state.flagtime = 0
+        state.save()
+        models.SessionQuizHistory.objects.create(
+            user_id=request.user.pk, session_id=session["key"],
+            program_id=program_id if track == "program" else None,
+            session_type=track, quiz_type="normal", score=score,
+            status="completed" if passed else "failed", created=timezone.localdate(),
+        )
+        if passed:
+            models.UsersProgressCron.objects.create(
+                user_id=request.user.pk, program_id=program_id, bootcamp_id=bootcamp_id,
+                location_id=location_id, status=0, type=track.upper(), created_at=now,
+            )
+    return passed, score

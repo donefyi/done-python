@@ -2,7 +2,7 @@
 
 import re
 from datetime import datetime, timezone as utc
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.files.storage import default_storage
 from django.urls import reverse
@@ -13,6 +13,7 @@ from legacydb import models
 
 
 LEGACY_ORIENTATION_URL = "https://done.fyi/app/orientation"
+VIDEO_EXTENSIONS = (".mp4", ".webm", ".ogg")
 
 
 def session_rows(user, location_id, track, program_id, links, content, states, program_field):
@@ -30,7 +31,8 @@ def session_rows(user, location_id, track, program_id, links, content, states, p
         progress.setdefault(state.session_id, state)
 
     return [
-        session_row(str(session_id), sessions[session_id].title, progress.get(session_id), sessions[session_id])
+        {**session_row(str(session_id), sessions[session_id].title, progress.get(session_id), sessions[session_id]),
+         "program_id": program_id}
         for session_id in session_ids if session_id in sessions
     ]
 
@@ -102,11 +104,13 @@ def load_learning(user, brand_id, location_id):
             **sequence(orientation, "orientation"),
             "name": "Orientation", "title": strip_tags(bootcamp.title),
             "description": strip_tags(bootcamp.description or ""),
+            "id": bootcamp.pk,
         },
         "program": {
             **sequence(induction, "program"),
             "name": "Induction program", "title": strip_tags(program.program_name),
             "description": strip_tags(program.description or ""),
+            "id": program.pk,
         },
     }
 
@@ -126,12 +130,34 @@ def media_url(value):
     return default_storage.url(value)
 
 
+def video_url(value):
+    value = (value or "").strip()
+    if re.match(r"^(?:www\.)?done\.fyi/", value, re.IGNORECASE):
+        value = "https://" + value
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return ""
+
+    if (
+        parsed.scheme in ("", "http", "https")
+        and parsed.hostname in (None, "done.fyi", "www.done.fyi")
+        and not parsed.username
+        and parsed.path.lstrip("/").startswith("app/assets/videos/")
+    ):
+        filename = unquote(parsed.path.rsplit("/", 1)[-1])
+        if re.fullmatch(r"[^/\\\x00-\x1f\x7f]+", filename) and filename.lower().endswith(VIDEO_EXTENSIONS):
+            return default_storage.url(filename)
+        return ""
+    return media_url(value)
+
+
 def player_content(session):
     content = session["content"]
     if content is None:
         return {}
 
-    video = media_url(content.video_link)
+    video = video_url(content.video_link)
     url = urlsplit(video)
     youtube_id = ""
     if url.hostname == "youtu.be":
@@ -145,11 +171,12 @@ def player_content(session):
         "learning_objects": strip_tags(content.learning_objects or ""),
         "video": video,
         "youtube": youtube_id if re.fullmatch(r"[\w-]{11}", youtube_id, flags=re.ASCII) else "",
-        "inline_video": url.path.lower().endswith((".mp4", ".webm", ".ogg")),
+        "inline_video": url.path.lower().endswith(VIDEO_EXTENSIONS),
         "audio": media_url(content.audio_link),
         "documents": list(dict.fromkeys(filter(None, (
             media_url(content.pdf_link), media_url(content.pdf_link1),
             media_url(content.pdf_link2), media_url(content.pdf_link3),
         )))),
         "needs_assessment": bool(content.quiz or content.questions or content.verification_type == 2),
+        "has_quiz": content.verification_type == 1,
     }
