@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.views.decorators.http import require_http_methods
 from accounts.models import AccountContact, UserLoginLog
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.views.decorators.http import require_POST,require_GET
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -37,11 +37,13 @@ from teamaccounts.models import MasterAdminTeamRole
 
 
 @require_http_methods(["GET", "POST"])
-def superadmin_login(request):
+def superadmin_login(request, academy_only=False):
 
     if request.user.is_authenticated:
-        if request.user.user_type == 0:
-            return redirect("superadmin_dashboard")
+        if request.user.is_active:
+            if academy_only and request.user.user_type == 0:
+                return HttpResponseForbidden("You do not have access to the DONE academy.")
+            return redirect("superadmin_dashboard" if request.user.user_type == 0 else "done_ui")
         logout(request)
 
     if request.method == "POST":
@@ -56,8 +58,8 @@ def superadmin_login(request):
         )
 
         if user is not None:
-            if user.user_type != 0:
-                messages.error(request, "You do not have permission.")
+            if academy_only and user.user_type == 0:
+                messages.error(request, "You do not have access to the DONE academy.")
                 return redirect("superadmin_login")
 
             # Login user
@@ -84,7 +86,7 @@ def superadmin_login(request):
                 created_at=now
             )
 
-            return redirect("superadmin_dashboard")
+            return redirect("superadmin_dashboard" if user.user_type == 0 else "done_ui")
 
         messages.error(
             request,

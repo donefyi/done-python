@@ -16,8 +16,11 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from accounts import done_ui
 
 urlpatterns = [
+    path("app/", done_ui.home, name="done_ui"),
+    path("app/assets/<str:name>", done_ui.asset, name="done_ui_asset"),
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("taskmanager/", include("taskmanager.urls")),
