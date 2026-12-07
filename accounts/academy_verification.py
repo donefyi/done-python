@@ -14,6 +14,7 @@ from .academy_quiz import TRACKS, refresh_progress
 SALT = "academy-live-verification"
 REVIEWERS = {7, 9, 10, 13}
 HR_ADMIN = {7, 13}
+ACCOUNT_ADMIN = 13
 
 
 def may_verify(reviewer, learner):

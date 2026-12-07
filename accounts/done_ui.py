@@ -250,7 +250,10 @@ def verify_session(request, token):
         return HttpResponseForbidden("You do not have permission to verify this learner.")
 
     scope = location_choices(assigned_brands(learner)).get(selection)
-    if scope is None or selection not in location_choices(assigned_brands(request.user)):
+    if scope is None or (
+        request.user.user_type != academy_verification.ACCOUNT_ADMIN
+        and selection not in location_choices(assigned_brands(request.user))
+    ):
         return HttpResponseForbidden("This learner's location is outside your verification access.")
     brand, location = scope
     learning = load_learning(learner, brand["id"], location["id"])

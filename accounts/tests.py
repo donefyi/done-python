@@ -66,13 +66,18 @@ class AcademyRenderingTests(SimpleTestCase):
         question = SimpleNamespace(pk=1, question="Explain the process", answer="", image="", rating=5)
         with (
             patch("accounts.done_ui.Users.objects.filter") as users,
-            patch("accounts.done_ui.assigned_brands", side_effect=[[brand], [], [brand], [brand]]),
+            patch("accounts.done_ui.assigned_brands", side_effect=[[brand], [], [brand], [brand], [brand]]) as assignments,
             patch("accounts.done_ui.load_learning", return_value={"orientation": {"rows": [session]}}),
             patch("accounts.done_ui.academy_verification.verification_questions", return_value=[question]),
         ):
             users.return_value.first.return_value = learner
             self.assertEqual(verify_session(request, token).status_code, 403)
             self.assertContains(verify_session(request, token), "Explain the process")
+            request.user = SimpleNamespace(**{**vars(reviewer), "user_type": 13})
+            self.assertContains(verify_session(request, token), "Explain the process")
+            self.assertEqual(assignments.call_count, 5)
+            request.user.account_id = 99
+            self.assertEqual(verify_session(request, token).status_code, 403)
 
     def test_required_video_question_is_included_and_requires_a_video(self):
         pool = {
