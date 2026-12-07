@@ -5,24 +5,27 @@ window.Home = (function(){
   function markAllRead(){
     document.querySelectorAll('#home-msg-list .msg-row').forEach(r=>r.classList.remove('unread'));
   }
-  function filterCourses(status, pillEl){
-    if(pillEl){
-      document.querySelectorAll('#home-filter-pills .fpill').forEach(p=>p.classList.remove('active'));
-      pillEl.classList.add('active');
-    } else {
-      // triggered from a stat card — sync the matching pill's active state
-      const map = { all:0, overdue:1, progress:2, done:3 };
-      const pills = document.querySelectorAll('#home-filter-pills .fpill');
-      document.querySelectorAll('#home-filter-pills .fpill').forEach(p=>p.classList.remove('active'));
-      if(pills[map[status]]) pills[map[status]].classList.add('active');
-    }
-    document.querySelectorAll('#view-home .courses-card .course-row').forEach(row=>{
-      const chip = row.querySelector('.status-chip');
-      const rowStatus = chip ? [...chip.classList].find(c=>c!=='status-chip') : null;
-      row.style.display = (status === 'all' || rowStatus === status) ? 'flex' : 'none';
+  function filterCourses(status){
+    document.querySelectorAll('#home-filter-pills button').forEach(pill=>{
+      const selected = pill.dataset.filter === status;
+      pill.classList.toggle('active', selected);
+      pill.setAttribute('aria-pressed', String(selected));
     });
+    let visible = 0;
+    document.querySelectorAll('#home-courses-list .course-row').forEach(row=>{
+      row.hidden = status !== 'all' && row.dataset.status !== status;
+      if(!row.hidden) visible++;
+    });
+    document.getElementById('home-empty').hidden = visible > 0;
   }
-  return { markAllRead, filterCourses };
+
+  function openCourse(button){
+    const {view, tab} = button.dataset;
+    if(tab) Training.goHome(tab);
+    else App.switchView(view);
+  }
+
+  return { markAllRead, filterCourses, openCourse };
 })();
 
 /* =====================================================================

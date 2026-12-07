@@ -28,7 +28,9 @@ If the default port is unavailable, the server picks a free port. Pass `--port 0
 - `ui/modals/` holds dialogs and drill-in panels. The navigation rail and shared overlay layout are in `ui/layout/`.
 - `ui/scripts/` holds the JavaScript features. The server joins the numbered files in order for the prototype's shared runtime. The styles and storage adapter are in `ui/static/`.
 
-After sign-in, users with multiple assigned brand locations start on Your Brands. Users with one assigned brand location go directly to Home. Selecting a location loads its settings and active advanced programs from MySQL. Use Change Location on Home to switch. The remaining prototype modules use demo data and browser storage scoped to the signed-in user, brand, location, browser profile, and URL origin.
+After sign-in, users with multiple assigned brand locations start on Your Brands. Users with one assigned brand location go directly to Home. Home uses the legacy MySQL assignment and progress tables for its training summary, course filters, login streak, and profile counts. Use Change location on Home to switch. The authenticated Home API is `GET /api/home/` in production and `GET /app/api/home/` on the local launcher. It uses the location selected in the session and returns a conflict if a location still needs to be chosen.
+
+The Home API currently covers MVV, Handbook, Job Description, Orientation, Induction, Onboarding, Advanced Programs, Products, and Accreditation. Home reads the available advance-session target dates for the overdue count. Course buttons open the existing academy modules, which still use prototype content and browser storage scoped to the signed-in user and location.
 
 The prototype's in-page demo gates use `admin` / `local-demo` and run in the browser. The prototype loads fonts and JavaScript libraries from external CDNs. Its AI tools inherit the external service calls from the source prototype and have no API credentials configured.
 

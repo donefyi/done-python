@@ -3984,6 +3984,40 @@ body{
   .cg-stat span{ font-size:10px; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:0.03em; font-weight:700; }
   @media (max-width:760px){ .cg-track-flex{ flex-direction:column-reverse; } .cg-detail-col{ position:static; width:100%; } .cg-path-col{ width:100%; } .cg-nodes, .cg-track-line{ width:100%; } }
 /* Account brand and location selection */
+#view-home .main { max-width: none; }
+#view-home .stat-card,
+#view-home .course-row {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#view-home .course-row {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+#view-home .course-row[hidden],
+#view-home #home-empty[hidden] { display: none; }
+#view-home .c-sub,
+#view-home .stat-card .num,
+#view-home .stat-card .lbl { display: block; }
+#view-home .c-track-top { display: flex; }
+.academy-course-progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--gold-500);
+}
+#view-home .p-pill,
+#view-home .support-btn {
+  border: 0;
+  cursor: pointer;
+}
+@media (max-width: 680px) {
+  #view-home .course-row { flex-wrap: wrap; }
+  #view-home .courses-head { flex-wrap: wrap; gap: 10px; }
+  #view-home .filter-pills { flex-wrap: wrap; }
+}
 #view-brand .main {
   max-width: none;
 }
@@ -4047,7 +4081,8 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-brand .support-btn {
   border: 0;
 }
-#view-brand .academy-profile-language {
+#view-brand .academy-profile-language,
+#view-home .academy-profile-language {
   padding: 9px 12px;
   border: 1px solid rgba(255,255,255,.17);
   border-radius: 9px;
