@@ -20,7 +20,12 @@ window.Home = (function(){
   }
 
   function openCourse(button){
-    const {view, tab} = button.dataset;
+    const {view, tab, courseKey} = button.dataset;
+    if(courseKey === 'orientation' || courseKey === 'program'){
+      const url = document.getElementById('done-logout').dataset.orientationUrl;
+      window.location.assign(courseKey === 'program' ? url + '?track=program' : url);
+      return;
+    }
     if(tab) Training.goHome(tab);
     else App.switchView(view);
   }

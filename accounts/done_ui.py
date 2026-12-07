@@ -14,8 +14,9 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from legacydb.models import Accounts
 
-from .academy_dashboard import load_dashboard
+from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
+from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, player_content
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -23,6 +24,7 @@ INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
     "views/brand.html": "accounts/academy/brand.html",
     "views/home.html": "accounts/academy/home.html",
+    "views/orientation.html": "accounts/academy/orientation.html",
     "layout/session.html": "accounts/academy/session.html",
 }
 ASSETS = {
@@ -48,6 +50,9 @@ def render_template(name, context, request):
     if name in DYNAMIC_FRAGMENTS:
         return render_to_string(DYNAMIC_FRAGMENTS[name], context, request=request)
     source = (UI / name).read_text(encoding="utf-8")
+    if name == "index.html":
+        for asset_name in (*ASSETS, "app.js"):
+            source = source.replace(f'"assets/{asset_name}"', f'"{reverse("done_ui_asset", args=[asset_name])}"')
     return INCLUDE.sub(lambda match: render_template(match[1], context, request), source)
 
 
@@ -76,11 +81,13 @@ def home(request):
         request.session["academy_location"] = selection
         return redirect(reverse("done_ui") + "#home")
 
-    selection = current_selection(request, choices)
+    return render_academy(request, brands, choices, current_selection(request, choices))
+
+
+def render_academy(request, brands, choices, selection, dashboard=None, **page):
     selected = load_location(*choices[selection]) if selection else None
-    dashboard = load_dashboard(
-        request.user, selected["brand"]["id"], selected["location"]["id"],
-    ) if selected else None
+    if selected and dashboard is None:
+        dashboard = load_dashboard(request.user, selected["brand"]["id"], selected["location"]["id"])
     account_name = ""
     if request.user.account_id:
         account_name = Accounts.objects.filter(pk=request.user.account_id).values_list("company", flat=True).first()
@@ -91,8 +98,46 @@ def home(request):
         "dashboard": dashboard, "can_change_location": len(choices) > 1,
         "account_name": account_name, "profile_name": profile_name,
         "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),
+        **page,
     }
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_safe
+def orientation(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+
+    brand, location = choices[selection]
+    track_key = request.GET.get("track", "orientation")
+    if track_key not in {"orientation", "program"}:
+        raise Http404
+    dashboard = load_dashboard(request.user, brand["id"], location["id"])
+    if any(course["key"] in REQUIRED and course["count_status"] != "done" for course in dashboard["courses"]):
+        if "session" in request.GET:
+            return HttpResponseForbidden("Complete the required courses before opening this session.")
+        return redirect(reverse("done_ui") + "#home")
+    learning = load_learning(request.user, brand["id"], location["id"])
+    track = learning.get(track_key)
+    session = None
+    media = {}
+    if "session" in request.GET:
+        session = next((row for row in (track or {}).get("rows", []) if row["key"] == request.GET["session"]), None)
+        if session is None:
+            raise Http404
+        if session["locked"]:
+            return HttpResponseForbidden("Complete the earlier or flagged session first.")
+        media = player_content(session)
+
+    return render_academy(
+        request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
+        track=track, track_key=track_key, session=session, media=media,
+        legacy_orientation_url=LEGACY_ORIENTATION_URL,
+    )
 
 
 @academy_access

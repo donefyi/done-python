@@ -1,4 +1,4 @@
-<div class="app-view{% if selected %} active{% endif %}" id="view-home">
+<div class="app-view{% if selected and not orientation_page %} active{% endif %}" id="view-home">
   {% if selected %}
   <div class="main">
     <div class="topline">
@@ -17,7 +17,7 @@
             {% if dashboard.next_course %}
               <h2>{{ dashboard.next_course.title }} is next</h2>
               <p>You’re {{ dashboard.overall }}% through your assigned training.</p>
-              <button type="button" class="hero-cta" data-view="{{ dashboard.next_course.view }}" data-tab="{{ dashboard.next_course.tab }}"
+              <button type="button" class="hero-cta" data-view="{{ dashboard.next_course.view }}" data-tab="{{ dashboard.next_course.tab }}" data-course-key="{{ dashboard.next_course.key }}"
                       onclick="Home.openCourse(this)">Continue {{ dashboard.next_course.title }} →</button>
             {% elif dashboard.total %}
               <h2>You’re caught up</h2><p>You’ve completed all assigned courses at this location.</p>
@@ -58,7 +58,7 @@
             {% for course in dashboard.courses %}
                 <button type="button" class="course-row{% if course.locked %} course-locked{% endif %}"
                       data-status="{{ course.count_status }}" data-view="{{ course.view }}"
-                      data-tab="{{ course.tab }}" onclick="Home.openCourse(this)"{% if course.locked %} disabled{% endif %}>
+                      data-tab="{{ course.tab }}" data-course-key="{{ course.key }}" onclick="Home.openCourse(this)"{% if course.locked %} disabled{% endif %}>
                 <span class="c-icon" aria-hidden="true">{{ course.icon }}</span>
                 <span class="c-body"><strong class="c-title">{{ course.title }}</strong><span class="c-sub">{{ course.description }}</span></span>
                 <span class="c-track">

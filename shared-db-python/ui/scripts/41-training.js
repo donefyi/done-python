@@ -12,6 +12,11 @@ window.Training = (function(){
     if(btn) switchTop(btn, name);
   }
   function goHome(name){
+    const session = document.getElementById('done-logout')?.dataset;
+    if(name === 'orient' && session?.locationKey && session.orientationUrl){
+      window.location.assign(session.orientationUrl);
+      return;
+    }
     App.switchView('training');
     open(name);
   }
@@ -228,6 +233,10 @@ window.Training = (function(){
   // override switchTop to also track currentTab for re-renders triggered elsewhere (e.g. completing a step)
   const _switchTop = switchTop;
   function switchTopTracked(el, name){
+    if(name === 'orient' && document.getElementById('done-logout')?.dataset.orientationUrl){
+      goHome(name);
+      return;
+    }
     currentTab = name;
     _switchTop(el, name);
   }

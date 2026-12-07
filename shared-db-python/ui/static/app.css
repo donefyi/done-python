@@ -3984,6 +3984,46 @@ body{
   .cg-stat span{ font-size:10px; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:0.03em; font-weight:700; }
   @media (max-width:760px){ .cg-track-flex{ flex-direction:column-reverse; } .cg-detail-col{ position:static; width:100%; } .cg-path-col{ width:100%; } .cg-nodes, .cg-track-line{ width:100%; } }
 /* Account brand and location selection */
+.academy-orientation .main { padding: 26px 28px 60px; }
+.academy-orientation .layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; }
+.academy-orientation .train-tabs { display: flex; flex-wrap: wrap; gap: 20px; padding: 15px 28px 0; border-bottom: 1px solid var(--line); }
+.academy-orientation .main > .train-tabs { padding: 0; gap: 25px; margin-bottom: 18px; }
+.academy-orientation .ttab { padding: 10px 4px; border: 0; background: none; color: var(--ink-600); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+.academy-orientation .ttab.active { border-bottom: 2px solid var(--gold-500); color: var(--navy-950); font-weight: 700; }
+.academy-orientation .page-head-row, .academy-orientation .rc-top { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.academy-orientation .gold-title { margin: 0 0 14px; font: 500 clamp(26px, 3vw, 38px)/1.2 var(--font-display); color: var(--navy-950); }
+.academy-orientation .intro-copy { margin: 0 0 22px; line-height: 1.65; color: var(--ink-600); }
+.academy-orient-summary { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; margin-bottom: 24px; }
+.academy-orient-hero { min-height: 160px; padding: 28px; border-radius: 18px; background: repeating-linear-gradient(115deg, rgba(198,161,91,.07) 0 2px, transparent 2px 34px), var(--navy-950); color: #fff; }
+.academy-orient-hero h2, .academy-orientation h2, .academy-orientation .resume-card h4 { font-family: var(--font-display); }
+.academy-orient-hero p { color: var(--gold-300); }
+.academy-orient-emblem, .academy-orient-row-icon { display: inline-grid; place-items: center; border-radius: 9px; padding: 8px; background: var(--navy-950); color: var(--gold-300); flex: none; }
+.academy-orient-emblem { background: var(--gold-500); color: var(--navy-950); width: 32px; height: 32px; }
+.academy-orientation .resume-card, .academy-orient-list, .academy-orient-resources { padding: 20px; }
+.academy-orientation .rc-label { color: var(--gold-600); font: 600 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.academy-orientation .resume-card h4 { margin: 5px 0 0; font-size: 20px; }
+.academy-orient-progress > div { display: flex; justify-content: space-between; }
+.academy-orient-progress progress { width: 100%; accent-color: var(--gold-500); }
+.academy-orientation .next-btn, .academy-orientation .jd-btn { display: inline-block; border: 0; border-radius: 9px; padding: 10px 14px; font: 700 13px var(--font-ui, Inter, sans-serif); text-decoration: none; cursor: pointer; }
+.academy-orientation .next-btn { background: var(--gold-500); color: var(--navy-950); }
+.academy-orientation .jd-btn { background: var(--navy-950); color: #fff; }
+.academy-orientation .list-row { display: grid; grid-template-columns: minmax(0, 1fr) 75px 100px 100px; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.academy-orientation .list-row:last-child { border-bottom: 0; }
+.academy-orientation .lr-title { display: flex; gap: 10px; align-items: center; }
+.academy-orient-columns { color: var(--ink-600); font-weight: 600; }
+.academy-orientation .lr-status.done { color: var(--success-600); }
+.academy-orientation .course-locked { color: var(--ink-600); }
+.academy-orient-back { color: var(--gold-600); display: inline-block; margin-bottom: 9px; }
+.academy-orientation .video-player { margin: 18px 0; border-radius: 16px; overflow: hidden; background: var(--navy-950); }
+.academy-orientation .video-player video, .academy-orientation .video-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.academy-orientation .support-btn { border: 0; cursor: pointer; }
+@media (max-width: 900px) {
+  .academy-orientation .layout, .academy-orient-summary { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .academy-orientation .list-row { grid-template-columns: minmax(0, 1fr) 45px 75px; }
+  .academy-orientation .lr-date, .academy-orient-columns span:nth-child(3) { display: none; }
+}
 #view-home .main { max-width: none; }
 #view-home .stat-card,
 #view-home .course-row {

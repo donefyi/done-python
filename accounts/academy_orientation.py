@@ -1,0 +1,155 @@
+"""Read the learner's CI orientation and induction session lists."""
+
+import re
+from datetime import datetime, timezone as utc
+from urllib.parse import parse_qs, urlsplit
+
+from django.core.files.storage import default_storage
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.html import strip_tags
+
+from legacydb import models
+
+
+LEGACY_ORIENTATION_URL = "https://done.fyi/app/orientation"
+
+
+def session_rows(user, location_id, track, program_id, links, content, states, program_field):
+    available = models.AssignSessionsByLocations.objects.filter(
+        location_id=location_id, type=track,
+    ).values("session_id")
+    session_ids = list(dict.fromkeys(links.objects.filter(
+        sess_id__in=available, **{program_field: program_id},
+    ).order_by("rank", "pk").values_list("sess_id", flat=True)))
+    sessions = content.objects.filter(pk__in=session_ids, deleted=0, admin_verify=1).in_bulk()
+    progress = {}
+    for state in states.objects.filter(
+        user_id=user.pk, session_id__in=sessions, **{program_field: program_id},
+    ).order_by("-pk"):
+        progress.setdefault(state.session_id, state)
+
+    return [
+        session_row(str(session_id), sessions[session_id].title, progress.get(session_id), sessions[session_id])
+        for session_id in session_ids if session_id in sessions
+    ]
+
+
+def session_row(key, title, state, content=None):
+    end_date = getattr(state, "end_date", None) if content else getattr(state, "date", None)
+    return {
+        "key": key, "title": strip_tags(title), "content": content,
+        "complete": getattr(state, "success", 0) == 1 if content else bool(getattr(state, "success", 0)),
+        "flagged": getattr(state, "flagit", 0) == 2,
+        "date": datetime.fromtimestamp(end_date, tz=utc.utc) if end_date else None,
+    }
+
+
+def sequence(rows, track):
+    flagged = any(row["flagged"] for row in rows)
+    blocked = False
+    for row in rows:
+        row["locked"] = not row["flagged"] and (flagged or blocked)
+        row["url"] = reverse("done_ui_orientation") + f"?track={track}&session={row['key']}"
+        if not row["complete"]:
+            blocked = True
+    complete = sum(row["complete"] for row in rows)
+    return {
+        "rows": rows, "complete": complete,
+        "progress": round(100 * complete / len(rows)) if rows else 0,
+        "next": next((row for row in rows if not row["locked"] and (row["flagged"] or not row["complete"])), None),
+    }
+
+
+def add_exams(rows, user_id, program, field, first_model, final_model):
+    if not rows:
+        return
+    state = {"user_id": user_id, field: program.pk}
+    if str(program.exam1) == "1":
+        first = first_model.objects.filter(**state).order_by("-pk").first()
+        rows.insert((len(rows) + 1) // 2, session_row("ex1", "First Exam", first))
+    final = final_model.objects.filter(**state).order_by("-pk").first()
+    rows.append(session_row("ex2", "Final Exam", final))
+
+
+def load_learning(user, brand_id, location_id):
+    if user.user_type == 12 and user.ori_prog_session != 1:
+        return {}
+    brand_bootcamps = models.BootcampData.objects.filter(brand_id=brand_id, active=1, deleted=0)
+    programs = models.DepartmentPrograms.objects.filter(
+        active=1, deleted=0, bootcamp_id__in=brand_bootcamps.values("pk"),
+    )
+    enrollment = models.UsersProgramsState.objects.filter(
+        user_id=user.pk, program_id__in=programs.values("pk"),
+    ).order_by("-start_date", "-pk").first()
+    if enrollment is None:
+        return {}
+
+    program = programs.get(pk=enrollment.program_id)
+    bootcamp = brand_bootcamps.get(pk=program.bootcamp_id)
+    orientation = session_rows(
+        user, location_id, "orientation", bootcamp.pk,
+        models.BootcampLinkedSessions, models.BootcampSessions, models.UsersBootcampsSessionsState, "bootcamp_id",
+    )
+    add_exams(orientation, user.pk, bootcamp, "bootcamp_id", models.UsersBootcampsEx1, models.UsersBootcampsEx2)
+    induction = session_rows(
+        user, location_id, "program", program.pk,
+        models.LinkedSessions, models.ProgramSessions, models.UsersProgramsSessionsState, "program_id",
+    )
+    add_exams(induction, user.pk, program, "program_id", models.UsersProgramsEx1, models.UsersProgramsEx2)
+    return {
+        "orientation": {
+            **sequence(orientation, "orientation"),
+            "name": "Orientation", "title": strip_tags(bootcamp.title),
+            "description": strip_tags(bootcamp.description or ""),
+        },
+        "program": {
+            **sequence(induction, "program"),
+            "name": "Induction program", "title": strip_tags(program.program_name),
+            "description": strip_tags(program.description or ""),
+        },
+    }
+
+
+def media_url(value):
+    value = (value or "").strip()
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return ""
+    if parsed.scheme == "https" and parsed.hostname and not parsed.username:
+        return value
+    if parsed.scheme or parsed.netloc or not re.fullmatch(r"[\w .()/-]+", value):
+        return ""
+    if value.startswith("/") or ".." in value.split("/"):
+        return ""
+    return default_storage.url(value)
+
+
+def player_content(session):
+    content = session["content"]
+    if content is None:
+        return {}
+
+    video = media_url(content.video_link)
+    url = urlsplit(video)
+    youtube_id = ""
+    if url.hostname == "youtu.be":
+        youtube_id = url.path.strip("/").split("/")[0]
+    elif url.hostname in {"youtube.com", "www.youtube.com", "m.youtube.com", "www.youtube-nocookie.com"}:
+        youtube_id = parse_qs(url.query).get("v", [""])[0]
+        if not youtube_id and url.path.startswith(("/embed/", "/shorts/")):
+            youtube_id = url.path.split("/")[2]
+    return {
+        "description": strip_tags(content.description or ""),
+        "learning_objects": strip_tags(content.learning_objects or ""),
+        "video": video,
+        "youtube": youtube_id if re.fullmatch(r"[\w-]{11}", youtube_id, flags=re.ASCII) else "",
+        "inline_video": url.path.lower().endswith((".mp4", ".webm", ".ogg")),
+        "audio": media_url(content.audio_link),
+        "documents": list(dict.fromkeys(filter(None, (
+            media_url(content.pdf_link), media_url(content.pdf_link1),
+            media_url(content.pdf_link2), media_url(content.pdf_link3),
+        )))),
+        "needs_assessment": bool(content.quiz or content.questions or content.verification_type == 2),
+    }

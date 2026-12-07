@@ -3,15 +3,55 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
-from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home
+from .academy_orientation import sequence
+from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_orientation_renders_assigned_sessions_and_guards_direct_links(self):
+        factory = RequestFactory()
+        user = SimpleNamespace(pk=42, user_type=1, is_active=True, is_authenticated=True,
+                               first_name="Tess", last_name="Lee", username="tess", account_id=None, rdone=1)
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        rows = [
+            {"key": "1", "title": "Welcome session", "complete": True, "flagged": False},
+            {"key": "2", "title": "Training tools", "complete": False, "flagged": False},
+            {"key": "3", "title": "Team standards", "complete": False, "flagged": False},
+        ]
+        learning = {"orientation": {**sequence(rows, "orientation"), "name": "Orientation", "title": "Welcome to Done"}}
+
+        def request_page(params=None):
+            request = factory.get("/app/orientation/", params or {})
+            request.user = user
+            request.session = {}
+            return orientation(request)
+
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.load_learning", return_value=learning) as load_learning,
+            patch("accounts.done_ui.player_content", return_value={"description": "The assigned video"}) as player,
+        ):
+            landing = request_page()
+            self.assertContains(landing, "Welcome session")
+            self.assertContains(landing, "Next session")
+            self.assertContains(landing, "Locked")
+            self.assertContains(landing, 'src="/app/assets/app.js"')
+            load_learning.assert_called_once_with(user, 10, 11)
+            self.assertContains(request_page({"session": "2"}), "The assigned video")
+            self.assertEqual(request_page({"session": "3"}).status_code, 403)
+            with self.assertRaises(Http404):
+                request_page({"session": "99"})
+            player.assert_called_once_with(rows[1])
+
     def test_ci_course_rules_prioritize_required_items_and_distinguish_statuses(self):
         counts = snapshot_counts({
             "orientation_total_sessions": "10", "orientation_success_sessions": "5", "orientation_percentage": "50",

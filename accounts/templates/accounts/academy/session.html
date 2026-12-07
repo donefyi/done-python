@@ -1,4 +1,5 @@
 <form id="done-logout" method="post" action="{% url 'superadmin_logout' %}"
-      data-user-id="{{ request.user.pk }}" data-location-key="{{ selection|default_if_none:'' }}" hidden>
+      data-user-id="{{ request.user.pk }}" data-location-key="{{ selection|default_if_none:'' }}"
+      data-orientation-url="{% url 'done_ui_orientation' %}" data-start-view="{% if orientation_page %}orientation{% endif %}" hidden>
   {% csrf_token %}
 </form>

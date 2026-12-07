@@ -4,7 +4,10 @@
 window.App = (function(){
   let toastTimer = null;
   const VALID_VIEWS = ['brand','briefing','cert','checklists','evaluation','feed','flag','hadachat','home','jobdesc','livetraining','masterdash','messages','settings','training','verification','wiki'];
-  const hasLocation = Boolean(document.getElementById('done-logout')?.dataset.locationKey);
+  const sessionForm = document.getElementById('done-logout');
+  const hasLocation = Boolean(sessionForm?.dataset.locationKey);
+  const startView = sessionForm?.dataset.startView;
+  if(startView) VALID_VIEWS.push(startView);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
   // Tiny build stamp in the rail footer — Version, then a real HH/MM DD.MM.YY
@@ -35,7 +38,8 @@ window.App = (function(){
       view.hidden = view !== target;
     });
     document.querySelectorAll('.rail-btn').forEach(b=>b.classList.remove('active'));
-    const railBtn = document.querySelector('.rail-btn[data-rail="'+name+'"]');
+    const railView = name === 'orientation' ? 'training' : name;
+    const railBtn = document.querySelector('.rail-btn[data-rail="'+railView+'"]');
     if(railBtn) railBtn.classList.add('active');
     document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
 
@@ -93,7 +97,7 @@ window.App = (function(){
   // wouldn't exist yet at this point in a synchronous top-to-bottom parse.
   if(!hasLocation) setTimeout(()=> switchView('brand'), 0);
   else if(location.hash && VALID_VIEWS.includes(location.hash.slice(1).split('/')[0])) setTimeout(routeFromHash, 0);
-  else setTimeout(()=> switchView('home'), 0);
+  else setTimeout(()=> switchView(startView || 'home'), 0);
 
   function stub(label){
     const t = document.getElementById('app-toast');
