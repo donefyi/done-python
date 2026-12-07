@@ -18,7 +18,8 @@
 
   function hasAnswer(){
     const question = questions[index];
-    return Boolean(question.querySelector('input:checked') || question.querySelector('textarea')?.value.trim());
+    return Boolean(question.querySelector('input:checked') || question.querySelector('textarea')?.value.trim()
+      || question.querySelector('input[type="file"]')?.files.length);
   }
 
   function showQuestion(){
@@ -30,6 +31,7 @@
   }
 
   function updateClock(){
+    if(!seconds) return true;
     const remaining = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
     display.textContent = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
     arc.setAttribute('stroke-dasharray', (remaining * 100 / seconds) + ' 100');
@@ -92,7 +94,7 @@
     questions[index].querySelector('legend').focus();
   });
 
-  const timer = setInterval(updateClock, 250);
+  const timer = seconds ? setInterval(updateClock, 250) : null;
   showQuestion();
   updateClock();
 })();

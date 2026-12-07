@@ -3,6 +3,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
@@ -10,11 +11,34 @@ from django.test import RequestFactory, SimpleTestCase, TestCase
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
 from .academy_orientation import sequence, video_url
-from .academy_quiz import QuizExpired, grade_quiz, playback_token, question_seconds, scope, start_quiz, written_answer_matches
+from .academy_quiz import (
+    QuizExpired, QuizVideoError, grade_quiz, playback_token, question_seconds,
+    scope, start_quiz, video_answer_extension, written_answer_matches,
+)
 from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_required_video_question_is_included_and_requires_a_video(self):
+        pool = {
+            1: {"id": 1, "text": "Pick one", "multiple": False, "choices": [{"id": "10", "text": "One"}],
+                "correct": {"10"}, "seconds": 30},
+            2: {"id": 2, "text": "Upload a video", "multiple": False, "choices": [],
+                "video_response": True, "seconds": 0},
+        }
+        definition = (pool, 2, 80)
+        questions, token, seconds = start_quiz(definition, [42])
+        self.assertEqual(seconds, 30)
+        self.assertTrue(questions[-1]["video_response"])
+        with self.assertRaises(QuizVideoError):
+            request = RequestFactory().post("/", {"token": token, "question-1": "10"})
+            grade_quiz(request, definition, [42], "orientation", {}, 11, 7, 8)
+        upload = SimpleUploadedFile("clip.mp4", b"\x00\x00\x00\x18ftypisom\x00\x00\x00\x00")
+        self.assertEqual(video_answer_extension(upload), ".mp4")
+        self.assertEqual(upload.tell(), 0)
+        with self.assertRaises(QuizVideoError):
+            video_answer_extension(SimpleUploadedFile("clip.mp4", b"not a video"))
+
     def test_quiz_renders_media_and_written_answer_without_exposing_key(self):
         pool = {
             1: {"id": 1, "text": "Read the diagram", "multiple": False, "choices": [],

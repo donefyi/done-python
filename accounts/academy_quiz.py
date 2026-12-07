@@ -4,10 +4,13 @@ import json
 import math
 import random
 import time
+from contextlib import ExitStack
 from hashlib import sha256
 from html import unescape
 from urllib.parse import unquote, urlsplit
+from uuid import uuid4
 
+from botocore.exceptions import BotoCoreError, ClientError
 from django.core import signing
 from django.core.files.storage import default_storage
 from django.db import transaction
@@ -27,10 +30,27 @@ TRACKS = {
 }
 WATCH_SALT = "academy-video-watch"
 QUIZ_SALT = "academy-choice-quiz"
+VIDEO_UPLOAD_LIMIT = 50 * 1024 * 1024
 
 
 class QuizExpired(Exception):
     pass
+
+
+class QuizVideoError(Exception):
+    pass
+
+
+def video_answer_extension(upload):
+    if not upload or not 0 < upload.size <= VIDEO_UPLOAD_LIMIT:
+        raise QuizVideoError("Attach a video up to 50 MB for each video response.")
+    header = upload.read(16)
+    upload.seek(0)
+    if header[4:8] == b"ftyp":
+        return ".mov" if header[8:12] == b"qt  " else ".mp4"
+    if header.startswith(b"\x1a\x45\xdf\xa3"):
+        return ".webm"
+    raise QuizVideoError("Choose an MP4, MOV, or WebM video.")
 
 
 def question_seconds(minutes):
@@ -83,7 +103,7 @@ def quiz_definition(brand_id, track, session_id):
     if not limit or not passing:
         return None
     question_rows = list(questions.objects.filter(session_id=session_id).order_by("pk"))
-    if not question_rows or any(question.qtype not in (1, 2, 3, 4) for question in question_rows):
+    if not question_rows or any(question.qtype not in (1, 2, 3, 4, 5) for question in question_rows):
         return None
     options = {}
     for answer in answers.objects.filter(question_id__in=[row.pk for row in question_rows], deleted=0):
@@ -92,7 +112,7 @@ def quiz_definition(brand_id, track, session_id):
     for question in question_rows:
         choices = options.get(question.pk, [])
         correct = {str(answer.pk) for answer in choices if answer.answer_validity == 1}
-        if question.qtype != 2 and (
+        if question.qtype in (1, 3, 4) and (
             len(choices) < 2 or not correct or (question.qtype != 3 and len(correct) != 1)
         ):
             return None
@@ -100,7 +120,8 @@ def quiz_definition(brand_id, track, session_id):
             "id": question.pk, "text": strip_tags(unescape(question.question_text)),
             "multiple": question.qtype == 3, "correct": correct,
             "written": question.qtype == 2, "expected": question.includes,
-            "seconds": question_seconds(question.times),
+            "video_response": question.qtype == 5,
+            "seconds": 0 if question.qtype == 5 else question_seconds(question.times),
             "media": question.image, "media_type": question.media_type,
             "choices": [{"id": str(answer.pk), "text": strip_tags(unescape(answer.answer_text))} for answer in choices],
         }
@@ -146,18 +167,21 @@ def written_answer_matches(expected, submitted):
 
 def start_quiz(definition, identity):
     pool, limit, _ = definition
-    ids = random.sample(list(pool), min(limit, len(pool)))
+    required = [key for key, question in pool.items() if question.get("video_response")]
+    scored = [key for key in pool if key not in required]
+    ids = random.sample(scored, min(max(1, limit - len(required)), len(scored))) + required
     questions = []
     for question_id in ids:
         question = pool[question_id]
         questions.append({
             "id": question_id, "text": question["text"], "multiple": question["multiple"],
             "written": question.get("written", False),
+            "video_response": question.get("video_response", False),
             "choices": random.sample(question["choices"], len(question["choices"])),
             **question_media(question.get("media"), question.get("media_type")),
         })
     seconds = sum(pool[question_id].get("seconds", 30) for question_id in ids)
-    deadline = time.time() + seconds
+    deadline = time.time() + seconds if seconds else None
     return questions, signing.dumps([identity, ids, deadline], salt=QUIZ_SALT), seconds
 
 
@@ -218,19 +242,26 @@ def refresh_progress(user_id, track, bootcamp_id, program_id, now):
 def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id):
     pool, limit, passing = definition
     try:
-        signed_identity, ids, deadline = signing.loads(request.POST["token"], salt=QUIZ_SALT)
+        signed_identity, ids, deadline = signing.loads(request.POST["token"], salt=QUIZ_SALT, max_age=86400)
     except (signing.BadSignature, KeyError, ValueError):
         return None
-    if signed_identity != identity or len(ids) != min(len(pool), limit) or not set(ids) <= pool.keys():
+    required = {key for key, question in pool.items() if question.get("video_response")}
+    expected_count = min(len(pool), max(limit, len(required) + 1))
+    if signed_identity != identity or len(ids) != expected_count or not required <= set(ids) <= pool.keys():
         return None
-    if time.time() >= deadline:
+    if deadline is not None and time.time() >= deadline:
         raise QuizExpired
 
     points = 0
     wrong = []
+    uploads = []
     show_correct = bool(getattr(session.get("content"), "show_answers_on_fail", 0))
     for question_id in ids:
         question = pool[question_id]
+        if question.get("video_response"):
+            upload = request.FILES.get(f"question-{question_id}")
+            uploads.append((question_id, upload, video_answer_extension(upload)))
+            continue
         if question.get("written"):
             answer = request.POST.get(f"question-{question_id}", "").strip()
             if not answer or len(answer) > 500:
@@ -255,43 +286,55 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                 "correct": [choice["text"] for choice in question["choices"] if choice["id"] in question["correct"]]
                 if show_correct else [],
             })
-    score = math.ceil(points * 100 / len(ids))
-    passed = points * 100 >= passing * len(ids)
+    scored_count = len(ids) - len(uploads)
+    score = math.ceil(points * 100 / scored_count) if scored_count else 100
+    passed = points * 100 >= passing * scored_count
     _, _, state_model, program_field, _ = TRACKS[track]
     now = timezone.now()
-    with transaction.atomic():
-        models.Users.objects.select_for_update().only("pk").get(pk=request.user.pk)
-        state = state_model.objects.filter(user_id=request.user.pk, session_id=session["key"], **{
-            program_field: session["program_id"],
-        }).order_by("-pk").first()
-        if state and state.success == 1 and state.flagit != 2:
-            return {"passed": True, "score": state.score, "wrong": []}
-        if state is None:
-            state = state_model(
-                user_id=request.user.pk, session_id=session["key"], attempts=0,
-                success=0, start_date=int(now.timestamp()), score=0, reviewd=0,
-                flagit=0, retake=0, flagtime=0, pending=0, by_app=0,
-                userstamp="0", userstampr="0", **{program_field: session["program_id"]},
+    with ExitStack() as cleanup:
+        with transaction.atomic():
+            models.Users.objects.select_for_update().only("pk").get(pk=request.user.pk)
+            state = state_model.objects.filter(user_id=request.user.pk, session_id=session["key"], **{
+                program_field: session["program_id"],
+            }).order_by("-pk").first()
+            if state and state.success == 1 and state.flagit != 2:
+                return {"passed": True, "score": state.score, "wrong": []}
+            if state is None:
+                state = state_model(
+                    user_id=request.user.pk, session_id=session["key"], attempts=0,
+                    success=0, start_date=int(now.timestamp()), score=0, reviewd=0,
+                    flagit=0, retake=0, flagtime=0, pending=0, by_app=0,
+                    userstamp="0", userstampr="0", **{program_field: session["program_id"]},
+                )
+            state.attempts += 1
+            state.pending = int(not passed)
+            if passed:
+                state.success = 1
+                state.score = score
+                state.end_date = int(now.timestamp())
+                state.reviewd = 1
+                state.flagit = state.retake = state.flagtime = 0
+            state.save()
+            history = models.SessionQuizHistory.objects.create(
+                user_id=request.user.pk, session_id=session["key"],
+                program_id=program_id if track == "program" else None,
+                session_type=track, quiz_type="normal", score=score,
+                status="completed" if passed else "failed", created=timezone.localdate(),
             )
-        state.attempts += 1
-        state.pending = int(not passed)
-        if passed:
-            state.success = 1
-            state.score = score
-            state.end_date = int(now.timestamp())
-            state.reviewd = 1
-            state.flagit = state.retake = state.flagtime = 0
-        state.save()
-        models.SessionQuizHistory.objects.create(
-            user_id=request.user.pk, session_id=session["key"],
-            program_id=program_id if track == "program" else None,
-            session_type=track, quiz_type="normal", score=score,
-            status="completed" if passed else "failed", created=timezone.localdate(),
-        )
-        if passed:
-            refresh_progress(request.user.pk, track, bootcamp_id, program_id, now)
-            models.UsersProgressCron.objects.create(
-                user_id=request.user.pk, program_id=program_id, bootcamp_id=bootcamp_id,
-                location_id=location_id, status=0, type=track.upper(), created_at=now,
-            )
+            for question_id, upload, extension in uploads:
+                try:
+                    filename = default_storage.save(f"space_quiz_{uuid4().hex}{extension}", upload)
+                except (BotoCoreError, ClientError, OSError) as error:
+                    raise QuizVideoError("Could not save the video response. Try again.") from error
+                cleanup.callback(default_storage.delete, filename)
+                models.UsersQuestionAnswers.objects.create(
+                    session_quiz_id=history.pk, question_id=question_id, answer_id="", answer_video=filename,
+                )
+            if passed:
+                refresh_progress(request.user.pk, track, bootcamp_id, program_id, now)
+                models.UsersProgressCron.objects.create(
+                    user_id=request.user.pk, program_id=program_id, bootcamp_id=bootcamp_id,
+                    location_id=location_id, status=0, type=track.upper(), created_at=now,
+                )
+        cleanup.pop_all()
     return {"passed": passed, "score": score, "wrong": wrong}

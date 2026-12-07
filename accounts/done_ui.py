@@ -176,10 +176,15 @@ def orientation(request):
                     except academy_quiz.QuizExpired:
                         quiz["expired"] = True
                         result = None
+                    except academy_quiz.QuizVideoError as error:
+                        if quiz_ajax:
+                            return JsonResponse({"error": str(error)}, status=400)
+                        quiz["error"] = str(error)
+                        result = None
                     if result is None and not quiz.get("expired"):
                         if quiz_ajax:
                             return JsonResponse({"error": "Check your answers and try submitting again."}, status=400)
-                        quiz["error"] = "Answer every question and try again."
+                        quiz.setdefault("error", "Answer every question and try again.")
                     elif result is not None:
                         quiz["result"] = result
                         if result["passed"]:

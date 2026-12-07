@@ -23,20 +23,20 @@
     <p>This quiz is available in the legacy academy.</p>
     <a class="next-btn" href="{{ legacy_orientation_url }}">Open legacy academy ↗</a>
   {% elif quiz.questions %}
-    <form action="{{ quiz.url }}" method="post" class="academy-quiz-form" id="academy-quiz-form" data-seconds="{{ quiz.seconds }}">
+    <form action="{{ quiz.url }}" method="post" enctype="multipart/form-data" class="academy-quiz-form" id="academy-quiz-form" data-seconds="{{ quiz.seconds }}">
       {% csrf_token %}
       <input type="hidden" name="token" value="{{ quiz.attempt }}">
       <div class="qz-progress">
         <span data-quiz-position>Q1/{{ quiz.questions|length }}</span>
         <div class="qz-progress-track" aria-hidden="true"><div class="qz-progress-fill" data-quiz-progress></div></div>
-        <div class="qz-timer-ring" data-quiz-clock role="timer" aria-label="Time remaining">
+        {% if quiz.seconds %}<div class="qz-timer-ring" data-quiz-clock role="timer" aria-label="Time remaining">
           <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
             <circle cx="22" cy="22" r="20" fill="none" stroke="var(--cream-100)" stroke-width="4"></circle>
             <circle cx="22" cy="22" r="20" fill="none" stroke="var(--gold-500)" stroke-width="4" stroke-linecap="round"
                     pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 22 22)" data-quiz-arc></circle>
           </svg>
           <div class="t"><b data-quiz-time></b><span>left</span></div>
-        </div>
+        </div>{% endif %}
       </div>
       {% for question in quiz.questions %}
         <fieldset data-quiz-question{% if not forloop.first %} hidden{% endif %}>
@@ -48,7 +48,12 @@
           {% elif question.video %}
             <div class="video-player"><video controls playsinline src="{{ question.video }}"></video></div>
           {% endif %}
-          {% if question.written %}
+          {% if question.video_response %}
+            <label>Upload your video response
+              <input type="file" name="question-{{ question.id }}" accept=".mp4,.mov,.webm">
+            </label>
+            <p>MP4, MOV, or WebM. Maximum 50 MB.</p>
+          {% elif question.written %}
             <label>Your answer <textarea class="qz-text-input" name="question-{{ question.id }}" rows="4" maxlength="500"></textarea></label>
           {% else %}
             {% if question.multiple %}<p>Select all that apply.</p>{% endif %}
