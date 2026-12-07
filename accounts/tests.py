@@ -6,7 +6,7 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from .create_views import ProvisionError, _validate_brands
-from .done_ui import DYNAMIC_FRAGMENTS, UI, home
+from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home
 
 
 class AcademyRenderingTests(SimpleTestCase):
@@ -17,20 +17,24 @@ class AcademyRenderingTests(SimpleTestCase):
             first_name="Tess", last_name="Lee", username="tess", account_id=5,
         )
         request.session = {}
-        location = {"name": "North", "key": "10:11", "timezone": "Asia/Kolkata"}
+        location = {"id": 11, "name": "North", "key": "10:11", "timezone": "Asia/Kolkata"}
         brand = {"id": 10, "brand_name": "Training", "country_count": 1, "locations": [location]}
         with (
             patch("accounts.done_ui.assigned_brands", return_value=[brand]),
             patch("accounts.done_ui.Accounts.objects.filter") as account,
             patch("accounts.done_ui.load_location", return_value={
-                "brand": brand, "location": location, "programs": [{"title": "North Program"}],
+                "brand": brand, "location": location,
             }),
+            patch("accounts.done_ui.load_dashboard", return_value={
+                "courses": [{"title": "North Program", "percentage": 50}], "overall": 50, "total": 1,
+            }) as load_dashboard,
         ):
             account.return_value.values_list.return_value.first.return_value = "Training Group"
             response = home(request)
 
         self.assertContains(response, "Welcome back, Tess!")
         self.assertContains(response, "North Program")
+        self.assertContains(response, "50% overall progress")
         self.assertContains(response, "Training Group")
         self.assertContains(response, "Tess Lee")
         self.assertContains(response, "1 country · 1 location")
@@ -39,6 +43,8 @@ class AcademyRenderingTests(SimpleTestCase):
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
         self.assertContains(response, 'class="app-view active" id="view-home"')
         self.assertContains(response, 'class="app-view" id="view-brand"')
+        self.assertNotContains(response, "Change location")
+        load_dashboard.assert_called_once_with(request.user, 10, 11)
         self.assertNotContains(response, "{% if selected %}")
         self.assertNotContains(response, "{{ selected.location.name }}")
 
@@ -48,6 +54,21 @@ class AcademyRenderingTests(SimpleTestCase):
                 source = (UI / fragment).read_text(encoding="utf-8")
                 self.assertNotIn("{%", source)
                 self.assertNotIn("{{", source)
+
+    def test_home_data_uses_validated_location_and_requires_selection(self):
+        request = RequestFactory().get("/app/api/home/?location=999")
+        request.user = SimpleNamespace(pk=42, user_type=1, is_active=True, is_authenticated=True)
+        request.session = {"academy_location": "10:999"}
+        brands = [{"id": 10, "locations": [{"id": 11, "key": "10:11"}, {"id": 12, "key": "10:12"}]}]
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=brands),
+            patch("accounts.done_ui.load_dashboard", return_value={"total": 2}) as load_dashboard,
+        ):
+            self.assertEqual(dashboard_data(request).status_code, 409)
+            load_dashboard.assert_not_called()
+            request.session["academy_location"] = "10:12"
+            self.assertJSONEqual(dashboard_data(request).content, {"total": 2})
+            load_dashboard.assert_called_once_with(request.user, 10, 12)
 
 
 class AccountCreationTests(SimpleTestCase):

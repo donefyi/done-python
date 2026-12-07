@@ -20,6 +20,7 @@ from accounts import done_ui
 
 urlpatterns = [
     path("app/", done_ui.home, name="done_ui"),
+    path("app/api/home/", done_ui.dashboard_data, name="done_ui_home_data"),
     path("app/assets/<str:name>", done_ui.asset, name="done_ui_asset"),
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),

@@ -3,7 +3,7 @@
 import re
 
 from legacydb.models import (
-    AdvanceProgData, AssignByLocations, BrandsData, Language, LocationAssignBrands,
+    BrandsData, Language, LocationAssignBrands,
     Locations, UserLocations, UsersBrands,
 )
 
@@ -51,21 +51,14 @@ def brand_color(brand):
     return color if re.fullmatch(r"#[0-9a-fA-F]{6}", color) else ""
 
 
-def load_location(user, brand, location):
+def load_location(brand, location):
     language_ids = {location["language_id_1"], location["language_id_2"]} - {None, 0}
     languages = dict(Language.objects.filter(pk__in=language_ids).values_list("pk", "name"))
     primary_language = location["language_id_1"]
-    assignments = AssignByLocations.objects.filter(
-        location_id=location["id"], type="advance_program",
-    ).values("program_id")
-    programs = AdvanceProgData.objects.filter(
-        pk__in=assignments, account_id=user.account_id, brand_id=brand["id"], active=1, deleted=0,
-    ).order_by("rank", "title", "pk").values("title", "description")
     return {
         "brand": brand,
         "location": location,
         "primary_language": languages.get(primary_language) if primary_language else "English",
         "secondary_language": languages.get(location["language_id_2"]),
         "brand_color": brand_color(brand),
-        "programs": list(programs),
     }

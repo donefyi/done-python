@@ -5,7 +5,7 @@ from functools import wraps
 from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponse, HttpResponseForbidden
+from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -14,6 +14,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from legacydb.models import Accounts
 
+from .academy_dashboard import load_dashboard
 from .academy_locations import assigned_brands, load_location
 
 
@@ -50,11 +51,24 @@ def render_template(name, context, request):
     return INCLUDE.sub(lambda match: render_template(match[1], context, request), source)
 
 
+def location_choices(brands):
+    return {location["key"]: (brand, location) for brand in brands for location in brand["locations"]}
+
+
+def current_selection(request, choices):
+    selection = request.session.get("academy_location")
+    if selection in choices:
+        return selection
+    request.session.pop("academy_location", None)
+    location_ids = {location["id"] for _, location in choices.values()}
+    return next(iter(choices)) if len(location_ids) == 1 else None
+
+
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def home(request):
     brands = assigned_brands(request.user)
-    choices = {location["key"]: (brand, location) for brand in brands for location in brand["locations"]}
+    choices = location_choices(brands)
     if request.method == "POST":
         selection = request.POST.get("location")
         if selection not in choices:
@@ -62,11 +76,11 @@ def home(request):
         request.session["academy_location"] = selection
         return redirect(reverse("done_ui") + "#home")
 
-    selection = request.session.get("academy_location")
-    if selection not in choices:
-        request.session.pop("academy_location", None)
-        selection = next(iter(choices)) if len(choices) == 1 else None
-    selected = load_location(request.user, *choices[selection]) if selection else None
+    selection = current_selection(request, choices)
+    selected = load_location(*choices[selection]) if selection else None
+    dashboard = load_dashboard(
+        request.user, selected["brand"]["id"], selected["location"]["id"],
+    ) if selected else None
     account_name = ""
     if request.user.account_id:
         account_name = Accounts.objects.filter(pk=request.user.account_id).values_list("company", flat=True).first()
@@ -74,10 +88,22 @@ def home(request):
     profile_name = name or request.user.username or "Your profile"
     context = {
         "brands": brands, "selection": selection, "selected": selected,
+        "dashboard": dashboard, "can_change_location": len(choices) > 1,
         "account_name": account_name, "profile_name": profile_name,
         "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),
     }
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_safe
+def dashboard_data(request):
+    choices = location_choices(assigned_brands(request.user))
+    selection = current_selection(request, choices)
+    if selection is None:
+        return JsonResponse({"error": "Choose an assigned location first."}, status=409)
+    brand, location = choices[selection]
+    return JsonResponse(load_dashboard(request.user, brand["id"], location["id"]))
 
 
 @academy_access

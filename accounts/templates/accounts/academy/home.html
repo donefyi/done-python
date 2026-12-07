@@ -6,45 +6,99 @@
         <h1 class="page-title">Home</h1>
         <div class="welcome">Welcome back, {{ request.user.first_name|default:request.user.username|default:"there" }}!</div>
       </div>
-      <button type="button" class="btn-ghost" onclick="App.switchView('brand')">Change location</button>
+      {% if can_change_location %}<button type="button" class="btn-ghost" onclick="App.switchView('brand')">Change location</button>{% endif %}
     </div>
 
     <div class="layout">
       <div>
-        <div class="hero"{% if selected.brand_color %} style="background:{{ selected.brand_color }}"{% endif %}>
+        <div class="hero">
           <div class="hero-text">
-            <div class="hero-eyebrow">{{ selected.brand.brand_name|default:"Your brand" }}</div>
-            <h2>{{ selected.location.name }}</h2>
+            <div class="hero-eyebrow">Your training · {{ selected.location.name }}</div>
+            {% if dashboard.next_course %}
+              <h2>{{ dashboard.next_course.title }} is next</h2>
+              <p>You’re {{ dashboard.overall }}% through your assigned training.</p>
+              <button type="button" class="hero-cta" data-view="{{ dashboard.next_course.view }}" data-tab="{{ dashboard.next_course.tab }}"
+                      onclick="Home.openCourse(this)">Continue {{ dashboard.next_course.title }} →</button>
+            {% elif dashboard.total %}
+              <h2>You’re caught up</h2><p>You’ve completed all assigned courses at this location.</p>
+            {% else %}
+              <h2>Your training</h2><p>Courses assigned to you at this location will appear here.</p>
+            {% endif %}
+          </div>
+          <div class="hero-ring-wrap">
+            <div class="hero-ring" aria-label="{{ dashboard.overall }}% overall progress">
+              <svg viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">
+                <circle cx="64" cy="64" r="54" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10"></circle>
+                <circle cx="64" cy="64" r="54" fill="none" stroke="var(--gold-300)" stroke-width="10" stroke-linecap="round"
+                        pathLength="100" stroke-dasharray="{{ dashboard.overall }} 100" transform="rotate(-90 64 64)"></circle>
+              </svg>
+              <div class="center" aria-hidden="true"><b>{{ dashboard.overall }}%</b><span>Overall</span></div>
+            </div>
+            <div class="hero-streak"><div class="flame" aria-hidden="true">🔥</div><b>{{ dashboard.streak }}</b><span>day streak</span></div>
           </div>
         </div>
-        <div class="card courses-card">
-          <div class="courses-head"><h3>Advanced programs at this location</h3></div>
-          {% for program in selected.programs %}
-            <div class="course-row">
-              <div class="c-body">
-                <div class="c-title">{{ program.title }}</div>
-                {% if program.description %}<div class="c-sub">{{ program.description|striptags }}</div>{% endif %}
-              </div>
-            </div>
-          {% empty %}
-            <p>No advanced programs are assigned to this location.</p>
-          {% endfor %}
+
+        <div class="stat-strip">
+          <button type="button" class="stat-card" onclick="Home.filterCourses('all')"><span class="num">{{ dashboard.total }}</span><span class="lbl">Courses assigned</span></button>
+          <button type="button" class="stat-card ok" onclick="Home.filterCourses('done')"><span class="num">{{ dashboard.completed }}</span><span class="lbl">Completed</span></button>
+          <button type="button" class="stat-card warn" onclick="Home.filterCourses('overdue')"><span class="num">{{ dashboard.overdue }}</span><span class="lbl">Overdue</span></button>
         </div>
+
+        <section class="card courses-card">
+          <div class="courses-head">
+            <h3>Your courses</h3>
+            <div class="filter-pills" id="home-filter-pills" aria-label="Filter courses">
+              <button type="button" class="fpill active" aria-pressed="true" data-filter="all" onclick="Home.filterCourses(this.dataset.filter)">All {{ dashboard.total }}</button>
+              <button type="button" class="fpill" aria-pressed="false" data-filter="overdue" onclick="Home.filterCourses(this.dataset.filter)">Overdue {{ dashboard.overdue }}</button>
+              <button type="button" class="fpill" aria-pressed="false" data-filter="progress" onclick="Home.filterCourses(this.dataset.filter)">In progress {{ dashboard.in_progress }}</button>
+              <button type="button" class="fpill" aria-pressed="false" data-filter="done" onclick="Home.filterCourses(this.dataset.filter)">Complete {{ dashboard.completed }}</button>
+            </div>
+          </div>
+          <div id="home-courses-list">
+            {% for course in dashboard.courses %}
+              <button type="button" class="course-row" data-status="{{ course.status }}" data-view="{{ course.view }}"
+                      data-tab="{{ course.tab }}" onclick="Home.openCourse(this)">
+                <span class="c-icon" aria-hidden="true">{{ course.icon }}</span>
+                <span class="c-body"><strong class="c-title">{{ course.title }}</strong><span class="c-sub">{{ course.description }}</span></span>
+                <span class="c-track">
+                  <span class="c-track-top"><span>Progress</span><span>{{ course.percentage }}%</span></span>
+                  <progress class="academy-course-progress" value="{{ course.percentage }}" max="100" aria-label="Course progress"></progress>
+                </span>
+                <span class="c-status"><span class="status-chip {{ course.status }}"><span class="d"></span>{{ course.status_label }}</span></span>
+              </button>
+            {% endfor %}
+          </div>
+          <p id="home-empty" role="status"{% if dashboard.courses %} hidden{% endif %}>No courses match this filter.</p>
+        </section>
       </div>
-      <div class="side">
+
+      <aside class="side">
+        <section class="profile-card">
+          <div class="avatar">{{ profile_initials }}</div>
+          <div class="p-name">{{ profile_name }}</div>
+          <div class="p-pills">
+            <button type="button" class="p-pill" onclick="App.switchView('messages')" aria-label="{{ dashboard.unread }} unread messages">✉ <b>{{ dashboard.unread }}</b></button>
+            <button type="button" class="p-pill" onclick="App.switchView('livetraining')" aria-label="{{ dashboard.upcoming }} upcoming training events">▦ <b>{{ dashboard.upcoming }}</b></button>
+          </div>
+          <div class="lang-label">Location language</div>
+          <div class="academy-profile-language">{{ selected.primary_language|default:"Unspecified" }}{% if selected.secondary_language %} · {{ selected.secondary_language }}{% endif %}</div>
+        </section>
+        <section class="support-card">
+          <h4>Feeling stuck?</h4>
+          <p>Get help with your academy.</p>
+          <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
+        </section>
         <section class="profile-card academy-location-settings">
           <h3>Location settings</h3>
           <dl>
             <dt>Time zone</dt><dd>{{ selected.location.timezone|default:"Unspecified" }}</dd>
-            <dt>Default language</dt><dd>{{ selected.primary_language|default:"Unspecified" }}</dd>
-            {% if selected.secondary_language %}<dt>Second language</dt><dd>{{ selected.secondary_language }}</dd>{% endif %}
             <dt>Video subtitles</dt><dd>{{ selected.location.is_video_subtitle|yesno:"On,Off" }}</dd>
             <dt>Admin verification</dt><dd>{{ selected.location.admin_verification|yesno:"On,Off" }}</dd>
             <dt>Edit admin verification</dt><dd>{{ selected.location.edit_admin_verification|yesno:"On,Off" }}</dd>
             <dt>Include admins in reports</dt><dd>{{ selected.location.is_admin_in_reports|yesno:"On,Off" }}</dd>
           </dl>
         </section>
-      </div>
+      </aside>
     </div>
   </div>
   {% endif %}

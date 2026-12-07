@@ -1,6 +1,7 @@
 from legacydb.models import Locations
 import uuid
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.views.decorators.http import require_http_methods
@@ -86,7 +87,9 @@ def superadmin_login(request, academy_only=False):
                 created_at=now
             )
 
-            return redirect("superadmin_dashboard" if user.user_type == 0 else "done_ui")
+            if user.user_type == 0:
+                return redirect("superadmin_dashboard")
+            return redirect(reverse("done_ui") + "#home")
 
         messages.error(
             request,
