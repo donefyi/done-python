@@ -52,14 +52,15 @@ class AcademyRenderingTests(SimpleTestCase):
         brand = {"id": 10, "locations": [location]}
         row = {"key": "2", "title": "Training tools", "complete": False, "flagged": False,
                "program_id": 7, "content": SimpleNamespace(video_link="lesson.mp4")}
-        learning = {"orientation": {**sequence([row], "orientation"), "id": 7, "name": "Orientation"}}
+        learning = {"orientation": {**sequence([row], "orientation"), "id": 7, "name": "Orientation"},
+                    "program": {"id": 8}}
         browser_session = {}
         pool = {1: {"id": 1, "text": "What is the first step?", "multiple": False,
                     "choices": [{"id": "10", "text": "Read the guide"}], "correct": {"10"}}}
 
         def page(action=None, quiz=False):
             url = "/app/orientation/?session=2" + ("&quiz=1" if quiz else "")
-            request = factory.post(url, action) if action is not None else factory.get(url)
+            request = factory.post(url, action, HTTP_ACCEPT="application/json") if action is not None else factory.get(url)
             request.user = user
             request.session = browser_session
             return request
@@ -83,7 +84,18 @@ class AcademyRenderingTests(SimpleTestCase):
             watch["coverage"] = 60
             self.assertJSONEqual(orientation(page(watch)).content, {"unlocked": True})
             self.assertContains(orientation(page()), "Take quiz")
-            self.assertContains(orientation(page(quiz=True)), "What is the first step?")
+            quiz_page = orientation(page(quiz=True))
+            self.assertContains(quiz_page, "What is the first step?")
+            self.assertNotContains(quiz_page, "academy-orient-list")
+            with patch("accounts.done_ui.academy_quiz.grade_quiz", return_value={
+                "passed": True, "score": 80,
+                "wrong": [{"question": "What is the first step?", "selected": ["<wrong>"], "correct": []}],
+            }):
+                result = orientation(page({"token": "fixture"}, quiz=True))
+            self.assertEqual(result.headers["Content-Type"], "application/json")
+            self.assertContains(result, "Incorrect answers")
+            self.assertContains(result, "&lt;wrong&gt;")
+            self.assertNotContains(result, "academy-orient-list")
 
     def test_legacy_video_paths_sign_the_spaces_filename_only(self):
         with patch("accounts.academy_orientation.default_storage.url", return_value="https://spaces.example/video.mp4") as sign:

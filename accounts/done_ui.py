@@ -101,6 +101,14 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
         "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),
         **page,
     }
+    if page.get("quiz_ajax"):
+        result = page["quiz"].get("result", {})
+        return JsonResponse({
+            "html": render_to_string("accounts/academy/quiz_panel.html", context, request=request),
+            "passed": result.get("passed", False),
+            "home": render_to_string(DYNAMIC_FRAGMENTS["views/home.html"], context, request=request)
+            if result.get("passed") else "",
+        })
     return HttpResponse(render_template("index.html", context, request))
 
 
@@ -127,6 +135,8 @@ def orientation(request):
     session = None
     media = {}
     quiz = {}
+    quiz_page = request.GET.get("quiz") == "1"
+    quiz_ajax = request.method == "POST" and quiz_page and request.headers.get("Accept") == "application/json"
     if "session" in request.GET:
         session = next((row for row in (track or {}).get("rows", []) if row["key"] == request.GET["session"]), None)
         if session is None:
@@ -149,7 +159,7 @@ def orientation(request):
                 "token": academy_quiz.playback_token(identity) if not unlocked else "",
                 "trackable": media.get("youtube") or media.get("inline_video"),
             }
-            if request.GET.get("quiz") == "1":
+            if quiz_page:
                 if not unlocked:
                     return HttpResponseForbidden("Watch the full video to unlock the quiz.")
                 definition = academy_quiz.quiz_definition(brand["id"], track_key, session["key"])
@@ -167,24 +177,27 @@ def orientation(request):
                         quiz["expired"] = True
                         result = None
                     if result is None and not quiz.get("expired"):
+                        if quiz_ajax:
+                            return JsonResponse({"error": "Check your answers and try submitting again."}, status=400)
                         quiz["error"] = "Answer every question and try again."
                     elif result is not None:
-                        quiz["result"] = {"passed": result[0], "score": result[1]}
-                        if result[0]:
+                        quiz["result"] = result
+                        if result["passed"]:
                             learning = load_learning(request.user, brand["id"], location["id"])
                             track = learning.get(track_key)
                             session = {**session, "complete": True, "flagged": False}
                             dashboard = load_dashboard(request.user, brand["id"], location["id"])
-                if definition and not quiz.get("expired") and not quiz.get("result", {}).get("passed"):
+                if definition and not quiz.get("expired") and not quiz.get("result"):
                     quiz["questions"], quiz["attempt"], quiz["seconds"] = academy_quiz.start_quiz(definition, identity)
     if request.method == "POST" and not (
-        request.GET.get("quiz") == "1" and (quiz.get("attempt") or quiz.get("result") or quiz.get("expired"))
+        quiz_page and (quiz.get("attempt") or quiz.get("result") or quiz.get("expired"))
     ):
         return HttpResponseForbidden("This session does not accept that action.")
 
     response = render_academy(
         request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
         track=track, track_key=track_key, session=session, media=media, quiz=quiz,
+        quiz_page=quiz_page, quiz_ajax=quiz_ajax,
         player_origin=f"{request.scheme}://{request.get_host()}" if media.get("youtube") else "",
         legacy_orientation_url=LEGACY_ORIENTATION_URL,
     )

@@ -10,9 +10,11 @@
   const display = form.querySelector('[data-quiz-time]');
   const arc = form.querySelector('[data-quiz-arc]');
   const expired = form.querySelector('[data-quiz-expired]');
+  const error = form.querySelector('[data-quiz-error]');
   const seconds = Number(form.dataset.seconds);
   const deadline = performance.now() + seconds * 1000;
   let index = 0;
+  let submitting = false;
 
   function hasAnswer(){
     const question = questions[index];
@@ -42,19 +44,49 @@
   }
 
   form.addEventListener('input', ()=>{
-    next.disabled = !hasAnswer();
+    next.disabled = submitting || !hasAnswer();
   });
-  form.addEventListener('submit', event=>{
-    if(!updateClock() || !hasAnswer()){
-      event.preventDefault();
-      return;
-    }
-    if(index === questions.length - 1){
-      clearInterval(timer);
-      next.disabled = true;
-      return;
-    }
+  form.addEventListener('submit', async event=>{
     event.preventDefault();
+    if(submitting || !updateClock() || !hasAnswer()) return;
+    if(index === questions.length - 1){
+      submitting = true;
+      next.disabled = true;
+      next.textContent = 'Submitting…';
+      error.hidden = true;
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: new FormData(form),
+          credentials: 'same-origin',
+        });
+        const result = await response.json();
+        if(!response.ok || !result.html) throw new Error(result.error);
+        const parsed = new DOMParser().parseFromString(result.html, 'text/html');
+        const panel = parsed.getElementById('academy-quiz-panel');
+        if(!panel) throw new Error();
+        clearInterval(timer);
+        document.getElementById('academy-quiz-panel').replaceWith(panel);
+        if(result.passed){
+          document.getElementById('academy-session-completed').hidden = false;
+          const home = new DOMParser().parseFromString(result.home, 'text/html').getElementById('view-home');
+          if(home){
+            home.hidden = true;
+            document.getElementById('view-home')?.replaceWith(home);
+          }
+        }
+        panel.querySelector('h2').focus();
+      } catch (problem) {
+        error.textContent = problem.message && problem instanceof Error && problem.name === 'Error'
+          ? problem.message : 'Could not submit the quiz. Try again.';
+        error.hidden = false;
+        submitting = false;
+        next.textContent = 'Submit';
+        next.disabled = !updateClock() || !hasAnswer();
+      }
+      return;
+    }
     index++;
     showQuestion();
     questions[index].querySelector('legend').focus();

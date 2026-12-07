@@ -227,18 +227,34 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
         raise QuizExpired
 
     points = 0
+    wrong = []
+    show_correct = bool(getattr(session.get("content"), "show_answers_on_fail", 0))
     for question_id in ids:
         question = pool[question_id]
         if question.get("written"):
             answer = request.POST.get(f"question-{question_id}", "").strip()
             if not answer or len(answer) > 500:
                 return None
-            points += written_answer_matches(question["expected"], answer)
+            if written_answer_matches(question["expected"], answer):
+                points += 1
+            else:
+                wrong.append({
+                    "question": question["text"], "selected": [answer],
+                    "correct": [question["expected"]] if show_correct else [],
+                })
             continue
         selected = set(request.POST.getlist(f"question-{question_id}"))
         if not selected or not selected <= {choice["id"] for choice in question["choices"]}:
             return None
-        points += selected == question["correct"]
+        if selected == question["correct"]:
+            points += 1
+        else:
+            wrong.append({
+                "question": question["text"],
+                "selected": [choice["text"] for choice in question["choices"] if choice["id"] in selected],
+                "correct": [choice["text"] for choice in question["choices"] if choice["id"] in question["correct"]]
+                if show_correct else [],
+            })
     score = math.ceil(points * 100 / len(ids))
     passed = points * 100 >= passing * len(ids)
     _, _, state_model, program_field, _ = TRACKS[track]
@@ -249,7 +265,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
             program_field: session["program_id"],
         }).order_by("-pk").first()
         if state and state.success == 1 and state.flagit != 2:
-            return True, state.score
+            return {"passed": True, "score": state.score, "wrong": []}
         if state is None:
             state = state_model(
                 user_id=request.user.pk, session_id=session["key"], attempts=0,
@@ -278,4 +294,4 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                 user_id=request.user.pk, program_id=program_id, bootcamp_id=bootcamp_id,
                 location_id=location_id, status=0, type=track.upper(), created_at=now,
             )
-    return passed, score
+    return {"passed": passed, "score": score, "wrong": wrong}
