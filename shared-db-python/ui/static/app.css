@@ -4012,6 +4012,7 @@ body{
 .academy-orientation .lr-title { display: flex; gap: 10px; align-items: center; }
 .academy-orient-columns { color: var(--ink-600); font-weight: 600; }
 .academy-orientation .lr-status.done { color: var(--success-600); }
+.academy-orientation .lr-status.pending { color: var(--warning-600); }
 .academy-orientation .course-locked { color: var(--ink-600); }
 .academy-orient-back { color: var(--gold-600); display: inline-block; margin-bottom: 9px; }
 .academy-orientation .video-player { margin: 18px 0; border-radius: 16px; overflow: hidden; background: var(--navy-950); }

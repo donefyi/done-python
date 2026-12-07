@@ -73,6 +73,6 @@
   {% else %}
     {% if not quiz.result.passed %}<a class="qz-next-btn" href="{{ quiz.url }}">Try again</a>
     {% elif track.next %}<a class="next-btn" href="{{ track.next.url }}">Next session</a>{% endif %}
-    <a class="academy-orient-back" href="{% url 'done_ui_orientation' %}?track={{ track_key }}">Back to sessions</a>
+    <a class="academy-orient-back" href="{{ landing_url }}">Back to sessions</a>
   {% endif %}
 </section>

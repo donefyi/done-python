@@ -13,11 +13,11 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from legacydb.models import Accounts, Users
+from legacydb.models import Accounts, OnboardingQuestions, Users
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
-from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, player_content
+from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
 from . import academy_quiz, academy_verification
 
 
@@ -124,15 +124,29 @@ def orientation(request):
 
     brand, location = choices[selection]
     track_key = request.GET.get("track", "orientation")
-    if track_key not in {"orientation", "program"}:
+    if track_key not in {"orientation", "program", "onboarding"}:
         raise Http404
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     if any(course["key"] in REQUIRED and course["count_status"] != "done" for course in dashboard["courses"]):
         if "session" in request.GET:
             return HttpResponseForbidden("Complete the required courses before opening this session.")
         return redirect(reverse("done_ui") + "#home")
-    learning = load_learning(request.user, brand["id"], location["id"])
-    track = learning.get(track_key)
+    checklist_id = request.GET.get("checklist")
+
+    def learning_page():
+        if track_key != "onboarding":
+            data = load_learning(request.user, brand["id"], location["id"])
+            return data, data.get(track_key)
+        data = load_onboarding(request.user, brand["id"])
+        tracks = data["onboarding"]
+        if checklist_id is None:
+            return data, next(iter(tracks), None)
+        track = next((item for item in tracks if str(item["id"]) == checklist_id), None)
+        if track is None:
+            raise Http404
+        return data, track
+
+    learning, track = learning_page()
     session = None
     media = {}
     quiz = {}
@@ -146,9 +160,15 @@ def orientation(request):
             raise Http404
         if session["locked"]:
             return HttpResponseForbidden("Complete the earlier or flagged session first.")
-        exam = session["key"] in academy_quiz.EXAMS[track_key]
+        exam = session["key"] in academy_quiz.EXAMS.get(track_key, {})
         quiz_page = quiz_page or exam
         media = player_content(session)
+        if track_key == "onboarding":
+            if session["content"].quiz == 1:
+                media["live_verification"] = True
+                media["has_quiz"] = False
+            elif not media["live_verification"]:
+                media["has_quiz"] = OnboardingQuestions.objects.filter(session_id=session["key"]).exists()
         if media.get("live_verification"):
             if quiz_page:
                 return redirect(session["url"])
@@ -219,8 +239,7 @@ def orientation(request):
                     elif result is not None:
                         quiz["result"] = result
                         if result["passed"]:
-                            learning = load_learning(request.user, brand["id"], location["id"])
-                            track = learning.get(track_key)
+                            learning, track = learning_page()
                             session = {**session, "complete": True, "flagged": False}
                             dashboard = load_dashboard(request.user, brand["id"], location["id"])
                 if definition and not quiz.get("expired") and not quiz.get("result"):
@@ -235,7 +254,10 @@ def orientation(request):
         track=track, track_key=track_key, session=session, media=media, quiz=quiz, live=live,
         quiz_page=quiz_page, quiz_ajax=quiz_ajax, exam=exam,
         player_origin=f"{request.scheme}://{request.get_host()}" if media.get("youtube") else "",
-        legacy_orientation_url=LEGACY_ORIENTATION_URL,
+        legacy_orientation_url="https://done.fyi/app/onboarding/program" if track_key == "onboarding" else LEGACY_ORIENTATION_URL,
+        landing_url=reverse("done_ui_orientation") + f"?track={track_key}" + (
+            f"&checklist={track['id']}" if track_key == "onboarding" and track else ""
+        ),
     )
     if media.get("youtube") or any(question.get("youtube") for question in quiz.get("questions", [])):
         response["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -262,13 +284,22 @@ def verify_session(request, token):
     ):
         return HttpResponseForbidden("This learner's location is outside your verification access.")
     brand, location = scope
-    learning = load_learning(learner, brand["id"], location["id"])
-    track = learning.get(track_key) or {}
+    if track_key == "onboarding":
+        learning = load_onboarding(learner, brand["id"])
+        track = next((item for item in learning["onboarding"] if item["id"] == course_id), {})
+    else:
+        learning = load_learning(learner, brand["id"], location["id"])
+        track = learning.get(track_key) or {}
     session = next((row for row in track.get("rows", []) if row["key"] == session_key), None)
-    if not session or not session["content"] or session["program_id"] != course_id or session["content"].verification_type != 2:
+    if not session or not session["content"] or session["program_id"] != course_id:
+        raise Http404
+    content = session["content"]
+    if content.verification_type != 2 and not (track_key == "onboarding" and content.quiz == 1):
         raise Http404
     if not session["complete"] or session["flagged"]:
         return HttpResponseForbidden("The learner must complete the session first.")
+    if track_key == "onboarding" and OnboardingQuestions.objects.filter(session_id=session["key"]).exists():
+        return redirect(f"https://done.fyi/app/programs/verification/{learner.pk}/{int(session_key)}/{course_id}/onboarding")
     questions = academy_verification.verification_questions(track_key, session)
     for question in questions:
         question.prompt_image = academy_quiz.question_media(question.image, 1).get("image")

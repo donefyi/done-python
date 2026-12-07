@@ -3,8 +3,8 @@
   <nav class="train-tabs" aria-label="Training">
     <button type="button" class="ttab" onclick="Training.goHome('vision')">Mission, Vision &amp; Values</button>
     <button type="button" class="ttab" onclick="Training.goHome('handbook')">Employee Handbook</button>
-    <button type="button" class="ttab" onclick="Training.goHome('onboarding')">Onboarding Checklist</button>
-    <a class="ttab active" href="{% url 'done_ui_orientation' %}" aria-current="page">My Learning</a>
+    <a class="ttab{% if track_key == 'onboarding' %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=onboarding">Onboarding Checklist</a>
+    <a class="ttab{% if track_key != 'onboarding' %} active{% endif %}" href="{% url 'done_ui_orientation' %}">My Learning</a>
     <button type="button" class="ttab" onclick="Training.goHome('advanced')">Advanced Programs</button>
     <button type="button" class="ttab" onclick="Training.goHome('accreditation')">Accreditation</button>
     <button type="button" class="ttab" onclick="Training.goHome('howitworks')">How It Works</button>
@@ -13,7 +13,7 @@
   </nav>
   <div class="main">
     <nav class="train-tabs" aria-label="My Learning">
-      <a class="ttab{% if not session %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track={{ track_key }}">Program landing</a>
+      <a class="ttab{% if not session %} active{% endif %}" href="{{ landing_url }}">{% if track_key == 'onboarding' %}Checklist{% else %}Program landing{% endif %}</a>
       {% if session %}
         <span class="ttab active" aria-current="page">Session player</span>
       {% elif track.next %}
@@ -22,10 +22,17 @@
     </nav>
     <div class="layout">
       <div>
+        {% if track_key == "onboarding" and not session and learning.onboarding %}
+          <nav class="train-tabs" aria-label="Assigned checklists">
+            {% for checklist in learning.onboarding %}
+              <a class="ttab{% if checklist.id == track.id %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=onboarding&amp;checklist={{ checklist.id }}">{{ checklist.title }}</a>
+            {% endfor %}
+          </nav>
+        {% endif %}
         {% if session %}
           <div class="sess-head-row">
             <div>
-              <a class="academy-orient-back" href="{% url 'done_ui_orientation' %}?track={{ track_key }}">‹ Back to {{ track.name }}</a>
+              <a class="academy-orient-back" href="{{ landing_url }}">‹ Back to {{ track.name }}</a>
               <h1 class="gold-title">{{ session.title }}</h1>
             </div>
             <span class="lr-status done" id="academy-session-completed"{% if not session.complete %} hidden{% endif %}>✓ Completed</span>
@@ -113,7 +120,7 @@
           {% endif %}
         {% else %}
           <div class="page-head-row">
-            <h1 class="gold-title">{{ track.name|default:"Orientation" }}</h1>
+            <h1 class="gold-title">{% if track_key == "onboarding" %}Onboarding Checklist{% else %}{{ track.name|default:"Orientation" }}{% endif %}</h1>
             <button type="button" class="jd-btn" onclick="App.switchView('jobdesc')">View my job description{% if request.user.rdone == 1 %} <span class="check">✓</span>{% endif %}</button>
           </div>
           {% if track.description %}<div class="intro-copy"><p>{{ track.description|linebreaksbr }}</p></div>{% endif %}
@@ -152,12 +159,12 @@
                 </div>
                 <span class="lr-pct">{% if row.complete %}100%{% else %}0%{% endif %}</span>
                 <span class="lr-date">{{ row.date|date:"M j, Y" }}</span>
-                <span class="lr-status {% if row.complete %}done{% else %}start{% endif %}">{% if row.locked %}Locked{% elif row.flagged %}Flagged{% elif row.complete %}Completed{% else %}Start session{% endif %}</span>
+                <span class="lr-status {% if row.pending_verification %}pending{% elif row.complete %}done{% else %}start{% endif %}">{% if row.locked %}Locked{% elif row.flagged %}Flagged{% elif row.pending_verification %}Pending verification{% elif row.complete %}Completed{% else %}Start session{% endif %}</span>
               </div>
             {% endfor %}
           </section>
         {% else %}
-          <p>No {{ track.name|default:"orientation"|lower }} sessions are assigned to you at this location.</p>
+          <p>{% if track_key == "onboarding" %}No checklists are assigned to your training program.{% else %}No {{ track.name|default:"orientation"|lower }} sessions are assigned to you at this location.{% endif %}</p>
         {% endif %}
         {% if track_key == "orientation" and learning.program.rows %}
           <p><a class="next-btn" href="{% url 'done_ui_orientation' %}?track=program">View induction program →</a></p>

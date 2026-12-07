@@ -52,8 +52,10 @@ def sequence(rows, track):
     flagged = any(row["flagged"] for row in rows)
     blocked = False
     for row in rows:
-        row["locked"] = not row["flagged"] and (flagged or blocked)
+        row["locked"] = track != "onboarding" and not row["flagged"] and (flagged or blocked)
         row["url"] = reverse("done_ui_orientation") + f"?track={track}&session={row['key']}"
+        if track == "onboarding":
+            row["url"] += f"&checklist={row['program_id']}"
         if not row["complete"]:
             blocked = True
     complete = sum(row["complete"] for row in rows)
@@ -62,6 +64,50 @@ def sequence(rows, track):
         "progress": round(100 * complete / len(rows)) if rows else 0,
         "next": next((row for row in rows if not row["locked"] and (row["flagged"] or not row["complete"])), None),
     }
+
+
+def onboarding_programs(program_id, brand_id):
+    ids = models.AssignOnboardingPrograms.objects.filter(
+        program_id__regex=rf"(^|,)\s*{int(program_id)}\s*(,|$)",
+    ).values("onboarding_program_id")
+    return models.OnboardingPrograms.objects.filter(pk__in=ids, brand_id=brand_id, active=1, deleted=0)
+
+
+def load_onboarding(user, brand_id):
+    enrollment = models.UsersProgramsState.objects.filter(
+        user_id=user.pk, program_id__in=models.DepartmentPrograms.objects.filter(active=1, deleted=0).values("pk"),
+    ).order_by("-start_date", "-pk").first()
+    if enrollment is None:
+        return {"onboarding": [], "program": {"id": None}, "orientation": {"id": None}}
+    program_id = enrollment.program_id
+    bootcamp_id = models.DepartmentPrograms.objects.filter(pk=program_id).values_list("bootcamp_id", flat=True).first()
+    checklists = []
+    for checklist in onboarding_programs(program_id, brand_id).order_by("pk"):
+        ids = list(dict.fromkeys(models.AssignOnboardingSessions.objects.filter(
+            program_id=checklist.pk,
+        ).order_by("rank", "pk").values_list("session_id", flat=True)))
+        sessions = models.OnboardingChecklistSessions.objects.filter(pk__in=ids, active=1, deleted=0).in_bulk()
+        states = {}
+        for state in models.UsersOnboardingSessionsState.objects.filter(
+            user_id=user.pk, program_id=checklist.pk, session_id__in=sessions,
+        ).order_by("-pk"):
+            states.setdefault(state.session_id, state)
+        rows = []
+        for session_id in ids:
+            if session_id not in sessions:
+                continue
+            session = sessions[session_id]
+            row = session_row(str(session_id), session.title, states.get(session_id), session)
+            rows.append({
+                **row, "program_id": checklist.pk, "brand_id": brand_id,
+                "pending_verification": row["complete"] and row["reviewed"] == 1,
+            })
+        if rows:
+            checklists.append({
+                **sequence(rows, "onboarding"), "id": checklist.pk, "name": "Onboarding Checklist",
+                "title": strip_tags(checklist.title), "description": strip_tags(checklist.description or ""),
+            })
+    return {"onboarding": checklists, "program": {"id": program_id}, "orientation": {"id": bootcamp_id}}
 
 
 def add_exams(rows, user_id, program, field, first_model, final_model):

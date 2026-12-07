@@ -36,6 +36,8 @@ Welcome to Done and My Learning open the live Orientation page at `/orientation/
 
 The prototype's in-page demo gates use `admin` / `local-demo` and run in the browser. The prototype loads fonts and JavaScript libraries from external CDNs. Its AI tools inherit the external service calls from the source prototype and have no API credentials configured.
 
+The Onboarding Checklist opens from Home and My Learning. It uses the learner’s assigned checklists and session order from MySQL. Passing a session quiz or confirming self-completion updates Home progress. Staff verification that requires an onboarding quiz opens in the legacy academy.
+
 ## Check the MySQL connection
 
 This standalone Python project connects to the same MySQL database as the parent Django project. The connection check reads the parent project’s `.env` and runs `SELECT DATABASE()` to show which database MySQL selected.

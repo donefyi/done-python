@@ -21,9 +21,9 @@ window.Home = (function(){
 
   function openCourse(button){
     const {view, tab, courseKey} = button.dataset;
-    if(courseKey === 'orientation' || courseKey === 'program'){
+    if(['orientation', 'program', 'onboarding'].includes(courseKey)){
       const url = document.getElementById('done-logout').dataset.orientationUrl;
-      window.location.assign(courseKey === 'program' ? url + '?track=program' : url);
+      window.location.assign(url + '?track=' + courseKey);
       return;
     }
     if(tab) Training.goHome(tab);

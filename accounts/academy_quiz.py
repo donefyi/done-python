@@ -19,7 +19,7 @@ from django.utils.html import strip_tags
 
 from legacydb import models
 from .academy_dashboard import read_json
-from .academy_orientation import youtube_video_id
+from .academy_orientation import onboarding_programs, youtube_video_id
 
 
 TRACKS = {
@@ -27,6 +27,8 @@ TRACKS = {
                     models.UsersBootcampsSessionsState, "bootcamp_id", "session"),
     "program": (models.SessionsQuestions, models.SessionsQuestionsAnswers,
                 models.UsersProgramsSessionsState, "program_id", "prog_session"),
+    "onboarding": (models.OnboardingQuestions, models.OnboardingQuestionsAnswers,
+                   models.UsersOnboardingSessionsState, "program_id", ""),
 }
 EXAMS = {
     "orientation": {"ex1": models.UsersBootcampsEx1, "ex2": models.UsersBootcampsEx2},
@@ -110,11 +112,14 @@ def quiz_definition(brand_id, track, session_id, rows=None):
         if session_id == "ex1":
             eligible = eligible[:(len(eligible) + 1) // 2]
         question_query = questions.objects.filter(session_id__in=eligible, qtype__in=(1, 2, 3, 4))
-    config = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values(
-        f"{prefix}_min_questions", f"{prefix}_min",
-    ).first() or {}
-    limit = config.get(f"{prefix}_min_questions")
-    passing = config.get(f"{prefix}_min")
+    if track == "onboarding":
+        limit, passing = 7, 70
+    else:
+        config = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values(
+            f"{prefix}_min_questions", f"{prefix}_min",
+        ).first() or {}
+        limit = config.get(f"{prefix}_min_questions")
+        passing = config.get(f"{prefix}_min")
     if not limit or not passing:
         return None
     question_rows = list(question_query.order_by("pk"))
@@ -254,6 +259,37 @@ def refresh_progress(user_id, track, bootcamp_id, program_id, now):
         snapshot.save()
 
 
+def refresh_onboarding_progress(user_id, program_id, brand_id, now):
+    checklists = onboarding_programs(program_id, brand_id)
+    active = models.OnboardingChecklistSessions.objects.filter(active=1, deleted=0)
+    links = set(models.AssignOnboardingSessions.objects.filter(
+        program_id__in=checklists.values("pk"), session_id__in=active.values("pk"),
+    ).values_list("program_id", "session_id"))
+    completed = set(models.UsersOnboardingSessionsState.objects.filter(
+        user_id=user_id, program_id__in=checklists.values("pk"), success=1,
+    ).values_list("program_id", "session_id"))
+    total, success = len(links), len(links & completed)
+    snapshot = models.UsersProgress.objects.select_for_update().filter(user_id=user_id).order_by("pk").first()
+    if snapshot is None:
+        snapshot = models.UsersProgress(user_id=user_id, created_at=now)
+    detail = read_json(snapshot.progress_detail, dict)
+    detail.update(onboarding_total_sessions=total, onboarding_success_sessions=success,
+                  onboarding_percentage=success * 100 / total if total else 0)
+    snapshot.progress_detail = json.dumps(detail)
+    snapshot.updated_at = now
+    if snapshot.pk:
+        snapshot.save(update_fields=("progress_detail", "updated_at"))
+    else:
+        snapshot.save()
+
+
+def refresh_session_progress(user_id, track, session, bootcamp_id, program_id, now):
+    if track == "onboarding":
+        refresh_onboarding_progress(user_id, program_id, session["brand_id"], now)
+    else:
+        refresh_progress(user_id, track, bootcamp_id, program_id, now)
+
+
 def record_exam(user_id, track, session, bootcamp_id, program_id, passed, score, now):
     _, _, _, field, _ = TRACKS[track]
     course_id = session["program_id"]
@@ -341,7 +377,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
     with ExitStack() as cleanup:
         with transaction.atomic():
             models.Users.objects.select_for_update().only("pk").get(pk=request.user.pk)
-            if session["key"] in EXAMS[track]:
+            if session["key"] in EXAMS.get(track, {}):
                 existing = record_exam(request.user.pk, track, session, bootcamp_id, program_id, passed, score, now)
                 return existing or {"passed": passed, "score": score, "wrong": wrong}
             state = state_model.objects.filter(user_id=request.user.pk, session_id=session["key"], **{
@@ -362,12 +398,14 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                 state.success = 1
                 state.score = score
                 state.end_date = int(now.timestamp())
-                state.reviewd = 1
+                state.reviewd = 2 if track == "onboarding" else 1
+                if track == "onboarding":
+                    state.verification_date = int(now.timestamp())
                 state.flagit = state.retake = state.flagtime = 0
             state.save()
             history = models.SessionQuizHistory.objects.create(
                 user_id=request.user.pk, session_id=session["key"],
-                program_id=program_id if track == "program" else None,
+                program_id=session["program_id"] if track != "orientation" else None,
                 session_type=track, quiz_type="normal", score=score,
                 status="completed" if passed else "failed", created=timezone.localdate(),
             )
@@ -381,7 +419,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                     session_quiz_id=history.pk, question_id=question_id, answer_id="", answer_video=filename,
                 )
             if passed:
-                refresh_progress(request.user.pk, track, bootcamp_id, program_id, now)
+                refresh_session_progress(request.user.pk, track, session, bootcamp_id, program_id, now)
                 models.UsersProgressCron.objects.create(
                     user_id=request.user.pk, program_id=program_id, bootcamp_id=bootcamp_id,
                     location_id=location_id, status=0, type=track.upper(), created_at=now,

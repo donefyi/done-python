@@ -22,6 +22,14 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_onboarding_sessions_keep_their_checklist_scope_without_sequential_locking(self):
+        rows = [{"key": "5", "program_id": checklist, "complete": False, "flagged": False}
+                for checklist in (101, 102)]
+        track = sequence(rows, "onboarding")
+        self.assertFalse(any(row["locked"] for row in track["rows"]))
+        self.assertTrue(track["rows"][0]["url"].endswith("&checklist=101"))
+        self.assertTrue(track["rows"][1]["url"].endswith("&checklist=102"))
+
     def test_new_induction_state_uses_the_legacy_normal_session_default(self):
         self.assertEqual(UsersProgramsSessionsState().is_from_post, 0)
 

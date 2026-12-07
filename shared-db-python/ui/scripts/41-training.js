@@ -13,8 +13,8 @@ window.Training = (function(){
   }
   function goHome(name){
     const session = document.getElementById('done-logout')?.dataset;
-    if(name === 'orient' && session?.locationKey && session.orientationUrl){
-      window.location.assign(session.orientationUrl);
+    if((name === 'orient' || name === 'onboarding') && session?.locationKey && session.orientationUrl){
+      window.location.assign(session.orientationUrl + (name === 'onboarding' ? '?track=onboarding' : ''));
       return;
     }
     App.switchView('training');
@@ -233,7 +233,7 @@ window.Training = (function(){
   // override switchTop to also track currentTab for re-renders triggered elsewhere (e.g. completing a step)
   const _switchTop = switchTop;
   function switchTopTracked(el, name){
-    if(name === 'orient' && document.getElementById('done-logout')?.dataset.orientationUrl){
+    if((name === 'orient' || name === 'onboarding') && document.getElementById('done-logout')?.dataset.orientationUrl){
       goHome(name);
       return;
     }

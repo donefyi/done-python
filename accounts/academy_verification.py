@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from legacydb import models
 
-from .academy_quiz import TRACKS, refresh_progress
+from .academy_quiz import TRACKS, refresh_session_progress
 
 
 SALT = "academy-live-verification"
@@ -62,7 +62,7 @@ def complete_live_session(user_id, track, session, learning):
     state.pending = state.flagtime = state.flagit = state.retake = 0
     state.verify_by = state.verification_date = None
     state.save()
-    refresh_progress(user_id, track, learning["orientation"]["id"], learning["program"]["id"], now)
+    refresh_session_progress(user_id, track, session, learning["orientation"]["id"], learning["program"]["id"], now)
 
 
 def verification_questions(track, session):
@@ -100,5 +100,5 @@ def record_verification(reviewer, learner, track, session, learning, questions, 
     state.verify_by = reviewer.pk
     state.verification_date = int(now.timestamp())
     state.save(update_fields=("reviewd", "verify_by", "verification_date"))
-    refresh_progress(learner.pk, track, learning["orientation"]["id"], learning["program"]["id"], now)
+    refresh_session_progress(learner.pk, track, session, learning["orientation"]["id"], learning["program"]["id"], now)
     return {"passed": passed, "score": score}
