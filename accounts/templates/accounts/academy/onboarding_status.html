@@ -1,0 +1,11 @@
+{% if row.locked %}
+  <span class="cl-status">Locked</span>
+{% elif row.flagged %}
+  <span class="cl-status todo">Flagged</span>
+{% elif row.pending_verification %}
+  <span class="cl-status pending">Pending verification</span>
+{% elif row.complete %}
+  <span class="cl-status done">✓ Completed</span>
+{% else %}
+  <span class="cl-status todo">Start the session</span>
+{% endif %}

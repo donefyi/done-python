@@ -1,7 +1,7 @@
 """Read the learner's CI orientation and induction session lists."""
 
 import re
-from datetime import datetime, timezone as utc
+from datetime import datetime, timedelta, timezone as utc
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.files.storage import default_storage
@@ -98,14 +98,23 @@ def load_onboarding(user, brand_id):
                 continue
             session = sessions[session_id]
             row = session_row(str(session_id), session.title, states.get(session_id), session)
+            due_date = (
+                session.created_at + timedelta(days=session.days)
+                if session.created_at and session.days is not None else None
+            )
             rows.append({
                 **row, "program_id": checklist.pk, "brand_id": brand_id,
                 "pending_verification": row["complete"] and row["reviewed"] == 1,
+                "due_date": due_date,
             })
         if rows:
             checklists.append({
                 **sequence(rows, "onboarding"), "id": checklist.pk, "name": "Onboarding Checklist",
                 "title": strip_tags(checklist.title), "description": strip_tags(checklist.description or ""),
+                "verified_count": sum(
+                    row["complete"] and not row["pending_verification"] and not row["flagged"]
+                    for row in rows
+                ),
             })
     return {"onboarding": checklists, "program": {"id": program_id}, "orientation": {"id": bootcamp_id}}
 

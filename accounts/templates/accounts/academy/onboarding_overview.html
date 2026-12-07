@@ -1,0 +1,43 @@
+{% for checklist in learning.onboarding %}
+  <section class="card program-card">
+    <header class="program-head">
+      <h2>{{ checklist.title }}</h2>
+      <div class="program-progress-mini">
+        <progress value="{{ checklist.verified_count }}" max="{{ checklist.rows|length }}" aria-label="{{ checklist.title }} completed items"></progress>
+        <span>{{ checklist.verified_count }}/{{ checklist.rows|length }}</span>
+      </div>
+    </header>
+    {% if checklist.description %}<p>{{ checklist.description|linebreaksbr }}</p>{% endif %}
+    <ol class="checklist">
+      {% for row in checklist.rows %}
+        <li class="cl-item">
+          {% if row.pending_verification %}
+            <span class="cl-marker pending" aria-hidden="true">⏱</span>
+          {% elif row.complete and not row.flagged %}
+            <span class="cl-marker done" aria-hidden="true">✓</span>
+          {% else %}
+            <span class="cl-marker todo" aria-hidden="true">!</span>
+          {% endif %}
+          <div class="cl-body">
+            <div class="cl-name">
+              <strong>{% if row.locked %}{{ forloop.counter }}. {{ row.title }}{% else %}<a href="{{ row.url }}">{{ forloop.counter }}. {{ row.title }}</a>{% endif %}</strong>
+              {% if row.content.verification_type == 2 or row.content.quiz == 1 %}
+                <div class="meta-row"><span class="quiz-badge">QR verification</span></div>
+              {% elif row.content.verification_type == 1 %}
+                <div class="meta-row"><span class="quiz-badge">Quiz</span></div>
+              {% endif %}
+            </div>
+            <div class="cl-dates">
+              {% if row.due_date %}<div><b>{{ row.due_date|date:"M j, Y" }}</b><span>Due</span></div>{% endif %}
+              {% if row.date and not row.pending_verification %}<div><b>{{ row.date|date:"M j, Y" }}</b><span>Completed</span></div>{% endif %}
+            </div>
+            {% include "accounts/academy/onboarding_status.html" %}
+            {% if row.pending_verification and not row.locked %}<a class="onb-qr-link" href="{{ row.url }}">Show QR</a>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% empty %}
+  <p class="card program-card">No checklists are assigned to your training program.</p>
+{% endfor %}

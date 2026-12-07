@@ -22,6 +22,24 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_onboarding_overview_shows_assigned_cards_and_pending_item(self):
+        row = {"key": "5", "title": "Meet your manager", "program_id": 101,
+               "complete": True, "flagged": False, "pending_verification": True}
+        checklist = {**sequence([row], "onboarding"), "id": 101, "title": "First week",
+                     "verified_count": 0}
+        page = render_to_string("accounts/academy/orientation.html", {
+            "orientation_page": True, "track_key": "onboarding",
+            "track": checklist, "learning": {"onboarding": [checklist]},
+        })
+        self.assertIn("Training / Orientation", page)
+        self.assertIn("card program-card", page)
+        self.assertIn("First week", page)
+        self.assertIn("Pending verification", page)
+        self.assertIn("Show QR", page)
+        self.assertIn("session=5&amp;checklist=101", page)
+        self.assertIn('value="0" max="1"', page)
+        self.assertNotIn("academy-orient-list", page)
+
     def test_onboarding_sessions_keep_their_checklist_scope_without_sequential_locking(self):
         rows = [{"key": "5", "program_id": checklist, "complete": False, "flagged": False}
                 for checklist in (101, 102)]
