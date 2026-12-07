@@ -3999,6 +3999,15 @@ body{
 }
 #view-home .course-row[hidden],
 #view-home #home-empty[hidden] { display: none; }
+#view-home .course-row:disabled {
+  cursor: default;
+  color: inherit;
+}
+.academy-course-lock {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+}
 #view-home .c-sub,
 #view-home .stat-card .num,
 #view-home .stat-card .lbl { display: block; }

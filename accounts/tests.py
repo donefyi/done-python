@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -6,10 +7,38 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from .create_views import ProvisionError, _validate_brands
+from .academy_dashboard import course_cards, snapshot_counts
 from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_ci_course_rules_prioritize_required_items_and_distinguish_statuses(self):
+        counts = snapshot_counts({
+            "orientation_total_sessions": "10", "orientation_success_sessions": "5", "orientation_percentage": "50",
+            "product_total_section": 3, "product_percentage": 50,
+            "program_total_sessions": 2, "program_success_sessions": 0, "program_percentage": 0,
+            "advance_total_sessions": 4, "advance_total_success": 4, "advance_percentage": 100,
+            "accreditation_total_sessions": 5, "accreditation_success_sessions": 2, "accreditation_percentage": 38.5,
+            "onboarding_total_sessions": 1, "onboarding_success_sessions": 1, "onboarding_percentage": 100,
+        })
+        counts.update({
+            "mvv": (1, 0, Decimal(0)), "handbook": (1, 0, Decimal(0)),
+            "job": (1, 1, Decimal(100)), "franchise": (3, 2, Decimal("66.67")),
+        })
+        cards = course_cards({}, counts)
+        self.assertEqual([card["key"] for card in cards], [
+            "mvv", "handbook", "orientation", "onboarding", "program", "product",
+            "advance", "accreditation", "franchise", "job",
+        ])
+        by_key = {card["key"]: card for card in cards}
+        self.assertEqual(counts["product"][1], 2)
+        self.assertEqual(by_key["accreditation"]["percentage"], 38.5)
+        self.assertEqual(by_key["program"]["status_label"], "Not started")
+        self.assertEqual(by_key["advance"]["status_label"], "Complete")
+        self.assertTrue(by_key["orientation"]["locked"])
+        self.assertFalse(by_key["handbook"]["locked"])
+        self.assertEqual(by_key["franchise"]["description"], "1 file to read and accept")
+
     def test_academy_renders_location_and_session_templates(self):
         request = RequestFactory().get("/app/")
         request.user = SimpleNamespace(
@@ -26,7 +55,8 @@ class AcademyRenderingTests(SimpleTestCase):
                 "brand": brand, "location": location,
             }),
             patch("accounts.done_ui.load_dashboard", return_value={
-                "courses": [{"title": "North Program", "percentage": 50}], "overall": 50, "total": 1,
+                "courses": [{"title": "North Program", "percentage": 50, "status": "progress", "count_status": "progress"}],
+                "overall": 50, "total": 1,
             }) as load_dashboard,
         ):
             account.return_value.values_list.return_value.first.return_value = "Training Group"
