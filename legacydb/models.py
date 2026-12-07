@@ -6107,7 +6107,7 @@ class UsersProgramsSessionsState(models.Model):
     verify_by = models.IntegerField(blank=True, null=True)
     verification_date = models.IntegerField(blank=True, null=True)
     by_app = models.IntegerField()
-    is_from_post = models.IntegerField(db_comment='0- Normal | 1- From Post')
+    is_from_post = models.IntegerField(default=0, db_comment='0- Normal | 1- From Post')
 
     class Meta:
         managed = False

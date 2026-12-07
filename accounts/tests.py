@@ -8,6 +8,8 @@ from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
+from legacydb.models import UsersProgramsSessionsState
+
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
 from .academy_orientation import sequence, video_url
@@ -20,6 +22,9 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_new_induction_state_uses_the_legacy_normal_session_default(self):
+        self.assertEqual(UsersProgramsSessionsState().is_from_post, 0)
+
     def test_live_session_checkbox_requires_playback_and_then_shows_qr_link(self):
         user = SimpleNamespace(pk=42, user_type=6, is_active=True, is_authenticated=True,
                                account_id=None, first_name="Tess", last_name="Lee", username="tess", rdone=1)
