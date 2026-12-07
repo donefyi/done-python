@@ -1,0 +1,107 @@
+<div class="set-view" id="set-view-itemeditor">
+            <div class="back-link" onclick="MenuBuilder.closeItemEditor()">‹ Back to Items</div>
+            <div class="page-title-row"><div><h1 id="mie-title">Create Item</h1><p>Everything about this item — used for training, quizzing, and the recipe itself.</p></div></div>
+
+            <div style="display:grid; grid-template-columns:1fr 300px; gap:22px; align-items:start; max-width:960px;">
+              <div>
+                <div class="lt-tabs" style="margin-bottom:18px;">
+                  <button class="lt-tab active" data-mietab="basics" onclick="MenuBuilder.setEditorTab(this,'basics')">Basics</button>
+                  <button class="lt-tab" data-mietab="service" onclick="MenuBuilder.setEditorTab(this,'service')">Service &amp; Price</button>
+                  <button class="lt-tab" data-mietab="recipe" onclick="MenuBuilder.setEditorTab(this,'recipe')">Recipe</button>
+                  <button class="lt-tab" data-mietab="quiz" onclick="MenuBuilder.setEditorTab(this,'quiz')">Quiz</button>
+                </div>
+
+                <div class="mie-tab-panel" id="mie-tab-basics">
+                  <div class="card" style="padding:20px 22px;">
+                    <div class="field-group"><span class="field-label">Name</span><input class="field-input" id="mie-name" type="text" placeholder="e.g. Classic Prawn Cocktail" oninput="MenuBuilder.updateItemPreview()"></div>
+                    <div class="field-group"><span class="field-label">Item type</span>
+                      <div class="evb-toggle-grp"><div class="evb-toggle-opt" id="mie-type-recipe" onclick="MenuBuilder.setItemType('recipe')">Recipe</div><div class="evb-toggle-opt" id="mie-type-retail" onclick="MenuBuilder.setItemType('retail')">Retail</div></div>
+                    </div>
+                    <div class="field-group"><span class="field-label">Description</span><textarea class="field-input" id="mie-desc" rows="2" placeholder="Short description shown to guests or staff" oninput="MenuBuilder.updateItemPreview()"></textarea></div>
+                    <div class="grid2">
+                      <div class="field-group"><span class="field-label">Hero image URL</span><input class="field-input" id="mie-img" type="text" placeholder="Paste an image URL…" oninput="MenuBuilder.updateItemPreview()"></div>
+                      <div class="field-group"><span class="field-label">Hero video URL</span><input class="field-input" id="mie-video" type="text" placeholder="Paste a video URL…"></div>
+                    </div>
+                    <div class="grid2">
+                      <div class="field-group"><span class="field-label">Servings</span><input class="field-input" id="mie-servings" type="number" placeholder="e.g. 1"></div>
+                      <div class="field-group"><span class="field-label">Time to customer</span><input class="field-input" id="mie-ttc" type="text" placeholder="e.g. 8 minutes"></div>
+                    </div>
+                    <div class="active-toggle-row" style="justify-content:space-between;"><span>Also used as an ingredient in other items</span><label class="switch"><input type="checkbox" id="mie-is-ingredient"><span class="slider"></span></label></div>
+                  </div>
+                </div>
+
+                <div class="mie-tab-panel" id="mie-tab-service" style="display:none;">
+                  <div class="card" style="padding:20px 22px;">
+                    <div class="grid2">
+                      <div class="field-group"><span class="field-label">Tableware</span><input class="field-input" id="mie-tableware" type="text" placeholder="e.g. Chilled coupe glass"></div>
+                      <div class="field-group"><span class="field-label">Serve with</span><input class="field-input" id="mie-servewith" type="text" placeholder="e.g. Brown bread, lemon wedge"></div>
+                    </div>
+                    <div class="field-group">
+                      <span class="field-label">Allergens</span>
+                      <div id="mie-allergen-chips" style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:8px; min-height:20px;"></div>
+                      <select class="field-input" id="mie-allergen-picker" onchange="MenuBuilder.addAllergen(this.value); this.value='';">
+                        <option value="">+ Add an allergen…</option>
+                        <option>Celery</option><option>Cereals containing gluten</option><option>Crustaceans</option><option>Eggs</option><option>Fish</option><option>Lupin</option><option>Milk</option><option>Molluscs</option><option>Mustard</option><option>Tree nuts</option><option>Peanuts</option><option>Sesame</option><option>Soybeans</option><option>Sulphites</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <span class="field-label">Price — add a row per size</span>
+                      <div id="mie-prices"></div>
+                      <div class="add-row"><div class="add-btn" onclick="MenuBuilder.addPriceRow()">+</div><span style="font-size:11.5px; color:var(--ink-400);">Add another size</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mie-tab-panel" id="mie-tab-recipe" style="display:none;">
+                  <div class="card" style="padding:20px 22px;">
+                    <div class="active-toggle-row" style="justify-content:space-between;"><span>This item has a recipe</span><label class="switch"><input type="checkbox" id="mie-has-recipe" checked onchange="MenuBuilder.toggleRecipeSection()"><span class="slider"></span></label></div>
+                    <div class="active-toggle-row" style="justify-content:space-between;"><span>A maker must view the full method before making it</span><label class="switch"><input type="checkbox" id="mie-maker-required"><span class="slider"></span></label></div>
+                  </div>
+                  <div class="card" style="padding:20px 22px;" id="mie-recipe-section">
+                    <span class="field-label">Overview — how to create the item</span>
+                    <div class="field-group"><textarea class="field-input" id="mie-overview" rows="2" placeholder="A short overview of the approach"></textarea></div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                      <span class="field-label" style="margin:0;">Ingredients</span>
+                      <div class="evb-toggle-grp"><div class="evb-toggle-opt" id="mie-unit-metric" onclick="MenuBuilder.setUnitSystem('metric')">Metric</div><div class="evb-toggle-opt" id="mie-unit-imperial" onclick="MenuBuilder.setUnitSystem('imperial')">Imperial</div><div class="evb-toggle-opt" id="mie-unit-both" onclick="MenuBuilder.setUnitSystem('both')">Both</div></div>
+                    </div>
+                    <div id="mie-ingredients"></div>
+                    <div class="add-row"><div class="add-btn" onclick="MenuBuilder.addIngredientRow()">+</div><span style="font-size:11.5px; color:var(--ink-400);">Add another ingredient</span></div>
+
+                    <span class="field-label" style="display:block; margin-top:18px;">Steps to create</span>
+                    <div id="mie-steps"></div>
+                    <div class="add-row"><div class="add-btn" onclick="MenuBuilder.addStepRow()">+</div><span style="font-size:11.5px; color:var(--ink-400);">Add another step</span></div>
+
+                    <span class="field-label" style="display:block; margin-top:18px;">Other comments</span>
+                    <div class="field-group"><textarea class="field-input" id="mie-comment" rows="2" placeholder="Wine pairing, allergy notes, or anything else worth knowing"></textarea></div>
+                  </div>
+                </div>
+
+                <div class="mie-tab-panel" id="mie-tab-quiz" style="display:none;">
+                  <div class="card" style="padding:20px 22px;">
+                    <p class="hrx-group-desc" style="margin-top:0;">These roll up into the quiz for the whole section — removing this item removes its questions from that quiz too.</p>
+                    <div id="mie-questions"></div>
+                    <div class="add-row"><div class="add-btn" onclick="MenuBuilder.addQuestionRow()">+</div><span style="font-size:11.5px; color:var(--ink-400);">Add another question</span></div>
+                  </div>
+                </div>
+
+                <div class="op-form-foot">
+                  <button class="op-btn-primary" onclick="MenuBuilder.saveItem()">Save Item</button>
+                  <button class="op-btn-secondary" style="border-style:solid;" onclick="MenuBuilder.closeItemEditor()">Cancel</button>
+                </div>
+              </div>
+
+              <div class="side">
+                <div class="preview-label">Live preview</div>
+                <div style="border-radius:16px; overflow:hidden; box-shadow:0 20px 50px -14px rgba(10,20,40,0.35); border:1px solid var(--line); background:#fff;">
+                  <div id="mie-preview-img" style="height:130px; background:linear-gradient(155deg,#F4E9D4,#E3CFA0); background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:30px;">🍽</div>
+                  <div style="padding:16px;">
+                    <h4 id="mie-preview-name" style="font-family:var(--font-display,'Fraunces',serif); font-weight:500; font-size:15px; color:var(--navy-950); margin:0 0 4px;">Untitled item</h4>
+                    <p id="mie-preview-desc" style="font-size:11.5px; color:var(--ink-600); margin:0 0 8px; line-height:1.5;"></p>
+                    <div id="mie-preview-price" style="font-size:12px; font-weight:700; color:var(--gold-600); margin-bottom:8px;"></div>
+                    <div id="mie-preview-allergens" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>

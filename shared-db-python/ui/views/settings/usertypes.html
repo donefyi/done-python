@@ -1,0 +1,82 @@
+<div class="set-view" id="set-view-usertypes">
+            <div class="page-crumb">Settings / General Settings</div>
+            <div class="page-title-row"><div><h1>User Types &amp; Permissions</h1><p>What each role can see and do across the platform.</p></div></div>
+            <div class="matrix-intro"><p>This is the single source of truth behind every "User type" dropdown in DONE — including the live preview on Add User. Click a column heading to highlight exactly what that role can access. <b>Corporate</b> and <b>Admin</b> have the widest reach; <b>User</b> and <b>Online User</b> are intentionally narrow.</p></div>
+            <div class="card" style="padding:20px 22px;">
+              <div class="matrix-wrap">
+                <table class="matrix-table" id="set-matrix-table">
+                  <thead><tr>
+                    <th class="url-col">Area</th>
+                    <th onclick="Settings.highlightCol(this,1)">Corporate</th>
+                    <th onclick="Settings.highlightCol(this,2)">HR</th>
+                    <th onclick="Settings.highlightCol(this,3)">Manager</th>
+                    <th onclick="Settings.highlightCol(this,4)">Dept. Head</th>
+                    <th onclick="Settings.highlightCol(this,5)">Supervisor</th>
+                    <th onclick="Settings.highlightCol(this,6)">User</th>
+                    <th onclick="Settings.highlightCol(this,7)">Online User</th>
+                    <th onclick="Settings.highlightCol(this,8)">Admin</th>
+                  </tr></thead>
+                  <tbody id="set-matrix-body">
+                    <tr class="cat-row-hdr"><td colspan="9">Core Platform Access</td></tr>
+                    <tr><td class="url-cell">app/programs/training_home</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/certification</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/reports</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/evaluation</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/mission_vision</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/hr</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/logs</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">Settings — Users &amp; Access</td></tr>
+                    <tr><td class="url-cell">app/settings</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/settings/users_settings</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/settings/add_employee</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/settings/list_employees</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/settings/edit_employee_data</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/customize_app</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/settings/accreditation</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/settings/eval_settings</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">Upload Central — Orientation &amp; Bootcamps</td></tr>
+                    <tr><td class="url-cell">app/upload_central</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/orientations/list_orientations</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/bootcamps/edit_bootcamp</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/bootcamps/list_all_sessions</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">Departments &amp; Programs</td></tr>
+                    <tr><td class="url-cell">app/departments/manage_programs</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/departments/edit_program_data</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/departments/merge_departments</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">Product Central — Menu Builder</td></tr>
+                    <tr><td class="url-cell">app/menu/home_edit</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/menu/menu_settings</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/menu/manage_section_questions</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">System Audit</td></tr>
+                    <tr><td class="url-cell">app/systemaudit</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/mission_vision/main_edit</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">Evaluation &amp; Exams</td></tr>
+                    <tr><td class="url-cell">app/exams/set_passing_grades</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">Video &amp; Ads</td></tr>
+                    <tr><td class="url-cell">app/videos</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">app/ads</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+                    <tr class="cat-row-hdr"><td colspan="9">Platform-wide Features</td></tr>
+                    <tr><td class="url-cell">had_a_chat</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">commendation</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                    <tr><td class="url-cell">My_ideas</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card" style="padding:18px 22px; margin-top:16px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+              <div>
+                <b style="display:block; font-family:var(--font-display, 'Fraunces', serif); font-size:14px; color:var(--navy-950);">Franchise Manuals access (this session)</b>
+                <span style="font-size:11.5px; color:var(--ink-400);">Per the matrix above, this is Corporate/HR/Manager/Dept. Head/Online-User territory. Toggle here to preview how Training looks for a user without access — the tab disappears entirely rather than just being disabled.</span>
+              </div>
+              <label class="switch"><input type="checkbox" id="franchise-access-toggle" checked onchange="Training.setFranchiseAccess(this.checked)"><span class="slider"></span></label>
+            </div>
+
+            <div class="card" style="padding:18px 22px; margin-top:16px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+              <div>
+                <b style="display:block; font-family:var(--font-display, 'Fraunces', serif); font-size:14px; color:var(--navy-950);">Verification access (this session)</b>
+                <span style="font-size:11.5px; color:var(--ink-400);">Supervisor and above only — never User or Online User. Controls whether "Go to Verification" appears on the Certification page for this session.</span>
+              </div>
+              <label class="switch"><input type="checkbox" id="verification-access-toggle" checked onchange="Certification.setVerificationAccess(this.checked)"><span class="slider"></span></label>
+            </div>
+          </div>

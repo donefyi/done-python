@@ -1,0 +1,58 @@
+<div class="set-view active" id="set-view-userslist">
+            <div class="page-crumb">Settings / General Settings</div>
+            <div class="page-title-row"><div><h1>Users</h1><p>Manage who has access to Hospitality Academy by Done!</p></div></div>
+
+            <div class="toolbar">
+              <div class="search-box"><input type="text" placeholder="Search users…">🔍</div>
+              <button class="new-user-btn" onclick="Settings.selectSub(document.querySelectorAll('#view-settings .sub-item')[1],'adduser')">+ New User</button>
+            </div>
+
+            <div class="status-tabs">
+              <button class="stab active" onclick="Settings.showUserTab(this,'admin')">Admin <span class="n">3</span></button>
+              <button class="stab" onclick="Settings.showUserTab(this,'active')">Active <span class="n">13</span></button>
+              <button class="stab" onclick="Settings.showUserTab(this,'deactivated')">Deactivated <span class="n">0</span></button>
+            </div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="user-tab active" id="usertab-admin">
+                <div class="table-toolbar"><div class="export-row"><div class="export-btn">⬇ CSV</div><div class="export-btn">⬇ Excel</div><div class="export-btn">📄 PDF</div><div class="export-btn">🖨 Print</div></div></div>
+                <div class="rtable-wrap">
+                  <table class="rtable">
+                    <thead><tr><th>Employee</th><th>Email</th><th>Location</th><th>Type</th><th>Department</th><th>Program</th><th>Last Login</th><th>Notify</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      <tr><td><div class="name-chip"><div class="a">MD</div>Mark Dickinson</div></td><td>ha@done.fyi</td><td>Global</td><td><span class="type-tag admin">Admin</span></td><td>Done Team — The Way We Work</td><td><a class="hist-link">Done Team</a></td><td>2026/08/11 12:57</td><td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td><td><div class="row-actions"><div class="ra-mini login-hover">🕐</div><div class="ra-mini" onclick="Settings.openEditUser(this)">✎</div></div></td></tr>
+                      <tr><td><div class="name-chip"><div class="a">RC</div>raj Chouhan</div></td><td>raj.rajuchauhan7@gmail.com</td><td>Global</td><td><span class="type-tag admin">Admin</span></td><td>Business Development</td><td><a class="hist-link">Business Dev. Director</a></td><td>2026/08/11 13:01</td><td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td><td><div class="row-actions"><div class="ra-mini login-hover">🕐</div><div class="ra-mini" onclick="Settings.openEditUser(this)">✎</div></div></td></tr>
+                      <tr><td><div class="name-chip"><div class="a">MS</div>Mihaela Straton</div></td><td>straton.mihaela@yahoo.com</td><td>Dubai</td><td><span class="type-tag admin">Admin</span></td><td>Human Resources</td><td><a class="hist-link">HR Director</a></td><td>2026/06/10 07:13</td><td><label class="switch"><input type="checkbox"><span class="slider"></span></label></td><td><div class="row-actions"><div class="ra-mini login-hover">🕐</div><div class="ra-mini" onclick="Settings.openEditUser(this)">✎</div></div></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-foot"><span>Showing 1 to 3 of 3 entries</span></div>
+              </div>
+
+              <div class="user-tab" id="usertab-active">
+                <div class="table-toolbar"><div class="export-row"><div class="export-btn">⬇ CSV</div><div class="export-btn">⬇ Excel</div><div class="export-btn">📄 PDF</div><div class="export-btn">🖨 Print</div></div><div class="export-btn" style="background:var(--danger-100); color:var(--danger-600); border-color:#f0c9c5;" onclick="Settings.deleteSelectedUsers()">🗑 Delete Selected</div></div>
+                <div class="rtable-wrap">
+                  <table class="rtable">
+                    <thead><tr><th><input type="checkbox"></th><th>Employee</th><th>Email</th><th>Location</th><th>Type</th><th>Department</th><th>Program</th><th>Last Login</th><th>Notify</th><th>Actions</th></tr></thead>
+                    <tbody id="usertab-active-body">
+                      <tr><td><input type="checkbox"></td><td><div class="name-chip"><div class="a">HW</div>Harry Winston</div></td><td>Trainer@done.fyi</td><td>Global</td><td><span class="type-tag hr">HR</span></td><td>Done Team — The Way We Work</td><td><a class="hist-link">Done Team</a></td><td>2026/08/11 02:32</td><td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td><td><div class="row-actions"><div class="ra-mini login-hover">🕐</div><div class="ra-mini" onclick="Settings.openEditUser(this)">✎</div><div class="ra-mini danger">🚫</div></div></td></tr>
+                      <tr><td><input type="checkbox"></td><td><div class="name-chip"><div class="a">AJ</div>Andrew James</div></td><td>Dephead@done.fyi</td><td>Global</td><td><span class="type-tag head">Dept. Head</span></td><td>Discovering Done</td><td><a class="hist-link">Discovering done</a></td><td>2024/02/29 13:10</td><td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td><td><div class="row-actions"><div class="ra-mini login-hover">🕐</div><div class="ra-mini" onclick="Settings.openEditUser(this)">✎</div><div class="ra-mini danger">🚫</div></div></td></tr>
+                      <tr><td><input type="checkbox"></td><td><div class="name-chip"><div class="a">PS</div>Philippe Supervisor</div></td><td>supervisor@done.fyi</td><td>Global</td><td><span class="type-tag supervisor">Supervisor</span></td><td>Done Team — The Way We Work</td><td><a class="hist-link">Done Team</a></td><td>2025/07/29 07:47</td><td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td><td><div class="row-actions"><div class="ra-mini login-hover">🕐</div><div class="ra-mini" onclick="Settings.openEditUser(this)">✎</div><div class="ra-mini danger">🚫</div></div></td></tr>
+                      <tr><td><input type="checkbox"></td><td><div class="name-chip"><div class="a">ED</div>Evan Donalds</div></td><td>user@done.fyi</td><td>Global</td><td><span class="type-tag user">User</span></td><td>Done Team — The Way We Work</td><td><a class="hist-link">Done Team</a></td><td>2024/06/12 12:56</td><td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td><td><div class="row-actions"><div class="ra-mini login-hover">🕐</div><div class="ra-mini" onclick="Settings.openEditUser(this)">✎</div><div class="ra-mini danger">🚫</div></div></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-foot"><span>Showing 1 to 4 of 13 entries</span></div>
+              </div>
+
+              <div class="user-tab" id="usertab-deactivated">
+                <div class="deactivated-note">Deactivated users are auto-deleted after 365 days.</div>
+                <div class="rtable-wrap">
+                  <table class="rtable">
+                    <thead><tr><th>Name</th><th>Email</th><th>Last Login</th><th>Type</th><th>Department</th></tr></thead>
+                    <tbody><tr><td colspan="5" style="text-align:center; color:var(--ink-400); padding:26px 0;">No deactivated users</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>

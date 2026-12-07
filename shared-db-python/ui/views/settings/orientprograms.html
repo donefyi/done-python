@@ -1,0 +1,39 @@
+<div class="set-view" id="set-view-orientprograms">
+            <div class="page-crumb">Settings / Upload Central</div>
+            <div class="page-title-row"><div><h1>Orientation Programs</h1><p>Create and manage the orientation programs assigned across your academy.</p></div><button class="op-btn-primary" onclick="document.getElementById('op-create-anchor').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>document.getElementById('op-prog-title').focus(),400)">+ Create</button></div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="op-toolbar">
+                <div class="op-search"><input type="text" placeholder="Search orientation programs…" id="op-prog-search" oninput="OrientPrograms.filterList()">🔍</div>
+                <span style="font-size:11.5px; color:var(--ink-400);" id="op-prog-count">4 programs</span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="op-table">
+                  <thead><tr><th>Orientation</th><th>Account</th><th>Active</th><th>Sessions</th><th>Exam 1</th><th></th></tr></thead>
+                  <tbody id="op-prog-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="op-section-title" id="op-create-anchor">Create New Orientation</div>
+            <div class="card" style="padding:24px 26px;">
+              <span class="op-field-label">Orientation title <span class="req">*</span></span>
+              <input class="op-input" type="text" id="op-prog-title" placeholder="e.g. Welcome to Done! Orientation Program" style="margin-bottom:18px;">
+
+              <span class="op-field-label">Orientation description <span class="req">*</span></span>
+              <div class="op-rte">
+                <div class="op-rte-toolbar">
+                  <div class="op-rte-btn">B</div><div class="op-rte-btn"><i>I</i></div><div class="op-rte-btn" style="text-decoration:underline;">U</div>
+                  <div class="op-rte-btn">↺</div><div class="op-rte-btn">↻</div><div class="op-rte-btn">🖼</div><div class="op-rte-btn">≣</div>
+                </div>
+                <textarea id="op-prog-desc" placeholder="Describe what this orientation covers…"></textarea>
+              </div>
+
+              <span class="op-field-label" style="max-width:200px;">Exam 1</span>
+              <select class="op-select" id="op-prog-exam" style="max-width:200px; margin-bottom:20px;"><option>Yes</option><option>No</option></select>
+
+              <div class="op-form-foot" style="border-top:none; padding-top:0; margin-top:0;">
+                <button class="op-btn-primary" onclick="OrientPrograms.create()">Create</button>
+              </div>
+            </div>
+          </div>

@@ -1,0 +1,25 @@
+<div class="set-view" id="set-view-checklistsonedept">
+            <div class="page-crumb" id="cka-dept-crumb">Settings / Checklists / Department</div>
+            <div class="page-title-row">
+              <div><h1 id="cka-dept-title">Department: Checklists</h1><p>Every checklist for this department — who it's assigned to, how many items, and how it's performing.</p></div>
+              <button class="op-btn-cancel" onclick="ChecklistAdmin.backToDepts()">‹ Back to Checklists</button>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div id="cka-new-wrap" style="display:none; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                <input class="tp-field-input" type="text" id="cka-new-name" placeholder="Checklist name" style="max-width:260px;" onkeydown="if(event.key==='Enter') ChecklistAdmin.confirmNew(); if(event.key==='Escape') ChecklistAdmin.cancelNew();">
+                <button class="tp-save-btn" style="width:auto; padding:9px 16px; margin-bottom:0;" onclick="ChecklistAdmin.confirmNew()">Next: Build the checklist →</button>
+                <button class="tp-reset-btn" style="width:auto; padding:9px 16px;" onclick="ChecklistAdmin.cancelNew()">Cancel</button>
+              </div>
+              <button class="op-btn-primary" style="background:var(--navy-950);" onclick="ChecklistAdmin.startNew()">+ Create Checklist</button>
+            </div>
+
+            <div class="card" style="padding:14px 16px;">
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th></th><th>Checklist</th><th>Type</th><th>Assigned to</th><th>Items</th><th>Critical</th><th>Due</th><th>Active</th><th>Action</th></tr></thead>
+                  <tbody id="cka-onedept-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>

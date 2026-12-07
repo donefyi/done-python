@@ -1,0 +1,162 @@
+<div class="gm-scrim" id="notes-scrim">
+  <div class="gm-modal" style="max-width:880px;">
+    <div class="gm-head">
+      <div class="gm-head-title"><div class="ic">✎</div><div><b style="display:block; font-family:var(--font-display, 'Fraunces', serif); font-weight:600; font-size:19px; color:#fff;">My Notes</b><span style="font-size:11px; color:rgba(255,255,255,0.55);">Here's a collection of all your notes</span></div></div>
+      <div class="gm-close" onclick="Modals.close('notes')">✕</div>
+    </div>
+
+    <div class="gm-body" style="max-height:70vh; overflow-y:auto;">
+
+      <!-- ===== LIST VIEW ===== -->
+      <div class="nt-list-view" id="nt-list-view">
+
+        <div class="nt-tabs">
+          <button class="nt-tab active" data-tab="mine">My Notes <span class="badge">5</span></button>
+          <button class="nt-tab" data-tab="shared">Shared with Me <span class="badge">2</span></button>
+        </div>
+
+        <div class="nt-toolbar-row">
+          <div class="nt-search-box"><input type="text" placeholder="Search your notes…"><div class="sb">🔍</div></div>
+        </div>
+        <div class="nt-tag-row">
+          <div class="nt-tag-chip active">All</div>
+          <div class="nt-tag-chip">Orientation</div>
+          <div class="nt-tag-chip">Presentations</div>
+          <div class="nt-tag-chip">Service Standards</div>
+          <div class="nt-tag-chip">Team Culture</div>
+          <div class="nt-tag-chip">⭐ Starred</div>
+        </div>
+
+        <div id="nt-mine-notes">
+          <div class="nt-note-card" onclick="Notes.openDetail()">
+            <div class="nt-note-ico">✎</div>
+            <div class="nt-note-body">
+              <div class="nt-note-top"><b>Founder's welcome to Done — April 2021</b><span class="nt-note-star">★</span></div>
+              <div class="nt-note-snippet">These are my amazing notes — Mark talked about the 2015 founding story and the spirit behind Done...</div>
+              <div class="nt-note-meta"><span class="nt-note-tag">Orientation</span><span class="nt-note-date">2021-05-04 · 08:25</span></div>
+            </div>
+            <div class="nt-note-actions" onclick="event.stopPropagation()">
+              <div class="nt-act" title="Edit">✎</div>
+              <div class="nt-act" title="Share">⇱</div>
+              <div class="nt-act danger" title="Delete" onclick="event.stopPropagation(); const c=this.closest('.nt-note-card'); DeleteLog.softDelete('Notes', (c.querySelector('.nt-note-top')||{}).textContent.trim(), ''); c.remove()">🗑</div>
+            </div>
+          </div>
+
+          <div class="nt-note-card" onclick="Notes.openDetail()">
+            <div class="nt-note-ico">✎</div>
+            <div class="nt-note-body">
+              <div class="nt-note-top"><b>Giving a Done Presentation</b></div>
+              <div class="nt-note-snippet">Remember: open with the "why," keep slides under 10, always end with next steps.</div>
+              <div class="nt-note-meta"><span class="nt-note-tag">Presentations</span><span class="nt-note-date">2023-03-03 · 21:10</span></div>
+            </div>
+            <div class="nt-note-actions" onclick="event.stopPropagation()">
+              <div class="nt-act" title="Edit">✎</div>
+              <div class="nt-act" title="Share">⇱</div>
+              <div class="nt-act danger" title="Delete" onclick="event.stopPropagation(); const c=this.closest('.nt-note-card'); DeleteLog.softDelete('Notes', (c.querySelector('.nt-note-top')||{}).textContent.trim(), ''); c.remove()">🗑</div>
+            </div>
+          </div>
+
+          <div class="nt-note-card" onclick="Notes.openDetail()">
+            <div class="nt-note-ico">✎</div>
+            <div class="nt-note-body">
+              <div class="nt-note-top"><b>Host sequence of service</b></div>
+              <div class="nt-note-snippet">Greet within 30 seconds, confirm reservation, offer water before menus — check this before Friday shift.</div>
+              <div class="nt-note-meta"><span class="nt-note-tag">Service Standards</span><span class="nt-note-date">2019-05-04 · 04:57</span></div>
+            </div>
+            <div class="nt-note-actions" onclick="event.stopPropagation()">
+              <div class="nt-act" title="Edit">✎</div>
+              <div class="nt-act" title="Share">⇱</div>
+              <div class="nt-act danger" title="Delete" onclick="event.stopPropagation(); const c=this.closest('.nt-note-card'); DeleteLog.softDelete('Notes', (c.querySelector('.nt-note-top')||{}).textContent.trim(), ''); c.remove()">🗑</div>
+            </div>
+          </div>
+
+          <div class="nt-note-card" onclick="Notes.openDetail()">
+            <div class="nt-note-ico">✎</div>
+            <div class="nt-note-body">
+              <div class="nt-note-top"><b>Host sequence of service</b></div>
+              <div class="nt-note-snippet">Second pass notes — added the bit about walking guests to the table, not pointing.</div>
+              <div class="nt-note-meta"><span class="nt-note-tag">Service Standards</span><span class="nt-note-date">2019-07-23 · 09:19</span></div>
+            </div>
+            <div class="nt-note-actions" onclick="event.stopPropagation()">
+              <div class="nt-act" title="Edit">✎</div>
+              <div class="nt-act" title="Share">⇱</div>
+              <div class="nt-act danger" title="Delete" onclick="event.stopPropagation(); const c=this.closest('.nt-note-card'); DeleteLog.softDelete('Notes', (c.querySelector('.nt-note-top')||{}).textContent.trim(), ''); c.remove()">🗑</div>
+            </div>
+          </div>
+
+          <div class="nt-note-card" onclick="Notes.openDetail()">
+            <div class="nt-note-ico">✎</div>
+            <div class="nt-note-body">
+              <div class="nt-note-top"><b>How to work with Millennials</b></div>
+              <div class="nt-note-snippet">Frequent feedback over annual reviews, purpose over perks, flexible scheduling where possible.</div>
+              <div class="nt-note-meta"><span class="nt-note-tag">Team Culture</span><span class="nt-note-date">2019-07-23 · 09:43</span></div>
+            </div>
+            <div class="nt-note-actions" onclick="event.stopPropagation()">
+              <div class="nt-act" title="Edit">✎</div>
+              <div class="nt-act" title="Share">⇱</div>
+              <div class="nt-act danger" title="Delete" onclick="event.stopPropagation(); const c=this.closest('.nt-note-card'); DeleteLog.softDelete('Notes', (c.querySelector('.nt-note-top')||{}).textContent.trim(), ''); c.remove()">🗑</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="nt-shared-notes" style="display:none;">
+          <div class="nt-note-card" onclick="Notes.openDetail()">
+            <div class="nt-note-ico">✎</div>
+            <div class="nt-note-body">
+              <div class="nt-note-top"><b>Truffle French Fries — plating notes</b></div>
+              <div class="nt-note-snippet">Sally's notes on the exact truffle-to-mayo ratio the guests keep commenting on.</div>
+              <div class="nt-note-meta"><span class="nt-note-tag">Service Standards</span><span class="nt-note-shared-by">Shared by <b>Sally Rowe</b></span><span class="nt-note-date">2026-07-11</span></div>
+            </div>
+          </div>
+          <div class="nt-note-card" onclick="Notes.openDetail()">
+            <div class="nt-note-ico">✎</div>
+            <div class="nt-note-body">
+              <div class="nt-note-top"><b>Live verification session — talking points</b></div>
+              <div class="nt-note-snippet">Herman's rundown of what to expect before the verification call.</div>
+              <div class="nt-note-meta"><span class="nt-note-tag">Orientation</span><span class="nt-note-shared-by">Shared by <b>Herman Hodge</b></span><span class="nt-note-date">2026-06-28</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ===== DETAIL VIEW ===== -->
+      <div class="nt-detail-view" id="nt-detail-view">
+        <div class="nt-back-link" onclick="Notes.closeDetail()">‹ Back to all notes</div>
+
+        <div class="nt-detail-head">
+          <div>
+            <h2>Founder's welcome to Done — April 2021</h2>
+            <div class="nt-detail-meta"><span class="nt-note-tag">Orientation</span><span class="nt-note-date">Last edited 2021-05-04 · 08:25</span></div>
+          </div>
+          <div class="nt-detail-star" onclick="Notes.toggleStar(this)">★</div>
+        </div>
+
+        <div class="nt-session-link">▶ Jump back to this session</div>
+
+        <div class="nt-detail-text">
+          These are my amazing notes. Mark talked about founding Done in 2015 and the spirit behind why the platform exists — the idea that every team should own its own Center of Excellence rather than renting one from a generic training vendor. Worth re-watching the welcome video before onboarding new hires myself.
+        </div>
+
+        <div class="nt-share-card">
+          <h5>Share this note</h5>
+          <div class="nt-share-row">
+            <select><option>Select a team member…</option><option>Sally Rowe</option><option>Peter Cowan</option><option>Harry Lime</option></select>
+            <button class="nt-share-btn">Share</button>
+          </div>
+          <div class="nt-shared-with-list">
+            <div class="nt-shared-chip">👤 Sally Rowe</div>
+            <div class="nt-shared-chip">👤 Herman Hodge</div>
+          </div>
+        </div>
+
+        <div class="nt-detail-actions">
+          <div class="nt-da-btn" onclick="App.stub('Edit note')">✎ Edit note</div>
+          <div class="nt-da-btn" onclick="App.stub('Version history')">↺ Version history</div>
+          <div class="nt-da-btn danger" onclick="DeleteLog.softDelete('Notes', document.querySelector('#nt-detail-view h2').textContent.trim(), ''); Notes.closeDetail(); App.stub('Moved to the Log')">🗑 Delete</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

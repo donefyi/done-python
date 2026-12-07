@@ -1,0 +1,40 @@
+<div class="set-view" id="set-view-advprograms">
+            <div class="page-crumb">Settings / Upload Central / Advanced Programs</div>
+            <div class="page-title-row"><div><h1>Advanced Programs</h1><p>Specialist tracks for staff who've completed core training — same structure as a session, with a higher bar to clear.</p></div><button class="op-btn-primary" onclick="document.getElementById('adv-create-anchor').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>document.getElementById('adv-title').focus(),400)">+ Create</button></div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="op-toolbar">
+                <div class="op-search"><input type="text" placeholder="Search advanced programs…" id="adv-search" oninput="AdvPrograms.filterList()">🔍</div>
+                <span style="font-size:11.5px; color:var(--ink-400);" id="adv-count">3 programs</span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="op-table">
+                  <thead><tr><th>Program</th><th>Prerequisite</th><th>Passing Grade</th><th>Certificate</th><th>Sessions</th><th>Active</th><th></th></tr></thead>
+                  <tbody id="adv-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="op-section-title" id="adv-create-anchor">Create New Advanced Program</div>
+            <div class="card" style="padding:24px 26px;">
+              <span class="op-field-label">Program title <span class="req">*</span></span>
+              <input class="op-input" type="text" id="adv-title" placeholder="e.g. Wine &amp; Pairing Mastery" style="margin-bottom:18px;">
+
+              <span class="op-field-label">Description <span class="req">*</span></span>
+              <div class="op-rte">
+                <div class="op-rte-toolbar"><div class="op-rte-btn">B</div><div class="op-rte-btn"><i>I</i></div><div class="op-rte-btn" style="text-decoration:underline;">U</div><div class="op-rte-btn">🖼</div><div class="op-rte-btn">≣</div></div>
+                <textarea id="adv-desc" placeholder="What this advanced program covers…"></textarea>
+              </div>
+
+              <div style="display:flex; gap:18px; flex-wrap:wrap; margin:18px 0;">
+                <div style="flex:1; min-width:200px;"><span class="op-field-label">Prerequisite program</span><select class="op-select" id="adv-prereq"><option>My Learning (Orientation)</option><option>None</option></select></div>
+                <div style="flex:1; min-width:160px;"><span class="op-field-label">Passing grade override</span><select class="op-select" id="adv-grade"><option>Use Master Dashboard default</option><option>90</option><option>95</option><option>100</option></select></div>
+              </div>
+
+              <div class="op-field-label" style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">Awards certificate on completion <label class="switch" style="margin-left:auto;"><input type="checkbox" id="adv-cert" checked><span class="slider"></span></label></div>
+
+              <div class="op-form-foot" style="border-top:none; padding-top:0; margin-top:0;">
+                <button class="op-btn-primary" onclick="AdvPrograms.create()">Create</button>
+              </div>
+            </div>
+          </div>

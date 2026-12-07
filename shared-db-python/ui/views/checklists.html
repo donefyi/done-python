@@ -1,0 +1,74 @@
+<div class="app-view" id="view-checklists">
+  <div class="nav-col">
+    <div class="nav-brand">
+      <div class="mark">D</div>
+      <div class="nav-brand-txt"><b>Checklists</b><span>DONE · standalone build</span></div>
+    </div>
+    <div class="nav-list" id="navList">
+      <div class="nav-item" data-view="create" data-perm="admin">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
+        <span>Create Checklist</span>
+        <span class="lock" id="lockCreate">🔒</span>
+      </div>
+      <div class="nav-item active" data-view="fill" data-perm="all">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <span>Fill In Checklist</span>
+        <span class="badge-ct" id="fillBadge" hidden>0</span>
+      </div>
+      <div class="nav-item" data-view="reports" data-perm="review">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="19" y1="20" x2="19" y2="15"/></svg></div>
+        <span>Reports</span>
+        <span class="lock" id="lockReports">🔒</span>
+      </div>
+    </div>
+    <div class="nav-caption">Standalone prototype — nothing here touches the live unified app until you say so.</div>
+
+    <div class="nav-role-box">
+      <div class="nav-role-label">View as</div>
+      <div class="role-opt active" data-role="user">
+        <div class="av">SR</div><div class="rt"><b>Sally Rowe</b><span>User</span></div>
+      </div>
+      <div class="role-opt" data-role="manager">
+        <div class="av">HH</div><div class="rt"><b>Herman Hodge</b><span>Dept. Head</span></div>
+      </div>
+      <div class="role-opt" data-role="admin">
+        <div class="av">MD</div><div class="rt"><b>Mark Dickinson</b><span>HR / Admin</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-crumb" id="topCrumb">Fill In Checklist</div>
+        <h1 id="topTitle">My Checklists Today</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="bell-btn" id="bellBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M9.5 20a2.5 2.5 0 0 0 5 0"/></svg>
+          <span class="bell-badge" id="bellBadge" hidden>0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="alerts-scrim" id="alertsScrim"></div>
+    <div class="alerts-panel" id="alertsPanel">
+      <div class="alerts-head"><h4>Manager Alerts</h4><span id="alertsClear">Clear all</span></div>
+      <div id="alertsList"></div>
+    </div>
+
+    <div class="content-wrap">
+
+      <!-- ============ VIEW: CREATE CHECKLIST ============ -->
+      <!-- include:views/create.html -->
+
+      <!-- ============ VIEW: FILL IN CHECKLIST ============ -->
+      <!-- include:views/fill.html -->
+
+      <!-- ============ VIEW: REPORTS ============ -->
+      <!-- include:views/reports.html -->
+
+    </div>
+  </div>
+</div>

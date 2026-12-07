@@ -1,0 +1,48 @@
+<div class="set-view" id="set-view-checklistsbuilder">
+            <div class="page-crumb" id="cka-b-crumb">Settings / Checklists / Build</div>
+            <div class="page-title-row">
+              <div><h1 id="cka-b-heading">New checklist</h1><p>Assign it, add the items your team will actually see, mark the ones that matter most as critical, and set the schedule.</p></div>
+              <button class="op-btn-cancel" onclick="ChecklistAdmin.backToOneDept()">‹ Cancel</button>
+            </div>
+
+            <div class="card" style="padding:18px 20px; margin-bottom:16px;">
+              <div style="display:flex; gap:16px; flex-wrap:wrap;">
+                <div class="tp-field-group" style="flex:1 1 160px; margin-bottom:0;"><span class="tp-field-label">Department</span><div class="tp-field-input" id="cka-b-dept" style="background:var(--cream-50); color:var(--ink-600);">—</div></div>
+                <div class="tp-field-group" style="flex:1 1 160px; margin-bottom:0;"><span class="tp-field-label">Checklist type</span>
+                  <select class="tp-field-input" id="cka-b-type" onchange="ChecklistAdmin.setBType(this.value)">
+                    <option value="opening">Opening</option><option value="interim">Interim</option><option value="closing">Closing</option>
+                  </select>
+                </div>
+                <div class="tp-field-group" style="flex:1 1 120px; margin-bottom:0;"><span class="tp-field-label">Due time</span><input class="tp-field-input" type="time" id="cka-b-duetime" onchange="ChecklistAdmin.setDueTime(this.value)"></div>
+              </div>
+
+              <div style="margin-top:16px;">
+                <span class="tp-field-label">Assigned to — user types <span style="font-weight:400; color:var(--ink-400); text-transform:none; letter-spacing:0;">(select any number)</span></span>
+                <div id="cka-b-usertypes" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+              </div>
+              <div style="margin-top:16px;">
+                <span class="tp-field-label">Assigned to — job roles <span style="font-weight:400; color:var(--ink-400); text-transform:none; letter-spacing:0;">(from this department's programs — select any number)</span></span>
+                <div id="cka-b-jobroles" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+              </div>
+
+              <div style="margin-top:16px;">
+                <span class="tp-field-label">Days it runs</span>
+                <div class="day-chip-row" id="cka-b-days" style="display:flex; gap:8px;">
+                  <div class="day-chip active" data-day="Mon">Mon</div><div class="day-chip active" data-day="Tue">Tue</div><div class="day-chip active" data-day="Wed">Wed</div>
+                  <div class="day-chip active" data-day="Thu">Thu</div><div class="day-chip active" data-day="Fri">Fri</div><div class="day-chip active" data-day="Sat">Sat</div><div class="day-chip active" data-day="Sun">Sun</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <h3 style="font-family:var(--font-display,'Fraunces',serif); font-weight:500; color:var(--navy-950); margin:0;">Checklist items</h3>
+              <span id="cka-b-count" style="font-size:11.5px; color:var(--ink-400);">0 items</span>
+            </div>
+            <div id="cka-b-items"></div>
+            <button class="op-btn-secondary" style="margin:4px 0 20px;" onclick="ChecklistAdmin.addItem()">+ Add Item</button>
+
+            <div class="card" style="padding:16px 18px; display:flex; gap:10px; justify-content:flex-end;">
+              <button class="op-btn-cancel" onclick="ChecklistAdmin.backToOneDept()">Cancel</button>
+              <button class="op-btn-primary" style="background:var(--navy-950);" onclick="ChecklistAdmin.saveChecklist()">Save Checklist</button>
+            </div>
+          </div>

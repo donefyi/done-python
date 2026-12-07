@@ -1,0 +1,60 @@
+<div class="set-view" id="set-view-adduser">
+            <div class="page-crumb">Settings / General Settings</div>
+            <div class="page-title-row"><div><h1>Add User</h1><p>Create a new account and set what they can access.</p></div></div>
+
+            <div class="form-layout">
+              <div class="card form-card">
+                <div class="photo-row">
+                  <div class="photo-upload"><div class="photo-circle">👤</div><div class="photo-cam">📷</div></div>
+                  <span>Profile picture</span>
+                </div>
+                <div class="active-toggle-row">
+                  <span>Is this user active?</span>
+                  <label class="radio-opt"><input type="radio" name="set-active" checked>Active</label>
+                  <label class="radio-opt"><input type="radio" name="set-active">Not active</label>
+                </div>
+                <h3 class="sect-label"><span class="ic">👤</span>Personal Information</h3>
+                <div class="field-grid">
+                  <div class="field-group"><span class="field-label">First name <span class="req">*</span></span><input class="field-input" type="text" id="set-fn" oninput="Settings.updatePreview()" placeholder="e.g. Sally"></div>
+                  <div class="field-group"><span class="field-label">Last name <span class="req">*</span></span><input class="field-input" type="text" id="set-ln" oninput="Settings.updatePreview()" placeholder="e.g. Rowe"></div>
+                  <div class="field-group"><span class="field-label">Ethnicity</span><select class="field-select"><option>Select Group</option></select></div>
+                  <div class="field-group"><span class="field-label">Nationality</span><select class="field-select"><option>Select a country</option></select></div>
+                  <div class="field-group"><span class="field-label">DOB</span><input class="field-input" type="date"></div>
+                  <div class="field-group"><span class="field-label">Gender</span><div class="radio-row" style="margin-top:9px;"><label class="radio-opt"><input type="radio" name="set-gender">Male</label><label class="radio-opt"><input type="radio" name="set-gender">Female</label></div></div>
+                  <div class="field-group"><span class="field-label">Email <span class="req">*</span></span><input class="field-input" type="email" id="set-email" placeholder="name@company.com"></div>
+                  <div class="field-group"><span class="field-label">Employee ID</span><input class="field-input" type="text"></div>
+                </div>
+                <h3 class="sect-label"><span class="ic">💼</span>Professional Information</h3>
+                <div class="field-grid">
+                  <div class="field-group"><span class="field-label">Phone <span class="req">*</span></span><input class="field-input" type="tel"></div>
+                  <div class="field-group"><span class="field-label">Start work date <span class="req">*</span></span><input class="field-input" type="date"></div>
+                  <div class="field-group"><span class="field-label">Company</span><input class="field-input" type="text" value="Hospitality Academy by Done!" readonly></div>
+                  <div class="field-group"><span class="field-label">Brands</span><div class="checkbox-row" style="margin-top:9px;"><input type="checkbox" checked><label>Hospitality Academy by Done!</label></div></div>
+                  <div class="field-group"><span class="field-label">User type <span class="req">*</span></span><select class="field-select" id="set-usertype" onchange="Settings.updatePreview()"><option value="">Select…</option><option>Corporate</option><option>HR</option><option>Manager</option><option>Department Head</option><option>Supervisor</option><option>User</option><option>Online User</option><option>Admin</option></select></div>
+                  <div class="field-group"><span class="field-label">Locations <span class="req">*</span></span><select class="field-select" id="set-location" onchange="Settings.updatePreview()"><option>Global</option><option>Dubai</option><option>London</option></select></div>
+                  <div class="field-group"><span class="field-label">Departments <span class="req">*</span></span><select class="field-select" id="set-dept" onchange="Settings.fillProgramOptions()"><option value="">Select…</option></select></div>
+                  <div class="field-group"><span class="field-label">Program</span><select class="field-select" id="set-program"><option value="">—</option></select></div>
+                </div>
+                <div class="checkbox-row"><input type="checkbox" id="set-temppass" onchange="Settings.toggleTempPassFields('set')"><label>Add a temporary password for this user?</label></div>
+                <div class="field-grid" id="set-temppass-fields" style="display:none; margin-top:14px; margin-bottom:0;">
+                  <div class="field-group"><span class="field-label">Temporary password <span class="req">*</span></span><input class="field-input" type="password" id="set-temppass1" placeholder="Enter password" oninput="Settings.clearTempPassError('set')"></div>
+                  <div class="field-group"><span class="field-label">Confirm password <span class="req">*</span></span><input class="field-input" type="password" id="set-temppass2" placeholder="Re-enter password" oninput="Settings.clearTempPassError('set')"></div>
+                </div>
+                <div id="set-temppass-error" style="display:none; color:var(--danger-600); font-size:11.5px; font-weight:600; margin-top:8px;"></div>
+                <div class="form-foot"><button class="cancel-btn" onclick="Settings.selectSub(document.querySelectorAll('#view-settings .sub-item')[0],'userslist')">Cancel</button><button class="add-user-btn" onclick="Settings.submitAddUser()">Add User</button></div>
+              </div>
+
+              <div class="preview-panel">
+                <div class="preview-label"><span class="live-dot"></span>Live preview — what this becomes</div>
+                <div class="preview-profile-card">
+                  <div class="pp-avatar" id="set-pp-avatar">?</div>
+                  <div class="pp-name" id="set-pp-name">New user</div>
+                  <div class="pp-role" id="set-pp-role">Select a user type</div>
+                  <div class="pp-meta" id="set-pp-meta">This is how their profile will appear across DONE — in Messages, Commendations, and Had A Chat.</div>
+                </div>
+                <div class="access-card" id="set-access-card">
+                  <div class="empty-preview">Pick a <b>User type</b> in the form to preview exactly what this person will be able to access.</div>
+                </div>
+              </div>
+            </div>
+          </div>

@@ -1,0 +1,36 @@
+<div class="set-view" id="set-view-deptprogramslist">
+            <div class="page-crumb" id="dp-crumb">Settings / Upload Central / Departments</div>
+            <div class="page-title-row">
+              <div><h1 id="dp-title">Department: Programs</h1><p>The programs assigned to this department, their orientation link, and who's using them.</p></div>
+              <button class="op-btn-cancel" onclick="Departments.backToList()">‹ Back to Departments</button>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div id="dp-new-wrap" style="display:none; align-items:center; gap:8px; margin-bottom:10px;">
+                <input class="tp-field-input" type="text" id="dp-new-input" placeholder="Program name" style="max-width:260px;" onkeydown="if(event.key==='Enter') Departments.confirmNewProgram(); if(event.key==='Escape') Departments.cancelNewProgram();">
+                <button class="tp-save-btn" style="width:auto; padding:9px 16px;" onclick="Departments.confirmNewProgram()">Add</button>
+                <button class="tp-reset-btn" style="width:auto; padding:9px 16px;" onclick="Departments.cancelNewProgram()">Cancel</button>
+              </div>
+              <button class="op-btn-primary" style="background:var(--navy-950);" onclick="Departments.startNewProgram()">+ Create Program</button>
+            </div>
+
+            <h3 style="font-family:var(--font-display,'Fraunces',serif); font-weight:500; color:var(--navy-950); margin:18px 0 10px;">Active programs</h3>
+            <div class="card" style="padding:14px 16px;">
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th></th><th>Program</th><th>Orientation</th><th>Sessions</th><th>Exam</th><th>Day for program</th><th>Users</th><th>Creator</th><th>Active</th><th>Action</th></tr></thead>
+                  <tbody id="dp-active-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <h3 style="font-family:var(--font-display,'Fraunces',serif); font-weight:500; color:var(--navy-950); margin:24px 0 10px;">Inactive programs</h3>
+            <div class="card" style="padding:14px 16px;">
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th></th><th>Program</th><th>Orientation</th><th>Sessions</th><th>Exam</th><th>Day for program</th><th>Users</th><th>Creator</th><th>Active</th><th>Action</th></tr></thead>
+                  <tbody id="dp-inactive-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>

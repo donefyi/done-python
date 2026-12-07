@@ -1,0 +1,12 @@
+<div class="sa-login-scrim" id="fg-gate-scrim">
+  <div class="sa-login-box">
+    <div class="sa-login-mark">📂</div>
+    <h3>Franchise Manuals — Admin Access Only</h3>
+    <p class="sub">This holds the source files behind the front-end viewer. Sign in with your usual DONE Admin password to manage them.</p>
+    <div class="sa-login-field"><label>Username</label><input type="text" id="fg-gate-user" placeholder="admin" onkeydown="if(event.key==='Enter') FranchiseGate.attempt()"></div>
+    <div class="sa-login-field"><label>Password</label><input type="password" id="fg-gate-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') FranchiseGate.attempt()"></div>
+    <div id="fg-gate-error" style="display:none; background:var(--danger-100); color:var(--danger-600); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:600; margin-bottom:12px;">Incorrect username or password.</div>
+    <button class="sa-login-btn" onclick="FranchiseGate.attempt()" style="width:100%; border:none; cursor:pointer;">Unlock →</button>
+    <button class="sa-login-cancel" onclick="FranchiseGate.cancel()">Cancel</button>
+  </div>
+</div>

@@ -1,0 +1,69 @@
+<div class="set-view" id="set-view-certtemplates">
+            <div class="page-crumb">Settings / Customize Certificate</div>
+            <div class="page-title-row"><div><h1>Certificate Templates</h1><p>The certificate design issued on completion. Pulls the logo and colors from Template Settings. Control which milestones auto-issue one below.</p></div></div>
+
+            <div class="card" style="padding:24px; display:flex; justify-content:center;">
+              <div id="cert-demo-card" style="width:100%; max-width:520px; aspect-ratio:1.42; background:var(--navy-950); border-radius:14px; border:3px solid var(--gold-500); position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:26px; text-align:center; color:#fff; font-family:var(--font-display,'Fraunces',serif);">
+                <div style="position:absolute; inset:10px; border:1px solid rgba(230,193,120,0.45); border-radius:9px; pointer-events:none;"></div>
+                <div style="font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:var(--gold-300,#e6c178); margin-bottom:6px;" id="cert-demo-brand">Done Team</div>
+                <div id="cert-demo-logo" style="margin-bottom:8px;"><svg width="40" height="46" viewBox="0 0 88 96"><circle cx="44" cy="40" r="34" fill="#15335C" stroke="#E3CFA0" stroke-width="4"/><path d="M30 40l9 9 20-20" stroke="#E3CFA0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M28 66 L20 92 L44 82 L68 92 L60 66 Z" fill="#0A1F3A"/></svg></div>
+                <div style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.6); margin-bottom:4px;">Certificate of Completion</div>
+                <div style="font-size:23px; font-weight:500; margin-bottom:6px;" id="cert-demo-name">Sally Rowe</div>
+                <div style="font-size:12.5px; color:rgba(255,255,255,0.75); margin-bottom:14px;">has successfully completed</div>
+                <div style="font-size:15px; font-weight:600; color:var(--gold-300,#e6c178); margin-bottom:16px;" id="cert-demo-program">Sequence of Service — Advanced Programs</div>
+                <div style="display:flex; gap:26px; font-size:9.5px; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:0.06em;">
+                  <span>Issued <b style="color:#fff; text-transform:none;" id="cert-demo-date">Aug 29, 2026</b></span>
+                  <span>ID <b style="color:#fff; text-transform:none;" id="cert-demo-id">DONE-8841-MD</b></span>
+                </div>
+                <div id="cert-demo-signatures" style="display:flex; gap:22px; margin-top:16px; flex-wrap:wrap; justify-content:center;"></div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:20px 22px; margin-top:16px;">
+              <h4 style="margin:0 0 14px; font-family:var(--font-display,'Fraunces',serif); font-weight:500; color:var(--navy-950);">Preview text on the demo certificate</h4>
+              <div style="display:flex; gap:16px; flex-wrap:wrap;">
+                <div class="tp-field-group" style="flex:1; min-width:200px; margin-bottom:0;"><span class="tp-field-label">Name</span><input class="tp-field-input" type="text" value="Sally Rowe" oninput="document.getElementById('cert-demo-name').textContent = this.value || 'Sally Rowe'"></div>
+                <div class="tp-field-group" style="flex:2; min-width:260px; margin-bottom:0;"><span class="tp-field-label">Program</span><input class="tp-field-input" type="text" value="Sequence of Service — Advanced Programs" oninput="document.getElementById('cert-demo-program').textContent = this.value"></div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:20px 22px; margin-top:16px;">
+              <h4 style="margin:0 0 4px; font-family:var(--font-display,'Fraunces',serif); font-weight:500; color:var(--navy-950);">Auto-issue on completion</h4>
+              <p style="font-size:12.5px; color:var(--ink-500,#6b6255); margin:0 0 14px;">When a milestone is met, the certificate generates and lands in the user's Certification tab automatically.</p>
+
+              <div class="active-toggle-row" style="justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--line-200,#e8e2d6);">
+                <div><b style="font-size:13.5px; color:var(--navy-950);">My Learning</b><div style="font-size:11.5px; color:var(--ink-400,#a39a89);">Issued after Orientation courses are complete AND the manager evaluation is completed — not before.</div></div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+              <div class="active-toggle-row" style="justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--line-200,#e8e2d6);">
+                <div><b style="font-size:13.5px; color:var(--navy-950);">Advanced Programs</b><div style="font-size:11.5px; color:var(--ink-400,#a39a89);">Issued when every Advanced Programs track shows Completed.</div></div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+              <div class="active-toggle-row" style="justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--line-200,#e8e2d6);">
+                <div><b style="font-size:13.5px; color:var(--navy-950);">Accreditation</b><div style="font-size:11.5px; color:var(--ink-400,#a39a89);">Issued on passing the Accreditation exam — the platform's highest-bar certificate.</div></div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+              <div class="active-toggle-row" style="justify-content:space-between; padding:14px 0;">
+                <div><b style="font-size:13.5px; color:var(--navy-950);">Live Training</b><div style="font-size:11.5px; color:var(--ink-400,#a39a89);">Issued after attending a Live Training by the Experts session and passing its Instant Quiz, where one is set.</div></div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <div class="card" style="padding:20px 22px; margin-top:16px;">
+              <h4 style="margin:0 0 14px; font-family:var(--font-display,'Fraunces',serif); font-weight:500; color:var(--navy-950);">Expiry &amp; renewal</h4>
+              <div class="tp-field-group"><span class="tp-field-label">Certificates expire after</span>
+                <select class="field-select" style="max-width:220px;"><option>Never</option><option selected>24 months</option><option>12 months</option><option>36 months</option></select>
+              </div>
+              <div class="active-toggle-row" style="justify-content:space-between; padding-top:14px;"><span>Send auto-renewal reminder 30 days before expiry</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+            </div>
+
+            <div class="card" style="padding:20px 22px; margin-top:16px;">
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th>Template</th><th>Used by</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="cert-templates-tbody"></tbody>
+                </table>
+              </div>
+              <div class="hb-add-form" id="cert-template-editor"></div>
+            </div>
+          </div>

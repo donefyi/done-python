@@ -1,0 +1,15 @@
+<div class="set-view" id="set-view-onboardingbuilder">
+            <div class="page-crumb">Settings / Upload Central</div>
+            <div class="page-title-row"><div><h1>Onboarding Checklist</h1><p>Build the programs and items every new hire sees on their Onboarding Checklist. Changes appear live in Training.</p></div><button class="op-btn-primary" onclick="Training.goHome('onboarding')" style="background:var(--navy-950);">Preview as employee →</button></div>
+
+            <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-bottom:10px;">
+              <div id="onbb-new-program-wrap" style="display:none; align-items:center; gap:8px;">
+                <input class="tp-field-input" type="text" id="onbb-new-program-input" placeholder="New program name" style="max-width:220px;" onkeydown="if(event.key==='Enter') OnboardingBuilder.confirmNewProgram(); if(event.key==='Escape') OnboardingBuilder.cancelNewProgram();">
+                <button class="tp-save-btn" style="width:auto; padding:9px 16px;" onclick="OnboardingBuilder.confirmNewProgram()">Add</button>
+                <button class="tp-reset-btn" style="width:auto; padding:9px 16px;" onclick="OnboardingBuilder.cancelNewProgram()">Cancel</button>
+              </div>
+              <button class="tp-mini-btn" onclick="OnboardingBuilder.startNewProgram()">+ Add program</button>
+            </div>
+
+            <div id="onbb-programs-list"></div>
+          </div>

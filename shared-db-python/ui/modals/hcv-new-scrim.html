@@ -1,0 +1,41 @@
+<div class="hcv-modal-scrim" id="hcv-new-scrim">
+  <div class="hcv-modal-box">
+    <h3>Log a Had a Chat</h3>
+    <p class="sub">Who was this conversation with?</p>
+
+    <div class="hcv-mf">
+      <label>Location</label>
+      <select id="hcv-nf-loc"><option value="">Select location</option></select>
+    </div>
+    <div class="hcv-mf">
+      <label>Department</label>
+      <select id="hcv-nf-dept" disabled><option value="">Select location first</option></select>
+    </div>
+    <div class="hcv-mf">
+      <label>Person</label>
+      <select id="hcv-nf-user" disabled><option value="">Select department first</option></select>
+    </div>
+    <div class="hcv-mf">
+      <label>What was it about?</label>
+      <input type="text" id="hcv-nf-topic" placeholder="e.g. Punctuality, upsell script...">
+    </div>
+
+    <div class="hcv-modal-fu-row">
+      <div><b>Needs a follow-up?</b><span>We'll check back in with you automatically</span></div>
+      <button class="hcv-toggle" id="hcv-nf-switch" onclick="HadAChat.toggleNewFollowUp()"></button>
+    </div>
+
+    <div class="hcv-nf-date-wrap" id="hcv-nf-date-wrap">
+      <label>Follow-up date</label>
+      <input type="date" id="hcv-nf-date">
+      <div class="hcv-nf-date-hint">Only upcoming dates are available — pick when you want to check back in.</div>
+    </div>
+
+    <div class="hcv-modal-error" id="hcv-nf-error">Pick a person before logging this.</div>
+
+    <div class="hcv-modal-actions">
+      <button class="btn-create" onclick="HadAChat.createChat()">Log it</button>
+      <button class="btn-cancel" onclick="HadAChat.closeNewModal()">Cancel</button>
+    </div>
+  </div>
+</div>

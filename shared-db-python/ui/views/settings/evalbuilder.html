@@ -1,0 +1,26 @@
+<div class="set-view" id="set-view-evalbuilder">
+            <div class="page-crumb" id="evb-crumb">Settings / Evaluation &amp; HR / Evaluation Builder</div>
+            <div class="page-title-row"><div><h1 id="evb-title">Default Evaluation</h1><p id="evb-warning" style="color:var(--danger-600); font-weight:600;">Editing the default evaluation will change the default evaluation for all future evaluees.</p></div></div>
+
+            <div class="card" style="padding:22px 24px; margin-bottom:16px; display:flex; gap:18px; flex-wrap:wrap; align-items:center;">
+              <div style="flex:1; min-width:200px;">
+                <span class="op-field-label">Evaluation name</span>
+                <input class="op-input" type="text" id="evb-name" placeholder="e.g. Management Evaluation">
+              </div>
+              <div>
+                <span class="op-field-label">Manager comment box</span><br>
+                <label class="switch"><input type="checkbox" id="evb-comment-toggle" checked><span class="slider"></span></label>
+              </div>
+              <div><span class="evb-count-badge" id="evb-count-badge">0 / 10 questions</span></div>
+            </div>
+
+            <div id="evb-questions"></div>
+            <button class="op-btn-secondary" id="evb-add-btn" onclick="EvalBuilder.addQuestion()" style="margin-bottom:20px;">+ Add Question</button>
+
+            <div class="op-form-foot" style="border-top:none; padding-top:0; display:flex; gap:10px;">
+              <button class="op-btn-primary" onclick="EvalBuilder.save()">Save Evaluation</button>
+              <button class="op-btn-secondary" onclick="EvalBuilder.saveAsNew()">Save As New Evaluation</button>
+              <button class="op-btn-secondary" onclick="App.switchView('evaluation'); EvalBuilder.previewLive();">Preview as Employee</button>
+              <button class="op-btn-secondary" style="border-style:solid;" onclick="Settings.switchSub('hr')">Cancel</button>
+            </div>
+          </div>

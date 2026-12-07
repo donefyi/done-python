@@ -1,0 +1,61 @@
+<div class="set-view" id="set-view-menubuilder">
+            <div class="page-crumb" id="mb-crumb">Settings / Product Central / Menu Builder</div>
+            <div class="page-title-row"><div><h1>Menu Builder</h1><p>The product knowledge behind every menu — sections, items, recipes, and the quiz questions built from them.</p></div></div>
+
+            <!-- LEVEL 1: PRODUCTS (menus) -->
+            <div id="mb-level-products">
+              <div class="card" style="padding:20px 22px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                  <h3 class="hrx-group-title" style="margin:0;">🍽 Menus</h3>
+                  <button class="op-btn-secondary" onclick="MenuBuilder.toggleNewProductForm()">+ Create New Menu</button>
+                </div>
+                <div id="mb-new-product-form" style="display:none; margin-bottom:16px;">
+                  <div class="grid2" style="align-items:end;">
+                    <div class="field-group" style="margin-bottom:0;"><span class="field-label">Menu name</span><input class="field-input" type="text" id="mb-new-product-name" placeholder='e.g. "Cozy Cottage Menu"' onkeydown="if(event.key==='Enter') MenuBuilder.submitNewProduct();"></div>
+                    <div style="display:flex; gap:8px;">
+                      <button class="op-btn-primary" onclick="MenuBuilder.submitNewProduct()">Create</button>
+                      <button class="op-btn-secondary" style="border-style:solid;" onclick="MenuBuilder.toggleNewProductForm()">Cancel</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="mb-products-list"></div>
+              </div>
+            </div>
+
+            <!-- LEVEL 2: SECTIONS within a product -->
+            <div id="mb-level-sections" style="display:none;">
+              <div class="back-link" onclick="MenuBuilder.backToProducts()">‹ Back to Menus</div>
+              <div class="card" style="padding:20px 22px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                  <h3 class="hrx-group-title" style="margin:0;" id="mb-sections-title">Sections</h3>
+                  <button class="op-btn-secondary" onclick="MenuBuilder.toggleNewSectionForm()">+ Create Section</button>
+                </div>
+                <div id="mb-new-section-form" style="display:none; margin-bottom:16px;">
+                  <div class="grid2" style="align-items:end;">
+                    <div class="field-group" style="margin-bottom:0;"><span class="field-label">Section name</span><input class="field-input" type="text" id="mb-new-section-name" placeholder='e.g. "Starters"' onkeydown="if(event.key==='Enter') MenuBuilder.submitNewSection();"></div>
+                    <div style="display:flex; gap:8px;">
+                      <button class="op-btn-primary" onclick="MenuBuilder.submitNewSection()">Create</button>
+                      <button class="op-btn-secondary" style="border-style:solid;" onclick="MenuBuilder.toggleNewSectionForm()">Cancel</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="mb-sections-list"></div>
+              </div>
+            </div>
+
+            <!-- LEVEL 3: ITEMS within a section -->
+            <div id="mb-level-items" style="display:none;">
+              <div class="back-link" onclick="MenuBuilder.backToSections()">‹ Back to Sections</div>
+              <h2 id="mb-items-title" style="font-family:var(--font-display,'Fraunces',serif); font-weight:500; color:var(--gold-600); margin:0 0 4px;"></h2>
+              <div style="display:flex; gap:16px; margin-bottom:16px; font-size:12.5px; font-weight:700;">
+                <span style="cursor:pointer; color:var(--navy-950);" onclick="MenuBuilder.openItemEditor(null,'recipe')">⊕ Create Item with recipe</span>
+                <span style="cursor:pointer; color:var(--navy-950);" onclick="MenuBuilder.openItemEditor(null,'retail')">⊕ Retail Item</span>
+              </div>
+
+              <div id="mb-items-grid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px;"></div>
+
+              <h3 class="hrx-group-title" style="margin-top:28px;">📦 Archived items</h3>
+              <p class="hrx-group-desc">Items are never permanently deleted — removing one from a section archives it here, questions and all.</p>
+              <div id="mb-archived-grid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px;"></div>
+            </div>
+          </div>

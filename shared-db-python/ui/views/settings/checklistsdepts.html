@@ -1,0 +1,14 @@
+<div class="set-view" id="set-view-checklistsdepts">
+            <div class="page-crumb">Settings / Checklists</div>
+            <div class="page-title-row"><div><h1>Checklists</h1><p>Every checklist, organized by department and location. Click a department, or the ⚙, to manage its checklists.</p></div></div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="si-search" style="margin-bottom:14px; max-width:320px;"><span>🔍</span><input type="text" id="cka-dept-search" placeholder="Search departments…" oninput="ChecklistAdmin.renderDepts()"></div>
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th></th><th>Department</th><th>Checklists</th><th>Active</th><th>Flags this week</th><th>Manage</th></tr></thead>
+                  <tbody id="cka-depts-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>

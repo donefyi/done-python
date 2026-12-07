@@ -1,0 +1,29 @@
+<div class="set-view" id="set-view-deptprograms">
+            <div class="page-crumb">Settings / Upload Central</div>
+            <div class="page-title-row"><div><h1>Departments</h1><p>Every department and the programs inside it. Click a department, or the ⚙, to manage its programs.</p></div></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+              <div style="display:flex; gap:10px; align-items:center;">
+                <div id="dept-new-wrap" style="display:none; align-items:center; gap:8px;">
+                  <input class="tp-field-input" type="text" id="dept-new-input" placeholder="Department name" style="max-width:200px;" onkeydown="if(event.key==='Enter') Departments.confirmNew(); if(event.key==='Escape') Departments.cancelNew();">
+                  <button class="tp-save-btn" style="width:auto; padding:9px 16px;" onclick="Departments.confirmNew()">Add</button>
+                  <button class="tp-reset-btn" style="width:auto; padding:9px 16px;" onclick="Departments.cancelNew()">Cancel</button>
+                </div>
+                <button class="op-btn-primary" style="background:var(--navy-950);" onclick="Departments.startNew()">+ Create</button>
+              </div>
+              <div style="display:flex; gap:16px; align-items:center;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--navy-950);">Show all programs <label class="switch"><input type="checkbox" id="dept-showall-toggle" onchange="Departments.renderList()"><span class="slider"></span></label></label>
+                <button class="tp-mini-btn" onclick="Departments.openMergeModal()">⇄ Merge Departments</button>
+              </div>
+            </div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="si-search" style="margin-bottom:14px; max-width:320px;"><span>🔍</span><input type="text" id="dept-search" placeholder="Search departments…" oninput="Departments.renderList()"></div>
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th></th><th>Department</th><th>Location</th><th>Programs</th><th>Dept Head</th><th>No. of Users</th><th>Manage</th><th>Active</th><th></th></tr></thead>
+                  <tbody id="dept-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>

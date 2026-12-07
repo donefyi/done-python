@@ -1,0 +1,43 @@
+<div class="set-view" id="set-view-hiwbuilder">
+            <div class="page-crumb">Settings / Upload Central / How It Works Builder</div>
+            <div class="page-title-row"><div><h1>How It Works Builder</h1><p>Build the guides your team sees in Training → How It Works. Same shape: a hero, one video, and collapsible sections of numbered steps.</p></div><button class="op-btn-primary" onclick="document.getElementById('hiwb-create-anchor').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>document.getElementById('hiwb-title').focus(),400)">+ Create</button></div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="op-toolbar">
+                <div class="op-search"><input type="text" placeholder="Search guides…" id="hiwb-search">🔍</div>
+                <span style="font-size:11.5px; color:var(--ink-400);" id="hiwb-count">2 guides published</span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="op-table">
+                  <thead><tr><th>Guide</th><th>Department</th><th>Type</th><th>Sections</th><th>Last Updated</th><th></th></tr></thead>
+                  <tbody id="hiwb-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="op-section-title" id="hiwb-create-anchor">Create New Guide</div>
+            <div class="card" style="padding:24px 26px;">
+              <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:18px;">
+                <div style="flex:2; min-width:220px;"><span class="op-field-label">Guide title <span class="req">*</span></span><input class="op-input" type="text" id="hiwb-title" placeholder="e.g. Ice Machine"></div>
+                <div style="flex:1; min-width:160px;"><span class="op-field-label">Department</span><select class="op-select" id="hiwb-dept"><option>Bakery</option><option>Kitchen</option><option>Front of House</option><option>Housekeeping</option></select></div>
+                <div style="flex:1; min-width:140px;"><span class="op-field-label">Type</span><select class="op-select" id="hiwb-type"><option>Machine</option><option>Task</option></select></div>
+              </div>
+
+              <span class="op-field-label">Walkthrough video</span>
+              <div class="op-drop" style="margin:8px 0 20px;" onclick="App.stub('Choose a video file')"><span class="ic">🎥</span><div class="lbl">Drop a video here or click to upload</div></div>
+
+              <span class="op-field-label">Sections</span>
+              <div id="hiwb-sections"></div>
+              <button class="op-btn-secondary" style="margin:4px 0 20px;" onclick="HiwBuilder.addSection()">+ Add Section</button>
+
+              <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:20px;">
+                <div style="flex:1; min-width:200px;"><span class="op-field-label">PPE</span><input class="op-input" type="text" id="hiwb-ppe" placeholder="e.g. Gloves"></div>
+                <div style="flex:1; min-width:200px;"><span class="op-field-label">Materials</span><input class="op-input" type="text" id="hiwb-materials" placeholder="e.g. Sanitizing cloth"></div>
+              </div>
+
+              <div class="op-form-foot" style="border-top:none; padding-top:0; margin-top:0;">
+                <button class="op-btn-primary" id="hiwb-publish-btn" onclick="HiwBuilder.publish()">Publish Guide</button>
+                <button class="op-btn-secondary" id="hiwb-cancel-edit-btn" style="display:none;" onclick="HiwBuilder.cancelEdit()">Cancel Edit</button>
+              </div>
+            </div>
+          </div>

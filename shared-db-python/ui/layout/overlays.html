@@ -1,0 +1,117 @@
+<!-- drill-in detail panel -->
+<div class="drill-scrim" id="drillScrim"></div>
+<!-- include:modals/drillpanel.html -->
+    <!-- /VIEW: CHECKLISTS -->
+
+  </div>
+</div>
+
+<!-- ============================================================
+     GLOBAL: MENU ITEM DETAIL PANEL (staff-facing "how to make it +
+     what the waiter should know" view) — triggerable from any view,
+     reuses the drill-panel slide-in look but with its own ids so it
+     never collides with the Checklists drill panel.
+     ============================================================ -->
+<div class="drill-scrim" id="miScrim"></div>
+<!-- include:modals/mipanel.html -->
+
+<!-- ============================================================
+     GLOBAL: TEAM MEMBER OVERVIEW MODAL
+     (triggerable from any view — lives outside .app-view wrappers)
+     ============================================================ -->
+<!-- include:modals/tm-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: COMMENDATION MODAL
+     ============================================================ -->
+<!-- include:modals/cm-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: EDIT USER MODAL — the ✎ icon on any Users row opens
+     this pre-filled with that row's data. Save writes the changes
+     straight back into the row, and into Store if the user was
+     added through Add User (matched by their original email).
+     ============================================================ -->
+<!-- ============================================================
+     GLOBAL: MERGE DEPARTMENTS MODAL
+     ============================================================ -->
+<!-- include:modals/mergedept-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: MOVE PROGRAM MODAL
+     ============================================================ -->
+<!-- include:modals/moveprogram-scrim.html -->
+
+<!-- include:modals/eu-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: HANDBOOK READ & ACCEPT MODAL — every user must answer
+     these before Handbook.accept() completes; without a Yes on the
+     required questions, Training.markStepComplete('handbook') never
+     fires, so the person's journey stays blocked on this step.
+     ============================================================ -->
+<!-- include:modals/hb-accept-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: MY IDEAS MODAL
+     ============================================================ -->
+<!-- include:modals/ideas-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: FEED COMPOSER — DM / News / Photo / Video / Session
+     ============================================================ -->
+<!-- include:modals/feed-composer-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: QUIZ — gated on video completion, pass/fail/retake
+     ============================================================ -->
+<!-- include:modals/qz-ready-scrim.html -->
+
+<!-- include:modals/qz-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: GUIDE QR — modal (Settings) + hidden scratch/print rigs
+     ============================================================ -->
+<!-- include:modals/sqr-scrim.html -->
+<div id="guideqr-scratch"></div>
+<div id="guideqr-print-box"></div>
+
+<!-- ============================================================
+     GLOBAL: INSTANT QUIZ — take-the-quiz player (opened via QR scan,
+     shared link, or "Try it yourself" from the builder)
+     ============================================================ -->
+<!-- include:modals/iqp-scrim.html -->
+<div id="iq-qr-scratch" style="position:fixed; left:-9999px; top:-9999px;"></div>
+
+<!-- ============================================================
+     GLOBAL: SUPER ADMIN LOGIN GATE
+     ============================================================ -->
+<!-- include:modals/sa-login-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: LOG ACCESS GATE — Admin-only, real credential check.
+     Settings.selectCategory('log') calls LogGate.requestAccess()
+     whenever LogGate.isUnlocked() is false. Correct credentials
+     unlock the Log category for the rest of this session.
+     ============================================================ -->
+<!-- include:modals/lg-gate-scrim.html -->
+
+<!-- include:modals/fg-gate-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: HAD A CHAT DETAIL POPUP
+     ============================================================ -->
+<!-- include:modals/hcv-detail-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: LOG A NEW HAD A CHAT
+     ============================================================ -->
+<!-- include:modals/hcv-new-scrim.html -->
+
+<!-- ============================================================
+     GLOBAL: MY NOTES MODAL
+     ============================================================ -->
+<!-- include:modals/notes-scrim.html -->
+
+<div class="toast" id="app-toast"></div>
+

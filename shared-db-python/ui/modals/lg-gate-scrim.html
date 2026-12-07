@@ -1,0 +1,12 @@
+<div class="sa-login-scrim" id="lg-gate-scrim">
+  <div class="sa-login-box">
+    <div class="sa-login-mark">🔒</div>
+    <h3>Log — Admin Access Only</h3>
+    <p class="sub">Every deletion across the platform lands here. Only the Admin user type can open it.</p>
+    <div class="sa-login-field"><label>Username</label><input type="text" id="lg-gate-user" placeholder="admin" onkeydown="if(event.key==='Enter') LogGate.attempt()"></div>
+    <div class="sa-login-field"><label>Password</label><input type="password" id="lg-gate-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') LogGate.attempt()"></div>
+    <div id="lg-gate-error" style="display:none; background:var(--danger-100); color:var(--danger-600); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:600; margin-bottom:12px;">Incorrect username or password.</div>
+    <button class="sa-login-btn" onclick="LogGate.attempt()" style="width:100%; border:none; cursor:pointer;">Unlock →</button>
+    <button class="sa-login-cancel" onclick="LogGate.cancel()">Cancel</button>
+  </div>
+</div>

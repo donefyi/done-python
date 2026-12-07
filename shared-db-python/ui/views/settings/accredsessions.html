@@ -1,0 +1,109 @@
+<div class="set-view" id="set-view-accredsessions">
+            <div class="page-crumb">Settings / Upload Central / Accreditation Sessions</div>
+            <div class="page-title-row"><div><h1>Accreditation Sessions</h1><p>Every session inside the Accreditation exam, and where to build a new one.</p></div><button class="op-btn-primary" onclick="document.getElementById('accf-create-anchor').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>document.getElementById('accf-title').focus(),400)">+ Create</button></div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="si-toolbar">
+                <div class="si-search"><span>🔍</span><input type="text" id="acs-search" placeholder="Search sessions…" oninput="AccredSessions.render()"></div>
+                <select class="op-select" id="acs-progfilter" style="max-width:230px;" onchange="AccredSessions.render()"><option value="">Select Orientation — all programs</option></select>
+                <button class="tp-mini-btn" onclick="AccredSessions.exportExcel()" title="Download as Excel">⬇ Excel</button>
+                <div class="si-status-filter" id="acs-status-filter"></div>
+              </div>
+
+              <div class="si-row head"><div></div><div>Ref</div><div>Session</div><div>Video · Attach · Slides</div><div>Views</div><div>Manage Questions</div><div>Live Verification</div><div>Learning Time</div><div>Status</div></div>
+              <div id="acs-rows"></div>
+
+              <div class="si-bulk-bar">
+                <div class="si-bulk-left"><span id="acs-sel-count">0 selected</span></div>
+                <div class="si-bulk-actions">
+                  <button class="si-bulk-btn" onclick="AccredSessions.deactivateSelected()">Deactivate selected</button>
+                  <button class="si-bulk-btn danger" onclick="AccredSessions.deleteSelected()">Delete selected</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="op-section-title" id="accf-create-anchor">Create a New Session</div>
+            <div class="card" style="padding:26px 28px;">
+              <div class="op-form-grid" style="grid-template-columns:1fr 1fr 1fr;">
+                <div>
+                  <span class="op-field-label">Reference</span>
+                  <input class="op-input" type="text" id="accf-reference" placeholder="Internal reference (optional)">
+                </div>
+                <div>
+                  <span class="op-field-label">Session title <span class="req">*</span></span>
+                  <input class="op-input" type="text" id="accf-title" placeholder="e.g. Accreditation — Practical Verification">
+                </div>
+                <div>
+                  <span class="op-field-label">Accreditation Program</span>
+                  <select class="op-select" id="accf-program"></select>
+                </div>
+              </div>
+
+              <span class="op-field-label">Description &amp; Learning Objectives <span class="req">*</span></span>
+              <div class="op-rte">
+                <div class="op-rte-toolbar">
+                  <div class="op-rte-btn">B</div><div class="op-rte-btn"><i>I</i></div><div class="op-rte-btn" style="text-decoration:underline;">U</div>
+                  <div class="op-rte-btn">↺</div><div class="op-rte-btn">↻</div><div class="op-rte-btn">🖼</div><div class="op-rte-btn">≣</div>
+                </div>
+                <textarea id="accf-desc" placeholder="What will the learner know or be able to do after this session?"></textarea>
+              </div>
+
+              <div class="op-form-grid" style="margin-bottom:22px;">
+                <div>
+                  <span class="op-field-label">Type</span>
+                  <div class="op-radio-row">
+                    <label class="op-radio-opt"><input type="radio" name="accf-type" checked>Quiz</label>
+                    <label class="op-radio-opt"><input type="radio" name="accf-type">Live verification</label>
+                  </div>
+                </div>
+                <div style="display:flex; gap:16px;">
+                  <div style="flex:1;"><span class="op-field-label">Show answer on fail</span><select class="op-select" id="accf-showanswer"><option>Yes</option><option>No</option></select></div>
+                  <div style="flex:1;"><span class="op-field-label">Session duration</span><input class="op-input" type="text" id="accf-duration" value="00 : 05" style="text-align:center;"></div>
+                </div>
+              </div>
+
+              <div class="op-radio-row" style="margin-bottom:14px;">
+                <label class="op-radio-opt"><input type="radio" name="accf-videosrc" checked onchange="AccredSessionsForm.setVideoSource('upload')">Upload a video</label>
+                <label class="op-radio-opt"><input type="radio" name="accf-videosrc" onchange="AccredSessionsForm.setVideoSource('record')">Record a video</label>
+              </div>
+
+              <div class="op-drop" id="accf-video-drop" onclick="document.getElementById('accf-video-file').click()">
+                <span class="ic">🎥</span>
+                <div class="lbl" id="accf-video-drop-label">Drop file here or click to upload</div>
+                <input type="file" id="accf-video-file" accept="video/*" style="display:none;" onchange="AccredSessionsForm.handleVideoUpload(event)">
+              </div>
+
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
+                <b style="font-size:13px; color:var(--navy-950);">Auto-Generate Video Subtitles</b>
+                <label class="switch"><input type="checkbox" id="accf-subtitles"><span class="slider"></span></label>
+              </div>
+              <div style="margin-bottom:18px; font-size:12.5px; color:var(--ink-600);">
+                <label style="display:block; margin-bottom:6px;"><input type="checkbox" id="accf-intro" style="accent-color:var(--gold-600);"> Add Intro video</label>
+                <label style="display:block;"><input type="checkbox" id="accf-outro" style="accent-color:var(--gold-600);"> Add Outro video</label>
+              </div>
+
+              <span class="op-field-label" style="font-size:15px; font-family:var(--font-display, 'Fraunces', serif); font-weight:500;">Video link</span>
+              <input class="op-input" type="text" id="accf-videolink" placeholder="https://…" style="margin-bottom:22px;">
+
+              <span class="op-field-label" style="font-size:15px; font-family:var(--font-display, 'Fraunces', serif); font-weight:500;">Resources</span>
+              <p style="font-size:11.5px; color:var(--ink-400); margin:6px 0 16px;">Select an existing attachment, or upload a new one below.</p>
+
+              <div style="margin-bottom:14px;">
+                <span class="op-field-label">PDF or jpeg file <span style="color:var(--ink-400); font-weight:600;">(max 3 files)</span></span>
+                <div class="op-upload-row"><input type="text" readonly placeholder="No file chosen" id="accf-pdf1-name"><button class="op-upload-btn" onclick="document.getElementById('accf-pdf1').click()">Choose File..</button><input type="file" id="accf-pdf1" accept=".pdf,.jpg,.jpeg" style="display:none;" onchange="AccredSessionsForm.handleResourceUpload(event,'accf-pdf1-name')"></div>
+              </div>
+              <div style="margin-bottom:14px;">
+                <span class="op-field-label">Audio <span style="color:var(--ink-400); font-weight:600;">(wav, mp3, ogg)</span></span>
+                <div class="op-upload-row"><input type="text" readonly placeholder="No file chosen" id="accf-audio-name"><button class="op-upload-btn" onclick="document.getElementById('accf-audio').click()">Choose File..</button><input type="file" id="accf-audio" accept="audio/*" style="display:none;" onchange="AccredSessionsForm.handleResourceUpload(event,'accf-audio-name')"></div>
+              </div>
+              <div style="margin-bottom:6px;">
+                <span class="op-field-label">PDF file <span style="color:var(--ink-400); font-weight:600;">(for slideshow)</span></span>
+                <div class="op-upload-row"><input type="text" readonly placeholder="No file chosen" id="accf-slidespdf-name"><button class="op-upload-btn" onclick="document.getElementById('accf-slidespdf').click()">Choose File..</button><input type="file" id="accf-slidespdf" accept=".pdf" style="display:none;" onchange="AccredSessionsForm.handleResourceUpload(event,'accf-slidespdf-name')"></div>
+              </div>
+
+              <div class="op-form-foot">
+                <button class="op-btn-primary" onclick="AccredSessionsForm.save()">Save and Add Questions Now</button>
+                <button class="op-btn-cancel" onclick="AccredSessionsForm.cancel()">Cancel</button>
+              </div>
+            </div>
+          </div>

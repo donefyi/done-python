@@ -1,0 +1,145 @@
+<div class="set-view" id="set-view-builder">
+        <div class="builder-shell">
+          <div class="wizard-rail">
+            <div class="wr-head"><div class="wr-bot">🤖</div><h2>AI Course Builder</h2></div>
+            <div class="wr-sub">Create complete learning courses with AI.</div>
+            <div class="wr-steps">
+              <div class="wr-step done" onclick="Builder.goStep(1)"><div class="wr-num">✓</div><div class="wr-label">Department</div></div>
+              <div class="wr-step active" onclick="Builder.goStep(2)"><div class="wr-num">2</div><div class="wr-label">Programs</div></div>
+              <div class="wr-step" onclick="Builder.goStep(3)"><div class="wr-num">3</div><div class="wr-label">Sessions</div></div>
+              <div class="wr-step" onclick="Builder.goStep(4)"><div class="wr-num">4</div><div class="wr-label">Quiz</div></div>
+              <div class="wr-step" onclick="Builder.goStep(5)"><div class="wr-num">5</div><div class="wr-label">Assignments</div></div>
+              <div class="wr-step" onclick="Builder.goStep(6)"><div class="wr-num">6</div><div class="wr-label">Review</div></div>
+              <div class="wr-step" onclick="Builder.goStep(7)"><div class="wr-num">7</div><div class="wr-label">Publish</div></div>
+            </div>
+          </div>
+
+          <div class="builder-main">
+
+            <div class="cb-step" id="cb-step-1">
+              <div class="step-crumb">Step 1 of 7</div>
+              <h1 class="step-title">Department</h1>
+              <p class="step-sub">Tell the AI which department this course is for, and what industry you operate in.</p>
+              <div class="card" style="padding:26px 30px; margin-top:20px;">
+                <div class="cb-field-grid">
+                  <div><span class="cb-field-label">Department Name</span><input class="cb-field-input" type="text" value="Learning &amp; Growth"></div>
+                  <div><span class="cb-field-label">Industry</span><select class="cb-field-select"><option>Restaurant</option></select></div>
+                </div>
+                <button class="gen-btn" onclick="Builder.showDeptResult()"><span class="spark">✨</span> Generate Department</button>
+                <div class="gen-chip-row" id="cb-dept-result" style="display:none;"><span>🏢 Learning &amp; Growth</span><button class="continue-btn" onclick="Builder.goStep(2)">Continue → Generate Programs <span>→</span></button></div>
+              </div>
+            </div>
+
+            <div class="cb-step active" id="cb-step-2">
+              <div class="step-crumb">Step 2 of 7</div>
+              <h1 class="step-title">Programs</h1>
+              <p class="step-sub">Generate learning programs for <b>Learning &amp; Growth</b></p>
+              <button class="gen-btn"><span class="spark">✨</span> Generate Programs</button>
+              <div class="card cb-result-card">
+                <div class="cb-result-head">
+                  <div><h3>Emerging Leaders Accelerator</h3><span>Duration: 6 months</span></div>
+                  <div class="cb-result-actions"><div class="ra-btn edit">✎ Edit</div><div class="ra-btn regen">↻ Regenerate</div><div class="ra-btn next" onclick="Builder.goStep(3)">Generate Sessions →</div></div>
+                </div>
+                <div class="profile-grid">
+                  <table class="ptable">
+                    <tr><td>Job Title</td><td>Leadership Development Facilitator</td></tr>
+                    <tr><td>Reports To</td><td>Head of Learning &amp; Growth</td></tr>
+                    <tr><td>Works With</td><td>People Managers, HR Business Partners, Senior Leadership</td></tr>
+                    <tr><td>Duration</td><td>6 months</td></tr>
+                  </table>
+                  <div class="job-summary"><h5>Job Summary</h5><p>Designs and delivers leadership development experiences that prepare high-potential employees for management and executive roles, fostering a strong pipeline of future leaders.</p></div>
+                </div>
+                <div class="two-col">
+                  <div><h5>Qualities</h5><ul class="bullet-list"><li>Strong communicator and active listener</li><li>Empathetic, coaching-oriented mindset</li><li>Comfortable giving and receiving direct feedback</li></ul></div>
+                  <div><h5>Organizing Responsibilities</h5><ul class="bullet-list"><li>Maintain leadership development schedules</li><li>Coordinate resources, venues, and technology</li><li>Track participant records and certifications</li></ul></div>
+                </div>
+                <div class="activities-box">
+                  <b>Activities of this Job</b>
+                  <div class="act-grid">
+                    <div class="act-col"><h6>Daily</h6><ul><li>Facilitate live sessions</li><li>Coaching check-ins</li></ul></div>
+                    <div class="act-col"><h6>Weekly</h6><ul><li>Review engagement metrics</li><li>Collaborate with Managers</li></ul></div>
+                    <div class="act-col"><h6>Monthly</h6><ul><li>Host leadership panels</li><li>Analyze cohort feedback</li></ul></div>
+                    <div class="act-col"><h6>Quarterly</h6><ul><li>Launch new cohorts</li><li>Evaluate program ROI</li></ul></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cb-step" id="cb-step-3">
+              <div class="step-crumb">Step 3 of 7</div>
+              <h1 class="step-title">Sessions</h1>
+              <p class="step-sub">Generate the training sessions that make up <b>Emerging Leaders Accelerator</b></p>
+              <button class="gen-btn"><span class="spark">✨</span> Generate Sessions</button>
+              <div style="margin-top:22px;">
+                <div class="card sess-card"><div class="sess-num">01</div><div class="sess-body"><b>Foundations of Leadership Presence<span class="sess-quiz-tag">📝 Quiz</span></b><span>18 minutes · video + attachment</span></div><div class="sess-mini-actions"><div>✎</div><div>↻</div></div></div>
+                <div class="card sess-card"><div class="sess-num">02</div><div class="sess-body"><b>Coaching Conversations That Work<span class="sess-quiz-tag">📝 Quiz</span></b><span>22 minutes · video</span></div><div class="sess-mini-actions"><div>✎</div><div>↻</div></div></div>
+                <div class="card sess-card"><div class="sess-num">03</div><div class="sess-body"><b>Delegation &amp; Decision Rights<span class="sess-quiz-tag">📝 Quiz</span></b><span>15 minutes · video</span></div><div class="sess-mini-actions"><div>✎</div><div>↻</div></div></div>
+                <div class="card sess-card"><div class="sess-num">04</div><div class="sess-body"><b>Giving Feedback That Sticks<span class="sess-quiz-tag">📝 Quiz</span></b><span>20 minutes · video + attachment</span></div><div class="sess-mini-actions"><div>✎</div><div>↻</div></div></div>
+                <div class="card sess-card"><div class="sess-num">05</div><div class="sess-body"><b>Building Your Leadership Pipeline<span class="sess-quiz-tag">📝 Quiz</span></b><span>25 minutes · video</span></div><div class="sess-mini-actions"><div>✎</div><div>↻</div></div></div>
+              </div>
+              <div class="gen-chip-row"><span>📋 5 sessions generated · 100 minutes total</span><button class="continue-btn" onclick="Builder.goStep(4)">Continue → Generate Quiz <span>→</span></button></div>
+            </div>
+
+            <div class="cb-step" id="cb-step-4">
+              <div class="step-crumb">Step 4 of 7</div>
+              <h1 class="step-title">Quiz</h1>
+              <p class="step-sub">Every session needs a quiz to go live — the AI writes questions answerable only by watching the video.</p>
+              <button class="gen-btn"><span class="spark">✨</span> Generate Quiz</button>
+              <div class="card quiz-sess-card" style="margin-top:22px;">
+                <div class="quiz-sess-head"><b>01 · Foundations of Leadership Presence</b><span>3 questions</span></div>
+                <div class="quiz-q"><b>What is the primary driver of leadership presence, according to this session?</b><div class="quiz-opts"><div class="quiz-opt"><div class="r"></div>Job title and seniority</div><div class="quiz-opt correct"><div class="r"></div>Consistency between words and actions</div><div class="quiz-opt"><div class="r"></div>Volume and speed of speech</div></div></div>
+              </div>
+              <div class="card quiz-sess-card">
+                <div class="quiz-sess-head"><b>02 · Coaching Conversations That Work</b><span>3 questions</span></div>
+                <div class="quiz-q"><b>Which question type is emphasized for effective coaching conversations?</b><div class="quiz-opts"><div class="quiz-opt"><div class="r"></div>Closed yes/no questions</div><div class="quiz-opt correct"><div class="r"></div>Open-ended, curiosity-driven questions</div><div class="quiz-opt"><div class="r"></div>Leading questions with the answer implied</div></div></div>
+              </div>
+              <div class="gen-chip-row"><span>📝 15 questions generated across 5 sessions</span><button class="continue-btn" onclick="Builder.goStep(5)">Continue → Assignments <span>→</span></button></div>
+            </div>
+
+            <div class="cb-step" id="cb-step-5">
+              <div class="step-crumb">Step 5 of 7</div>
+              <h1 class="step-title">Assignments</h1>
+              <p class="step-sub">Choose who this program should be assigned to.</p>
+              <div class="card assign-card">
+                <span class="cb-field-label">Departments &amp; locations</span>
+                <div class="assign-search">🔍<input type="text" placeholder="Search departments, locations, or individual users…"></div>
+                <div class="assign-chip-row"><div class="assign-chip">🏢 Done Team — The Way We Work ✕</div><div class="assign-chip">👤 High-potential employees (tag) ✕</div></div>
+                <div class="assign-summary"><div class="num">23</div><span>people across 1 department will be assigned this program the moment it's published.</span></div>
+              </div>
+              <div class="gen-chip-row"><span>👥 23 assignees selected</span><button class="continue-btn" onclick="Builder.goStep(6)">Continue → Review <span>→</span></button></div>
+            </div>
+
+            <div class="cb-step" id="cb-step-6">
+              <div class="step-crumb">Step 6 of 7</div>
+              <h1 class="step-title">Review</h1>
+              <p class="step-sub">One last look before this goes live.</p>
+              <div class="card">
+                <div class="review-row"><div class="review-check">✓</div><div class="review-body"><b>Department</b><span>Learning &amp; Growth · Restaurant industry</span></div><span class="review-edit" onclick="Builder.goStep(1)">Edit</span></div>
+                <div class="review-row"><div class="review-check">✓</div><div class="review-body"><b>Program</b><span>Emerging Leaders Accelerator · 6 months</span></div><span class="review-edit" onclick="Builder.goStep(2)">Edit</span></div>
+                <div class="review-row"><div class="review-check">✓</div><div class="review-body"><b>Sessions</b><span>5 sessions · 100 minutes total</span></div><span class="review-edit" onclick="Builder.goStep(3)">Edit</span></div>
+                <div class="review-row"><div class="review-check">✓</div><div class="review-body"><b>Quiz</b><span>15 questions across 5 sessions</span></div><span class="review-edit" onclick="Builder.goStep(4)">Edit</span></div>
+                <div class="review-row"><div class="review-check">✓</div><div class="review-body"><b>Assignments</b><span>23 people · Done Team — The Way We Work</span></div><span class="review-edit" onclick="Builder.goStep(5)">Edit</span></div>
+              </div>
+              <div class="gen-chip-row"><span>✅ Everything looks ready</span><button class="continue-btn" onclick="Builder.goStep(7)">Continue → Publish <span>→</span></button></div>
+            </div>
+
+            <div class="cb-step" id="cb-step-7">
+              <div class="card publish-wrap">
+                <div id="cb-publish-pre">
+                  <div class="publish-icon">🚀</div>
+                  <h2>Ready to publish</h2>
+                  <p>This will make Emerging Leaders Accelerator live and notify 23 people across Done Team — The Way We Work.</p>
+                  <button class="publish-btn" onclick="Builder.doPublish()">Publish Program</button>
+                </div>
+                <div class="cb-publish-success" id="cb-publish-post">
+                  <div class="publish-icon">✓</div>
+                  <h2>You're live!</h2>
+                  <p>Emerging Leaders Accelerator has been published and 23 people have been notified. You can track progress from Certification &amp; Reports.</p>
+                  <button class="publish-btn" onclick="App.openMgmtReport()">View in Reports →</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>

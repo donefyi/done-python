@@ -1,0 +1,52 @@
+<div class="app-view" id="view-messages">
+      <div class="list-pane">
+        <div class="list-top">
+          <div class="list-top-row">
+            <h1>Messages <span class="unread-badge" id="msg-unread-badge">0 new</span></h1>
+            <button class="compose-btn" onclick="Messages.openCompose()">✎ Compose</button>
+          </div>
+          <div class="search-box"><input type="text" placeholder="Search everything…" id="msg-search"></div>
+          <div class="pill-row" id="msg-pill-row">
+            <button class="fpill active" data-f="all" onclick="Messages.setFilter(this,'all')">All <span class="n">8</span></button>
+            <button class="fpill" data-f="unread" onclick="Messages.setFilter(this,'unread')">Unread</button>
+            <button class="fpill" data-f="schedule" onclick="Messages.setFilter(this,'schedule')">📅 Schedule</button>
+            <button class="fpill" data-f="recognition" onclick="Messages.setFilter(this,'recognition')">🏅 Recognition</button>
+            <button class="fpill" data-f="chat" onclick="Messages.setFilter(this,'chat')">💬 Chats</button>
+            <button class="fpill" data-f="ideas" onclick="Messages.setFilter(this,'ideas')">💡 Ideas</button>
+            <button class="fpill" data-f="system" onclick="Messages.setFilter(this,'system')">🔔 Updates</button>
+          </div>
+        </div>
+        <div class="stream" id="msg-stream"></div>
+      </div>
+
+      <div class="reader-pane">
+        <div class="reader-empty" id="msg-reader-empty"><div class="ic">✉️</div><p>Select a message to read it</p></div>
+        <div id="msg-reader-mount"></div>
+      </div>
+
+      <!-- Compose modal — nested here but position:fixed, so it overlays correctly -->
+      <div class="msg-modal-backdrop" id="msg-modal-backdrop">
+        <div class="compose-modal">
+          <div class="compose-head"><h3>New Message</h3><div class="modal-close" onclick="Messages.closeCompose()">✕</div></div>
+          <div class="type-toggle">
+            <div class="type-opt active" id="msg-type-dm" onclick="Messages.setComposeType(false)">Direct Message</div>
+            <div class="type-opt" id="msg-type-broadcast" onclick="Messages.setComposeType(true)">Broadcast</div>
+          </div>
+          <div class="compose-body">
+            <span class="field-label" id="msg-compose-to-label">To</span>
+            <select class="field-input" id="msg-compose-to">
+              <option value="">Select a person…</option>
+              <option>Sally Rowe</option><option>Peter Cowan</option><option>Harry Lime</option>
+              <option>Michale Powers</option><option>Nigel Glover</option><option>Herman Hodge</option>
+              <option>Fred Flintstone</option><option>Peter Row</option><option>Gary Howe</option>
+            </select>
+            <span class="field-label">Subject</span>
+            <input class="field-input" type="text" id="msg-compose-subject" placeholder="Subject">
+            <span class="field-label">Message</span>
+            <textarea class="field-input" id="msg-compose-body" placeholder="Write your message…"></textarea>
+            <div class="compose-error" id="msg-compose-error">Add a recipient, subject, and message first.</div>
+            <button class="send-btn" onclick="Messages.send()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>

@@ -1,0 +1,570 @@
+<div class="set-view" id="set-view-reports">
+
+            <div class="rp-top-row">
+              <div>
+                <div class="page-crumb">Settings / Reports</div>
+                <h1 class="gold-title" style="font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:28px; margin:0; color:var(--navy-950);">Reports</h1>
+              </div>
+              <div class="rp-view-tabs">
+                <button class="rp-vtab active" data-view="command" onclick="Reports.switchView(this,'command')">⚡ Command Center</button>
+                <button class="rp-vtab" data-view="users" onclick="Reports.switchView(this,'users')">👤 Users</button>
+                <button class="rp-vtab" data-view="certification" onclick="Reports.switchView(this,'certification')">🏅 Certification</button>
+                <button class="rp-vtab" data-view="mgmt" onclick="Reports.switchView(this,'mgmt')">📊 Management Performance</button>
+                <button class="rp-vtab" data-view="consolidated" onclick="Reports.switchView(this,'consolidated')">🗂 Consolidated Report</button>
+                <button class="rp-vtab" data-view="communication" onclick="Reports.switchView(this,'communication')">💬 Communication</button>
+              </div>
+            </div>
+
+            <!-- ============ RP-VIEW: COMMAND CENTER ============ -->
+            <div class="rp-view active" id="rp-view-command">
+
+              <div class="rp-hero">
+                <div class="rp-hero-top">
+                  <div>
+                    <div class="rp-eyebrow"><span class="rp-live-dot"></span>Live · Updated just now</div>
+                    <h1 class="rp-headline">Hospitality Academy is <b>thriving</b> — here's the state of play.</h1>
+                  </div>
+                  <div class="rp-date"><div class="d1">MONDAY</div><div class="d2">27 July 2026</div></div>
+                </div>
+
+                <div class="rp-ticker">
+                  <div class="rp-ticker-chip">🟢 <b>12</b> sessions completed today</div>
+                  <div class="rp-ticker-chip">🎓 <b>3</b> new certifications this week</div>
+                  <div class="rp-ticker-chip">📋 <b>5</b> pending manager verification</div>
+                  <div class="rp-ticker-chip">🎥 <b>1</b> live training in progress now</div>
+                </div>
+
+                <div class="rp-hero-stats">
+                  <div class="rp-hero-stat-hero">
+                    <div class="rp-hero-ring">
+                      <svg viewBox="0 0 118 118" width="118" height="118">
+                        <circle cx="59" cy="59" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="11"></circle>
+                        <circle cx="59" cy="59" r="50" fill="none" stroke="var(--gold-500)" stroke-width="11" stroke-linecap="round" stroke-dasharray="314.2" stroke-dashoffset="72.3" transform="rotate(-90 59 59)"></circle>
+                      </svg>
+                      <div class="num"><b>77%</b><span>Certified</span></div>
+                    </div>
+                    <div>
+                      <h3>Team Certification Rate</h3>
+                      <p>77% of your active team holds a current, verified certification.</p>
+                      <div class="rp-trend-up">▲ 12% vs last quarter</div>
+                    </div>
+                  </div>
+
+                  <div class="rp-hero-stat-sm">
+                    <div class="lbl">Active Learners</div>
+                    <div class="val">379 <span>▲ 8%</span></div>
+                    <svg class="rp-sparkline" viewBox="0 0 160 34" width="150" height="34">
+                      <polyline points="0,26 25,18 50,22 75,10 100,14 125,6 150,4" fill="none" stroke="var(--gold-500)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+
+                  <div class="rp-hero-stat-sm">
+                    <div class="lbl">Avg. Quiz Score</div>
+                    <div class="val">99.2<span>▲ 1.1%</span></div>
+                    <svg class="rp-sparkline" viewBox="0 0 160 34" width="150" height="34">
+                      <polyline points="0,14 25,16 50,10 75,12 100,8 125,10 150,5" fill="none" stroke="#5FD891" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rp-sect-label"><h2>What's done, what remains</h2><span>Your day-to-day operations queue — updated in real time</span></div>
+              <div class="rp-ops-board">
+                <div class="rp-ops-col">
+                  <div class="rp-ops-col-head red"><b>🔴 Needs Attention</b><span class="cnt">22</span></div>
+                  <div class="rp-ops-list">
+                    <div class="rp-ops-row"><span class="ic">🆔</span><div class="txt"><b>22 users</b> not yet verified</div><span class="meta">›</span></div>
+                    <div class="rp-ops-row"><span class="ic">🚩</span><div class="txt"><b>3 sessions</b> flagged, awaiting redo review</div><span class="meta">›</span></div>
+                    <div class="rp-ops-row"><span class="ic">📋</span><div class="txt"><b>1 evaluation</b> overdue by manager</div><span class="meta">›</span></div>
+                    <div class="rp-ops-row"><span class="ic">⚠️</span><div class="txt"><b>4 users</b> haven't logged in 30+ days</div><span class="meta">›</span></div>
+                  </div>
+                </div>
+                <div class="rp-ops-col">
+                  <div class="rp-ops-col-head amber"><b>🟡 In Progress</b><span class="cnt">15</span></div>
+                  <div class="rp-ops-list">
+                    <div class="rp-ops-row"><span class="ic">📝</span><div class="txt"><b>5 self-evaluations</b> submitted, awaiting manager</div><span class="meta">›</span></div>
+                    <div class="rp-ops-row"><span class="ic">❔</span><div class="txt"><b>8 quizzes</b> started, not finished</div><span class="meta">›</span></div>
+                    <div class="rp-ops-row"><span class="ic">📷</span><div class="txt"><b>2 onboarding steps</b> awaiting QR verification</div><span class="meta">›</span></div>
+                  </div>
+                </div>
+                <div class="rp-ops-col">
+                  <div class="rp-ops-col-head green"><b>🟢 Completed This Week</b><span class="cnt">26</span></div>
+                  <div class="rp-ops-list">
+                    <div class="rp-ops-row"><span class="ic">🏅</span><div class="txt"><b>14 certifications</b> issued</div><span class="meta">›</span></div>
+                    <div class="rp-ops-row"><span class="ic">✅</span><div class="txt"><b>9 sessions</b> verified via QR</div><span class="meta">›</span></div>
+                    <div class="rp-ops-row"><span class="ic">🎉</span><div class="txt"><b>3 new hires</b> completed orientation</div><span class="meta">›</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rp-sect-label"><h2>Platform at a glance</h2><span>Departments, programs, content, and what's live right now</span></div>
+              <div class="rp-bento">
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">🏢</span></div><div><div class="bt-num">4</div><div class="bt-lbl">Departments</div></div></div>
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">🎓</span></div><div><div class="bt-num">7</div><div class="bt-lbl">Programs</div></div></div>
+                <div class="rp-bento-tile span2"><div class="bt-top"><span class="bt-ic">▶</span><span class="bt-badge">▲ 14 this month</span></div><div><div class="bt-num">379</div><div class="bt-lbl">Total Sessions</div></div></div>
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">🎬</span></div><div><div class="bt-num">209</div><div class="bt-lbl">Videos</div></div></div>
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">📎</span></div><div><div class="bt-num">264</div><div class="bt-lbl">Attachments</div></div></div>
+                <div class="rp-bento-tile dark live span2"><div class="bt-top"><span class="bt-ic">🎥</span></div><div><div class="bt-num">4 <span style="font-size:13px; color:rgba(255,255,255,0.5);">hrs 55m</span></div><div class="bt-lbl"><span class="rp-live-dot"></span>Live Training — Last 30 Days</div></div></div>
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">🟢</span></div><div><div class="bt-num">3</div><div class="bt-lbl">Logged In Now</div></div></div>
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">🆕</span></div><div><div class="bt-num">3</div><div class="bt-lbl">New Joiners — July</div></div></div>
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">↗</span></div><div><div class="bt-num">7</div><div class="bt-lbl">Exited — 2026</div></div></div>
+                <div class="rp-bento-tile"><div class="bt-top"><span class="bt-ic">📊</span></div><div><div class="bt-num">33%</div><div class="bt-lbl">Turnover 2026</div></div></div>
+              </div>
+
+              <div class="card rp-funnel-card">
+                <div class="rp-funnel-head"><h3>The certification journey</h3><span>Where your team is right now, stage by stage</span></div>
+                <div class="rp-funnel-wrap">
+                  <div class="rp-funnel">
+                    <div class="rp-funnel-stage" style="width:100%; background:linear-gradient(90deg,var(--navy-600),var(--navy-800));">
+                      <div class="rp-funnel-label"><b>Enrolled</b><span>Started a program</span></div>100%<div class="rp-funnel-pct">14</div>
+                    </div>
+                    <div class="rp-funnel-stage" style="width:88%; background:linear-gradient(90deg,var(--navy-800),var(--navy-950));">
+                      <div class="rp-funnel-label"><b>Orientation Complete</b><span>Mission, handbook, job desc.</span></div>88%<div class="rp-funnel-pct">12</div>
+                    </div>
+                    <div class="rp-funnel-stage" style="width:70%; background:linear-gradient(90deg,#7a5a2e,var(--gold-600));">
+                      <div class="rp-funnel-label"><b>Quizzes Passed</b><span>All product &amp; program checks</span></div>70%<div class="rp-funnel-pct">10</div>
+                    </div>
+                    <div class="rp-funnel-stage" style="width:45%; background:linear-gradient(90deg,var(--gold-600),var(--gold-500));">
+                      <div class="rp-funnel-label"><b>Manager Verified</b><span>QR live verification complete</span></div>45%<div class="rp-funnel-pct">6</div>
+                    </div>
+                    <div class="rp-funnel-stage" style="width:23%; background:linear-gradient(90deg,#3f9c76,var(--success-600));">
+                      <div class="rp-funnel-label"><b>Certified</b><span>Fully accredited</span></div>23%<div class="rp-funnel-pct">3</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rp-split-row">
+                <div class="card rp-lb-card">
+                  <h3>🏆 Most active this month</h3>
+                  <div class="rp-lb-row top1"><div class="rp-lb-rank"><span class="rp-lb-medal">🥇</span></div><div class="rp-lb-avatar">HW</div><div class="rp-lb-name"><b>Harry Winston</b><span>Done Team — The Way We Work</span></div><div class="rp-lb-time">12h 17m</div></div>
+                  <div class="rp-lb-row"><div class="rp-lb-rank"><span class="rp-lb-medal">🥈</span></div><div class="rp-lb-avatar">RC</div><div class="rp-lb-name"><b>raj Chouhan</b><span>Done Team — The Way We Work</span></div><div class="rp-lb-time">8h 10m</div></div>
+                  <div class="rp-lb-row"><div class="rp-lb-rank"><span class="rp-lb-medal">🥉</span></div><div class="rp-lb-avatar">MD</div><div class="rp-lb-name"><b>Mark Dickinson</b><span>Done Team — The Way We Work</span></div><div class="rp-lb-time">5h 12m</div></div>
+                  <div class="rp-lb-row"><div class="rp-lb-rank">4</div><div class="rp-lb-avatar">MS</div><div class="rp-lb-name"><b>Mihaela Straton</b><span>Human Resources</span></div><div class="rp-lb-time">0h 53m</div></div>
+                  <div class="rp-lb-row"><div class="rp-lb-rank">5</div><div class="rp-lb-avatar">TN</div><div class="rp-lb-name"><b>test new</b><span>Done Team — The Way We Work</span></div><div class="rp-lb-time">0h 42m</div></div>
+                </div>
+
+                <div class="card rp-race-card">
+                  <h3>🏁 Department activity</h3>
+                  <div class="rp-race-row"><div class="rp-race-top"><b>👑 Done Team — The Way We Work</b><span>101.4M</span></div><div class="rp-race-track"><div class="rp-race-fill leader" style="width:100%"></div></div></div>
+                  <div class="rp-race-row"><div class="rp-race-top"><b>Human Resources</b><span>3.2M</span></div><div class="rp-race-track"><div class="rp-race-fill" style="width:8%"></div></div></div>
+                  <div class="rp-race-row"><div class="rp-race-top"><b>Business Development</b><span>0.9M</span></div><div class="rp-race-track"><div class="rp-race-fill" style="width:3%"></div></div></div>
+                  <div class="rp-race-row"><div class="rp-race-top"><b>Discovering Done</b><span>0.4M</span></div><div class="rp-race-track"><div class="rp-race-fill" style="width:1%"></div></div></div>
+                </div>
+              </div>
+
+              <div class="card rp-heat-card">
+                <div class="rp-heat-head">
+                  <h3>Login activity — last 26 weeks</h3>
+                  <div class="rp-heat-legend">Less <div class="sq" style="background:var(--cream-100);"></div><div class="sq" style="background:var(--gold-100);"></div><div class="sq" style="background:var(--gold-300);"></div><div class="sq" style="background:var(--gold-500);"></div><div class="sq" style="background:var(--navy-800);"></div> More</div>
+                </div>
+                <div class="rp-heat-grid" id="rp-heatgrid"></div>
+              </div>
+
+              <div class="card rp-dir-card">
+                <div class="rp-sect-label" style="margin-bottom:14px;"><h2>Jump to a report</h2><span>38 reports, organized by category</span></div>
+                <div class="rp-dir-search-big"><span>🔍</span><input type="text" placeholder="Search all reports… try 'certification' or 'wiki'"><span class="kbd">⌘K</span></div>
+                <div class="rp-dir-grid">
+                  <div class="rp-dir-col">
+                    <h6>📊 Management Performance</h6>
+                    <div class="rp-dir-list">
+                      <div class="rp-dir-link" onclick="App.openMgmtReport()">Hierarchy overview <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.openMgmtReport()">Weighting settings <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.openMgmtReport()">Contribution Value Index <span class="chev">›</span></div>
+                    </div>
+                  </div>
+                  <div class="rp-dir-col">
+                    <h6>👤 Users</h6>
+                    <div class="rp-dir-list">
+                      <div class="rp-dir-link" onclick="Reports.open('users')">Users <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Reports.open('users')">User information <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Reports.open('users')">Employee statistics <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Reports.open('users')">Most active users <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Reports.open('users')">New user list <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Settings.openCategory('general')">Deactivated users <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Settings.openCategory('general')">Deleted users <span class="chev">›</span></div>
+                    </div>
+                  </div>
+                  <div class="rp-dir-col">
+                    <h6>💬 Communication</h6>
+                    <div class="rp-dir-list">
+                      <div class="rp-dir-link" style="cursor:default; opacity:0.55;" title="Visible to Supervisors and above, from the Had A Chat page">Had a chat list <span class="chev" style="opacity:0;">›</span></div>
+                      <div class="rp-dir-link" onclick="Modals.open('commend')">Commendation list <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Modals.open('ideas')">My ideas list <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('flag')">Flagged session list <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('briefing')">Daily briefing <span class="chev">›</span></div>
+                    </div>
+                  </div>
+                  <div class="rp-dir-col">
+                    <h6>🏅 Certification</h6>
+                    <div class="rp-dir-list">
+                      <div class="rp-dir-link" onclick="Reports.open('certification')">Uncertified users <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('cert')">Certificates to print <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('cert')">Certified users <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('cert')">Pending mgt. evaluation <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('cert')">Evaluation feedback <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('cert')">Product quiz result <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Training.goHome('handbook')">Handbook status <span class="chev">›</span></div>
+                    </div>
+                  </div>
+                  <div class="rp-dir-col">
+                    <h6>📁 Content</h6>
+                    <div class="rp-dir-list">
+                      <div class="rp-dir-link" onclick="Training.goHome('orient')">Orientation program sessions <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Training.goHome('onboarding')">Onboarding checklist sessions <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Settings.openBuilder()">Program success rate <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Reports.open('users')">Top 5 trainee <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Reports.open('users')">Trainee completed program <span class="chev">›</span></div>
+                    </div>
+                  </div>
+                  <div class="rp-dir-col">
+                    <h6>📊 Status</h6>
+                    <div class="rp-dir-list">
+                      <div class="rp-dir-link" onclick="App.switchView('cert')">Accreditation status <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="Training.goHome('onboarding')">Onboarding status <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('livetraining')">Live training <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.switchView('wiki')">Wiki list <span class="chev">›</span></div>
+                      <div class="rp-dir-link" onclick="App.stub('Failed attempts report')">Failed attempts <span class="chev">›</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- ============ RP-VIEW: USERS ============ -->
+            <div class="rp-view" id="rp-view-users">
+              <div class="card rp-table-card">
+                <div class="rp-table-head"><h3>Active users <span class="cnt-badge">16</span></h3></div>
+                <div class="rp-table-toolbar">
+                  <div class="rp-export-row"><div class="rp-export-btn">⬇ CSV</div><div class="rp-export-btn">⬇ Excel</div><div class="rp-export-btn">⬇ PDF</div><div class="rp-export-btn">🖨 Print</div></div>
+                  <div class="rp-table-search"><input type="text" placeholder="Search…">🔍</div>
+                </div>
+                <div class="rp-rtable-wrap">
+                  <table class="rp-rtable">
+                    <thead><tr><th>Employee</th><th>Email</th><th>Last login</th><th>Type</th><th>Department</th><th>Program</th><th>History</th></tr></thead>
+                    <tbody>
+                      <tr><td><div class="rp-name-chip"><div class="a">MD</div>Mark Dickinson</div></td><td>ha@done.fyi</td><td>2026/07/24 13:14</td><td><span class="rp-type-tag admin">Admin</span></td><td>Done Team — The Way We Work</td><td>Done Team</td><td><a class="rp-hist-link">View</a></td></tr>
+                      <tr><td><div class="rp-name-chip"><div class="a">MS</div>Mihaela Straton</div></td><td>straton.mihaela@yahoo.com</td><td>2026/06/10 07:13</td><td><span class="rp-type-tag admin">Admin</span></td><td>Human Resources</td><td>HR Director</td><td><a class="rp-hist-link">View</a></td></tr>
+                      <tr><td><div class="rp-name-chip"><div class="a">HW</div>Harry Winston</div></td><td>Trainer@done.fyi</td><td>2026/07/22 11:05</td><td><span class="rp-type-tag hr">HR</span></td><td>Done Team — The Way We Work</td><td>Done Team</td><td><a class="rp-hist-link">View</a></td></tr>
+                      <tr><td><div class="rp-name-chip"><div class="a">OU</div>Online User</div></td><td>onlineuser@done.fyi</td><td>2025/11/14 08:39</td><td><span class="rp-type-tag user">Online User</span></td><td>Done Team — The Way We Work</td><td>Discovering Done</td><td><a class="rp-hist-link">View</a></td></tr>
+                      <tr><td><div class="rp-name-chip"><div class="a">RC</div>raj Chouhan</div></td><td>raj.rajuchauhan7@gmail.com</td><td>2026/07/24 10:22</td><td><span class="rp-type-tag hr">HR</span></td><td>Done Team — The Way We Work</td><td>Done Team</td><td><a class="rp-hist-link">View</a></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="rp-table-foot"><span>Showing 1 to 5 of 16 entries</span><div class="rp-pager"><span class="active">1</span><span>2</span><span>›</span></div></div>
+              </div>
+            </div>
+
+            <!-- ============ RP-VIEW: CONSOLIDATED REPORT ============ -->
+            <div class="rp-view" id="rp-view-consolidated">
+              <div class="card rp-table-card">
+                <div class="rp-table-head"><h3>Consolidated Management Report</h3></div>
+                <p style="padding:0 22px 16px; color:var(--ink-500,#6b6255); font-size:13px;">A single export combining Users, Certification, and Management Performance for every department — the report leadership pulls before a board or franchise review.</p>
+                <div class="rp-table-toolbar">
+                  <div class="rp-export-row"><div class="rp-export-btn">⬇ CSV</div><div class="rp-export-btn">⬇ Excel</div><div class="rp-export-btn">⬇ PDF</div><div class="rp-export-btn">🖨 Print</div></div>
+                </div>
+                <div class="rp-rtable-wrap">
+                  <table class="rp-rtable">
+                    <thead><tr><th>Department</th><th>Users</th><th>Certified</th><th>Avg. attainment</th><th>Contribution Value</th></tr></thead>
+                    <tbody>
+                      <tr><td>Front of House</td><td>27</td><td>21/27</td><td>69%</td><td>82</td></tr>
+                      <tr><td>Kitchen &amp; BOH</td><td>19</td><td>15/19</td><td>74%</td><td>77</td></tr>
+                      <tr><td>Administration</td><td>5</td><td>5/5</td><td>100%</td><td>58</td></tr>
+                      <tr><td>Human Resources</td><td>3</td><td>3/3</td><td>91%</td><td>49</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="rp-table-foot"><span>Generated on demand — pulls live from Users, Certification &amp; Management Performance</span></div>
+              </div>
+            </div>
+
+            <!-- ============ RP-VIEW: COMMUNICATION ============ -->
+            <div class="rp-view" id="rp-view-communication">
+              <div class="card rp-table-card">
+                <div class="rp-table-head"><h3>Communication log</h3></div>
+                <p style="padding:0 22px 16px; color:var(--ink-500,#6b6255); font-size:13px;">Platform-wide messages, feed posts, and Had A Chat threads that went out this month, in one audit-friendly list.</p>
+                <div class="rp-rtable-wrap">
+                  <table class="rp-rtable">
+                    <thead><tr><th>Date</th><th>Sender</th><th>Channel</th><th>Subject</th><th>Reach</th></tr></thead>
+                    <tbody>
+                      <tr><td>2026/08/29</td><td>Mark Dickinson</td><td>Feed — News</td><td>New: bulk verification is here</td><td>All locations</td></tr>
+                      <tr><td>2026/08/27</td><td>Sally Rowe</td><td>Had A Chat</td><td>Follow-up with Harry Winston</td><td>1 user</td></tr>
+                      <tr><td>2026/08/24</td><td>Mihaela Straton</td><td>Feed — DM</td><td>Handbook update reminder</td><td>Human Resources</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="rp-table-foot"><span>Showing 3 of 3 this month</span></div>
+              </div>
+            </div>
+
+            <!-- ============ RP-VIEW: CERTIFICATION ============ -->
+            <div class="rp-view" id="rp-view-certification">
+              <div class="card rp-table-card" id="cf-card" style="margin-bottom:18px; display:none;">
+                <div class="rp-table-head"><h3>⚠️ Learners Needing Attention <span class="cnt-badge" id="cf-count">0</span></h3></div>
+                <div id="cf-rows" style="padding:14px 20px;"></div>
+              </div>
+              <div class="card rp-table-card" style="margin-bottom:18px;">
+                <div class="rp-table-head"><h3>Job Description — Read &amp; Accept Log <span class="cnt-badge" id="jdlog-count">0</span></h3></div>
+                <div class="rp-sgrid-wrap">
+                  <table class="rp-sgrid">
+                    <thead><tr><th>Program</th><th>Department</th><th>Accepted By</th><th>Date &amp; Time</th></tr></thead>
+                    <tbody id="jdlog-tbody"><tr><td colspan="4" style="text-align:center; color:var(--ink-400); padding:16px;">No acceptances recorded yet.</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card rp-table-card">
+                <div class="rp-table-head"><h3>Uncertified users <span class="cnt-badge">22</span></h3></div>
+                <div class="rp-table-toolbar">
+                  <div class="rp-export-row"><div class="rp-export-btn">⬇ CSV</div><div class="rp-export-btn">📄 PDF</div></div>
+                  <div class="rp-table-search"><input type="text" placeholder="Search…">🔍</div>
+                </div>
+                <div class="rp-legend-strip">
+                  <div class="rp-legend-chip"><span class="rp-legend-dot green"></span>Verified / Complete</div>
+                  <div class="rp-legend-chip"><span class="rp-legend-dot amber"></span>Pending</div>
+                  <div class="rp-legend-chip"><span class="rp-legend-dot red"></span>Not verified</div>
+                </div>
+                <div class="rp-sgrid-wrap">
+                  <table class="rp-sgrid">
+                    <thead><tr><th>Employee</th><th>Program</th><th>Orientation</th><th>Verified Cert.</th><th>Self Eval</th><th>Manager Eval</th></tr></thead>
+                    <tbody>
+                      <tr><td>Harry Winston<span class="rp-dept-mini">Done Team</span></td><td>Done Team</td><td><span class="rp-status-dot red"></span></td><td><span class="rp-status-dot red"></span></td><td><span class="rp-status-dot red"></span></td><td><span class="rp-status-dot red"></span></td></tr>
+                      <tr><td>raj Chouhan<span class="rp-dept-mini">Done Team</span></td><td>Done Team</td><td><span class="rp-status-dot green"></span></td><td><span class="rp-status-dot green"></span></td><td><span class="rp-status-dot red"></span></td><td><span class="rp-status-dot red"></span></td></tr>
+                      <tr><td>Markus Dickinson<span class="rp-dept-mini">Business Dev.</span></td><td>Business Dev. Director</td><td><span class="rp-status-dot amber"></span></td><td><span class="rp-status-dot red"></span></td><td><span class="rp-status-dot red"></span></td><td><span class="rp-status-dot red"></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="rp-table-foot"><span>Showing 1 to 3 of 22 entries</span><div class="rp-pager"><span class="active">1</span><span>2</span><span>3</span><span>›</span></div></div>
+              </div>
+            </div>
+
+            <!-- ============ RP-VIEW: MANAGEMENT PERFORMANCE ============ -->
+            <div class="rp-view" id="rp-view-mgmt">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Location · The Way We Work</p>
+            <h1 class="title">Management Performance</h1>
+            <p class="subtitle">Track how every rank in your location is performing this month, and tune how each department head's score is weighted.</p>
+          </div>
+          <div class="legend">
+            <div class="legend-chip"><span class="dot green"></span>100% of goal achieved</div>
+            <div class="legend-chip"><span class="dot amber"></span>80% of goal achieved</div>
+            <div class="legend-chip"><span class="dot red"></span>Less than 80% achieved</div>
+            <div class="view-switch">
+              <span class="vs-label" id="vs-label-left">Attainment %</span>
+              <label class="switch"><input type="checkbox" id="cvi-toggle"><span class="slider"></span></label>
+              <span class="vs-label" id="vs-label-right">Contribution Value</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mp-tabs">
+          <button class="mp-tab active" data-tab="hierarchy">Hierarchy Overview</button>
+          <button class="mp-tab" data-tab="instantquiz">⚡ Instant Quiz</button>
+          <button class="mp-tab" data-tab="settings">Weighting Settings</button>
+          <button class="mp-tab" data-tab="notify">Email Digest</button>
+          <button class="mp-tab" data-tab="contribution">Contribution Value</button>
+        </div>
+
+        <!-- ============ INSTANT QUIZ ENGAGEMENT PANEL ============ -->
+        <div class="mp-panel" id="panel-instantquiz">
+          <div class="card iq-metrics-card">
+            <div class="iq-metrics-head">
+              <div><h3>⚡ Instant Quiz Engagement</h3><p>Live usage across every Instant Quiz built in Live Training — updates the moment staff play one.</p></div>
+              <span class="lnk" onclick="App.switchView('livetraining')">Open Instant Quiz →</span>
+            </div>
+            <div class="iq-metrics-grid">
+              <div class="iq-metric"><b id="iqm-created">0</b><span>Quizzes created</span></div>
+              <div class="iq-metric"><b id="iqm-completed">0</b><span>Times played</span></div>
+              <div class="iq-metric"><b id="iqm-avg">—</b><span>Average score</span></div>
+              <div class="iq-metric"><b id="iqm-perfect">0</b><span>Perfect scores</span></div>
+            </div>
+            <div class="iq-metrics-list" id="iq-metrics-list">
+              <div class="iq-metrics-empty">No quizzes played yet — once staff start scanning QR codes, the leaderboard shows here.</div>
+            </div>
+          </div>
+          <div class="iq-metrics-note">Instant Quiz completions also feed <b>Weighting Settings</b> as a monthly activity managers can score departments on, and log to each person's <b>Certification</b> record automatically.</div>
+        </div>
+
+        <!-- ============ HIERARCHY PANEL ============ -->
+        <div class="mp-panel active" id="panel-hierarchy">
+
+          <div class="exec-tier">
+            <div class="rank-card">
+              <div class="role-label"><span class="knot"></span>Admin</div>
+              <div class="people"><div class="person-name">Raj Chauhan</div><div class="person-name">Mihaela Straton</div></div>
+              <span class="passive-tag">Passive — unless personal target set</span>
+            </div>
+            <div class="rank-card hq" data-user="Mark Dickinson">
+              <div class="role-label"><span class="knot"></span>Main Admin Account</div>
+              <div class="people"><div class="person-name">Mark Dickinson</div><div class="person-sub">Consolidated score for the entire location</div></div>
+              <div class="score-row"><div class="gauge"><i class="fill red" style="width:68%"></i></div><div class="score-num red">68%</div></div>
+            </div>
+            <div class="rank-card">
+              <div class="role-label"><span class="knot"></span>Corporate</div>
+              <div class="people"><div class="person-name muted">Simon Davis</div><div class="person-name muted">Andrew James</div><div class="person-name muted">Rahul Zain</div></div>
+              <span class="passive-tag">Passive — unless personal target set</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; margin-top:14px;">
+            <div class="rank-card" style="max-width:280px;">
+              <div class="role-label"><span class="knot"></span>HR — designated admin department</div>
+              <div class="people"><div class="person-name muted">Simon Davis</div><div class="person-name muted">Andrew James</div><div class="person-name muted">Rahul Zain</div></div>
+            </div>
+          </div>
+
+          <div class="dept-grid">
+            <div class="manager-group">
+              <div class="manager-span-card" data-user="John Witlow">
+                <div class="role-label"><span class="knot"></span>Manager — accountable for 2 departments</div>
+                <div class="manager-head"><div class="person-name">John Witlow</div><div class="score-row"><div class="gauge"><i class="fill red" style="width:68%"></i></div><div class="score-num red">68%</div></div></div>
+                <div class="manager-breakdown">
+                  <div class="mb-item"><span class="mb-name">Front of House</span><span class="mb-meta">27 users · 69% dept. composite</span><div class="mb-bar"><i style="width:51%"></i></div><span class="mb-weight">51% of his score</span></div>
+                  <div class="mb-item"><span class="mb-name">Back of House</span><span class="mb-meta">26 users · 67% dept. composite</span><div class="mb-bar"><i style="width:49%"></i></div><span class="mb-weight">49% of his score</span></div>
+                </div>
+                <p class="manager-note">Balanced by headcount across every department in his authority — Front of House carries slightly more weight simply because it carries slightly more people.</p>
+              </div>
+
+              <div class="manager-sub-grid">
+                <div class="dept-col">
+                  <div class="dept-spine"></div>
+                  <div class="dept-title">Front of House</div>
+                  <div class="mp-stack">
+                    <div class="rank-card small" data-user="Harry Lime"><div class="role-label">HR</div><div class="person-name">Harry Lime</div><div class="person-sub">Personal target</div><div class="score-row"><div class="gauge"><i class="fill red" style="width:69%"></i></div><div class="score-num red">69%</div></div></div>
+                    <div class="rank-card small" data-user="Sally Rowe"><div class="gear" onclick="Mgmt.openModal()" title="Configure weighting">⚙</div><div class="role-label">Department Head</div><div class="person-name">Sally Rowe</div><div class="person-sub">Personal target</div><div class="score-row"><div class="gauge"><i class="fill red" style="width:69%"></i></div><div class="score-num red">69%</div></div></div>
+                    <div class="rank-card small" data-user="Peter Cowan"><div class="role-label">Supervisor</div><div class="person-name">Peter Cowan</div><div class="person-sub">Any program title</div><div class="score-row"><div class="gauge"><i class="fill amber" style="width:82%"></i></div><div class="score-num amber">82%</div></div></div>
+                    <div class="users-card"><div class="role-label">Users · 27</div><div class="split-bar"><span class="u" style="width:89%"></span><span class="c" style="width:11%"></span></div><div class="split-legend"><span><b>24</b> under cert.</span><span><b>3</b> certified</span></div></div>
+                  </div>
+                </div>
+                <div class="dept-col">
+                  <div class="dept-spine"></div>
+                  <div class="dept-title">Back of House</div>
+                  <div class="mp-stack">
+                    <div class="rank-card small" style="opacity:0; pointer-events:none;">spacer</div>
+                    <div class="rank-card small" data-user="Michale Powers"><div class="gear" onclick="Mgmt.openModal()" title="Configure weighting">⚙</div><div class="role-label">Department Head</div><div class="person-name">Michale Powers</div><div class="person-sub">Personal target</div><div class="score-row"><div class="gauge"><i class="fill red" style="width:22%"></i></div><div class="score-num red">22%</div></div></div>
+                    <div class="rank-card small" data-user="Nigel Glover"><div class="role-label">Supervisor</div><div class="person-name">Nigel Glover</div><div class="person-sub">Any program title</div><div class="score-row"><div class="gauge"><i class="fill red" style="width:54%"></i></div><div class="score-num red">54%</div></div></div>
+                    <div class="users-card"><div class="role-label">Users · 26</div><div class="split-bar"><span class="u" style="width:65%"></span><span class="c" style="width:35%"></span></div><div class="split-legend"><span><b>17</b> under cert.</span><span><b>9</b> certified</span></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dept-col">
+              <div class="dept-spine"></div>
+              <div class="dept-title">Administration</div>
+              <div class="mp-stack">
+                <div class="rank-card small" style="opacity:0; pointer-events:none;">spacer</div>
+                <div class="rank-card small" data-user="Fred Flintstone"><div class="role-label">HR</div><div class="person-name">Fred Flintstone</div><div class="person-sub">Any program title</div><div class="score-row"><div class="gauge"><i class="fill green" style="width:100%"></i></div><div class="score-num green">100%</div></div></div>
+                <div class="rank-card small" data-user="Herman Hodge"><div class="gear" onclick="Mgmt.openModal()" title="Configure weighting">⚙</div><div class="role-label">Department Head</div><div class="person-name">Herman Hodge</div><div class="person-sub">Any program title</div><div class="score-row"><div class="gauge"><i class="fill green" style="width:100%"></i></div><div class="score-num green">100%</div></div></div>
+                <div class="rank-card small" style="opacity:0; pointer-events:none;">spacer</div>
+                <div class="users-card"><div class="role-label">Users · 5</div><div class="split-bar"><span class="u" style="width:0%"></span><span class="c" style="width:100%"></span></div><div class="split-legend"><span><b>0</b> under cert.</span><span><b>5</b> certified</span></div></div>
+              </div>
+            </div>
+
+            <div class="dept-col">
+              <div class="dept-spine"></div>
+              <div class="dept-title">Front Desk</div>
+              <div class="mp-stack">
+                <div class="rank-card small" style="opacity:0; pointer-events:none;">spacer</div>
+                <div class="rank-card small" style="opacity:0; pointer-events:none;">spacer</div>
+                <div class="rank-card small" data-user="Peter Row"><div class="gear" onclick="Mgmt.openModal()" title="Configure weighting">⚙</div><div class="role-label">Department Head</div><div class="person-name">Peter Row</div><div class="person-sub">Any program title</div><div class="score-row"><div class="gauge"><i class="fill amber" style="width:82%"></i></div><div class="score-num amber">82%</div></div></div>
+                <div class="rank-card small" data-user="Gary Howe"><div class="role-label">Supervisor</div><div class="person-name">Gary Howe</div><div class="person-sub">Any program title</div><div class="score-row"><div class="gauge"><i class="fill amber" style="width:82%"></i></div><div class="score-num amber">82%</div></div></div>
+                <div class="users-card"><div class="role-label">Users · 9</div><div class="split-bar"><span class="u" style="width:22%"></span><span class="c" style="width:78%"></span></div><div class="split-legend"><span><b>2</b> under cert.</span><span><b>7</b> certified</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-note">
+            <div class="lead">
+              <h4>How the accountable role is decided</h4>
+              <p>Each department's stats roll up to a single accountable owner. A Manager responsible for more than one department sees the combined total. If HR is assigned within a department, HR becomes the default head. Where neither exists, the Department Head is the accountable role. If a rank has no target set, its score reads <b>0%</b> and displays "No Target Set" rather than a false zero.</p>
+            </div>
+            <div class="mini-profile" onclick="TeamMember.open('Harry Winston','HR · Front of House')">
+              <div class="avatar">HW</div>
+              <div class="nm">Harry Winston</div>
+              <div class="rl">HR · Front of House</div>
+              <div class="mp-grid">
+                <div><b>1</b><span>Logged in</span></div><div><b>7</b><span>Not login</span></div><div><b>2</b><span>Never</span></div>
+                <div><b>2/5</b><span>Commend.</span></div><div><b>0/10</b><span>Ideas</span></div><div><b>0/8</b><span>Flags</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ SETTINGS PANEL ============ -->
+        <div class="mp-panel" id="panel-settings"><div id="mgmt-settings-wrapper"></div></div>
+
+        <!-- ============ NOTIFICATIONS PANEL ============ -->
+        <div class="mp-panel" id="panel-notify">
+          <div class="email-grid">
+            <div class="email-card">
+              <div class="em-head"><span>Mid-month check-in</span><span class="tag">Auto-send</span></div>
+              <div class="em-body">
+                <h3>Your month to date</h3>
+                <p>Here's where you stand right now, so nothing about the end-of-month number is a surprise.</p>
+                <div class="countdown"><b>15</b><span>days to go</span></div>
+                <div class="recap-grid"><div><b>69%</b><span>Overall</span></div><div><b>3/10</b><span>Ideas</span></div><div><b>4/5</b><span>Chats</span></div></div>
+                <div class="schedule-note"><span class="pulse"></span>Sends mid-cycle, automatically</div>
+              </div>
+            </div>
+            <div class="email-card">
+              <div class="em-head"><span>End of month recap</span><span class="tag">Auto-send</span></div>
+              <div class="em-body">
+                <h3>Here's how you did</h3>
+                <p>A full recap of the month that just closed, delivered before the new one begins.</p>
+                <div class="countdown" style="background:var(--success-100); border-color:#bfe3cf;"><b style="color:var(--success-600)">✓</b><span style="color:var(--navy-800)">Month closed</span></div>
+                <div class="recap-grid"><div><b>82%</b><span>Overall</span></div><div><b>10/10</b><span>Ideas</span></div><div><b>5/5</b><span>Chats</span></div></div>
+                <div class="schedule-note"><span class="pulse"></span>Sent on the 1st of every new month</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ CONTRIBUTION VALUE PANEL ============ -->
+        <div class="mp-panel" id="panel-contribution">
+          <div class="cvi-intro">
+            <div class="cvi-intro-text">
+              <p class="eyebrow" style="margin-bottom:6px;">The fairness problem</p>
+              <h2>A perfect month at a five-person desk isn't the same as a 69% month running a 27-strong floor</h2>
+              <p>Herman Hodge runs Administration — five people — and closes out most months at <b>100%</b>. Sally Rowe runs Front of House — twenty-seven people — logs eighty-plus commendations, ideas, briefings and live sessions most months, and still reads as <b>69%</b>. Ranked on percentage alone, Herman looks like the stronger manager. That's the exact distortion this Contribution Value Index corrects for.</p>
+            </div>
+            <div class="cvi-formula-card">
+              <div class="cvi-formula-label">Contribution Value Index</div>
+              <div class="cvi-formula">CVI = √( Attainment % × Volume Percentile )</div>
+              <div class="cvi-formula-sub">Geometric mean — a quiet section can't out-rank a busy one just by hitting a lighter target, and a slammed section still gets credit for the work put in.</div>
+            </div>
+          </div>
+
+          <div class="precedent-strip">
+            <div class="precedent-card"><div class="precedent-kicker">Multi-property hospitality groups</div><h4>Comparing a flagship against a satellite</h4><p>Hotel and restaurant groups running sites of very different scale don't rank managers on a single percentage. Scoring is weighted by the volume of guests and staff actually being managed, so the easy-to-run site can't outrank the one carrying the real workload.</p></div>
+            <div class="precedent-card"><div class="precedent-kicker">Brand standards &amp; quality audits</div><h4>Multiple categories, one honest score</h4><p>Audits and "best of" rankings don't let a strong score in one category cover a weak one elsewhere. Categories are combined, not averaged, so every dimension of service has to hold up.</p></div>
+            <div class="precedent-card"><div class="precedent-kicker">Kitchen brigade &amp; shift coverage</div><h4>Team size shouldn't decide the outcome</h4><p>A two-person section that certifies quickly shouldn't automatically outrank a twelve-strong brigade running briefings and certifications every week. The CVI normalizes for exactly that.</p></div>
+          </div>
+
+          <div class="card cvi-chart-card">
+            <div class="cvi-chart-head">
+              <div><h3>Attainment vs. contribution volume</h3><p>Every dot is a team member. Position shows the two raw signals; color and size show the combined CVI.</p></div>
+              <div class="cvi-legend"><span><i style="background:var(--success-600)"></i>Elite (CVI ≥ 75)</span><span><i style="background:var(--warning-600)"></i>Solid (45–74)</span><span><i style="background:var(--danger-600)"></i>At risk (&lt; 45)</span></div>
+            </div>
+            <div id="cvi-chart-mount"></div>
+          </div>
+
+          <div class="card cvi-table-card">
+            <h3>Rank, before and after</h3>
+            <p class="cvi-table-sub">Sorted by simple attainment %, the light-target user ties for first. Sorted by CVI, the picture flips.</p>
+            <div id="cvi-table-mount"></div>
+          </div>
+
+          <div class="card cvi-badge-card">
+            <h3>How it reads on a profile</h3>
+            <p class="cvi-table-sub">Two people, both flagged "on target" today under the old model. Only one earns the Elite Contributor badge under CVI.</p>
+            <div id="cvi-badge-mount" class="cvi-badge-row"></div>
+          </div>
+        </div>
+      <div class="mp-modal-backdrop" id="mgmt-modal-backdrop">
+        <div class="mp-modal"><div class="mp-modal-inner" id="mgmt-modal-mount"></div></div>
+      </div>
+            </div>
+
+          </div>

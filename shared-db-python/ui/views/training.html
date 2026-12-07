@@ -1,0 +1,724 @@
+<div class="app-view" id="view-training">
+
+      <div class="train-tabs" id="train-tabs-bar" style="padding:20px 28px 0; margin-bottom:0;"></div>
+
+      <!-- ===== TRAIN-VIEW: ORIENTATION ===== -->
+      <div class="train-view active" id="train-orient">
+        <div class="main">
+
+          <div class="view-tabs" style="display:flex; gap:6px; margin-bottom:18px; border-bottom:1px solid var(--line);">
+            <button class="ttab active" id="orient-tab-landing" onclick="Training.switchOrient(this,'landing')">Program landing</button>
+            <button class="ttab" id="orient-tab-session" onclick="Training.switchOrient(this,'session')">Session player</button>
+          </div>
+
+          <div class="layout">
+            <div>
+
+              <!-- Program landing -->
+              <div class="train-view active" id="orient-landing">
+                <div class="page-head-row">
+                  <h1 class="gold-title">Orientation</h1>
+                  <div class="jd-btn" onclick="Departments.openDefaultJD()" style="cursor:pointer;">VIEW MY JOB DESCRIPTION <span class="check">✓</span></div>
+                </div>
+                <div class="intro-copy">
+                  <p>Done is the ultimate Online Learning Academy.</p>
+                  <p>It's an online learning solution built to solve the training challenge for every organization that uses it.</p>
+                  <p>Our simple, efficient solution becomes a company's Center of Excellence — the one place to set the standard and keep it current.</p>
+                  <p>Teams elevate their performance through Done, with pride in knowing it's their own work, for their own team, their way. Welcome to the world of Done, where we build Online Learning Academies with businesses.</p>
+                </div>
+
+                <div class="banner-row">
+                  <div class="cover-banner">
+                    <div class="cb-mark">✓</div>
+                    <h3 id="ml-orient-banner-title">Orientation</h3>
+                    <span id="ml-orient-banner-sub">···</span>
+                  </div>
+                  <div class="card resume-card">
+                    <div>
+                      <div class="rc-top">
+                        <div><div class="resume-eyebrow">Resume class</div><h4>Orientation:</h4></div>
+                        <button class="next-btn" id="ml-orient-resume-btn" onclick="Training.openSession('orientation')">NEXT SESSION</button>
+                      </div>
+                      <div class="resume-sub" id="ml-orient-resume-sub">···</div>
+                    </div>
+                    <div>
+                      <div class="resume-status"><span class="status-dot"></span><span>In progress</span><b id="ml-orient-pct">···</b></div>
+                      <div class="resume-bar"><i id="ml-orient-bar" style="width:0%"></i></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card list-card">
+                  <h3>Orientation sessions</h3>
+                  <div class="list-headers"><span>Session</span><span>Progress</span><span>Date</span><span>Status</span></div>
+                  <div id="ml-orient-list"></div>
+                </div>
+
+                <div id="my-learning-program"></div>
+              </div>
+
+              <!-- Session player -->
+              <div class="train-view" id="orient-session">
+                <div class="sess-head-row">
+                  <div>
+                    <a href="#" onclick="Training.switchOrient(document.getElementById('orient-tab-landing'),'landing'); return false;" style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--gold-600); margin-bottom:8px;">‹ Back to Orientation</a>
+                    <h1 class="gold-title" style="font-size:26px;" id="sess-player-title">Founder's welcome to Done — April 2021</h1>
+                  </div>
+                  <div class="sess-actions"><div class="icon-pill" onclick="Training.shareSession()">⇱ Share</div><div class="icon-pill vote-up" onclick="Training.vote(this,'up')">👍 8</div><div class="icon-pill vote-down" onclick="Training.vote(this,'down')">👎 0</div></div>
+                </div>
+                <div class="card" style="background:var(--navy-950); padding:18px 22px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; gap:16px;">
+                  <div style="color:#fff; font-size:12.5px;" id="sess-player-note">This step unlocks the next one in sequence — nothing later in the list can be started until this is marked complete.</div>
+                  <button class="next-btn" id="sess-player-complete-btn" onclick="Training.completeCurrentSession()" style="flex:none;">✓ Mark Complete — Continue</button>
+                </div>
+                <div class="sess-intro">
+                  <p>Mark Dickinson is the founder of Done. Done has been operating since 2015.</p>
+                  <p>Meet Mark and listen to his welcome message — find out about the spirit of Done.</p>
+                </div>
+                <div class="video-player" id="orient-video-player">
+                  <div class="vp-stage">
+                    <span class="vp-tag">DONE.FYI</span>
+                    <div><div class="vp-brand"><div class="vmark" data-brand-mark="icon">✓</div><span data-brand-mark="wordmark">done</span></div><div class="vp-title"><h2>Welcome to Done</h2><p>Mark Dickinson · Founder</p></div></div>
+                  </div>
+                  <div class="vp-controls"><div class="vp-btn" data-act="play">▶</div><div class="vp-btn" data-act="mute">🔇</div><div class="vp-scrub"><i></i></div><div class="vp-time">-6:24</div><div class="vp-btn" data-act="loop">⧉</div><div class="vp-btn" data-act="full">⛶</div></div>
+                </div>
+                <h3 class="sect-title">Resources</h3>
+                <div class="slides-tab">▤ SLIDES</div>
+                <div class="slide-viewer">
+                  <div class="slide-nav prev" onclick="Training.navSlide(-1)">‹ Prev</div>
+                  <div class="slide-letters" id="orient-slide-letters"><span class="L">M</span><span class="Lword">Management</span><span class="L">D</span><span class="Lword">Development</span><span class="L">P</span><span class="Lword">Program</span><div class="author">Mark Dickinson</div></div>
+                  <div class="slide-nav next" onclick="Training.navSlide(1)">Next ›</div>
+                  <div class="slide-expand" onclick="App.stub('Fullscreen')">⤢</div>
+                </div>
+                <div class="resource-row"><div class="res-ico">PDF</div><div class="res-body"><b>Resource 1</b><span>sample5.pdf</span></div><div class="res-view" onclick="Training.viewResource('Resource 1')">View</div></div>
+                <div class="resource-row"><div class="res-ico">PDF</div><div class="res-body"><b>Resource 2</b><span>Done_fyi_(13).pdf</span></div><div class="res-view" onclick="Training.viewResource('Resource 2')">View</div></div>
+                <div class="audio-bar"><div class="ic" onclick="Training.toggleAudio(this)">🔊</div><div class="audio-time">0:00 / 0:00</div><div class="audio-scrub"></div><div class="ic" onclick="App.stub('Audio options')">⋮</div></div>
+                <h3 class="sect-title">Quiz</h3>
+                <div class="quiz-row"><div class="quiz-ico">?</div><div class="quiz-body"><b>Founder's welcome to Done — April 2021</b><span id="orient-quiz-status">Watch the video to unlock the quiz</span></div><button class="quiz-btn" onclick="Quiz.attemptStart('founders-welcome')">Start Quiz</button></div>
+                <h3 class="sect-title">Notes</h3>
+                <div class="notes-box"><textarea id="orient-notes-text">These are my amazing notes</textarea><div class="notes-save" onclick="Training.saveNotes()"><span>Save notes</span></div></div>
+                <div class="card list-card">
+                  <div class="list-headers"><span>Name</span><span>Progress</span><span>Type</span><span>Date</span></div>
+                  <div class="list-row current" onclick="Training.viewCompletedSession('welcome')"><div class="lr-title"><div class="lr-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#E3CFA0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="lr-text"><b>1. Founder's welcome to Done — April 2021</b><a href="#">6 minutes</a></div></div><div class="lr-pct">100%</div><div class="lr-date">Orientation</div><div class="lr-status done">Completed</div></div>
+                  <div class="list-row" id="orient-row-software"><div class="lr-title"><div class="lr-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#E3CFA0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="lr-text"><b onclick="Training.switchOrient(document.getElementById('orient-tab-session'),'session')" style="cursor:pointer;">2. Learning our software Orientation</b><a href="#">20 minutes</a><span class="lr-flag">⚑</span></div></div><div class="lr-pct">0%</div><div class="lr-date">Orientation</div><div class="lr-status start">Start course</div></div>
+                  <div class="list-row" onclick="Training.viewCompletedSession('exam')"><div class="lr-title"><div class="lr-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#E3CFA0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="lr-text"><b>First Exam</b><a href="#">2 minutes</a></div></div><div class="lr-pct">100%</div><div class="lr-date">Orientation</div><div class="lr-status done">Completed</div></div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="side">
+              <div class="profile-card">
+                <div class="avatar">MD</div>
+                <div class="p-name">Mark Dickinson</div>
+                <div class="p-pills"><div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉ <b>34</b></div><div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅 <b>1</b></div></div>
+                <div class="lang-label">Select language</div>
+                <select class="lang-select"><option>English (Default)</option><option>العربية</option><option>Français</option></select>
+              </div>
+              <div class="support-card"><h4>Feeling stuck?</h4><p>Someone from the team is on hand to help right now.</p><div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div></div>
+              <div class="app-card"><div class="lbl">Get the app</div><div class="app-row"><div class="app-badge">▶ Google Play</div><div class="qr"></div></div><div class="app-row"><div class="app-badge">🍎 App Store</div><div class="qr"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: ORIENTATION -->
+
+      <!-- ===== TRAIN-VIEW: ADVANCED PROGRAMS ===== -->
+      <div class="train-view" id="train-advanced">
+        <div class="main">
+          <div class="hiw-intro">
+            <h1>Advanced Programs</h1>
+            <p>Deeper, specialist tracks for staff who've completed core training. These carry a higher passing bar and award a certificate on completion.</p>
+          </div>
+
+          <div class="hiw-notes" style="margin-bottom:18px;"><b>Before you start</b>Requires My Learning to be completed first. Passing grade is set higher than standard sessions — currently 100%, controlled from Master Dashboard → Exam Grade → Advance Program.</div>
+
+          <!-- LEVEL 1: PROGRAM TITLES -->
+          <div id="adv-level-programs">
+            <div class="card list-card">
+              <h3>Choose a program</h3>
+              <div id="adv-programs-list"></div>
+            </div>
+          </div>
+
+          <!-- LEVEL 2: THAT PROGRAM'S SESSIONS — same banner + list layout as My Learning -->
+          <div id="adv-level-sessions" style="display:none;">
+            <div style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--gold-600); margin-bottom:14px; cursor:pointer;" onclick="AdvancedProgramsView.backToPrograms()">‹ Back to Advanced Programs</div>
+
+            <div class="banner-row">
+              <div class="cover-banner">
+                <div class="cb-mark">📚</div>
+                <h3 id="adv-banner-title">Program</h3>
+                <span id="adv-banner-sub">···</span>
+              </div>
+              <div class="card resume-card">
+                <div>
+                  <div class="rc-top">
+                    <div><div class="resume-eyebrow">Resume class</div><h4 id="adv-resume-title">···</h4></div>
+                    <button class="next-btn" id="adv-resume-btn" onclick="AdvancedProgramsView.advanceCurrent()">NEXT SESSION</button>
+                  </div>
+                  <div class="resume-sub" id="adv-resume-sub">···</div>
+                </div>
+                <div>
+                  <div class="resume-status"><span class="status-dot"></span><span>In progress</span><b id="adv-pct">···</b></div>
+                  <div class="resume-bar"><i id="adv-bar" style="width:0%"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card list-card">
+              <h3 id="adv-sessions-title">Sessions</h3>
+              <div class="list-headers"><span>Session</span><span>Progress</span><span>Date</span><span>Status</span></div>
+              <div id="adv-sessions-rows"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: ADVANCED PROGRAMS -->
+
+      <!-- ===== TRAIN-VIEW: ACCREDITATION ===== -->
+      <div class="train-view" id="train-accreditation">
+        <div class="main">
+          <div class="hiw-intro">
+            <h1>Accreditation</h1>
+            <p>The final step — one exam covering everything from Orientation through Advanced Programs, at a passing grade set in Master Dashboard → Exam Grade → Accreditation.</p>
+          </div>
+
+          <div class="card" style="text-align:center; padding:30px 24px;">
+            <div style="font-family:var(--font-display, 'Fraunces', serif); font-size:17px; color:var(--navy-950); margin-bottom:6px;">Not yet accredited</div>
+            <div style="font-size:12px; color:var(--ink-400); margin-bottom:20px;">Complete Advanced Programs to unlock this exam.</div>
+            <button class="onb-complete-btn" onclick="Quiz.attemptStart('accreditation-exam')">🏅 Start Accreditation Exam</button>
+          </div>
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: ACCREDITATION -->
+
+      <!-- ===== TRAIN-VIEW: HOW IT WORKS ===== -->
+      <div class="train-view" id="train-howitworks">
+        <div class="main">
+
+          <div class="hiw-state active" id="hiw-state-landing">
+            <div class="hiw-intro" style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+              <div>
+                <h1>How It Works</h1>
+                <p>Quick, step-by-step guides for machines and tasks — built to follow with one hand while you work with the other.</p>
+              </div>
+              <button class="next-btn" onclick="HowItWorks.openBuilder()">+ Add New</button>
+            </div>
+            <div class="hiw-search"><span>🔍</span><input type="text" id="hiw-search" placeholder="Search guides…" oninput="HowItWorks.filter()"></div>
+            <div class="hiw-dept-row" id="hiw-dept-row"></div>
+            <div class="hiw-grid" id="hiw-grid"></div>
+          </div>
+
+          <div class="hiw-state" id="hiw-state-detail">
+            <div class="hiw-back" onclick="HowItWorks.backToLanding()">‹ All guides</div>
+            <div id="hiw-detail-mount"></div>
+          </div>
+
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: HOW IT WORKS -->
+
+      <!-- ===== TRAIN-VIEW: ONBOARDING CHECKLIST ===== -->
+      <div class="train-view" id="train-onboarding">
+        <div class="main">
+          <div class="layout">
+            <div>
+              <div class="onb-crumb">Training / Orientation</div>
+              <h1 class="gold-title">Onboarding Checklist</h1>
+
+              <div class="view-tabs" style="display:flex; gap:6px; margin-bottom:18px; border-bottom:1px solid var(--line);">
+                <button class="ttab active" id="onb-tab-overview" onclick="Onboarding.switchView(this,'overview')">Checklist</button>
+                <button class="ttab" id="onb-tab-item" onclick="Onboarding.switchView(this,'item')">Item detail</button>
+              </div>
+
+              <!-- ===== ONB-VIEW: OVERVIEW ===== -->
+              <div class="onb-view active" id="onb-view-overview">
+
+                <div id="onb-programs-mount"></div>
+
+              </div>
+
+              <!-- ===== ONB-VIEW: ITEM DETAIL ===== -->
+              <div class="onb-view" id="onb-view-item">
+                <div class="back-link" onclick="Onboarding.switchView(document.getElementById('onb-tab-overview'),'overview')">‹ Back to checklist</div>
+
+                <div class="item-head-row">
+                  <h1 class="gold-title" style="font-size:26px; margin-bottom:0;">Collecting your materials</h1>
+                  <div class="item-actions">
+                    <div class="icon-pill">✎ Edit</div>
+                    <div class="icon-pill gold">👍</div>
+                    <div class="icon-pill gold">👎</div>
+                  </div>
+                </div>
+
+                <p class="item-desc">As part of the DONE team you're going to need your computer, your email, and your business cards — please meet with Mark and collect these items.</p>
+
+                <h3 class="sect-title">Onboarding checklist</h3>
+
+                <div class="card verify-card">
+                  <div class="vc-state" id="onb-vc-todo">
+                    <div class="selfcheck-row">
+                      <div class="selfcheck-box" onclick="Onboarding.markSelfChecked()">☐</div>
+                      <div class="selfcheck-text"><b>I have completed this session</b><span>Check this once you've collected everything — it'll generate your verification code.</span></div>
+                    </div>
+                  </div>
+
+                  <div class="vc-state" id="onb-vc-pending">
+                    <div class="pending-row">
+                      <div class="pending-qr-wrap"><div class="pending-qr"></div><span>Show to your manager</span></div>
+                      <div class="pending-info">
+                        <b><span class="pulse-dot"></span>Awaiting verification</b>
+                        <p>You've marked this complete. Show this code to Mark so he can scan it and confirm — that's what finishes the step.</p>
+                        <span class="undo-link" onclick="Onboarding.undoSelfCheck()">Undo self-check</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="vc-state" id="onb-vc-done">
+                    <div class="verified-row">
+                      <div class="verified-badge">✓</div>
+                      <div class="verified-text"><b>Completed &amp; verified</b><span>Confirmed by Mark Dickinson · Aug 11, 2025</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card quiz-mini">
+                  <div class="qi">📝</div>
+                  <div class="qt"><b>Quick check</b><span>3 questions · takes about a minute</span></div>
+                  <button class="quiz-btn" onclick="Quiz.attemptStart('onboarding-quickcheck')">Start Quiz</button>
+                </div>
+
+                <h3 class="sect-title">Notes</h3>
+                <div class="card notes-box">
+                  <textarea placeholder="Type your notes here…"></textarea>
+                  <div class="notes-save"><span>Save notes</span></div>
+                </div>
+
+                <div class="card mini-strip">
+                  <h5>Onboarding program update</h5>
+                  <div class="mini-row current"><div class="mini-marker current">1</div><b>Collecting your materials</b></div>
+                  <div class="mini-row"><div class="mini-marker todo">2</div><b>Onboarding session</b></div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="side">
+              <div class="profile-card">
+                <div class="avatar">MD</div>
+                <div class="p-name">Mark Dickinson</div>
+                <div class="p-pills"><div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉ 34</div><div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅 1</div></div>
+              </div>
+              <div class="support-card">
+                <h4>Feeling stuck?</h4>
+                <p>Someone from the team is on hand to help right now.</p>
+                <div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: ONBOARDING CHECKLIST -->
+
+      <!-- ===== TRAIN-VIEW: MISSION, VISION & VALUES ===== -->
+      <div class="train-view" id="train-vision">
+        <div class="main">
+          <div class="layout">
+            <div>
+              <div class="vm-crumb">Training / Orientation</div>
+
+              <div class="card manifesto">
+                <div class="mf-head">
+                  <div class="crest" data-brand-mark="icon"><div class="glyph">✓</div></div>
+                  <div>
+                    <div class="mf-eyebrow">Our Foundation</div>
+                    <h1 class="mf-title">Mission, Vision &amp; Values</h1>
+                  </div>
+                </div>
+
+                <div class="mf-section">
+                  <div class="mf-label">Vision</div>
+                  <div class="mf-quote">To be recognised as the definition of nurturing hospitality.</div>
+                </div>
+
+                <div class="mf-section">
+                  <div class="mf-label">Mission</div>
+                  <div class="mf-quote">To build emotional value by creating, curating and delivering experiences that delight all generations.</div>
+                </div>
+
+                <div class="mf-values">
+                  <div class="mf-label">Values</div>
+                  <div class="value-grid">
+                    <div class="value-chip"><span class="vi">🤝</span>Teamwork</div>
+                    <div class="value-chip"><span class="vi">🏆</span>Recognition</div>
+                    <div class="value-chip"><span class="vi">💡</span>Innovation</div>
+                    <div class="value-chip"><span class="vi">✨</span>Creating Memories</div>
+                    <div class="value-chip"><span class="vi">❤️</span>Caring</div>
+                    <div class="value-chip"><span class="vi">🎉</span>Celebration</div>
+                    <div class="value-chip"><span class="vi">🛡️</span>Integrity</div>
+                  </div>
+                </div>
+
+                <div class="mf-footer">
+                  <button class="home-btn" id="vision-complete-btn" onclick="Training.markStepComplete('vision'); if(window.MyProgress) MyProgress.returnAfterCompletion();">✓ Mark as Reviewed — Continue</button>
+                  <button class="home-btn" style="background:transparent; border:1.5px solid var(--line); color:var(--ink-600); margin-left:10px;" onclick="App.switchView('home')">Home</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="side">
+              <div class="profile-card">
+                <div class="avatar">MD</div>
+                <div class="p-name">Mark Dickinson</div>
+                <div class="p-pills"><div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉ <b>34</b></div><div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅 <b>1</b></div></div>
+                <div class="lang-label">Select language</div>
+                <select class="lang-select"><option>English (Default)</option><option>العربية</option><option>Français</option></select>
+              </div>
+              <div class="support-card">
+                <h4>Feeling stuck?</h4>
+                <p>Someone from the team is on hand to help right now.</p>
+                <div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div>
+              </div>
+              <div class="app-card">
+                <div class="lbl">Get the app</div>
+                <div class="app-row"><div class="app-badge">▶ Google Play</div><div class="qr"></div></div>
+                <div class="app-row"><div class="app-badge">🍎 App Store</div><div class="qr"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: MISSION, VISION & VALUES -->
+
+      <!-- ===== TRAIN-VIEW: EMPLOYEE HANDBOOK ===== -->
+      <div class="train-view" id="train-handbook">
+        <div class="main">
+
+          <div class="hb-crumb">Training / Orientation</div>
+          <div class="head-row">
+            <h1 class="gold-title">Employee Handbook</h1>
+            <div class="head-actions">
+              <div class="head-btn">⤓ Download</div>
+              <div class="head-btn">⛶ Fullscreen</div>
+            </div>
+          </div>
+          <p id="hb-welcome-desc" class="hb-welcome-desc" style="display:none;"></p>
+
+          <div class="layout">
+            <div class="viewer-col">
+              <div class="viewer-frame">
+                <div class="a4-page">
+                  <div class="a4-crest" data-brand-mark="icon"><div class="glyph">✓</div></div>
+                  <div class="a4-eyebrow">Done Team</div>
+                  <h1 class="a4-title">Employee Handbook</h1>
+                  <p class="a4-sub">The Way We Work · Edition 2026</p>
+                  <div class="a4-footer-meta" id="hb-a4-footer">Page 1 of 42</div>
+                </div>
+
+                <div class="thumb-strip" id="hb-thumb-strip">
+                  <div class="thumb active" onclick="Handbook.setPage(1)"><span>1</span></div>
+                  <div class="thumb" onclick="Handbook.setPage(2)"><span>2</span></div>
+                  <div class="thumb" onclick="Handbook.setPage(3)"><span>3</span></div>
+                  <div class="thumb" onclick="Handbook.setPage(4)"><span>4</span></div>
+                  <div class="thumb" onclick="Handbook.setPage(5)"><span>5</span></div>
+                  <div class="thumb" onclick="Handbook.setPage(6)"><span>6</span></div>
+                  <div class="thumb" onclick="Handbook.setPage(7)"><span>7</span></div>
+                  <div class="thumb" onclick="Handbook.setPage(8)"><span>8</span></div>
+                </div>
+              </div>
+
+              <div class="toolbar">
+                <div class="tb-group"><div class="tb-btn" onclick="Handbook.navPage(-1)">◀</div><div class="tb-page" id="hb-tb-page">Page 1 of 42</div><div class="tb-btn" onclick="Handbook.navPage(1)">▶</div></div>
+                <div class="tb-divider"></div>
+                <div class="tb-group"><div class="tb-btn" onclick="Handbook.zoom(-10)">−</div><div class="tb-zoom" id="hb-tb-zoom">100%</div><div class="tb-btn" onclick="Handbook.zoom(10)">+</div></div>
+                <div class="tb-divider"></div>
+                <div class="tb-group"><div class="tb-btn" onclick="App.stub('Download PDF')">⤓</div><div class="tb-btn" onclick="App.stub('Fullscreen')">⛶</div></div>
+              </div>
+
+              <div class="card accept-bar">
+                <div class="accept-left">
+                  <input type="checkbox" id="hb-accept-check">
+                  <div><b>I have read and accept the Employee Handbook</b><span id="hb-accept-sub">Required before your next shift</span></div>
+                </div>
+                <button class="accept-btn" onclick="Handbook.accept()" id="hb-accept-btn">Accept &amp; Continue</button>
+              </div>
+            </div>
+
+            <div class="side">
+              <div class="card doc-info">
+                <div class="row"><div class="doc-icon">PDF</div><div><b id="hb-doc-filename">Employee_Handbook_2026.pdf</b><div class="meta" id="hb-doc-meta">Uploaded by Done Team</div></div></div>
+                <div class="doc-facts">
+                  <div><b id="hb-fact-size">4.2 MB</b><span>File size</span></div>
+                  <div><b id="hb-fact-pages">42</b><span>Pages</span></div>
+                  <div><b id="hb-fact-version">v3</b><span>Version</span></div>
+                  <div><b id="hb-fact-updated">Jan 2026</b><span>Last updated</span></div>
+                </div>
+              </div>
+
+              <div class="card progress-card">
+                <h5>Your reading progress</h5>
+                <div class="progress-row"><span>Pages viewed</span><b>28 / 42</b></div>
+                <div class="progress-track"><i style="width:67%"></i></div>
+              </div>
+
+              <div class="card toc-card" id="hb-fe-doc-card">
+                <h5>Important documents</h5>
+                <div id="hb-doc-list"></div>
+              </div>
+
+              <div class="card toc-card">
+                <h5>Contents</h5>
+                <div class="toc-list" id="hb-toc-list">
+                  <div class="toc-row active" onclick="Handbook.setPage(1)"><a href="#" onclick="event.preventDefault()">Welcome</a><span class="pg">pg 1</span></div>
+                  <div class="toc-row" onclick="Handbook.setPage(4)"><a href="#" onclick="event.preventDefault()">Our Culture</a><span class="pg">pg 4</span></div>
+                  <div class="toc-row" onclick="Handbook.setPage(9)"><a href="#" onclick="event.preventDefault()">Code of Conduct</a><span class="pg">pg 9</span></div>
+                  <div class="toc-row" onclick="Handbook.setPage(15)"><a href="#" onclick="event.preventDefault()">Benefits &amp; Leave</a><span class="pg">pg 15</span></div>
+                  <div class="toc-row" onclick="Handbook.setPage(24)"><a href="#" onclick="event.preventDefault()">Health &amp; Safety</a><span class="pg">pg 24</span></div>
+                  <div class="toc-row" onclick="Handbook.setPage(31)"><a href="#" onclick="event.preventDefault()">Grievance Procedure</a><span class="pg">pg 31</span></div>
+                  <div class="toc-row" onclick="Handbook.setPage(42)"><a href="#" onclick="event.preventDefault()">Sign-off</a><span class="pg">pg 42</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: EMPLOYEE HANDBOOK -->
+
+      <!-- ===== TRAIN-VIEW: FRANCHISE MANUALS ===== -->
+      <div class="train-view" id="train-franchise">
+        <div class="main">
+
+          <div class="fm-crumb">Training / Franchise Manuals</div>
+          <h1 class="gold-title">Franchise Manuals</h1>
+          <p class="fm-subtitle">Welcome to your Franchise Manuals.</p>
+
+          <!-- ============ VIEW 1: PASSWORD GATE ============ -->
+          <div class="fm-view active" id="fm-view-gate" style="margin-top:22px;">
+            <div class="gate-wrap">
+              <div class="card gate-card">
+                <div class="gate-head">
+                  <div class="gate-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/></svg></div>
+                  <h2>This area is password protected</h2>
+                  <p>Franchise Manuals hold sensitive operational documents. Enter your password to view all files.</p>
+                </div>
+                <div class="gate-body">
+                  <div class="gate-note"><span class="ic">⚠️</span><span>Enter your password to view all files.</span></div>
+                  <span class="fm-field-label">Password</span>
+                  <div class="pass-row">
+                    <input type="password" placeholder="Enter your password" id="fm-pass">
+                    <button class="verify-btn" onclick="Franchise.unlock()">Verify</button>
+                  </div>
+                  <div id="fm-pass-error" style="display:none; background:var(--danger-100); color:var(--danger-600); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:600; margin:10px 0;">Incorrect password — check with your Franchise Admin.</div>
+                  <div class="remember-row">
+                    <input type="checkbox" id="fm-remember" checked>
+                    <label for="fm-remember">Keep me signed in on <b>this device</b></label>
+                  </div>
+                  <div class="gate-foot">Forgotten the password? <a href="#">Ask your Franchise Admin</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============ VIEW 2: UNLOCKED BROWSER ============ -->
+          <div class="fm-view" id="fm-view-browser">
+
+            <div class="fm-head-row">
+              <div class="session-badge">🔓 Unlocked for this session</div>
+              <div class="progress-badge">
+                <div class="ring">
+                  <svg viewBox="0 0 38 38" width="38" height="38">
+                    <circle cx="19" cy="19" r="15.5" fill="none" stroke="var(--cream-100)" stroke-width="5"></circle>
+                    <circle cx="19" cy="19" r="15.5" fill="none" stroke="var(--gold-500)" stroke-width="5" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4" transform="rotate(-90 19 19)"></circle>
+                  </svg>
+                </div>
+                <div><b>0 / 16</b><span> reviewed</span></div>
+              </div>
+            </div>
+
+            <div class="fm-layout">
+
+              <div class="card tree-card">
+                <h5>All folders</h5>
+                <div class="tree">
+                  <div class="tree-node">
+                    <div class="tree-row current"><span class="chev">▾</span><span class="fic">📁</span>Master Franchise Manual</div>
+                    <div class="tree-children">
+                      <div class="tree-row"><span class="chev">▸</span><span class="fic">📁</span>Sub manual</div>
+                      <div class="tree-row"><span class="chev">▸</span><span class="fic">📁</span>Base Folders</div>
+                      <div class="tree-row"><span class="chev">▸</span><span class="fic">📁</span>Check New Folder</div>
+                      <div class="tree-node">
+                        <div class="tree-row"><span class="chev">▾</span><span class="fic">📁</span>Finance Policy</div>
+                        <div class="tree-children">
+                          <div class="tree-node">
+                            <div class="tree-row"><span class="chev">▾</span><span class="fic">📁</span>Accounting</div>
+                            <div class="tree-children">
+                              <div class="tree-node">
+                                <div class="tree-row"><span class="chev">▾</span><span class="fic">📁</span>test</div>
+                                <div class="tree-children"><div class="tree-row"><span class="chev"></span><span class="fic">📁</span>test 2</div></div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="tree-row"><span class="chev"></span><span class="fic">📁</span>Purchasing</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tree-node">
+                    <div class="tree-row"><span class="chev">▾</span><span class="fic">📁</span>Policies &amp; Procedures</div>
+                    <div class="tree-children">
+                      <div class="tree-row"><span class="chev"></span><span class="fic">📁</span>Policies</div>
+                      <div class="tree-row"><span class="chev"></span><span class="fic">📁</span>Procedures</div>
+                      <div class="tree-row"><span class="chev"></span><span class="fic">📁</span>new folder</div>
+                      <div class="tree-node">
+                        <div class="tree-row"><span class="chev">▾</span><span class="fic">📁</span>Oct File</div>
+                        <div class="tree-children"><div class="tree-row"><span class="chev"></span><span class="fic">📁</span>First week</div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card browse-card">
+                <div class="browse-head"><h3>Master Franchise Manual</h3></div>
+                <div class="fm-search-box"><input type="text" placeholder="Search folders or files…"><div class="sb">🔍</div></div>
+
+                <div class="folder-grid">
+                  <div class="folder-card"><div class="fic">📁</div><span>Sub Manual</span></div>
+                  <div class="folder-card"><div class="fic">📁</div><span>Base Folders</span></div>
+                  <div class="folder-card"><div class="fic">📁</div><span>Check New Folder</span></div>
+                  <div class="folder-card"><div class="fic">📁</div><span>Finance Policy</span></div>
+                </div>
+
+                <div class="files-head">
+                  <h4>Total — 20</h4>
+                  <div class="bulk-actions">
+                    <div class="bulk-btn">Select all</div>
+                    <div class="bulk-btn">Download selected</div>
+                    <div class="bulk-btn">Approve selected</div>
+                  </div>
+                </div>
+
+                <div class="file-grid">
+                  <div class="file-card"><div class="file-thumb"><span class="ftype">JPG</span><span class="ic">🖼</span></div><div class="file-name">auto_created_001.jpg</div><div class="file-foot"><span class="file-status pending">Pending</span><input type="checkbox" class="file-check"></div></div>
+                  <div class="file-card"><div class="file-thumb"><span class="ftype">JPG</span><span class="ic">🖼</span></div><div class="file-name">auto_created_002.jpg</div><div class="file-foot"><span class="file-status pending">Pending</span><input type="checkbox" class="file-check"></div></div>
+                  <div class="file-card"><div class="file-thumb"><span class="ftype">JPG</span><span class="ic">🖼</span></div><div class="file-name">auto_created_003.jpg</div><div class="file-foot"><span class="file-status pending">Pending</span><input type="checkbox" class="file-check"></div></div>
+                  <div class="file-card"><div class="file-thumb" style="background:linear-gradient(155deg,#E1F0E7,#bfe3cf);"><span class="ftype" style="background:var(--success-600);">PDF</span><span class="ic">📄</span></div><div class="file-name">Franchise_Agreement.pdf</div><div class="file-foot"><span class="file-status approved">Approved</span><input type="checkbox" class="file-check"></div></div>
+                  <div class="file-card"><div class="file-thumb"><span class="ftype">JPG</span><span class="ic">🖼</span></div><div class="file-name">auto_created_005.jpg</div><div class="file-foot"><span class="file-status pending">Pending</span><input type="checkbox" class="file-check"></div></div>
+                  <div class="file-card"><div class="file-thumb" style="background:linear-gradient(155deg,#E1F0E7,#bfe3cf);"><span class="ftype" style="background:var(--success-600);">DOC</span><span class="ic">📄</span></div><div class="file-name">Brand_Standards.docx</div><div class="file-foot"><span class="file-status approved">Approved</span><input type="checkbox" class="file-check"></div></div>
+                </div>
+              </div>
+
+              <div class="side">
+                <div class="profile-card">
+                  <div class="avatar">MD</div>
+                  <div class="p-name">Mark Dickinson</div>
+                  <div class="p-pills"><div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉ <b>34</b></div><div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅 <b>1</b></div></div>
+                  <div class="lang-label">Select language</div>
+                  <select class="lang-select"><option>English (Default)</option></select>
+                </div>
+                <div class="support-card">
+                  <h4>Feeling stuck?</h4>
+                  <p>Someone from the team is on hand to help right now.</p>
+                  <div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div>
+                </div>
+                <div class="app-card">
+                  <div class="lbl">Get the app</div>
+                  <div class="app-row"><div class="app-badge">▶ Google Play</div><div class="qr"></div></div>
+                  <div class="app-row"><div class="app-badge">🍎 App Store</div><div class="qr"></div></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: FRANCHISE MANUALS -->
+
+      <!-- ===== TRAIN-VIEW: COZY COTTAGE MENU ===== -->
+      <div class="train-view" id="train-menu">
+        <div class="main">
+          <div class="layout">
+            <div>
+
+              <div class="mn-crumb">Training / Menus &amp; Products</div>
+              <h1 class="gold-title">Menu / Product</h1>
+              <p class="mn-subtitle">Every brand's menu lives here — switch between them below. Each one has its own sections, items, and quizzes your team trains on.</p>
+
+              <div class="mn-menu-select" id="mn-menu-select"></div>
+
+              <div class="banner-row">
+                <div class="cover-banner">
+                  <div class="cb-mark" id="mn-cover-icon">🍽</div>
+                  <h3 id="mn-cover-title">Cozy Cottage</h3>
+                  <span id="mn-cover-meta">24 items · 3 sections</span>
+                </div>
+
+                <div class="card resume-card">
+                  <div>
+                    <div class="rc-top">
+                      <div>
+                        <div class="resume-eyebrow">Resume where you left off</div>
+                        <h4>Blue Plate Specials</h4>
+                      </div>
+                      <button class="next-btn">NEXT ITEM</button>
+                    </div>
+                    <div class="resume-sub">Learning the Blue Plate Specials section</div>
+                  </div>
+                  <div>
+                    <div class="resume-status"><span class="status-dot"></span><span>In progress</span><b>60%</b></div>
+                    <div class="resume-bar"><i style="width:60%"></i></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sect-row">
+                <h3>Select product section</h3>
+                <div class="mn-search-box"><input type="text" placeholder="Search for any item…"><div class="sbtn">🔍</div></div>
+              </div>
+
+              <div class="tab-carousel">
+                <div class="tc-arrow" onclick="MenuProduct.scrollPills(-1)">‹</div>
+                <div class="tc-track" id="mn-tc-track"></div>
+                <div class="tc-arrow" onclick="MenuProduct.scrollPills(1)">›</div>
+              </div>
+
+              <div class="progress-panel">
+                <h5 id="mn-progress-title">— your progress</h5>
+                <div class="pp-row"><span class="lbl">Quiz</span><b id="mn-progress-qcount">0 questions</b></div>
+                <div class="pp-row status"><span class="lbl">Status</span><b id="mn-progress-status">Not started</b></div>
+              </div>
+
+              <div class="menu-items" id="mn-items-list"></div>
+
+              <h3 class="mn-sect-title">Section quiz</h3>
+              <div id="mn-quiz-row"></div>
+
+            </div>
+
+            <div class="side">
+              <div class="profile-card">
+                <div class="avatar">MD</div>
+                <div class="p-name">Mark Dickinson</div>
+                <div class="p-pills"><div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉ <b>34</b></div><div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅 <b>1</b></div></div>
+                <div class="lang-label">Select language</div>
+                <select class="lang-select"><option>English (Default)</option><option>العربية</option><option>Français</option></select>
+              </div>
+              <div class="support-card">
+                <h4>Feeling stuck?</h4>
+                <p>Someone from the team is on hand to help right now.</p>
+                <div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div>
+              </div>
+              <div class="app-card">
+                <div class="lbl">Get the app</div>
+                <div class="app-row"><div class="app-badge">▶ Google Play</div><div class="qr"></div></div>
+                <div class="app-row"><div class="app-badge">🍎 App Store</div><div class="qr"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /TRAIN-VIEW: COZY COTTAGE MENU -->
+
+
+    </div>

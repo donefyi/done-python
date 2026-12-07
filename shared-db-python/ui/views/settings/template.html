@@ -1,0 +1,151 @@
+<div class="set-view" id="set-view-template">
+
+            <div class="tp-intro">
+              <div class="tp-intro-inner">
+                <div>
+                  <h2>Make it theirs</h2>
+                  <p>Every color and the logo across the whole platform pulls from what's set here. Change something below and watch it update everywhere — the rail, buttons, cards, everything — instantly.</p>
+                </div>
+                <div class="tp-live-chip"><span class="tp-live-dot"></span>Changes apply live</div>
+              </div>
+            </div>
+
+            <div class="tp-layout">
+              <div>
+
+                <div class="card tp-section">
+                  <div class="tp-section-head"><div class="ic">🏷️</div><div><h4>Brand identity</h4><span>Your logo and company name, shown across the app</span></div></div>
+                  <div class="tp-brand-row">
+                    <div class="tp-logo-drop" id="tp-logo-drop" onclick="document.getElementById('tp-logo-file').click()">
+                      <span class="ph" id="tp-logo-placeholder">🖼️</span>
+                    </div>
+                    <div class="tp-logo-meta">
+                      <div class="lbl">Logo</div>
+                      <p>PNG or SVG with a transparent background works best. This replaces the ✓ mark in the rail, on session players, and across branded headers.</p>
+                      <input type="file" id="tp-logo-file" accept="image/*" style="display:none;" onchange="ThemeEngine.handleLogoUpload(event)">
+                      <div class="tp-logo-actions">
+                        <button class="tp-mini-btn" onclick="document.getElementById('tp-logo-file').click()">Upload logo</button>
+                        <button class="tp-mini-btn danger" onclick="ThemeEngine.removeLogo()">Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tp-field-group">
+                    <span class="tp-field-label">Company / brand name</span>
+                    <input class="tp-field-input" type="text" id="tp-brand-name" placeholder="e.g. Cozy Cottage Group" oninput="ThemeEngine.setBrandName(this.value)">
+                  </div>
+                  <div class="tp-field-group">
+                    <span class="tp-field-label">Company description</span>
+                    <textarea class="tp-field-input" id="tp-brand-desc" rows="3" placeholder="A line or two shown on your login screen and welcome emails." oninput="ThemeEngine.setBrandDesc(this.value)" style="resize:vertical; font-family:inherit;"></textarea>
+                  </div>
+                </div>
+
+                <div class="card tp-section">
+                  <div class="tp-section-head"><div class="ic">🎬</div><div><h4>Intro / outro video</h4><span>Plays before and after live orientation sessions and AI-built courses</span></div></div>
+                  <div class="tp-brand-row">
+                    <div class="tp-logo-drop" id="tp-intro-drop" onclick="document.getElementById('tp-intro-file').click()">
+                      <span class="ph" id="tp-intro-placeholder">🎬</span>
+                    </div>
+                    <div class="tp-logo-meta">
+                      <div class="lbl">Intro video</div>
+                      <p>MP4, under 60 seconds recommended. Plays automatically at the start of each session.</p>
+                      <input type="file" id="tp-intro-file" accept="video/*" style="display:none;" onchange="ThemeEngine.handleIntroUpload(event)">
+                      <div class="tp-logo-actions">
+                        <button class="tp-mini-btn" onclick="document.getElementById('tp-intro-file').click()">Upload intro</button>
+                        <button class="tp-mini-btn danger" onclick="ThemeEngine.removeIntro()">Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tp-brand-row" style="margin-top:12px;">
+                    <div class="tp-logo-drop" id="tp-outro-drop" onclick="document.getElementById('tp-outro-file').click()">
+                      <span class="ph" id="tp-outro-placeholder">🎬</span>
+                    </div>
+                    <div class="tp-logo-meta">
+                      <div class="lbl">Outro video</div>
+                      <p>Plays at the end of each session — thank-you message, CTA, or next-steps.</p>
+                      <input type="file" id="tp-outro-file" accept="video/*" style="display:none;" onchange="ThemeEngine.handleOutroUpload(event)">
+                      <div class="tp-logo-actions">
+                        <button class="tp-mini-btn" onclick="document.getElementById('tp-outro-file').click()">Upload outro</button>
+                        <button class="tp-mini-btn danger" onclick="ThemeEngine.removeOutro()">Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card tp-section">
+                  <div class="tp-section-head"><div class="ic">🎨</div><div><h4>Color palette</h4><span>Pick your core colors — every shade and tint is generated automatically</span></div></div>
+
+                  <div class="tp-color-row">
+                    <div class="tp-color-info"><b>Primary</b><span>Rail, headers, dark surfaces</span></div>
+                    <div class="tp-color-picker-wrap">
+                      <input class="tp-hex-input" type="text" id="tp-primary-hex" value="#0A1F3A" oninput="ThemeEngine.setFromHex('primary', this.value)">
+                      <input class="tp-swatch" type="color" id="tp-primary-picker" value="#0A1F3A" oninput="ThemeEngine.setFromPicker('primary', this.value)">
+                    </div>
+                  </div>
+                  <div class="tp-color-row">
+                    <div class="tp-color-info"><b>Accent</b><span>Buttons, highlights, active states</span></div>
+                    <div class="tp-color-picker-wrap">
+                      <input class="tp-hex-input" type="text" id="tp-accent-hex" value="#C6A15B" oninput="ThemeEngine.setFromHex('accent', this.value)">
+                      <input class="tp-swatch" type="color" id="tp-accent-picker" value="#C6A15B" oninput="ThemeEngine.setFromPicker('accent', this.value)">
+                    </div>
+                  </div>
+                  <div class="tp-color-row">
+                    <div class="tp-color-info"><b>Background</b><span>Page background and light surfaces</span></div>
+                    <div class="tp-color-picker-wrap">
+                      <input class="tp-hex-input" type="text" id="tp-bg-hex" value="#FAF7F1" oninput="ThemeEngine.setFromHex('background', this.value)">
+                      <input class="tp-swatch" type="color" id="tp-bg-picker" value="#FAF7F1" oninput="ThemeEngine.setFromPicker('background', this.value)">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card tp-section">
+                  <div class="tp-section-head"><div class="ic">✨</div><div><h4>Quick themes</h4><span>Start from a preset, then fine-tune above</span></div></div>
+                  <div class="tp-preset-grid" id="tp-preset-grid">
+                    <div class="tp-preset active" data-preset="default" onclick="ThemeEngine.applyPreset('default')"><div class="tp-preset-swatch"><span style="background:#0A1F3A;"></span><span style="background:#C6A15B;"></span><span style="background:#FAF7F1;"></span></div><div class="tp-preset-name">Navy &amp; Gold</div></div>
+                    <div class="tp-preset" data-preset="ocean" onclick="ThemeEngine.applyPreset('ocean')"><div class="tp-preset-swatch"><span style="background:#0B2E4E;"></span><span style="background:#3FA0C9;"></span><span style="background:#F2F8FA;"></span></div><div class="tp-preset-name">Ocean</div></div>
+                    <div class="tp-preset" data-preset="forest" onclick="ThemeEngine.applyPreset('forest')"><div class="tp-preset-swatch"><span style="background:#12331F;"></span><span style="background:#6FA85A;"></span><span style="background:#F5F8F0;"></span></div><div class="tp-preset-name">Forest</div></div>
+                    <div class="tp-preset" data-preset="sunset" onclick="ThemeEngine.applyPreset('sunset')"><div class="tp-preset-swatch"><span style="background:#3A1220;"></span><span style="background:#E0724A;"></span><span style="background:#FBF3EC;"></span></div><div class="tp-preset-name">Sunset</div></div>
+                    <div class="tp-preset" data-preset="slate" onclick="ThemeEngine.applyPreset('slate')"><div class="tp-preset-swatch"><span style="background:#20242C;"></span><span style="background:#8C93A6;"></span><span style="background:#F5F6F8;"></span></div><div class="tp-preset-name">Slate</div></div>
+                  </div>
+                </div>
+
+                <div class="card tp-section">
+                  <div class="tp-section-head"><div class="ic">Aa</div><div><h4>Typography</h4><span>Choose the headline typeface</span></div></div>
+                  <div class="tp-font-row" id="tp-font-row">
+                    <div class="tp-font-opt active" data-font="fraunces" onclick="ThemeEngine.setFont(this,'fraunces')"><div class="sample" style="font-family:var(--font-display, 'Fraunces', serif);">Aa</div><div class="name">Fraunces (Editorial serif)</div></div>
+                    <div class="tp-font-opt" data-font="inter" onclick="ThemeEngine.setFont(this,'inter')"><div class="sample" style="font-family:'Inter',sans-serif; font-weight:700;">Aa</div><div class="name">Inter (Modern sans)</div></div>
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="tp-side">
+                <div class="tp-preview-label">Live preview</div>
+                <div class="tp-preview-card">
+                  <div class="tp-preview-rail">
+                    <div class="tp-preview-mark" id="tp-preview-mark">✓</div>
+                    <div class="tp-preview-dot active"></div>
+                    <div class="tp-preview-dot"></div>
+                    <div class="tp-preview-dot"></div>
+                  </div>
+                  <div class="tp-preview-main">
+                    <div class="tp-preview-hero">
+                      <b id="tp-preview-brandname">Your Brand</b>
+                      <span class="tp-preview-btn">Get started →</span>
+                    </div>
+                    <div class="tp-preview-card2">
+                      <div class="title">Sample course card</div>
+                      <span class="tp-preview-chip">In progress</span>
+                      <div class="tp-preview-bar"><i></i></div>
+                    </div>
+                  </div>
+                  <div style="clear:both;"></div>
+                </div>
+
+                <div class="card tp-actions-card" style="margin-top:16px;">
+                  <button class="tp-save-btn" onclick="ThemeEngine.save()">💾 Save as default theme</button>
+                  <button class="tp-reset-btn" onclick="ThemeEngine.reset()">↺ Reset to Done defaults</button>
+                  <div class="tp-saved-note" id="tp-saved-note"></div>
+                </div>
+              </div>
+            </div>
+          </div>

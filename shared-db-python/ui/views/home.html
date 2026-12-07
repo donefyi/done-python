@@ -1,0 +1,90 @@
+<div class="app-view active" id="view-home">
+      <div class="main">
+        <div class="topline">
+          <div>
+            <h1 class="page-title">Home</h1>
+            <div class="welcome">Welcome back, Mark!</div>
+          </div>
+          <div class="admin-toggle">
+            <span>Admin view any user</span>
+            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="layout">
+          <div>
+
+            <div class="hero">
+              <div class="hero-text">
+                <div class="hero-eyebrow" id="hh-eyebrow">Your training, this week</div>
+                <h2 id="hh-headline">Loading your next step…</h2>
+                <p id="hh-body"></p>
+                <button class="hero-cta" id="hh-cta" onclick="HomeHero.runCta()">Resume →</button>
+              </div>
+              <div class="hero-ring-wrap">
+                <div class="hero-ring">
+                  <svg viewBox="0 0 128 128" width="128" height="128">
+                    <circle cx="64" cy="64" r="54" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10"></circle>
+                    <circle id="hh-ring-fill" cx="64" cy="64" r="54" fill="none" stroke="var(--gold-300)" stroke-width="10" stroke-linecap="round"
+                      stroke-dasharray="339.3" stroke-dashoffset="339.3" transform="rotate(-90 64 64)"></circle>
+                  </svg>
+                  <div class="center"><b id="hh-ring-pct">···</b><span>Overall</span></div>
+                </div>
+                <div class="hero-streak">
+                  <div class="flame">🔥</div>
+                  <b id="hh-streak">···</b>
+                  <span>day streak</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-strip" id="home-stat-strip">
+              <div class="stat-card" onclick="Home.filterCourses('all')" style="cursor:pointer;"><div class="num" id="hs-total">···</div><div class="lbl">Courses assigned</div></div>
+              <div class="stat-card ok" onclick="Home.filterCourses('done')" style="cursor:pointer;"><div class="num" id="hs-done">···</div><div class="lbl">Completed</div></div>
+              <div class="stat-card warn" onclick="Home.filterCourses('overdue')" style="cursor:pointer;"><div class="num" id="hs-overdue">···</div><div class="lbl">Overdue — needs attention</div></div>
+            </div>
+
+            <div class="card courses-card">
+              <div class="courses-head">
+                <h3>Your courses</h3>
+                <div class="filter-pills" id="home-filter-pills">
+                  <div class="fpill active" onclick="Home.filterCourses('all', this)">All <span id="hp-all">·</span></div>
+                  <div class="fpill" onclick="Home.filterCourses('overdue', this)">Overdue <span id="hp-overdue">·</span></div>
+                  <div class="fpill" onclick="Home.filterCourses('progress', this)">In progress <span id="hp-progress">·</span></div>
+                  <div class="fpill" onclick="Home.filterCourses('done', this)">Complete <span id="hp-done">·</span></div>
+                </div>
+              </div>
+
+              <div id="home-courses-list"><div style="text-align:center; color:var(--ink-400); font-size:12.5px; padding:20px 0;">Loading your courses…</div></div>
+            </div>
+
+          </div>
+
+          <div class="side">
+            <div class="profile-card">
+              <div class="avatar-wrap">
+                <div class="avatar lg">MD</div>
+                <div class="flag-badge">⚑</div>
+              </div>
+              <div class="p-name">Mark Dickinson</div>
+              <div class="p-pills">
+                <div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉ <b>34</b></div>
+                <div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅 <b>1</b></div>
+              </div>
+              <div class="lang-label">Select language</div>
+              <select class="lang-select"><option>English (Default)</option><option>العربية</option><option>Français</option></select>
+            </div>
+            <div class="support-card">
+              <h4>Feeling stuck?</h4>
+              <p>Someone from the team is on hand to help right now.</p>
+              <div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div>
+            </div>
+            <div class="app-card">
+              <div class="lbl">Get the app</div>
+              <div class="app-row"><div class="app-badge"><span class="ic">▶</span>Google Play</div><div class="qr"></div></div>
+              <div class="app-row"><div class="app-badge"><span class="ic">🍎</span>App Store</div><div class="qr"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>

@@ -1,0 +1,123 @@
+<div class="app-view" id="view-wiki">
+      <div class="main">
+
+        <!-- ============ WIKI + UPDATES (integrated) ============ -->
+        <div class="wiki-view active" id="wiki-view-home">
+
+          <div class="wiki-crumb">Academy Wiki</div>
+          <h1 class="gold-title">Academy Wiki &amp; Updates</h1>
+          <p class="page-sub">Everything to help you build and run your Academy, and what's changed on the platform recently — in one place.</p>
+
+          <div class="search-hero">
+            <div class="search-hero-content">
+              <h2>Search the wiki</h2>
+              <p>Answers, how-tos, and platform updates — all searchable from here.</p>
+              <div class="wiki-search-box"><input type="text" placeholder="Search by name…"><button class="sbtn">🔍</button></div>
+            </div>
+          </div>
+
+          <div class="cat-title">Top categories</div>
+          <div class="cat-row">
+            <div class="cat-chip" onclick="Wiki.openArticle('home-overview')">Home</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('my-feed')">My Feed</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('settings-overview')">Settings</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('brand-admin')">Brand Admin</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('training-overview')">Training</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('dept-programs')">Departments &amp; Programs</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('orientation-setup')">Orientation</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('live-verification')">Live Verification</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('live-training')">Live Training</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('daily-briefing')">Daily Briefing</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('checklists')">Checklists</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('certification-journey')">Certification</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('certificate-templates')">Customize Certificate</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('had-a-chat-log')">Had A Chat</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('flag-session')">Flag Session</div>
+            <div class="cat-chip" onclick="Wiki.openArticle('adding-users')">Adding a User</div>
+          </div>
+
+          <div class="integrate-layout">
+            <div>
+              <div class="cat-title">Popular articles</div>
+              <div class="article-grid">
+                <div class="card article-card" onclick="Wiki.openArticle('dept-programs')">
+                  <div class="article-top"><div class="article-ico">🏢</div><div class="article-cat">Programs</div></div>
+                  <h4>How to create departments and programs</h4>
+                  <p>What a department is, what a program contains, and why every session needs a quiz to go live.</p>
+                  <div class="article-meta"><span class="video-tag">▶ 6:24</span><span>Updated Jan 2026</span></div>
+                </div>
+                <div class="card article-card" onclick="Wiki.openArticle('orientation-setup')">
+                  <div class="article-top"><div class="article-ico">🎯</div><div class="article-cat">Orientation</div></div>
+                  <h4>Setting up your first Orientation program</h4>
+                  <p>Structure sessions, attach exams, and control what new hires see on day one.</p>
+                  <div class="article-meta"><span class="video-tag">▶ 4:10</span><span>Updated Dec 2025</span></div>
+                </div>
+                <div class="card article-card" onclick="Wiki.openArticle('live-verification')">
+                  <div class="article-top"><div class="article-ico">✅</div><div class="article-cat">Live Verification</div></div>
+                  <h4>How QR live verification actually works</h4>
+                  <p>The self-check → QR → manager scan flow, and why it replaces paper sign-off.</p>
+                  <div class="article-meta"><span class="video-tag">▶ 3:52</span><span>Updated Jul 2026</span></div>
+                </div>
+                <div class="card article-card" onclick="Wiki.openArticle('flag-session')">
+                  <div class="article-top"><div class="article-ico">🚩</div><div class="article-cat">Flag Session</div></div>
+                  <h4>When and how to flag a session</h4>
+                  <p>Why flags are a coaching tool, not a disciplinary one, and how the redo path works.</p>
+                  <div class="article-meta"><span class="video-tag">▶ 2:47</span><span>Updated Jul 2026</span></div>
+                </div>
+                <div class="card article-card" onclick="Wiki.openArticle('adding-users')">
+                  <div class="article-top"><div class="article-ico">👑</div><div class="article-cat">Adding a User</div></div>
+                  <h4>Adding users, departments &amp; user types</h4>
+                  <p>Bulk imports, individual invites, and how department heads inherit access.</p>
+                  <div class="article-meta"><span class="video-tag">▶ 5:18</span><span>Updated Nov 2025</span></div>
+                </div>
+                <div class="card article-card" onclick="Wiki.openArticle('certificate-templates')">
+                  <div class="article-top"><div class="article-ico">🎓</div><div class="article-cat">Certification</div></div>
+                  <h4>Customizing your certificate templates</h4>
+                  <p>Brand your certificates, set expiry rules, and control auto-renewal reminders.</p>
+                  <div class="article-meta"><span class="video-tag">▶ 3:35</span><span>Updated Oct 2025</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card updates-card">
+              <div class="updates-head"><h3>What's new</h3><button class="suggest-btn">💡 My Suggestions</button></div>
+              <div class="update-item">
+                <div class="update-ico">✓</div>
+                <div class="update-body"><b>Manager Evaluation — exciting update</b><p>Manager Evaluation is now optional and configurable under Evaluation &amp; HR Settings within Location Settings.</p><div class="update-tags"><span class="update-area">Manager Evaluation</span><span class="update-date">02-02-2026</span></div></div>
+              </div>
+              <div class="update-item">
+                <div class="update-ico">📊</div>
+                <div class="update-body"><b>Exciting updates to your Master Dashboard</b><p>Three new functionalities are now accessible directly from your Master Dashboard.</p><div class="update-tags"><span class="update-area">Master Dashboard</span><span class="update-date">07-01-2025</span></div></div>
+              </div>
+              <div class="update-item">
+                <div class="update-ico">🚩</div>
+                <div class="update-body"><b>Flag Session now shows a redo path</b><p>Flagged sessions display a clear "Flagged → Redo → Restored" flow for the team member.</p><div class="update-tags"><span class="update-area">Flag Session</span><span class="update-date">18-07-2026</span></div></div>
+              </div>
+              <div class="update-item">
+                <div class="update-ico">📋</div>
+                <div class="update-body"><b>Daily Briefing popup redesigned</b><p>Recipients now see a real notification card, not a settings summary.</p><div class="update-tags"><span class="update-area">Daily Briefing</span><span class="update-date">16-07-2026</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ ARTICLE DETAIL ============ -->
+        <div class="wiki-view" id="wiki-view-article">
+          <div class="wiki-back-link" onclick="Wiki.switchView('home')">‹ Back to Academy Wiki</div>
+
+          <div class="card article-detail">
+            <h1></h1>
+            <div class="disclaimer"><span class="ic">ℹ️</span><span>The video below is a placeholder. The guided walkthrough below the article is the real, up-to-date way to learn this.</span></div>
+            <div class="article-body"></div>
+            <button class="wiki-tour-btn" id="wiki-tour-btn" style="display:none;"><span class="ic">▶</span>Start guided walkthrough</button>
+            <div class="video-player" id="wiki-video-player">
+              <div class="vp-stage"><div class="vp-play" data-act="play">▶</div></div>
+              <div class="vp-controls"><div class="vp-btn" data-act="play">▶</div><div class="vp-time" data-role="elapsed">0:00</div><div class="vp-scrub"><i></i></div><div class="vp-time" data-role="total">6:24</div><div class="vp-btn" data-act="mute">🔊</div><div class="vp-btn" data-act="full">⛶</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="wiki-back-top" onclick="document.getElementById('app-main').scrollTo({top:0,behavior:'smooth'})">↑</div>
+    </div>

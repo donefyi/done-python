@@ -1,0 +1,40 @@
+<div class="set-view" id="set-view-programsessionmanager">
+            <div class="page-crumb" id="psm-crumb">Settings / Upload Central</div>
+            <div class="page-title-row">
+              <div><h1 id="psm-program-label">Program</h1><p>Every session assigned to this program, in the order learners see them.</p></div>
+              <button class="op-btn-cancel" onclick="ProgramSessionManager.back()">‹ Back</button>
+            </div>
+
+            <div class="psm-layout">
+              <div class="card" style="padding:18px 20px;">
+                <div class="tp-section-head" style="margin-bottom:10px;"><div class="ic">📚</div><div><h4>All sessions</h4><span>Drag into the program, or click +</span></div></div>
+                <div class="si-search" style="margin-bottom:10px;"><span>🔍</span><input type="text" id="psm-master-search" placeholder="Search sessions…" oninput="ProgramSessionManager.render()"></div>
+                <div id="psm-master-rows" class="psm-scroll"></div>
+              </div>
+
+              <div>
+                <button class="tp-mini-btn" style="margin-bottom:10px;" onclick="ProgramSessionManager.startNewHeader()">+ Add section header to program</button>
+
+                <div class="psm-panel">
+                  <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;">
+                    <h3 id="psm-title" style="margin:0; font-family:var(--font-display,'Fraunces',serif); font-weight:500; font-size:17px; color:var(--navy-950);">Sessions in this program</h3>
+                    <span style="font-size:11.5px; color:var(--ink-500,#6b6255);">No. of sessions: <b id="psm-count">0</b></span>
+                  </div>
+                  <div style="font-size:11.5px; color:var(--ink-500,#6b6255); margin-bottom:12px;">Assigned users: <b id="psm-users-count">0</b> <a class="hist-link" onclick="ProgramSessionManager.viewAssignedUsers()" style="cursor:pointer;">View →</a></div>
+
+                  <button class="tp-save-btn" style="width:auto; padding:9px 18px; margin-bottom:12px;" onclick="ProgramSessionManager.save()">Save</button>
+
+                  <div id="psm-entries" class="psm-scroll" ondragover="event.preventDefault()" ondrop="ProgramSessionManager.dropOnContainer(event)"></div>
+
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+                    <span id="psm-sel-count" style="font-size:11.5px; color:var(--ink-500,#6b6255);">0 selected</span>
+                    <div style="display:flex; gap:8px;">
+                      <button class="tp-mini-btn" onclick="ProgramSessionManager.selectAll()">Select all</button>
+                      <button class="si-bulk-btn danger" onclick="ProgramSessionManager.removeSelected()">Remove</button>
+                    </div>
+                  </div>
+                  <span id="psm-save-note" class="tp-saved-note"></span>
+                </div>
+              </div>
+            </div>
+          </div>

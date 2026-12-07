@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DONE — Unified Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/cert-flag-style.css">
+
+</head>
+<body>
+<div class="shell">
+
+  <!-- ===== Shared rail ===== -->
+  <!-- include:layout/rail.html -->
+
+  <div class="app-main" id="app-main">
+
+    <!-- ============================================================
+         VIEW: HOME
+         ============================================================ -->
+    <!-- include:views/home.html -->
+    <!-- /VIEW: HOME -->
+
+    <!-- ============================================================
+         VIEW: MY FEED
+         ============================================================ -->
+    <!-- include:views/feed.html -->
+    <!-- /VIEW: MY FEED -->
+
+    <!-- ============================================================
+         VIEW: SETTINGS
+         ============================================================ -->
+    <!-- include:views/settings.html -->
+    <!-- /VIEW: SETTINGS -->
+
+    <!-- ============================================================
+         VIEW: BRAND ADMIN
+         ============================================================ -->
+    <!-- include:views/brand.html -->
+    <!-- /VIEW: BRAND ADMIN -->
+
+    <!-- ============================================================
+         VIEW: TRAINING (Orientation + AI Course Builder)
+         ============================================================ -->
+    <!-- include:views/training.html -->
+    <!-- /VIEW: TRAINING -->
+
+
+    <!-- ============================================================
+         VIEW: FLAG SESSION
+         ============================================================ -->
+    <!-- include:views/flag.html -->
+    <!-- /VIEW: FLAG SESSION -->
+
+    <!-- ============================================================
+         VIEW: JOB DESCRIPTION
+         ============================================================ -->
+    <!-- include:views/jobdesc.html -->
+    <!-- /VIEW: JOB DESCRIPTION -->
+
+    <!-- ============================================================
+         VIEW: HAD A CHAT — follow-up tracking dashboard
+         ============================================================ -->
+    <!-- include:views/hadachat.html -->
+    <!-- /VIEW: HAD A CHAT -->
+
+    <!-- ============================================================
+         VIEW: MESSAGES — unified inbox
+         ============================================================ -->
+    <!-- include:views/messages.html -->
+    <!-- /VIEW: MESSAGES -->
+
+    <!-- ============================================================
+         VIEW: VERIFICATION CENTER — senior roles only
+         ============================================================ -->
+    <!-- include:views/verification.html -->
+    <!-- /VIEW: VERIFICATION CENTER -->
+
+    <!-- ============================================================
+         VIEW: EVALUATION — dynamically rendered from whatever the
+         admin built in Settings > Evaluation & HR
+         ============================================================ -->
+    <!-- include:views/evaluation.html -->
+    <!-- /VIEW: EVALUATION -->
+
+    <!-- ============================================================
+         VIEW: MASTER DASHBOARD
+         ============================================================ -->
+    <!-- include:views/masterdash.html -->
+    <!-- /VIEW: MASTER DASHBOARD -->
+
+    <!-- ============================================================
+         VIEW: LIVE TRAINING
+         ============================================================ -->
+    <!-- include:views/livetraining.html -->
+    <!-- /VIEW: LIVE TRAINING -->
+
+    <!-- ============================================================
+         VIEW: CERTIFICATIONS
+         ============================================================ -->
+    <!-- include:views/cert.html -->
+    <!-- /VIEW: CERTIFICATIONS -->
+
+    <!-- ============================================================
+         VIEW: ACADEMY WIKI
+         ============================================================ -->
+    <!-- include:views/wiki.html -->
+    <!-- /VIEW: ACADEMY WIKI -->
+
+    <!-- ============================================================
+         VIEW: CHECKLISTS — integrated from the standalone build,
+         approved and shipped by Mark. Follows the #view-settings
+         flex-row-of-columns pattern (see CSS above), not the simple
+         .main-wrapped single-column pattern most other views use.
+         ============================================================ -->
+    <!-- include:views/checklists.html -->
+
+<!-- include:layout/overlays.html -->
+<!-- done-logout -->
+<script src="assets/browser-storage.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

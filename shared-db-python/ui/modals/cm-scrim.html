@@ -1,0 +1,76 @@
+<div class="gm-scrim" id="cm-scrim">
+  <div class="gm-modal" style="max-width:800px;">
+    <div class="gm-head">
+      <div class="gm-head-title"><div class="ic">🎉</div><span>Send a Commendation</span></div>
+      <div class="gm-close" onclick="Modals.close('commend')">✕</div>
+    </div>
+    <div class="gm-body">
+      <div class="cm-field-grid">
+        <div>
+          <span class="gm-field-label">Departments</span>
+          <div class="cm-multiselect">Select options <span class="car">▾</span></div>
+          <div class="cm-chip-row"><div class="cm-ms-chip">Front of House <span class="x">✕</span></div></div>
+        </div>
+        <div>
+          <span class="gm-field-label">Users</span>
+          <div class="cm-multiselect">Select options <span class="car">▾</span></div>
+          <div class="cm-chip-row"><div class="cm-ms-chip">Sulith Arachchige <span class="x">✕</span></div></div>
+        </div>
+      </div>
+
+      <div class="gm-msg-card">
+        <span class="gm-field-label">Message</span>
+        <textarea placeholder="Share great news…" id="cm-msg"></textarea>
+        <div class="gm-msg-foot">
+          <div style="display:flex; gap:10px; color:var(--ink-400); font-size:15px;">😊 🎉 👏</div>
+          <button class="gm-send-btn" onclick="Modals.sendCommendation()">Send Commendation</button>
+        </div>
+      </div>
+
+      <div class="cm-surface-note">
+        <span class="ic">🔔</span>
+        <span>Once sent, this shows up for them in <b>Messages</b>, as a <b>Notification</b>, and as a post on <b>My Feed</b> — instantly.</span>
+      </div>
+
+      <div class="cm-preview-strip">
+        <div class="cm-preview-card">
+          <div class="cm-preview-label">In Messages</div>
+          <div class="cm-pv-msg-row"><div class="a"></div><div><b>Diana Jane Buan</b><span>Dear Sulith, I would…</span></div></div>
+        </div>
+        <div class="cm-preview-card">
+          <div class="cm-preview-label">As a Notification</div>
+          <div class="cm-pv-notif"><span class="ic">🎉</span><span>You've received a Commendation</span></div>
+        </div>
+        <div class="cm-preview-card">
+          <div class="cm-preview-label">On My Feed</div>
+          <div class="cm-pv-feed"><div class="a" style="width:22px; height:22px; border-radius:50%; background:linear-gradient(155deg,var(--gold-300),var(--gold-600));"></div><span class="badge">🎉 Commendation</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gm-log-section">
+      <div class="gm-log-head">
+        <h3>Recent Commendations</h3>
+        <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+          <div class="cm-show-entries">Show <select><option>10</option><option>25</option><option>50</option></select> entries</div>
+          <div class="cm-log-search">🔍<input type="text" placeholder="Search…"></div>
+        </div>
+      </div>
+
+      <table class="cm-log-table">
+        <thead><tr><th>#</th><th>Sent to <span class="sort">▲▼</span></th><th>Sent by</th><th>Subject</th><th>Content</th><th>Date</th></tr></thead>
+        <tbody id="cm-log-body">
+          <tr><td>1</td><td><div class="cm-log-person"><div class="a">SA</div>Sulith Arachchige</div></td><td>Diana Jane Buan</td><td><span class="cm-log-subject">Commendation</span></td><td class="cm-log-content">Dear Sulith, I would… <a href="#">Read More</a></td><td class="cm-log-date">2026-07-16 07:13:24</td></tr>
+          <tr><td>2</td><td><div class="cm-log-person"><div class="a">JA</div>John Allan Alcantara</div></td><td>Diana Jane Buan</td><td><span class="cm-log-subject">Commendation</span></td><td class="cm-log-content">Dear Shryana, Thank you… <a href="#">Read More</a></td><td class="cm-log-date">2026-07-16 07:04:03</td></tr>
+          <tr><td>3</td><td><div class="cm-log-person"><div class="a">MF</div>Menchie S. Francisco</div></td><td>Diana Jane Buan</td><td><span class="cm-log-subject">Commendation</span></td><td class="cm-log-content">Dear Menchie, I just… <a href="#">Read More</a></td><td class="cm-log-date">2026-07-16 06:46:53</td></tr>
+          <tr><td>4</td><td><div class="cm-log-person"><div class="a">MM</div>Mahmoud Mosaad</div></td><td>Jazar Ousmand</td><td><span class="cm-log-subject chat">Had a chat</span></td><td class="cm-log-content">Dear Mahmoud, As… <a href="#">Read More</a></td><td class="cm-log-date">2026-07-14 09:27:08</td></tr>
+        </tbody>
+      </table>
+
+      <div class="cm-log-foot">
+        <span>Showing 1 to 4 of 128 entries</span>
+        <div class="cm-pager"><span>‹</span><span class="active">1</span><span>2</span><span>3</span><span>›</span></div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,119 @@
+<div class="set-view" id="set-view-hr">
+            <div class="page-crumb">Settings / Evaluation &amp; HR</div>
+            <div class="page-title-row"><div><h1>Evaluation &amp; HR</h1><p>Everything that controls how evaluations, ideas, and HR routing work together.</p></div></div>
+
+            <div class="hrx-tab-row">
+              <button class="hrx-tab active" onclick="HrEval.setTab(this,'routing')">Routing &amp; Controls</button>
+              <button class="hrx-tab" onclick="HrEval.setTab(this,'permissions')">Email Permissions</button>
+              <button class="hrx-tab" onclick="HrEval.setTab(this,'ethnicity')">Ethnic Groups</button>
+              <button class="hrx-tab" onclick="HrEval.setTab(this,'evaluations')">Evaluations</button>
+              <button class="hrx-tab" onclick="HrEval.setTab(this,'custom')">Custom &amp; On-Demand</button>
+            </div>
+
+            <!-- Routing & Controls -->
+            <div class="hrx-panel active" id="hrx-panel-routing">
+              <div class="card hrx-card">
+                <h3 class="hrx-group-title">📧 Where things get routed</h3>
+                <p class="hrx-group-desc">Who receives ideas and HR activity, and under what name.</p>
+                <div class="op-form-grid">
+                  <div><span class="op-field-label">GM Email — receives all ideas</span><input class="op-input" type="text" id="hrx-gm-email" value="mark@done.fyi"><span style="font-size:10.5px; color:var(--ink-400);">Multiple emails can be added with a comma</span></div>
+                  <div><span class="op-field-label">GM Name</span><input class="op-input" type="text" id="hrx-gm-name" value="Mark"></div>
+                </div>
+                <div style="margin-top:16px;"><span class="op-field-label">HR activity control — email that receives a copy of all HR activity</span><input class="op-input" type="text" id="hrx-hr-email" value="mark@done.fyi" style="max-width:420px;"></div>
+                <button class="hrx-update-btn" onclick="HrEval.saveRouting()">Save settings</button>
+              </div>
+
+              <div class="card hrx-card">
+                <h3 class="hrx-group-title">🎛 Evaluation controls</h3>
+                <p class="hrx-group-desc">What's switched on across the certification and evaluation process.</p>
+                <div class="hrx-row"><div><div class="hrx-row-label">Manager evaluation</div><div class="hrx-row-sub">Let managers submit an evaluation alongside the user's own</div></div><label class="switch"><input type="checkbox" id="hrx-mgr-eval" checked onchange="HrEval.saveControls()"><span class="slider"></span></label></div>
+                <div class="hrx-row"><div><div class="hrx-row-label">Include Product in certification</div><div class="hrx-row-sub">Product knowledge counts toward certification status</div></div><label class="switch"><input type="checkbox" id="hrx-incl-product" onchange="HrEval.saveControls()"><span class="slider"></span></label></div>
+                <div class="hrx-row"><div><div class="hrx-row-label">Include Advanced in certification</div><div class="hrx-row-sub">Advanced programs count toward certification status</div></div><label class="switch"><input type="checkbox" id="hrx-incl-advanced" onchange="HrEval.saveControls()"><span class="slider"></span></label></div>
+                <div class="hrx-row"><div><div class="hrx-row-label">Include Admin in reports</div><div class="hrx-row-sub">Admin-tier accounts appear in performance reporting</div></div><label class="switch"><input type="checkbox" id="hrx-incl-admin" onchange="HrEval.saveControls()"><span class="slider"></span></label></div>
+                <div class="hrx-row"><div><div class="hrx-row-label">Allow anonymous ideas</div><div class="hrx-row-sub">Lets users hide their name when submitting an idea. Turn off to require every idea show who submitted it.</div></div><label class="switch"><input type="checkbox" id="hrx-anon-ideas" checked onchange="HrEval.saveControls()"><span class="slider"></span></label></div>
+              </div>
+            </div>
+
+            <!-- Email Permissions -->
+            <div class="hrx-panel" id="hrx-panel-permissions">
+              <div class="card hrx-card">
+                <h3 class="hrx-group-title">✉️ Who can compose &amp; send email from their Academy Mail Box</h3>
+                <p class="hrx-group-desc">Toggle per role. Changes apply immediately.</p>
+                <div class="hrx-perm-grid" id="hrx-perm-grid"></div>
+                <button class="hrx-update-btn" onclick="HrEval.savePermissions()">Save settings</button>
+              </div>
+            </div>
+
+            <!-- Ethnic Groups -->
+            <div class="hrx-panel" id="hrx-panel-ethnicity">
+              <div class="card hrx-card">
+                <h3 class="hrx-group-title">🌍 Ethnic Group Settings</h3>
+                <p class="hrx-group-desc">Create the ethnic groups you'd like to measure in your team survey — for example: African, Asian, European, North American, South American, Oceania.</p>
+                <button class="hrx-add-btn" onclick="HrEval.addEthnicity()">+ Add More</button>
+                <table class="hrx-eth-table">
+                  <thead><tr><th>#</th><th>Ethnicity Group</th><th>Select all <input type="checkbox" id="hrx-eth-selectall" onchange="HrEval.toggleAllEthnicity(this)" style="margin-left:6px; accent-color:var(--gold-600);"></th><th>Action</th></tr></thead>
+                  <tbody id="hrx-eth-tbody"></tbody>
+                </table>
+                <button class="hrx-update-btn" onclick="HrEval.saveEthnicity()">Update</button>
+              </div>
+            </div>
+
+            <!-- Evaluations -->
+            <div class="hrx-panel" id="hrx-panel-evaluations">
+              <div class="card hrx-card" style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+                <div><b style="display:block; font-family:var(--font-display, 'Fraunces', serif); font-size:14px; color:var(--navy-950);">📝 Default Evaluation</b><span style="font-size:11.5px; color:var(--ink-400);">What every employee gets unless a department or program overrides it.</span></div>
+                <button class="op-btn-primary" onclick="EvalBuilder.open('default')">Edit Default Evaluation →</button>
+              </div>
+              <div class="card hrx-card">
+                <h3 class="hrx-group-title">📋 Department &amp; program evaluations</h3>
+                <p class="hrx-group-desc">Which evaluation applies where — leave on Default, or assign a custom one.</p>
+                <div style="overflow-x:auto;">
+                  <table class="hrx-eval-table">
+                    <thead><tr><th>Department</th><th>Program</th><th>Default</th><th>Custom</th></tr></thead>
+                    <tbody>
+                      <tr><td>Business Development</td><td>Business Development Director</td><td><input type="checkbox" style="accent-color:var(--gold-600);"></td><td><select><option>Management Evaluation</option><option>Default</option></select></td></tr>
+                      <tr><td>Customer Excellence</td><td>Chief Customer Excellence Officer</td><td><input type="checkbox" checked style="accent-color:var(--gold-600);"></td><td><select><option>Default</option></select></td></tr>
+                      <tr><td>Discovering Done</td><td>Discovering done</td><td><input type="checkbox" checked style="accent-color:var(--gold-600);"></td><td><select><option>Default</option></select></td></tr>
+                      <tr><td>Done Team — The Way We Work</td><td>Done Team</td><td><input type="checkbox" checked style="accent-color:var(--gold-600);"></td><td><select><option>Default</option></select></td></tr>
+                      <tr><td>Front of House Operations</td><td>Guest Reception Excellence Program</td><td><input type="checkbox" checked style="accent-color:var(--gold-600);"></td><td><select><option>Default</option></select></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Custom & On-Demand -->
+            <div class="hrx-panel" id="hrx-panel-custom">
+              <div class="card hrx-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <h3 class="hrx-group-title" style="margin:0;">🗂 Custom evaluations</h3>
+                  <button class="op-btn-secondary" onclick="EvalBuilder.open('new')">+ Create Custom Evaluation</button>
+                </div>
+                <div style="overflow-x:auto;">
+                  <table class="hrx-eval-table">
+                    <thead><tr><th>Evaluation title</th><th>Departments</th><th>Programs</th><th>Creator</th><th></th></tr></thead>
+                    <tbody id="hrx-custom-eval-tbody">
+                      <tr><td class="op-title-link" style="color:var(--gold-600); font-weight:700; cursor:pointer;" onclick="EvalBuilder.open('gm')">General Manager Evaluation</td><td>—</td><td>—</td><td>Harry Winston</td><td><span class="op-mini danger" onclick="DeleteLog.softDelete('Evaluation & HR — template', 'General Manager Evaluation', 'Created by Harry Winston'); this.closest('tr').remove()">🗑</span></td></tr>
+                      <tr><td class="op-title-link" style="color:var(--gold-600); font-weight:700; cursor:pointer;" onclick="EvalBuilder.open('mgmt')">Management Evaluation</td><td>Discovering Done, Business Development</td><td>Discovering done, Business Development Director</td><td>Harry Winston</td><td><span class="op-mini danger" onclick="DeleteLog.softDelete('Evaluation & HR — template', 'Management Evaluation', 'Created by Harry Winston'); this.closest('tr').remove()">🗑</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card hrx-card">
+                <h3 class="hrx-group-title">⏱ Evaluation on demand</h3>
+                <div style="overflow-x:auto;">
+                  <table class="hrx-eval-table">
+                    <thead><tr><th>Evaluation title</th><th>Departments</th><th>Programs</th><th>Creator</th><th></th></tr></thead>
+                    <tbody>
+                      <tr><td class="op-title-link" style="color:var(--gold-600); font-weight:700; cursor:pointer;">Evaluation on demand</td><td>Discovering Done</td><td>Discovering Done</td><td>raj Chouhan</td><td><span class="op-mini danger" onclick="DeleteLog.softDelete('Evaluation & HR — template', 'Evaluation on demand', 'Created by raj Chouhan'); this.closest('tr').remove()">🗑</span></td></tr>
+                      <tr><td class="op-title-link" style="color:var(--gold-600); font-weight:700; cursor:pointer;">Six-monthly evaluation</td><td>Done Team, Discovering Done, Business Dev.</td><td>Done Team, Discovering Done, Business Development Director</td><td>Harry Winston</td><td><span class="op-mini danger" onclick="DeleteLog.softDelete('Evaluation & HR — template', 'Six-monthly evaluation', 'Created by Harry Winston'); this.closest('tr').remove()">🗑</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card" style="padding:16px 20px; background:var(--gold-100); border-color:var(--gold-300);">
+                <b style="display:block; color:var(--navy-950); font-size:13px; margin-bottom:4px;">📌 A note on exam grade settings</b>
+                <span style="font-size:11.5px; color:var(--ink-600); line-height:1.6;">Passing grades and minimum question counts (Orientation, Programs, Advanced, Product, Event, Mission Vision, Accreditation) are account-wide defaults rather than HR/Evaluation settings — they belong in the <b>Master Dashboard Settings</b>, which hasn't been built yet in this prototype. They'll live there once that's underway, not duplicated here.</span>
+              </div>
+            </div>
+          </div>

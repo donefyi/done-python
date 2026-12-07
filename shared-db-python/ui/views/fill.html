@@ -1,0 +1,50 @@
+<div class="view active" id="view-fill">
+
+        <div id="fill-today-panel">
+          <p style="font-size:12.5px; color:var(--ink-400); margin:-8px 0 18px;">Assigned to you, right now — nothing to search for, nothing to remember to open.</p>
+          <div class="today-grid" id="todayGrid"></div>
+        </div>
+
+        <div id="fill-runner-panel" style="display:none;">
+          <span class="runner-back" onclick="Checklists.backToToday()">← My checklists today</span>
+          <div class="card runner-head">
+            <div class="runner-head-top">
+              <div>
+                <div class="tpl-dept" id="r-dept"></div>
+                <h2 id="r-name"></h2>
+                <p id="r-due"></p>
+              </div>
+              <span class="type-tag" id="r-typetag"></span>
+            </div>
+            <div class="runner-progress-track"><div class="runner-progress-fill" id="r-progfill" style="width:0%;"></div></div>
+            <div class="runner-progress-label"><span id="r-progtext">0 of 0 complete</span><span id="r-flagtext"></span></div>
+          </div>
+
+          <div id="r-items"></div>
+
+          <div class="runner-foot">
+            <button class="btn-dark" id="r-submit-btn" onclick="Checklists.submitRun()" disabled>Submit Checklist</button>
+          </div>
+        </div>
+
+        <div id="fill-results-panel" style="display:none;">
+          <div class="card" style="padding:36px 30px;">
+            <div class="results-wrap">
+              <div class="results-icon" id="res-icon">✓</div>
+              <h2 id="res-title"></h2>
+              <p id="res-sub"></p>
+              <div class="results-stats">
+                <div class="results-stat"><b id="res-done"></b><span>Completed</span></div>
+                <div class="results-stat"><b id="res-time"></b><span>Time taken</span></div>
+                <div class="results-stat"><b id="res-flags"></b><span>Flagged</span></div>
+              </div>
+              <div class="results-flags" id="res-flags-list" style="display:none;">
+                <h5>Flagged for review</h5>
+                <div id="res-flags-rows"></div>
+              </div>
+              <button class="btn-dark" onclick="Checklists.backToToday()">Back to My Checklists</button>
+            </div>
+          </div>
+        </div>
+
+      </div>

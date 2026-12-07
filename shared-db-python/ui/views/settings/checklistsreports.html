@@ -1,0 +1,21 @@
+<div class="set-view" id="set-view-checklistsreports">
+            <div class="page-crumb">Settings / Checklists / Reports</div>
+            <div class="page-title-row"><div><h1>Checklist Reports</h1><p>Every run, every department — completion rates and flags at a glance.</p></div><button class="op-btn-primary" style="background:var(--navy-950);" onclick="App.switchView('checklists')">Open full Checklists app ↗</button></div>
+
+            <div style="display:flex; gap:8px; margin-bottom:16px;">
+              <div class="type-pill active" data-days="1" onclick="ChecklistAdmin.setReportsPeriod(1, this)" style="flex:none; padding:9px 18px;">Today</div>
+              <div class="type-pill" data-days="7" onclick="ChecklistAdmin.setReportsPeriod(7, this)" style="flex:none; padding:9px 18px;">This week</div>
+              <div class="type-pill" data-days="30" onclick="ChecklistAdmin.setReportsPeriod(30, this)" style="flex:none; padding:9px 18px;">This month</div>
+            </div>
+
+            <div id="cka-rp-stats" style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px;"></div>
+
+            <div class="card" style="padding:14px 16px;">
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th>Checklist</th><th>Department</th><th>Assigned to</th><th>Status</th><th>Completed</th><th>Flags</th></tr></thead>
+                  <tbody id="cka-rp-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>

@@ -1,0 +1,106 @@
+<div class="app-view" id="view-flag">
+      <div class="main">
+        <div class="layout">
+          <div>
+
+            <div class="crumb">⚑ Supervisor action</div>
+            <h1 class="gold-title">Flag Session</h1>
+            <p class="page-sub">Flags pause a team member's access until they redo the session. This isn't a penalty — it's a fast, kind way to close a skill gap before it becomes a habit. <b>Be specific in your comment</b>, so the redo actually fixes the right thing.</p>
+
+            <div class="card section-card">
+              <div class="section-head"><div class="ic">👤</div><div><h4>Who &amp; what</h4><span>Choose the user and the session to flag</span></div></div>
+              <div class="field-group">
+                <span class="field-label">User</span>
+                <select class="field-input" id="f-user"><option>— Select user —</option><option>Sally Rowe</option><option>Peter Cowan</option><option>Harry Lime</option></select>
+              </div>
+              <div class="field-group">
+                <span class="field-label">Flag type</span>
+                <div class="flag-type-row" id="f-type-row">
+                  <div class="flag-type-chip active" data-type="Missed steps">Missed steps</div>
+                  <div class="flag-type-chip" data-type="Below standard">Below standard</div>
+                  <div class="flag-type-chip" data-type="Needs coaching">Needs coaching</div>
+                  <div class="flag-type-chip" data-type="Safety concern">Safety concern</div>
+                </div>
+              </div>
+              <div class="field-group">
+                <span class="field-label">Session</span>
+                <select class="field-input" id="f-session"><option>— Select session —</option><option>Learning our software Orientation</option><option>Truffle Fries — Starters</option><option>Daily Briefing Standards</option></select>
+              </div>
+            </div>
+
+            <div class="card section-card">
+              <div class="section-head"><div class="ic">📝</div><div><h4>What happened</h4><span>Be specific — this becomes the redo checklist</span></div></div>
+              <div class="grid2">
+                <div class="field-group">
+                  <span class="field-label">Comment</span>
+                  <textarea class="field-input" id="f-comment" placeholder="What exactly needs to improve?"></textarea>
+                </div>
+                <div class="field-group">
+                  <span class="field-label">Attach a photo (optional)</span>
+                  <div class="dropzone"><span class="ic">📷</span><span>Drop image here</span></div>
+                </div>
+              </div>
+              <div class="field-group">
+                <span class="field-label">Remind me on</span>
+                <input class="field-input" type="date" style="max-width:200px;" id="f-remind">
+              </div>
+            </div>
+
+            <div class="card section-card">
+              <div class="section-head"><div class="ic">💬</div><div><h4>Message to the team member</h4><span>Shown to them directly — keep it constructive</span></div></div>
+              <textarea class="field-input" id="f-message" placeholder="e.g. Let's redo this together — I'll walk you through the steps you missed."></textarea>
+            </div>
+
+            <div class="card save-row">
+              <div class="warn-note"><span class="d"></span>Their access pauses the moment this is saved.</div>
+              <button class="save-btn" onclick="Flag.raiseFlag()">⚑ Raise Flag</button>
+            </div>
+
+          </div>
+
+          <div class="side">
+            <div class="preview-label">Preview — what they'll see</div>
+            <div class="flag-card">
+              <div class="flag-head">
+                <div class="flag-head-row">
+                  <div class="ic">⚑</div>
+                  <div><h2>Performance Flag</h2><div class="sub">Raised by Mark Dickinson · Today</div></div>
+                </div>
+              </div>
+
+              <div class="flag-body">
+                <div class="fb-block">
+                  <div class="pt">Session to redo</div>
+                  <div class="fb-session-chip">🎯 <span id="pv-session">Learning our software Orientation</span></div>
+                </div>
+                <div class="fb-block">
+                  <div class="pt">Reason</div>
+                  <div class="fb-type-chip" id="pv-type">Missed steps</div>
+                </div>
+                <div class="fb-block">
+                  <div class="pt">Note from your supervisor</div>
+                  <div class="fb-note" id="pv-message">Let's redo this together — I'll walk you through the steps you missed.<span class="fb-from">— Mark Dickinson</span></div>
+                </div>
+
+                <div class="lock-banner">
+                  <div class="ic">🔒</div>
+                  <div><b>Access paused</b><span>This is temporary — complete the redo below and you're straight back in.</span></div>
+                </div>
+
+                <div class="flow-steps">
+                  <div class="flow-step done"><div class="fs-dot">⚑</div><span>Flagged</span></div>
+                  <div class="flow-line"></div>
+                  <div class="flow-step next"><div class="fs-dot">▶</div><span>Redo Session</span></div>
+                  <div class="flow-line"></div>
+                  <div class="flow-step locked"><div class="fs-dot">🔓</div><span>Access Restored</span></div>
+                </div>
+
+                <button class="redo-btn">▶ Redo Session Now</button>
+              </div>
+
+              <div class="flag-foot"><span class="remind">We'll check in again on <b id="pv-remind">—</b></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>

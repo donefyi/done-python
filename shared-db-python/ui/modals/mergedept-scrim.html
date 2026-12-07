@@ -1,0 +1,17 @@
+<div class="gm-scrim" id="mergedept-scrim">
+  <div class="gm-modal" style="max-width:480px;">
+    <div class="gm-head">
+      <div class="gm-head-title"><span>Merge Departments</span></div>
+      <div class="gm-close" onclick="Modals.close('mergedept')">✕</div>
+    </div>
+    <div class="gm-body">
+      <p style="font-size:12.5px; color:var(--ink-500,#6b6255); margin:0 0 14px;">Select two or more departments. Their programs combine into one department — nothing is deleted.</p>
+      <div id="dm-merge-list" style="max-height:220px; overflow-y:auto; margin-bottom:14px;"></div>
+      <div class="tp-field-group"><span class="tp-field-label">New department name</span><input class="tp-field-input" type="text" id="dm-merge-name" placeholder="Leave blank to keep the first department's name"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button class="tp-reset-btn" onclick="Modals.close('mergedept')">Cancel</button>
+        <button class="gm-send-btn" onclick="Departments.confirmMerge()">Merge</button>
+      </div>
+    </div>
+  </div>
+</div>

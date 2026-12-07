@@ -1,0 +1,486 @@
+<div class="app-view" id="view-livetraining">
+      <div class="main">
+
+        <h1 class="gold-title">Live Training</h1>
+
+        <div class="lt-tabs">
+          <button class="lt-tab active" data-tab="calendar" onclick="LiveTraining.switchView(this,'calendar')">Calendar</button>
+          <button class="lt-tab" data-tab="create" onclick="LiveTraining.switchView(this,'create')"><span class="lt-tab-dot" style="background:var(--gold-500);"></span>Create Session</button>
+          <button class="lt-tab" data-tab="sessionslist" onclick="LiveTraining.switchView(this,'sessionslist')"><span class="lt-tab-dot" style="background:var(--gold-500);"></span>Live sessions list</button>
+          <button class="lt-tab" data-tab="briefing" onclick="LiveTraining.switchView(this,'briefing')"><span class="lt-tab-dot" style="background:var(--briefing-500);"></span>Daily Briefing</button>
+          <button class="lt-tab" data-tab="instantquiz" onclick="LiveTraining.switchView(this,'instantquiz')"><span class="lt-tab-dot" style="background:var(--quiz-500);"></span>Instant Quiz</button>
+        </div>
+
+        <!-- ============ CALENDAR VIEW ============ -->
+        <div class="lt-view active" id="lt-view-calendar">
+          <div class="cal-layout">
+            <div>
+              <div class="card cal-head">
+                <div class="cal-nav"><div class="cal-arrow" onclick="LiveTraining.navMonth(-1)">‹</div><h3 id="lt-cal-month">August 2026</h3><div class="cal-arrow" onclick="LiveTraining.navMonth(1)">›</div></div>
+                <div class="cal-view-toggle"><div class="cvt-btn active" onclick="LiveTraining.toggleCalView(this,'month')">Month</div><div class="cvt-btn" onclick="LiveTraining.toggleCalView(this,'agenda')">Agenda</div></div>
+                <button class="new-session-btn" onclick="LiveTraining.open('create')">⊕ New Session</button>
+              </div>
+
+              <div class="card cal-grid" id="lt-cal-grid-card">
+                <div class="cal-legend-row" id="lt-cal-legend">
+                  <span class="cal-legend-item"><span class="cal-dot session"></span>Live Training</span>
+                  <span class="cal-legend-item"><span class="cal-dot briefing"></span>Daily Briefing</span>
+                  <span class="cal-legend-item"><span class="cal-dot quiz"></span>Instant Quiz</span>
+                </div>
+                <div class="cal-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                <div class="cal-days" id="lt-cal-days"></div>
+              </div>
+            </div>
+
+            <div class="card agenda-card">
+              <h4>Upcoming sessions</h4>
+              <div id="lt-agenda-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ DAILY BRIEFING VIEW (moved here from the sidebar) ============ -->
+        <div class="lt-view" id="lt-view-briefing">
+          <div style="display:grid; grid-template-columns:1fr 380px; gap:22px; align-items:start;">
+            <div>
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">📝</div><div><h4>Important notes for today</h4><span>Shown at the top of the briefing</span></div></div></div>
+                <textarea class="field-input" id="brf-notes" placeholder="Type today's key message…" style="min-height:100px;" oninput="LiveTraining.updateBriefingPreview()"></textarea>
+                <div class="record-row">
+                  <button class="rec-btn record" onclick="Briefing.record()">● Record</button>
+                  <button class="rec-btn pause" onclick="Briefing.pause()">Pause</button>
+                  <button class="rec-btn stop" onclick="Briefing.stop()">Stop</button>
+                  <div class="rec-status" id="brief-rec-status" style="display:none;"><span class="dot"></span><span id="brief-rec-text">Recording — 00:00</span></div>
+                </div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">📅</div><div><h4>Number of bookings</h4><span>Today's covers</span></div></div></div>
+                <input class="field-input" type="number" id="brf-bookings" placeholder="e.g. 128" style="max-width:180px;" oninput="LiveTraining.updateBriefingPreview()">
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">⭐</div><div><h4>Star of the day</h4><span>Recognise someone on shift</span></div></div></div>
+                <select class="field-input" id="brf-star" onchange="LiveTraining.updateBriefingPreview()"><option value="">— Select user —</option><option>Sally Rowe</option><option>Peter Cowan</option><option>Harry Lime</option></select>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">🍽</div><div><h4>Specials &amp; upsell</h4><span>Featured items for today</span></div></div></div>
+                <div class="grid2" id="brief-specials-grid">
+                  <div class="field-group"><span class="field-label">Select item</span><select class="field-input brf-special-sel" onchange="LiveTraining.updateBriefingPreview()"><option value="">— select item —</option><option>Truffle Fries</option><option>Prawn Cocktail</option></select></div>
+                  <div class="field-group"><span class="field-label">Any other specials</span><input class="field-input brf-special-txt" type="text" placeholder="Type a special…" oninput="LiveTraining.updateBriefingPreview()"></div>
+                </div>
+                <div class="add-row"><div class="add-btn" onclick="Briefing.addRow('specials')">+</div><span style="font-size:11.5px; color:var(--ink-400);">Add another special</span></div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">⚠️</div><div><h4>Missing items</h4><span>86'd items the floor should know</span></div></div></div>
+                <div class="grid2" id="brief-missing-grid">
+                  <div class="field-group"><span class="field-label">Missing items</span><select class="field-input brf-missing-sel" onchange="LiveTraining.updateBriefingPreview()"><option value="">— select item —</option></select></div>
+                  <div class="field-group"><span class="field-label">Or add any other</span><input class="field-input brf-missing-txt" type="text" placeholder="Type an item…" oninput="LiveTraining.updateBriefingPreview()"></div>
+                </div>
+                <div class="add-row"><div class="add-btn" onclick="Briefing.addRow('missing')">+</div><span style="font-size:11.5px; color:var(--ink-400);">Add another item</span></div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">👑</div><div><h4>VIPs</h4><span>Guests the team should look out for</span></div></div></div>
+                <div class="vip-rows" id="brief-vip-rows">
+                  <div class="vip-row">
+                    <input class="field-input vip-name" type="text" placeholder="Name" oninput="LiveTraining.updateBriefingPreview()">
+                    <input class="field-input" type="text" placeholder="Special comment">
+                    <input class="field-input vip-tno" type="text" placeholder="T. No" oninput="LiveTraining.updateBriefingPreview()">
+                    <input class="field-input vip-pax" type="text" placeholder="PAX" oninput="LiveTraining.updateBriefingPreview()">
+                  </div>
+                </div>
+                <div class="add-row"><div class="add-btn" onclick="Briefing.addRow('vip')">+</div><span style="font-size:11.5px; color:var(--ink-400);">Add another VIP · attach photo</span></div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">📎</div><div><h4>Company information</h4><span>Attach a document if needed</span></div></div></div>
+                <div class="field-group"><input class="field-input" id="brf-file-note" type="text" placeholder="Note or link" oninput="LiveTraining.updateBriefingPreview()"></div>
+                <div class="file-row"><input class="field-input" id="brf-file-name" type="text" placeholder="No file chosen" readonly><button class="file-btn" onclick="App.stub('File upload')">Choose File</button></div>
+              </div>
+
+              <div class="card section-card">
+                <div class="who-title">Who?</div>
+                <div class="grid2">
+                  <div class="field-group"><span class="field-label">Brand</span><select class="field-input"><option>Select options</option></select></div>
+                  <div class="field-group"><span class="field-label">Country</span><select class="field-input"><option>Select options</option></select></div>
+                  <div class="field-group"><span class="field-label">Location</span><select class="field-input"><option>Select options</option></select></div>
+                  <div class="field-group"><span class="field-label">Departments</span><select class="field-input"><option>Select options</option></select></div>
+                  <div class="field-group"><span class="field-label">Users</span><select class="field-input"><option>Select options</option></select></div>
+                  <div class="field-group"><span class="field-label">User type</span><select class="field-input"><option>Select options</option></select></div>
+                </div>
+                <span class="field-label" style="margin-top:6px;">Selected users</span>
+                <div class="selected-users">
+                  <div class="su-chip">Front of House ✕</div>
+                  <div class="su-chip">Back of House ✕</div>
+                  <div class="su-chip">+40 more</div>
+                </div>
+              </div>
+
+              <div class="card when-row">
+                <div>
+                  <div class="who-title" style="margin-bottom:8px;">When?</div>
+                  <div class="radio-set">
+                    <span>Go live now</span>
+                    <label><input type="radio" name="golive" id="brief-golive-yes" checked onchange="Briefing.toggleGoLive()">Yes</label>
+                    <label><input type="radio" name="golive" id="brief-golive-no" onchange="Briefing.toggleGoLive()">No</label>
+                  </div>
+                  <div class="field-group" id="brf-date-row" style="display:none; margin-top:10px;"><span class="field-label">Date</span><input type="date" class="field-input" id="brf-date" style="max-width:200px;"></div>
+                </div>
+                <button class="send-btn" id="brief-send-btn" onclick="LiveTraining.publishBriefing()">SEND</button>
+              </div>
+            </div>
+
+            <div class="side">
+              <div class="preview-label">Preview — what recipients see</div>
+              <div class="popup-card">
+                <div class="popup-head">
+                  <div class="popup-head-row">
+                    <div>
+                      <h2>☀️ Daily Briefing</h2>
+                      <div class="time" id="brfprev-time">Just now</div>
+                      <div class="from">From Mark Dickinson</div>
+                    </div>
+                    <div class="popup-x">✕</div>
+                  </div>
+                </div>
+                <div class="popup-body">
+                  <div class="pb-block" id="brfprev-note-block" style="display:none;">
+                    <div class="pt">📝 Important note for today</div>
+                    <div class="pb-note" id="brfprev-note"></div>
+                  </div>
+                  <div class="pb-block" id="brfprev-audio-block" style="display:none;">
+                    <div class="pt">🎙 Recording</div>
+                    <div class="pb-audio"><span>▶</span><div class="scrub"><i id="brfprev-audio-fill"></i></div><span id="brfprev-audio-time">0:00</span></div>
+                  </div>
+                  <div class="pb-block pb-stat-row" id="brfprev-bookings-block" style="display:none;">
+                    <div class="pb-stat"><b id="brfprev-bookings">0</b><span>BOOKINGS</span></div>
+                  </div>
+                  <div class="pb-block" id="brfprev-star-block" style="display:none;">
+                    <div class="pt">⭐ Star of the day</div>
+                    <div class="pb-star"><div class="a" id="brfprev-star-initials">—</div><div><b id="brfprev-star-name"></b><span>Front of House</span></div></div>
+                  </div>
+                  <div class="pb-block" id="brfprev-specials-block" style="display:none;">
+                    <div class="pt">🍽 Specials &amp; upsell</div>
+                    <div class="pb-tag-list" id="brfprev-specials"></div>
+                  </div>
+                  <div class="pb-block" id="brfprev-missing-block" style="display:none;">
+                    <div class="pt">⚠️ Missing items</div>
+                    <div class="pb-tag-list" id="brfprev-missing"></div>
+                  </div>
+                  <div class="pb-block" id="brfprev-vips-block" style="display:none;">
+                    <div class="pt">👑 VIPs</div>
+                    <table class="pb-table" id="brfprev-vips"><tr><th>Name</th><th>T.No</th><th>PAX</th></tr></table>
+                  </div>
+                  <div class="pb-block" id="brfprev-file-block" style="display:none;">
+                    <div class="pt">📎 Company information</div>
+                    <div class="pb-file"><div class="fi">DOC</div><span id="brfprev-file-name"></span></div>
+                  </div>
+                </div>
+                <div class="popup-foot">
+                  <span class="sent-to">Sending to 42 people now</span>
+                  <button class="ack-btn">Got it 👍</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card section-card" style="margin-top:20px;">
+            <div class="section-head"><div class="section-title"><div class="ic">☰</div><div><h4>Scheduled briefings</h4></div></div></div>
+            <div id="lt-briefing-list" style="font-size:12.5px; color:var(--ink-400);">Nothing published yet.</div>
+          </div>
+        </div>
+
+        <div class="lt-view" id="lt-view-create">
+          <div class="create-layout">
+            <div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">🔁</div><div><h4>Start from an existing session</h4><span>Optional — reuse content instead of writing from scratch</span></div></div></div>
+                <div class="field-group">
+                  <span class="field-label">Pick a session to reuse</span>
+                  <select class="field-input" id="lt-source-picker" onchange="LiveTraining.applySourcePick(this.value)" onfocus="LiveTraining.populateSourcePicker()">
+                    <option value="">Start blank</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">📋</div><div><h4>Session details</h4><span>What is this live training, and when</span></div></div></div>
+                <div class="field-group"><span class="field-label">Session title</span><input class="field-input" type="text" id="in-title" value="New Menu Walkthrough" placeholder="e.g. New Menu Walkthrough"></div>
+                <input type="hidden" id="in-ai-used" value="0">
+                <p class="lt-ai-caption">Generate session content and outline for your Live Session</p>
+                <div class="op-rte-toolbar" style="margin-bottom:8px;">
+                  <div class="op-rte-btn">B</div><div class="op-rte-btn"><i>I</i></div><div class="op-rte-btn" style="text-decoration:underline;">U</div>
+                  <div class="op-rte-btn">↺</div><div class="op-rte-btn">↻</div><div class="op-rte-btn">🖼</div><div class="op-rte-btn">≣</div>
+                  <button class="op-rte-ai-btn" onclick="AIAssist.open('livetraining', { title: document.getElementById('in-title').value })" type="button">✨ AI Assist</button>
+                </div>
+                <div class="field-group"><span class="field-label">Description</span><textarea class="field-input" id="in-desc" placeholder="What will this session cover?">Walking the floor team through every new dish before Friday's launch — tasting notes, allergens, and plating.</textarea></div>
+                <div class="grid3">
+                  <div class="field-group"><span class="field-label">Date</span><input class="field-input" type="date" id="in-date"></div>
+                  <div class="field-group"><span class="field-label">Start time</span><input class="field-input" type="time" id="in-time" value="17:30"></div>
+                  <div class="field-group"><span class="field-label">Duration</span><select class="field-input" id="in-duration"><option>30 minutes</option><option selected>45 minutes</option><option>1 hour</option><option>2 hours</option></select></div>
+                </div>
+                <div class="field-group">
+                  <span class="field-label">Location</span>
+                  <div class="loc-toggle">
+                    <div class="loc-chip active" data-loc="In person">📍 In person</div>
+                    <div class="loc-chip" data-loc="Virtual">🎥 Virtual</div>
+                  </div>
+                  <input class="field-input" type="text" id="in-location" value="Main Kitchen" placeholder="Room, address, or meeting link">
+                </div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">📝</div><div><h4>Assessments</h4><span>Before, during, and after the session</span></div></div></div>
+                <div class="assess-row">
+                  <div class="assess-left"><span class="ic">📥</span><div><b>Pre-course assessment</b><span>Sent before the session starts</span></div></div>
+                  <label class="switch"><input type="checkbox" id="tog-pre" checked><span class="slider"></span></label>
+                </div>
+                <div class="assess-select lt-assess-select-row" id="pre-select"><select class="field-input" id="pre-quiz-select"><option value="">Select a quiz…</option><option selected>Menu Basics — 5 questions</option><option>Allergen Awareness — 8 questions</option></select><button class="lt-quiz-ai-btn" onclick="LiveQuizAI.open('pre')" type="button">✨ AI Assist</button></div>
+                <div class="assess-row">
+                  <div class="assess-left"><span class="ic">🎯</span><div><b>Live session quiz</b><span>Run during the session itself</span></div></div>
+                  <label class="switch"><input type="checkbox" id="tog-live" checked><span class="slider"></span></label>
+                </div>
+                <div class="assess-select lt-assess-select-row" id="live-select"><select class="field-input" id="live-quiz-select"><option value="">Select a quiz…</option><option selected>New Dishes Pop Quiz — 10 questions</option></select><button class="lt-quiz-ai-btn" onclick="LiveQuizAI.open('live')" type="button">✨ AI Assist</button></div>
+                <div class="assess-row">
+                  <div class="assess-left"><span class="ic">📤</span><div><b>Post-course assessment</b><span>Sent after the session ends</span></div></div>
+                  <label class="switch"><input type="checkbox" id="tog-post"><span class="slider"></span></label>
+                </div>
+                <div class="assess-select lt-assess-select-row" id="post-select" style="display:none;"><select class="field-input" id="post-quiz-select"><option value="">Select a quiz…</option></select><button class="lt-quiz-ai-btn" onclick="LiveQuizAI.open('post')" type="button">✨ AI Assist</button></div>
+                <div class="fallback-note" id="post-fallback">⭐ No assessment selected — attendees will get a quick star rating + comment form instead.</div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">📎</div><div><h4>Attachments</h4><span>Up to 3 PDFs</span></div></div></div>
+                <div class="pdf-row">
+                  <div class="pdf-slot"><span class="ic">📄</span><span>New_Menu.pdf</span></div>
+                  <div class="pdf-slot"><span class="ic">➕</span><span>Attach PDF 2</span></div>
+                  <div class="pdf-slot"><span class="ic">➕</span><span>Attach PDF 3</span></div>
+                </div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">🎙</div><div><h4>Recording</h4><span>Capture the session itself, not just the paperwork</span></div></div></div>
+                <div class="assess-row">
+                  <div class="assess-left"><span class="ic">⏺</span><div><b>Record this session</b><span>You'll start and stop it live from the Session Room</span></div></div>
+                  <label class="switch"><input type="checkbox" id="tog-record" checked onchange="LiveTraining.toggleRecordOption()"><span class="slider"></span></label>
+                </div>
+                <div id="rec-mode-select">
+                  <div class="rec-mode-row">
+                    <div class="rec-chip" data-mode="audio" onclick="LiveTraining.setRecordMode(this,'audio')">🎤 Audio only</div>
+                    <div class="rec-chip active" data-mode="video" onclick="LiveTraining.setRecordMode(this,'video')">🎥 Video</div>
+                    <div class="rec-chip" data-mode="both" onclick="LiveTraining.setRecordMode(this,'both')">🎬 Both</div>
+                  </div>
+                  <div class="rec-note">"Video" captures picture and sound together as one file. "Both" also saves a separate audio-only file alongside it — handy for transcripts without needing the full video.</div>
+                </div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">👥</div><div><h4>Who's invited</h4><span>Everyone, a saved group, or hand-pick people</span></div></div></div>
+                <div class="invite-type-row">
+                  <div class="invite-chip" data-invite="Everyone">🌍 Everyone</div>
+                  <div class="invite-chip" data-invite="Department">🏢 Department</div>
+                  <div class="invite-chip active" data-invite="Group">📁 Invite Group</div>
+                  <div class="invite-chip" data-invite="Individual">👤 Individuals</div>
+                </div>
+                <div class="group-row">
+                  <select class="field-input"><option>Select a saved group…</option><option selected>Kitchen Floor Team (18)</option><option>All Supervisors (6)</option></select>
+                  <button class="new-group-btn">+ New group</button>
+                </div>
+                <div class="selected-users"><div class="su-chip">Kitchen Floor Team · 18 people</div></div>
+              </div>
+
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">🔳</div><div><h4>Sign-in &amp; sign-out</h4><span>Replaces the paper sheet at the door</span></div></div></div>
+                <div class="qr-row">
+                  <div class="qr-left"><span class="ic">🔳</span><div><b>QR sign-in code</b><span>Auto-generated the moment you schedule this</span></div></div>
+                  <span class="qr-badge">✓ Included</span>
+                </div>
+                <div class="qr-row">
+                  <div class="qr-left"><span class="ic">🔳</span><div><b>QR sign-out code</b><span>Optional — tracks who stayed the full session</span></div></div>
+                  <label class="switch"><input type="checkbox" id="tog-signout" checked><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <div class="card save-row">
+                <span>Attendees can RSVP the moment this is scheduled.</span>
+                <button class="schedule-btn" onclick="LiveTraining.scheduleSession()">📅 Schedule Session</button>
+              </div>
+
+            </div>
+
+            <div class="side">
+              <div class="preview-label">Preview — the invitation they receive</div>
+              <div class="invite-card">
+                <div class="invite-head">
+                  <div class="invite-eyebrow">Live Training Invitation</div>
+                  <h2 id="pv-title">New Menu Walkthrough</h2>
+                  <div class="invite-meta-row">
+                    <div class="invite-meta"><span class="ic">📅</span><span id="pv-date">Mon, 20 Jul 2026</span></div>
+                    <div class="invite-meta"><span class="ic">⏰</span><span id="pv-time">5:30 PM · 45 minutes</span></div>
+                    <div class="invite-meta"><span class="ic">📍</span><span id="pv-loc">Main Kitchen</span></div>
+                  </div>
+                </div>
+                <div class="invite-body">
+                  <div class="ib-block">
+                    <div class="pt">What's included</div>
+                    <div class="ib-tags" id="pv-assess">
+                      <span class="ib-tag">📥 Pre-course assessment</span>
+                      <span class="ib-tag">🎯 Live quiz</span>
+                      <span class="ib-tag star">⭐ Star rating &amp; comment</span>
+                    </div>
+                  </div>
+                  <div class="ib-block">
+                    <div class="pt">Attachments</div>
+                    <div class="ib-files"><div class="ib-file"><span class="fi">PDF</span>New_Menu.pdf</div></div>
+                  </div>
+                  <div class="ib-block">
+                    <div class="pt">Sign in when you arrive</div>
+                    <div class="qr-preview-row">
+                      <div class="qr-box"><div class="qr-img"></div><span>Sign-in</span></div>
+                      <div class="qr-box" id="pv-signout-box"><div class="qr-img"></div><span>Sign-out</span></div>
+                    </div>
+                  </div>
+                  <div class="invite-cta-row">
+                    <button class="cal-btn">📅 Add to Calendar</button>
+                    <button class="accept-btn2">I'll be there</button>
+                  </div>
+                </div>
+                <div class="invite-foot">Invited via <b>Kitchen Floor Team</b> · 18 people</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ LIVE SESSIONS LIST VIEW ============ -->
+        <div class="lt-view" id="lt-view-sessionslist">
+          <div class="card" style="padding:20px 22px;">
+            <div class="si-toolbar">
+              <div class="si-search"><span>🔍</span><input type="text" id="lts-search" placeholder="Search sessions…" oninput="LiveSessionsList.render()"></div>
+              <select class="op-select" id="lts-aifilter" style="max-width:220px;" onchange="LiveSessionsList.render()">
+                <option value="">All sessions</option>
+                <option value="ai">✨ AI-generated only</option>
+              </select>
+              <button class="tp-mini-btn" onclick="LiveSessionsList.exportExcel()" title="Download as Excel">⬇ Excel</button>
+            </div>
+            <div class="si-row head"><div>Session</div><div>Date</div><div>Location</div><div>Assessments</div><div>Source</div></div>
+            <div id="lts-rows"></div>
+          </div>
+        </div>
+
+        <!-- ============ INSTANT QUIZ VIEW ============ -->
+        <div class="lt-view" id="lt-view-instantquiz">
+
+          <div class="iq-intro">
+            <div class="iq-intro-txt">
+              <h3>⚡ Instant Quiz</h3>
+              <p>Build a quick quiz, drop in a photo or two, generate a QR code — staff scan it on their own phone and play. No accounts, no waiting, no paper.</p>
+            </div>
+            <div class="iq-intro-steps">
+              <div class="iq-step"><span class="n">1</span><span>Write it</span></div>
+              <div class="iq-step"><span class="n">2</span><span>Get a QR</span></div>
+              <div class="iq-step"><span class="n">3</span><span>Staff scan &amp; play</span></div>
+            </div>
+          </div>
+
+          <div class="iq-layout">
+            <div>
+              <div class="card section-card">
+                <div class="section-head"><div class="section-title"><div class="ic">⚡</div><div><h4>Quiz title</h4><span>What's this quiz about?</span></div></div></div>
+                <input class="field-input iq-title-input" type="text" id="iq-title" placeholder="e.g. New Dishes Pop Quiz" oninput="InstantQuiz.onTitleInput()">
+              </div>
+
+              <div id="iq-questions"></div>
+
+              <button class="iq-addq-btn" onclick="InstantQuiz.addQuestion()">+ Add a question</button>
+
+              <div class="card iq-generate-card">
+                <button class="iq-generate-btn" id="iq-generate-btn" onclick="InstantQuiz.generate()" disabled>⚡ Generate Instant Quiz</button>
+                <div class="iq-generate-note" id="iq-generate-note">Add a title and at least one complete question to generate.</div>
+              </div>
+
+              <div class="iq-lib-head">
+                <h4>Your instant quizzes</h4>
+                <span id="iq-lib-count">0 created</span>
+              </div>
+              <div class="iq-lib-grid" id="iq-lib-grid">
+                <div class="iq-lib-empty" id="iq-lib-empty">Quizzes you generate will show up here — with their QR code ready to reuse anytime, and available to attach to any Live Training session.</div>
+              </div>
+            </div>
+
+            <div class="iq-side-sticky">
+              <div class="iq-preview-phone">
+                <div class="pt">📱 Live preview</div>
+                <div class="iq-phone-card" id="iq-phone-preview">
+                  <div class="iq-phone-empty">Start typing your first question to see how it'll look on staff's phones.</div>
+                </div>
+              </div>
+
+              <div class="card iq-result-card" id="iq-result-card" style="display:none;">
+                <div class="ok">✓</div>
+                <h4>Quiz is live!</h4>
+                <p id="iq-result-sub">Scan to play instantly.</p>
+                <div class="iq-qr-wrap" id="iq-result-qr"></div>
+                <div class="iq-link-row">
+                  <input type="text" id="iq-result-link" readonly>
+                  <button onclick="InstantQuiz.copyLink(InstantQuiz.lastGeneratedId())">Copy</button>
+                </div>
+                <div class="iq-result-actions">
+                  <button class="primary" onclick="InstantQuiz.download(InstantQuiz.lastGeneratedId())">⬇ Download QR</button>
+                  <button class="ghost" onclick="InstantQuiz.print(InstantQuiz.lastGeneratedId())">🖨 Print</button>
+                </div>
+                <span class="iq-try-link" onclick="InstantQuiz.openPlayer(InstantQuiz.lastGeneratedId())">▶ Try it yourself</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- /INSTANT QUIZ VIEW -->
+
+        <!-- ============ SESSION ROOM (live recording) ============ -->
+        <div class="lt-view room-view" id="lt-view-room">
+          <span class="room-back" onclick="LiveTraining.closeRoom()">← Back to calendar</span>
+          <div class="card room-head">
+            <div>
+              <div class="room-live-pill"><span class="d"></span>Live now</div>
+              <h2 id="room-title">New Menu Walkthrough</h2>
+              <p id="room-meta">Main Kitchen · 5:30 PM · 18 invited</p>
+            </div>
+          </div>
+
+          <div class="card rec-card">
+            <div class="rec-preview" id="rec-preview">
+              <div class="rec-placeholder" id="rec-placeholder"><span class="ic">🎙</span><span>Press record to start capturing this session</span></div>
+              <video id="rec-live-video" autoplay muted playsinline style="display:none;"></video>
+              <div class="rec-timer" id="rec-timer"><span class="d"></span><span id="rec-timer-text">00:00</span></div>
+            </div>
+
+            <button class="rec-btn" id="rec-btn" onclick="LiveTraining.toggleRecording()">⏺</button>
+            <div class="rec-status" id="rec-status">Ready to record · mode: <span id="rec-status-mode">Video</span></div>
+            <div class="rec-mode-row" id="room-mode-row">
+              <div class="rec-chip" data-mode="audio" onclick="LiveTraining.setRoomMode(this,'audio')">🎤 Audio only</div>
+              <div class="rec-chip active" data-mode="video" onclick="LiveTraining.setRoomMode(this,'video')">🎥 Video</div>
+              <div class="rec-chip" data-mode="both" onclick="LiveTraining.setRoomMode(this,'both')">🎬 Both</div>
+            </div>
+
+            <div class="rec-unavailable" id="rec-unavailable" style="display:none;">
+              <b>Recording needs a secure connection</b>
+              <span id="rec-unavailable-text">Browsers only allow camera/microphone access over HTTPS or localhost — not when a file is opened directly from disk. Serve this file locally (e.g. <code>python3 -m http.server</code>) and open it via <code>http://localhost:...</code> to try recording for real.</span>
+            </div>
+
+            <div class="rec-results" id="rec-results" style="display:none;">
+              <div id="rec-results-list"></div>
+              <div class="rec-result-actions">
+                <button class="ghost" onclick="LiveTraining.discardRecording()">Discard</button>
+                <button class="schedule-btn" onclick="LiveTraining.saveRecording()">💾 Save to session record</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- /SESSION ROOM -->
+
+      </div>
+    </div>

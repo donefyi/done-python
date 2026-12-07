@@ -1,0 +1,79 @@
+<div class="view" id="view-create">
+
+        <!-- template list -->
+        <div id="create-list-panel">
+          <div class="tpl-toolbar">
+            <div><p>Every template your properties run, in one place. Build once, it runs itself from here on.</p></div>
+          </div>
+          <div class="tpl-grid" id="tplGrid"></div>
+        </div>
+
+        <!-- builder form (hidden until "new" or "edit") -->
+        <div id="create-builder-panel" style="display:none;">
+          <span class="builder-back" onclick="Checklists.backToList()">← All checklists</span>
+          <div class="builder-layout">
+            <div class="card builder-card">
+
+              <h3 class="sect-label">Basics</h3>
+              <div class="field-grid2">
+                <div class="field-group"><span class="field-label">Checklist name <span class="req">*</span></span><input class="field-input" type="text" id="b-name" placeholder="e.g. Kitchen — Opening Checklist" oninput="Checklists.renderPreview()"></div>
+                <div class="field-group"><span class="field-label">Department <span class="req">*</span></span>
+                  <select class="field-select" id="b-dept" onchange="Checklists.renderPreview()">
+                    <option>Kitchen</option><option>Bar</option><option>Front of House</option><option>Housekeeping</option><option>Events</option><option>Back of House</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-group" style="margin-bottom:20px;">
+                <span class="field-label">Type <span class="req">*</span></span>
+                <div class="type-pill-row" id="b-type-row">
+                  <div class="type-pill active opening" data-type="opening" onclick="Checklists.setType(this,'opening')">Opening</div>
+                  <div class="type-pill interim" data-type="interim" onclick="Checklists.setType(this,'interim')">Interim</div>
+                  <div class="type-pill closing" data-type="closing" onclick="Checklists.setType(this,'closing')">Closing</div>
+                </div>
+              </div>
+
+              <h3 class="sect-label">Items</h3>
+              <div id="b-items"></div>
+              <button class="add-item-btn" onclick="Checklists.addItem()">+ Add an item</button>
+
+              <h3 class="sect-label" style="margin-top:22px;">Schedule</h3>
+              <div class="field-grid2">
+                <div class="field-group"><span class="field-label">Assign to role <span class="req">*</span></span>
+                  <select class="field-select" id="b-role" onchange="Checklists.renderPreview()">
+                    <option>Supervisor</option><option>Department Head</option><option>Manager</option><option>HR</option>
+                  </select>
+                </div>
+                <div class="field-group"><span class="field-label">Due time <span class="req">*</span></span><input class="field-input" type="time" id="b-duetime" value="07:00" onchange="Checklists.renderPreview()"></div>
+              </div>
+              <div class="field-group" style="margin-bottom:16px;">
+                <span class="field-label">Runs on</span>
+                <div class="sched-row" id="b-days">
+                  <div class="day-chip active" data-day="Mon">M</div><div class="day-chip active" data-day="Tue">T</div><div class="day-chip active" data-day="Wed">W</div>
+                  <div class="day-chip active" data-day="Thu">T</div><div class="day-chip active" data-day="Fri">F</div><div class="day-chip active" data-day="Sat">S</div><div class="day-chip active" data-day="Sun">S</div>
+                </div>
+              </div>
+              <div class="field-group" style="margin-bottom:20px; max-width:220px;">
+                <span class="field-label">Remind before due</span>
+                <select class="field-select" id="b-remind">
+                  <option value="0">No reminder</option>
+                  <option value="10">10 minutes</option>
+                  <option value="15" selected>15 minutes</option>
+                  <option value="30">30 minutes</option>
+                  <option value="60">1 hour</option>
+                </select>
+              </div>
+
+              <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:16px; border-top:1px solid var(--line);">
+                <button class="btn-ghost" onclick="Checklists.backToList()">Cancel</button>
+                <button class="btn-dark" id="b-save-btn" onclick="Checklists.saveTemplate()">Save Checklist</button>
+              </div>
+            </div>
+
+            <div class="builder-preview">
+              <div class="preview-label">Live preview</div>
+              <div class="card preview-card" id="b-preview"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>

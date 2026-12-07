@@ -1,0 +1,20 @@
+<div class="drill-panel" id="drillPanel">
+  <div class="drill-head">
+    <div class="drill-close" id="drillClose">✕</div>
+    <div class="tpl-dept" id="d-dept"></div>
+    <h3 id="d-name"></h3>
+    <p id="d-meta"></p>
+  </div>
+  <div class="drill-body">
+    <div id="d-items"></div>
+    <div class="drill-review" id="d-review-box" style="display:none;">
+      <span class="field-label">Add a review comment</span>
+      <textarea class="field-input" id="d-review-input" placeholder="Visible to HR/Admin and logged on this run..."></textarea>
+      <button class="btn-primary" style="margin-top:8px; width:100%; justify-content:center;" id="d-review-save">Save comment</button>
+    </div>
+  </div>
+
+<!-- hidden canvas + video used for real QR decode and video-duration checks -->
+<canvas id="qrCanvas" style="display:none;"></canvas>
+<video id="durationProbe" style="display:none;"></video>
+    </div>

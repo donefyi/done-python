@@ -1,0 +1,20 @@
+<div class="view" id="view-reports">
+        <div class="rp-toolbar">
+          <div class="period-tabs" id="periodTabs">
+            <button class="period-tab active" data-period="daily" onclick="Checklists.setPeriod(this,'daily')">Daily</button>
+            <button class="period-tab" data-period="weekly" onclick="Checklists.setPeriod(this,'weekly')">Weekly</button>
+            <button class="period-tab" data-period="monthly" onclick="Checklists.setPeriod(this,'monthly')">Monthly</button>
+          </div>
+          <div class="rp-scope-note" id="rpScopeNote">Showing your department</div>
+        </div>
+
+        <div class="rp-stat-grid" id="rpStatGrid"></div>
+
+        <div class="card rp-table-card">
+          <div class="rp-table-head">Every run in this period</div>
+          <table class="rp-table">
+            <thead><tr><th>Checklist</th><th>Type</th><th>Assigned to</th><th>Status</th><th>Completed</th><th>Flags</th></tr></thead>
+            <tbody id="rpTableBody"></tbody>
+          </table>
+        </div>
+      </div>

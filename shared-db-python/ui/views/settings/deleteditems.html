@@ -1,0 +1,20 @@
+<div class="set-view" id="set-view-deleteditems">
+            <div class="page-crumb">Settings / Log</div>
+            <div class="page-title-row">
+              <div><h1>Deleted Items <span style="font-size:11px; font-weight:700; color:var(--danger-600); background:var(--danger-100); padding:3px 9px; border-radius:999px; vertical-align:middle;">🔒 Admin only</span></h1><p>Nothing is truly gone until it's purged from here. Deletions anywhere on the platform — programs, sessions, questions, users, files, notes, messages — land in this list first.</p></div>
+            </div>
+            <div class="card" style="padding:20px 22px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <span style="font-size:12.5px; color:var(--ink-500,#6b6255);"><b id="dellog-count">0</b> item(s) in the Log</span>
+                <button class="tp-reset-btn" style="background:var(--danger-600); color:#fff; border-color:var(--danger-600);" onclick="DeleteLog.purgeAll()">Purge All</button>
+              </div>
+              <div class="rtable-wrap">
+                <table class="rtable">
+                  <thead><tr><th>Area</th><th>Item</th><th>Deleted</th><th>By</th><th>Actions</th></tr></thead>
+                  <tbody id="dellog-tbody">
+                    <tr><td colspan="5" style="text-align:center; color:var(--ink-400); padding:20px;">Loading…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>

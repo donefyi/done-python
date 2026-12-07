@@ -1,0 +1,58 @@
+<div class="gm-scrim" id="ideas-scrim">
+  <div class="gm-modal" style="max-width:720px;">
+    <div class="gm-head">
+      <div class="gm-head-title"><div class="ic">💡</div><span>My Ideas</span></div>
+      <div class="gm-close" onclick="Modals.close('ideas')">✕</div>
+    </div>
+    <div class="gm-body">
+      <div class="mi-cat-row" id="mi-cat-row">
+        <div class="mi-cat-chip active">General</div>
+        <div class="mi-cat-chip">Guest Experience</div>
+        <div class="mi-cat-chip">Operations</div>
+        <div class="mi-cat-chip">Team Culture</div>
+        <div class="mi-cat-chip">Menu</div>
+      </div>
+
+      <div class="mi-anon-row" id="mi-anon-row">
+        <div><b>Submit anonymously</b><span>Your name won't be shown to management</span></div>
+        <label class="switch"><input type="checkbox" id="mi-anon"><span class="slider"></span></label>
+      </div>
+
+      <div class="gm-msg-card">
+        <textarea placeholder="Share your idea here!" id="mi-msg"></textarea>
+        <div class="gm-msg-foot"><button class="gm-send-btn" onclick="Modals.sendIdea()">Send</button></div>
+      </div>
+    </div>
+
+    <div class="gm-log-section">
+      <div class="gm-log-head"><h3>Your ideas</h3><span id="mi-count">3 submitted</span></div>
+
+      <div class="mi-idea-list" id="mi-idea-list">
+      <div class="mi-idea-row">
+        <div class="mi-idea-top">
+          <div class="mi-idea-text">We should stock a spare charger at the host stand — three guests this week asked and we had nothing to offer.</div>
+          <div class="mi-status-pill done"><span class="d"></span>Implemented</div>
+        </div>
+        <div class="mi-idea-response"><div class="a">MD</div><div><b>Mark Dickinson</b><p>Great catch — ordered two chargers for the stand, arriving Thursday.</p></div></div>
+        <div class="mi-idea-meta"><span class="mi-idea-cat">Guest Experience</span><span class="mi-idea-date">2026-06-02</span><div class="mi-idea-votes">👍 14</div></div>
+      </div>
+
+      <div class="mi-idea-row">
+        <div class="mi-idea-top">
+          <div class="mi-idea-text">Could we rotate the closing checklist owner weekly? Same two people always end up doing it.</div>
+          <div class="mi-status-pill review"><span class="d"></span>Under Review</div>
+        </div>
+        <div class="mi-idea-meta"><span class="mi-idea-cat">Operations</span><span class="mi-idea-date">2026-06-28</span><div class="mi-idea-votes">👍 9</div></div>
+      </div>
+
+      <div class="mi-idea-row">
+        <div class="mi-idea-top">
+          <div class="mi-idea-text">A monthly team lunch on a slow Tuesday would help morale — even something small.</div>
+          <div class="mi-status-pill new"><span class="d"></span>New</div>
+        </div>
+        <div class="mi-idea-meta"><span class="mi-idea-cat">Team Culture</span><span class="mi-idea-date">2026-07-15</span><div class="mi-idea-votes">👍 6</div></div>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,27 @@
+<div class="set-view" id="set-view-visionsettings">
+            <div class="page-crumb">Settings / General Settings</div>
+            <div class="page-title-row"><div><h1>Mission, Vision &amp; Values</h1><p>What shows on the "Who we are" page in Training — your mission, vision, and each core value.</p></div><button class="op-btn-primary" onclick="Training.goHome('vision')" style="background:var(--navy-950);">Preview as employee →</button></div>
+
+            <div class="card" style="padding:22px 24px;">
+              <div class="tp-section-head"><div class="ic">🎯</div><div><h4>Mission</h4><span>One or two sentences on why the company exists</span></div></div>
+              <textarea class="tp-field-input" rows="3" id="vs-mission" style="resize:vertical; font-family:inherit;" oninput="VisionSettings.setField('mission', this.value)">To give every hospitality team its own Center of Excellence — training, culture, and standards that scale with them.</textarea>
+            </div>
+
+            <div class="card" style="padding:22px 24px; margin-top:16px;">
+              <div class="tp-section-head"><div class="ic">🔭</div><div><h4>Vision</h4><span>Where the company is headed</span></div></div>
+              <textarea class="tp-field-input" rows="3" id="vs-vision" style="resize:vertical; font-family:inherit;" oninput="VisionSettings.setField('vision', this.value)">A hospitality industry where every team member is set up to succeed from day one.</textarea>
+            </div>
+
+            <div class="card" style="padding:22px 24px; margin-top:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <div class="tp-section-head" style="margin-bottom:0;"><div class="ic">💎</div><div><h4>Core values</h4><span>Shown as cards on the "Who we are" page</span></div></div>
+                <button class="tp-mini-btn" onclick="VisionSettings.addValue()">+ Add value</button>
+              </div>
+              <div id="vs-values-list" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="cd-save-bar">
+              <button class="tp-save-btn" onclick="VisionSettings.save()">💾 Save all</button>
+              <span id="vs-saved-note" class="tp-saved-note"></span>
+            </div>
+          </div>

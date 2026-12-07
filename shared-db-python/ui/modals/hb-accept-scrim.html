@@ -1,0 +1,36 @@
+<div class="gm-scrim" id="hb-accept-scrim">
+  <div class="gm-modal" style="max-width:640px;">
+    <div class="gm-head">
+      <div class="gm-head-title"><span>Read &amp; Accept</span></div>
+      <div class="gm-close" onclick="Modals.close('handbookaccept')">✕</div>
+    </div>
+    <div class="gm-body">
+      <div id="hb-accept-warn" style="display:none; background:var(--danger-100); color:var(--danger-600); border-radius:9px; padding:10px 14px; font-size:12.5px; font-weight:600; margin-bottom:16px;">Please answer <b>Yes</b> to questions 1–4 to continue — these confirm you've read and understood the handbook.</div>
+
+      <div class="hb-qrow" style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid var(--line-200,#e8e2d6);">
+        <span style="font-size:13.5px; color:var(--navy-950);">1. I have read and understood our handbook.</span>
+        <span style="display:flex; gap:14px; white-space:nowrap; font-size:12.5px;"><label><input type="radio" name="hbq1" value="yes" checked> YES</label><label><input type="radio" name="hbq1" value="no"> NO</label></span>
+      </div>
+      <div class="hb-qrow" style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid var(--line-200,#e8e2d6);">
+        <span style="font-size:13.5px; color:var(--navy-950);">2. I agree to live and work with the code in the handbook.</span>
+        <span style="display:flex; gap:14px; white-space:nowrap; font-size:12.5px;"><label><input type="radio" name="hbq2" value="yes" checked> YES</label><label><input type="radio" name="hbq2" value="no"> NO</label></span>
+      </div>
+      <div class="hb-qrow" style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid var(--line-200,#e8e2d6);">
+        <span style="font-size:13.5px; color:var(--navy-950); max-width:420px;">3. I am aware now where to find information related to company guidelines and will access this as and when needed.</span>
+        <span style="display:flex; gap:14px; white-space:nowrap; font-size:12.5px;"><label><input type="radio" name="hbq3" value="yes" checked> YES</label><label><input type="radio" name="hbq3" value="no"> NO</label></span>
+      </div>
+      <div class="hb-qrow" style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid var(--line-200,#e8e2d6);">
+        <span style="font-size:13.5px; color:var(--navy-950);">4. Should I have any questions related to work or life, I will ensure to ask leadership for assistance.</span>
+        <span style="display:flex; gap:14px; white-space:nowrap; font-size:12.5px;"><label><input type="radio" name="hbq4" value="yes" checked> YES</label><label><input type="radio" name="hbq4" value="no"> NO</label></span>
+      </div>
+      <div class="hb-qrow" style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 0;">
+        <span style="font-size:13.5px; color:var(--navy-950); max-width:420px;">5. You may appear in videos and images during your employment with us — you agree that these are our exclusive property.</span>
+        <span style="display:flex; gap:14px; white-space:nowrap; font-size:12.5px;"><label><input type="radio" name="hbq5" value="yes"> YES</label><label><input type="radio" name="hbq5" value="no" checked> NO</label></span>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+        <button class="gm-send-btn" onclick="Handbook.submitAcceptModal()">SAVE</button>
+      </div>
+    </div>
+  </div>
+</div>

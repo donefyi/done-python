@@ -1,0 +1,13 @@
+<div class="app-view" id="view-verification">
+      <div class="queue-pane">
+        <div class="queue-top">
+          <div class="v-back-link" onclick="App.switchView('cert')">‹ Back to Certification</div>
+          <h1>Verification <span class="badge" id="v-badge">0 pending</span></h1>
+          <p class="queue-sub">Team members with sessions awaiting your review</p>
+          <div class="v-search"><input type="text" id="v-search" placeholder="Search people…" oninput="Verification.renderQueue()">🔍</div>
+          <div class="v-pill-row" id="v-pill-row"></div>
+        </div>
+        <div class="queue-list" id="v-queue-list"></div>
+      </div>
+      <div class="detail-pane" id="v-detail-pane"></div>
+    </div>

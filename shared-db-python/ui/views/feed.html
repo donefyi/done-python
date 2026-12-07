@@ -1,0 +1,134 @@
+<div class="app-view" id="view-feed">
+      <div class="main">
+        <div class="layout">
+          <div class="feed-col">
+            <h1 class="gold-title">My Feed</h1>
+
+            <div class="card composer">
+              <div class="composer-top">
+                <div class="avatar sm">MD</div>
+                <div class="composer-input">Share an update with your team…</div>
+              </div>
+              <div class="composer-actions">
+                <div class="comp-pill" onclick="FeedComposer.open('dm')"><span class="ic">✉</span>DM</div>
+                <div class="comp-pill" onclick="FeedComposer.open('news')"><span class="ic">📰</span>News</div>
+                <div class="comp-pill" onclick="FeedComposer.open('photo')"><span class="ic">🖼</span>Photo</div>
+                <div class="comp-pill" onclick="FeedComposer.open('video')"><span class="ic">🎬</span>Video</div>
+                <div class="comp-pill live" onclick="FeedComposer.open('session')"><span class="ic">●</span>Session</div>
+              </div>
+            </div>
+
+            <div class="feed-head">
+              <div class="feed-tabs">
+                <div class="ftab active">For You</div>
+                <div class="ftab">Following</div>
+                <div class="ftab">Celebrations</div>
+              </div>
+              <div class="feed-bell">🔔<span class="dot">34</span></div>
+            </div>
+
+            <div id="feed-post-list">
+            <div class="card post">
+              <div class="post-head">
+                <div class="avatar sm">ED</div>
+                <div class="post-author"><b>Evan Donalds <span class="type-tag birthday">🎂 Birthday</span></b><div class="post-meta">Front of House · 1 day ago</div></div>
+                <div class="post-menu">⋯</div>
+              </div>
+              <div class="post-text">Today is Evan's birthday — join in celebrating with a birthday wish!</div>
+              <div class="post-media-wrap">
+                <svg class="post-media" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+                  <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#15335C"/><stop offset="1" stop-color="#0A1F3A"/></linearGradient></defs>
+                  <rect width="640" height="360" fill="url(#g1)"/>
+                  <circle cx="500" cy="60" r="140" fill="rgba(198,161,91,0.18)"/>
+                  <circle cx="320" cy="180" r="72" fill="rgba(255,255,255,0.08)"/>
+                  <text x="320" y="192" text-anchor="middle" font-size="46" fill="#E3CFA0" font-family="Georgia,serif">🎉</text>
+                </svg>
+              </div>
+              <div class="post-cta"><button onclick="Modals.open('commend')">🎁 Send a birthday wish</button></div>
+              <div class="react-summary"><div class="hearts"><div class="stack"><span>❤</span><span>👍</span></div> 12 reactions</div><div>3 comments</div></div>
+              <div class="post-actions"><div class="pa-btn liked"><span class="ic">❤</span>Like</div><div class="pa-btn"><span class="ic">💬</span>Comment</div><div class="pa-btn"><span class="ic">↗</span>Share</div></div>
+              <div class="comment-row"><div class="avatar sm">MD</div><div class="comment-input">Write a comment…</div><div class="comment-emoji">🙂</div></div>
+            </div>
+
+            <div class="card post">
+              <div class="post-head">
+                <div class="avatar sm">SR</div>
+                <div class="post-author"><b>Sally Rowe <span class="type-tag badge">🏅 Certified</span></b><div class="post-meta">Department Head · Front of House · 3 hours ago</div></div>
+                <div class="post-menu">⋯</div>
+              </div>
+              <div class="post-text">Just completed <a href="#">Advanced Programs — Keep on Learning</a>. On to the next one 💪</div>
+              <div class="badge-row"><div class="bi">🏅</div><div class="bt"><b>Advanced Programs</b><span>134 sessions · 100% complete</span></div></div>
+              <div class="react-summary"><div class="hearts"><div class="stack"><span>👍</span><span>🎉</span></div> 24 reactions</div><div>6 comments</div></div>
+              <div class="post-actions"><div class="pa-btn"><span class="ic">🤍</span>Like</div><div class="pa-btn"><span class="ic">💬</span>Comment</div><div class="pa-btn"><span class="ic">↗</span>Share</div></div>
+              <div class="comment-row"><div class="avatar sm">MD</div><div class="comment-input">Write a comment…</div><div class="comment-emoji">🙂</div></div>
+            </div>
+
+            <div class="card post">
+              <div class="post-head">
+                <div class="avatar sm">HH</div>
+                <div class="post-author"><b>Herman Hodge <span class="type-tag session">🎥 Session</span></b><div class="post-meta">Department Head · Administration · Yesterday</div></div>
+                <div class="post-menu">⋯</div>
+              </div>
+              <div class="post-text">Great turnout for this week's live briefing — thanks to everyone who joined and brought questions.</div>
+              <div class="post-media-wrap">
+                <svg class="post-media" viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">
+                  <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0A1F3A"/><stop offset="1" stop-color="#15335C"/></linearGradient></defs>
+                  <rect width="640" height="300" fill="url(#g2)"/>
+                  <rect x="270" y="110" width="100" height="80" rx="10" fill="rgba(255,255,255,0.08)"/>
+                  <polygon points="305,130 305,170 340,150" fill="#E3CFA0"/>
+                </svg>
+              </div>
+              <div class="react-summary"><div class="hearts"><div class="stack"><span>👍</span></div> 9 reactions</div><div>1 comment</div></div>
+              <div class="post-actions"><div class="pa-btn"><span class="ic">🤍</span>Like</div><div class="pa-btn"><span class="ic">💬</span>Comment</div><div class="pa-btn"><span class="ic">↗</span>Share</div></div>
+              <div class="comment-row"><div class="avatar sm">MD</div><div class="comment-input">Write a comment…</div><div class="comment-emoji">🙂</div></div>
+            </div>
+
+            <div class="card post">
+              <div class="post-head">
+                <div class="avatar sm">HR</div>
+                <div class="post-author"><b>HR Team <span class="type-tag news">📢 Announcement</span></b><div class="post-meta">Administration · 2 days ago</div></div>
+                <div class="post-menu">⋯</div>
+              </div>
+              <div class="post-text">The new Franchise Manuals module is live — 16 files to read and accept before the end of the month. Find it under Training.</div>
+              <div class="react-summary"><div class="hearts"><div class="stack"><span>👍</span></div> 5 reactions</div><div>0 comments</div></div>
+              <div class="post-actions"><div class="pa-btn"><span class="ic">🤍</span>Like</div><div class="pa-btn"><span class="ic">💬</span>Comment</div><div class="pa-btn"><span class="ic">↗</span>Share</div></div>
+              <div class="comment-row"><div class="avatar sm">MD</div><div class="comment-input">Write a comment…</div><div class="comment-emoji">🙂</div></div>
+            </div>
+            </div>
+
+            <div class="load-more"><button>Load more posts</button></div>
+          </div>
+
+          <div class="side">
+            <div class="profile-card">
+              <div class="avatar">MD</div>
+              <div class="p-name">Mark Dickinson</div>
+              <div class="lang-label">Select language</div>
+              <select class="lang-select" style="margin-bottom:14px;"><option>English (Default)</option><option>العربية</option><option>Français</option></select>
+              <div class="quick-row">
+                <div class="quick-ico">✉<span class="dot">34</span></div>
+                <div class="quick-ico" onclick="App.switchView('livetraining')">📅</div>
+                <div class="quick-ico" onclick="Modals.open('notes')">✎</div>
+                <div class="quick-ico" onclick="App.stub('Log Out')">⏻</div>
+              </div>
+            </div>
+            <div class="celeb-card">
+              <div class="lbl">Celebrations this week</div>
+              <div class="celeb-item"><div class="avatar">ED</div><div><b>Evan Donalds</b><span>Birthday · today</span></div><div class="wish" onclick="Modals.open('commend')" style="cursor:pointer;">Wish</div></div>
+              <div class="celeb-item"><div class="avatar">PC</div><div><b>Peter Cowan</b><span>3 yrs at Done · Thu</span></div><div class="wish" onclick="Modals.open('commend')" style="cursor:pointer;">Wish</div></div>
+              <div class="celeb-item"><div class="avatar">FF</div><div><b>Fred Flintstone</b><span>Birthday · Sat</span></div><div class="wish" onclick="Modals.open('commend')" style="cursor:pointer;">Wish</div></div>
+            </div>
+            <div class="support-card">
+              <h4>Feeling stuck?</h4>
+              <p>Someone from the team is on hand to help right now.</p>
+              <div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div>
+            </div>
+            <div class="app-card">
+              <div class="lbl">Get the app</div>
+              <div class="app-row"><div class="app-badge">▶ Google Play</div><div class="qr"></div></div>
+              <div class="app-row"><div class="app-badge">🍎 App Store</div><div class="qr"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>

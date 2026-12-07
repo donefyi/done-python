@@ -1,0 +1,129 @@
+<div class="app-view" id="view-masterdash">
+      <div class="main">
+
+        <!-- ===== MD PANEL: GRID (default) ===== -->
+        <div class="md-panel active" id="md-panel-grid">
+
+          <div class="md-hero">
+            <div class="md-hero-top">
+              <div>
+                <div class="md-eyebrow">Cross-Brand Control</div>
+                <h1 class="md-headline">Master Dashboard</h1>
+                <p class="md-hero-sub">Everything that spans every brand — content libraries, approval queues, and the grade thresholds every program is measured against.</p>
+              </div>
+              <button class="md-manage-btn" onclick="App.switchView('brand')">Manage Account →</button>
+            </div>
+
+            <div class="md-ticker">
+              <div class="md-ticker-chip" onclick="App.stub('Sessions for Approval')">🕓 <b>4</b> sessions awaiting approval</div>
+              <div class="md-ticker-chip" onclick="App.stub('Edited Sessions')">✎ <b>31</b> edited sessions</div>
+              <div class="md-ticker-chip" onclick="App.stub('Attachment for Approval')">📎 <b>0</b> attachments pending</div>
+              <div class="md-ticker-chip" onclick="MasterDash.openExamGrade()">🎯 Exam grade thresholds</div>
+            </div>
+
+            <div class="md-hero-stats">
+              <div class="md-hero-stat-hero">
+                <div class="md-hero-ring">
+                  <svg viewBox="0 0 100 100" width="100" height="100">
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"></circle>
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="var(--gold-500)" stroke-width="9" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="103" transform="rotate(-90 50 50)"></circle>
+                  </svg>
+                  <div class="num"><b>39%</b><span>Certified</span></div>
+                </div>
+                <div>
+                  <h3>Certification Rate</h3>
+                  <p>26 of 67 total users hold a current certification, across every brand.</p>
+                </div>
+              </div>
+              <div class="md-hero-stat-sm">
+                <div class="lbl">Total Users</div>
+                <div class="val" id="md-total-users">67</div>
+                <select id="md-loc-select" onchange="MasterDash.updateTotals()">
+                  <option value="all">All locations</option>
+                  <option value="Global">Global</option>
+                  <option value="Dubai">Dubai</option>
+                  <option value="London">London</option>
+                </select>
+              </div>
+              <div class="md-hero-stat-sm">
+                <div class="lbl">Under Certification</div>
+                <div class="val">41</div>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="md-sect-title">Manage by Master</h2>
+          <div class="md-top-row">
+            <div class="md-icard" onclick="App.stub('Master Content')">
+              <div class="md-ic">📚</div>
+              <div class="md-icard-txt"><b>Master Content</b></div>
+            </div>
+            <div class="md-icard" onclick="App.stub('Master Product')">
+              <div class="md-ic">🍽</div>
+              <div class="md-icard-txt"><b>Master Product</b></div>
+            </div>
+            <div class="md-icard" onclick="App.stub('Content Management')">
+              <div class="md-ic">🗂</div>
+              <div class="md-icard-txt"><b>Content Management</b></div>
+            </div>
+            <div class="md-icard" onclick="Settings.openCategory('general')">
+              <div class="md-ic">👤</div>
+              <div class="md-icard-txt"><b>Manage Users</b></div>
+            </div>
+          </div>
+
+          <div class="md-brand-row">
+            <div class="md-brand-sel">
+              <label>Viewing brand:</label>
+              <select id="md-brand-select"><option>Hospitality Academy by Done!</option></select>
+            </div>
+          </div>
+
+          <div class="md-grid">
+            <div class="md-tile" onclick="App.stub('Sessions for Approval')"><div class="md-ic">🕓</div><div class="md-tile-txt"><b>Sessions for Approval</b></div><span class="md-tile-num">4</span></div>
+            <div class="md-tile" onclick="App.stub('Edited Sessions')"><div class="md-ic">✎</div><div class="md-tile-txt"><b>Edited Sessions</b></div><span class="md-tile-num">31</span></div>
+            <div class="md-tile" onclick="App.stub('Rejected Sessions')"><div class="md-ic">✕</div><div class="md-tile-txt"><b>Rejected Sessions</b></div><span class="md-tile-num zero">0</span></div>
+            <div class="md-tile" onclick="App.stub('Attachment for Approval')"><div class="md-ic">📎</div><div class="md-tile-txt"><b>Attachment for Approval</b></div><span class="md-tile-num zero">0</span></div>
+
+            <div class="md-tile" onclick="Settings.openCategory('birthday')"><div class="md-ic">🎂</div><div class="md-tile-txt"><b>Birthday Setting</b></div></div>
+            <div class="md-tile" onclick="Settings.openGeneralSub('handbooksettings')"><div class="md-ic">📘</div><div class="md-tile-txt"><b>Handbook</b></div></div>
+            <div class="md-tile" onclick="Settings.openGeneralSub('visionsettings')"><div class="md-ic">🧭</div><div class="md-tile-txt"><b>Mission Vision &amp; Values</b></div></div>
+            <div class="md-tile" onclick="App.switchView('settings'); Settings.openCategory('general'); FranchiseGate.requestAccess()"><div class="md-ic">📂</div><div class="md-tile-txt"><b>Manage Franchise Manuals</b> 🔒</div></div>
+
+            <div class="md-tile" onclick="App.stub('Sort Locations')"><div class="md-ic">📍</div><div class="md-tile-txt"><b>Sort Locations</b></div></div>
+            <div class="md-tile" onclick="App.stub('App Template')"><div class="md-ic">📱</div><div class="md-tile-txt"><b>App Template</b></div></div>
+            <div class="md-tile" onclick="App.stub('Web Template')"><div class="md-ic">🖥</div><div class="md-tile-txt"><b>Web Template</b></div></div>
+            <div class="md-tile" onclick="MasterDash.openExamGrade()"><div class="md-ic">🎯</div><div class="md-tile-txt"><b>Exam Grade</b></div></div>
+
+            <div class="md-tile" onclick="App.switchView('flag')"><div class="md-ic">⚑</div><div class="md-tile-txt"><b>Red Flag</b></div></div>
+          </div>
+        </div>
+
+        <!-- ===== MD PANEL: EXAM GRADE SETTINGS ===== -->
+        <div class="md-panel" id="md-panel-examgrade">
+          <div class="md-back-link" onclick="MasterDash.backToGrid()">‹ Back to Master Dashboard</div>
+          <h1 class="md-sect-title" style="font-size:20px;">🎯 Exam Grade Settings</h1>
+          <p style="font-size:12px; color:var(--ink-400); margin:0 0 20px; max-width:640px; line-height:1.6;">Account-wide defaults — the passing grade and question minimums every exam type is measured against, unless a specific program overrides it. Click a category to edit it.</p>
+
+          <div class="md-eg-glance" id="md-eg-glance"></div>
+
+          <div class="md-eg-layout">
+            <div class="md-eg-card">
+              <h3 id="md-eg-cat-title">Orientation</h3>
+              <p class="sub" id="md-eg-cat-sub">Passing grades, minimum questions, and retake timers for Orientation.</p>
+              <div id="md-eg-fields"></div>
+              <div class="md-eg-actions">
+                <button class="md-eg-cancel" onclick="MasterDash.backToGrid()">Cancel</button>
+                <button class="md-eg-save" onclick="MasterDash.saveCurrentCategory()">Save Changes</button>
+              </div>
+            </div>
+
+            <div class="md-eg-summary">
+              <h4>All Categories</h4>
+              <div id="md-eg-summary-list"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>

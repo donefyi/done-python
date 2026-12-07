@@ -1,0 +1,4 @@
+  .cf-row{ display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:12px; background:var(--warning-100,#FBF0DA); margin-bottom:8px; }
+  .cf-row .ic{ font-size:16px; }
+  .cf-row b{ color:var(--navy-950); }
+  .cf-row span{ font-size:12px; color:var(--ink-600); }

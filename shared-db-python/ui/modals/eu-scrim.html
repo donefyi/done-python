@@ -1,0 +1,56 @@
+<div class="gm-scrim" id="eu-scrim">
+  <div class="gm-modal" style="max-width:720px; max-height:88vh; overflow-y:auto;">
+    <div class="gm-head">
+      <div class="gm-head-title"><span>Edit User</span></div>
+      <div class="gm-close" onclick="Modals.close('edituser')">✕</div>
+    </div>
+    <div class="gm-body">
+      <div class="photo-row">
+        <div class="photo-upload"><div class="photo-circle">👤</div><div class="photo-cam">📷</div></div>
+        <span>Profile picture</span>
+      </div>
+      <div class="active-toggle-row">
+        <span>Is this user active?</span>
+        <label class="radio-opt"><input type="radio" name="eu-active" id="eu-active-yes" checked>Active</label>
+        <label class="radio-opt"><input type="radio" name="eu-active" id="eu-active-no">Not active</label>
+      </div>
+
+      <h3 class="sect-label"><span class="ic">👤</span>Personal Information</h3>
+      <div class="field-grid">
+        <div class="field-group"><span class="field-label">First name <span class="req">*</span></span><input class="field-input" type="text" id="eu-fn"></div>
+        <div class="field-group"><span class="field-label">Last name <span class="req">*</span></span><input class="field-input" type="text" id="eu-ln"></div>
+        <div class="field-group"><span class="field-label">Ethnicity</span><select class="field-select" id="eu-ethnicity"><option>Select Group</option></select></div>
+        <div class="field-group"><span class="field-label">Nationality</span><select class="field-select" id="eu-nationality"><option>Select a country</option></select></div>
+        <div class="field-group"><span class="field-label">DOB</span><input class="field-input" type="date" id="eu-dob"></div>
+        <div class="field-group"><span class="field-label">Gender</span><div class="radio-row" style="margin-top:9px;"><label class="radio-opt"><input type="radio" name="eu-gender" id="eu-gender-m">Male</label><label class="radio-opt"><input type="radio" name="eu-gender" id="eu-gender-f">Female</label></div></div>
+        <div class="field-group"><span class="field-label">Email <span class="req">*</span></span><input class="field-input" type="email" id="eu-email"></div>
+        <div class="field-group"><span class="field-label">Employee ID</span><input class="field-input" type="text" id="eu-empid"></div>
+      </div>
+
+      <h3 class="sect-label"><span class="ic">💼</span>Professional Information</h3>
+      <div class="field-grid">
+        <div class="field-group"><span class="field-label">Phone</span><input class="field-input" type="tel" id="eu-phone"></div>
+        <div class="field-group"><span class="field-label">Start work date</span><input class="field-input" type="date" id="eu-startdate"></div>
+        <div class="field-group"><span class="field-label">Company</span><input class="field-input" type="text" value="Hospitality Academy by Done!" readonly></div>
+        <div class="field-group"><span class="field-label">Brands</span><div class="checkbox-row" style="margin-top:9px;"><input type="checkbox" id="eu-brand" checked><label>Hospitality Academy by Done!</label></div></div>
+        <div class="field-group"><span class="field-label">User type <span class="req">*</span></span><select class="field-select" id="eu-usertype"><option>Corporate</option><option>HR</option><option>Manager</option><option>Department Head</option><option>Supervisor</option><option>User</option><option>Online User</option><option>Admin</option></select></div>
+        <div class="field-group"><span class="field-label">Locations <span class="req">*</span></span><select class="field-select" id="eu-location"><option>Global</option><option>Dubai</option><option>London</option></select></div>
+        <div class="field-group"><span class="field-label">Departments <span class="req">*</span></span><select class="field-select" id="eu-dept"><option>Done Team — The Way We Work</option><option>Human Resources</option><option>Business Development</option><option>Discovering Done</option></select></div>
+        <div class="field-group"><span class="field-label">Program</span><select class="field-select" id="eu-program"><option>—</option></select></div>
+      </div>
+
+      <div class="checkbox-row"><input type="checkbox" id="eu-notify"><label>Notify this user of platform activity (Messages, Commendations, Had A Chat)</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="eu-temppass" onchange="Settings.toggleTempPassFields('eu')"><label>Set a temporary password for this user?</label></div>
+      <div class="field-grid" id="eu-temppass-fields" style="display:none; margin-top:14px;">
+        <div class="field-group"><span class="field-label">Temporary password <span class="req">*</span></span><input class="field-input" type="password" id="eu-temppass1" placeholder="Enter password" oninput="Settings.clearTempPassError('eu')"></div>
+        <div class="field-group"><span class="field-label">Confirm password <span class="req">*</span></span><input class="field-input" type="password" id="eu-temppass2" placeholder="Re-enter password" oninput="Settings.clearTempPassError('eu')"></div>
+      </div>
+      <div id="eu-temppass-error" style="display:none; color:var(--danger-600); font-size:11.5px; font-weight:600; margin-top:-6px; margin-bottom:14px;"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button class="tp-reset-btn" onclick="Modals.close('edituser')">Cancel</button>
+        <button class="gm-send-btn" onclick="Settings.saveEditUser()">Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>

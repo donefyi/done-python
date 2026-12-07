@@ -1,0 +1,80 @@
+<div class="app-view" id="view-cert">
+      <div class="main">
+        <div class="page-head-row">
+          <div>
+            <h1 class="gold-title">My Certification</h1>
+            <div class="welcome" id="cg-header-sub">Loading…</div>
+          </div>
+          <div class="cg-mgr-tab" id="cg-mgr-tab" onclick="App.switchView('verification')" style="display:none;">👤 Manager Verification<span class="cg-mgr-badge" id="cg-mgr-badge" style="display:none;">0</span></div>
+        </div>
+
+        <div class="layout">
+          <div>
+
+            <div class="card cg-track-card" id="cg-track-card">
+              <div class="cg-alert-strip" id="cg-alert-strip" style="display:none;"></div>
+
+              <div class="cg-track-flex">
+                <div class="cg-detail-col" id="cg-detail-col">
+                  <div class="cg-detail" id="cg-detail"></div>
+                </div>
+                <div class="cg-path-col" id="cg-path-col">
+                  <div class="cg-ring-top">
+                    <svg viewBox="0 0 120 120" width="108" height="108">
+                      <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="10"/>
+                      <circle id="cg-ring-fill2" cx="60" cy="60" r="50" fill="none" stroke="var(--gold-400,#e6c178)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 6px rgba(230,193,120,0.7));"/>
+                    </svg>
+                    <div class="cg-ring-top-text"><span id="cg-ring-pct2">···</span><span>COMPLETE</span></div>
+                  </div>
+                  <svg class="cg-track-line" id="cg-track-svg" width="600" height="900" viewBox="0 0 600 900">
+                    <defs><filter id="cgGoldGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+                    <path id="cg-track-bg" d="" fill="none" stroke="#e8dcc0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"/>
+                    <path id="cg-track-fill" d="" fill="none" stroke="var(--gold-400,#e6c178)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#cgGoldGlow)"/>
+                  </svg>
+                  <div class="cg-nodes" id="cg-nodes"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+
+          <div class="side">
+            <div class="profile-card">
+              <div class="avatar-wrap"><div class="avatar">MD</div><div class="flag-badge" style="background:var(--gold-500);">🏅</div></div>
+              <div class="p-name">Mark Dickinson</div>
+              <div class="p-pills"><div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉ <b>34</b></div><div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅 <b>1</b></div></div>
+              <div class="lang-label">Select language</div>
+              <select class="lang-select"><option>English (Default)</option><option>العربية</option><option>Français</option></select>
+            </div>
+
+            <div class="cert-settings-card">
+              <div class="lbl">Process settings</div>
+              <div class="setting-row"><div><span class="n">Manager verification</span><span class="d">Can be bypassed</span></div><div class="cswitch"></div></div>
+              <div class="setting-row"><div><span class="n">Manager evaluation</span><span class="d">Can be bypassed</span></div><div class="cswitch"></div></div>
+              <div class="setting-row"><div><span class="n">Certificate issuance</span><span class="d">Always on</span></div><div class="cswitch locked"></div></div>
+            </div>
+
+            <div class="cert-settings-card">
+              <div class="lbl">Verification visibility</div>
+              <div style="font-size:11px; color:var(--ink-400); margin-bottom:10px; line-height:1.5;">Only visible to the role directly above the person being certified — cascading up to Admin if that role doesn't exist yet.</div>
+              <select id="cg-role-sim" class="lang-select" style="width:100%; margin-bottom:8px;" onchange="MyProgress.render()">
+                <option value="Admin">Viewing as: Admin</option>
+                <option value="HR">Viewing as: HR</option>
+                <option value="Manager">Viewing as: Manager</option>
+                <option value="Department Head">Viewing as: Department Head</option>
+                <option value="Supervisor">Viewing as: Supervisor</option>
+                <option value="User">Viewing as: User</option>
+              </select>
+              <div id="cg-verif-note" style="font-size:11px; color:var(--ink-400);"></div>
+            </div>
+
+            <div class="support-card">
+              <h4>Feeling stuck?</h4>
+              <p>Someone from the team is on hand to help right now.</p>
+              <div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>

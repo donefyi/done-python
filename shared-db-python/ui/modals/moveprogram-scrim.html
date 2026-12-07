@@ -1,0 +1,15 @@
+<div class="gm-scrim" id="moveprogram-scrim">
+  <div class="gm-modal" style="max-width:420px;">
+    <div class="gm-head">
+      <div class="gm-head-title"><span>Move Program</span></div>
+      <div class="gm-close" onclick="Modals.close('moveprogram')">✕</div>
+    </div>
+    <div class="gm-body">
+      <div class="tp-field-group"><span class="tp-field-label">Move to department</span><select class="field-select" id="dm-move-target"></select></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button class="tp-reset-btn" onclick="Modals.close('moveprogram')">Cancel</button>
+        <button class="gm-send-btn" onclick="Departments.confirmMove()">Move</button>
+      </div>
+    </div>
+  </div>
+</div>

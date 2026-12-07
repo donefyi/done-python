@@ -1,0 +1,18 @@
+<div class="set-view" id="set-view-certfields">
+            <div class="page-crumb">Settings / Customize Certificate</div>
+            <div class="page-title-row"><div><h1>Custom Fields</h1><p>Extra fields printed on every certificate, in addition to name, program, and date.</p></div></div>
+            <div class="card" style="padding:20px 22px;">
+              <div class="active-toggle-row" style="justify-content:space-between; padding-bottom:14px; border-bottom:1px solid var(--line-200,#e8e2d6);"><span>Show location</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+              <div class="active-toggle-row" style="justify-content:space-between; padding:14px 0 0;"><span>Show department</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+            </div>
+
+            <div class="card" style="padding:20px 22px; margin-top:16px;">
+              <div class="active-toggle-row" style="justify-content:space-between; padding-bottom:14px; border-bottom:1px solid var(--line-200,#e8e2d6);">
+                <div><b style="font-size:13.5px; color:var(--navy-950);">Show signatures</b><div style="font-size:11.5px; color:var(--ink-400,#a39a89);">Up to 3 signatories, printed at the bottom of the certificate</div></div>
+                <label class="switch"><input type="checkbox" id="cf-sig-master" checked onchange="CertSettings.toggleMaster(this.checked)"><span class="slider"></span></label>
+              </div>
+              <div id="cf-signatory-list" style="margin-top:14px;"></div>
+              <button class="tp-mini-btn" id="cf-add-signatory-btn" style="margin-top:6px;" onclick="CertSettings.addSignatory()">+ Add signatory</button>
+              <p style="font-size:11px; color:var(--ink-400,#a39a89); margin:8px 0 0;">Maximum 3 signatories per certificate.</p>
+            </div>
+          </div>

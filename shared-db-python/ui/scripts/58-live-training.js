@@ -1,0 +1,548 @@
+window.LiveTraining = (function(){
+  const root = () => document.getElementById('view-livetraining');
+
+  function switchView(el, name){
+    root().querySelectorAll('.lt-tab').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    root().querySelectorAll('.lt-view').forEach(x=>x.classList.remove('active'));
+    document.getElementById('lt-view-'+name).classList.add('active');
+    if(name === 'sessionslist' && window.LiveSessionsList) LiveSessionsList.refresh();
+    if(name === 'calendar') renderCalendar();
+    if(name === 'briefing') renderBriefingList();
+  }
+
+  root().querySelectorAll('.loc-chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      root().querySelectorAll('.loc-chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      const isVirtual = c.dataset.loc === 'Virtual';
+      root().querySelector('#in-location').placeholder = isVirtual ? 'Meeting link' : 'Room, address, or meeting link';
+    });
+  });
+  root().querySelectorAll('.invite-chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      root().querySelectorAll('.invite-chip').forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+    });
+  });
+
+  function renderPreviewAssessments(){
+    const pre = root().querySelector('#tog-pre').checked;
+    const live = root().querySelector('#tog-live').checked;
+    const post = root().querySelector('#tog-post').checked;
+    let html = '';
+    if(pre) html += '<span class="ib-tag">📥 Pre-course assessment</span>';
+    if(live) html += '<span class="ib-tag">🎯 Live quiz</span>';
+    html += post ? '<span class="ib-tag">📤 Post-course assessment</span>' : '<span class="ib-tag star">⭐ Star rating &amp; comment</span>';
+    root().querySelector('#pv-assess').innerHTML = html;
+  }
+  function updatePostFallback(){
+    const on = root().querySelector('#tog-post').checked;
+    root().querySelector('#post-select').style.display = on ? 'block' : 'none';
+    root().querySelector('#post-fallback').style.display = on ? 'none' : 'flex';
+    renderPreviewAssessments();
+  }
+  root().querySelector('#tog-post').addEventListener('change', updatePostFallback);
+  root().querySelector('#tog-pre').addEventListener('change', renderPreviewAssessments);
+  root().querySelector('#tog-live').addEventListener('change', renderPreviewAssessments);
+
+  root().querySelector('#in-title').addEventListener('input', e=>{
+    root().querySelector('#pv-title').textContent = e.target.value || 'Untitled session';
+  });
+  root().querySelector('#in-location').addEventListener('input', e=>{
+    root().querySelector('#pv-loc').textContent = e.target.value || '—';
+  });
+  root().querySelector('#in-duration').addEventListener('change', e=>{
+    const time = root().querySelector('#in-time').value || '5:30 PM';
+    root().querySelector('#pv-time').textContent = time + ' · ' + e.target.value;
+  });
+  root().querySelector('#tog-signout').addEventListener('change', e=>{
+    root().querySelector('#pv-signout-box').style.display = e.target.checked ? 'block' : 'none';
+  });
+
+  renderPreviewAssessments();
+
+  function open(name){
+    const btn = root().querySelector('.lt-tab[data-tab="'+name+'"]');
+    if(btn) switchView(btn, name);
+  }
+  function preview(title, location){
+    open('create');
+    const titleInput = root().querySelector('#in-title');
+    const locInput = root().querySelector('#in-location');
+    titleInput.value = title;
+    locInput.value = location;
+    titleInput.dispatchEvent(new Event('input', {bubbles:true}));
+    locInput.dispatchEvent(new Event('input', {bubbles:true}));
+    document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
+  }
+
+  // Cross-pool "start from an existing session" picker — Live Training's
+  // own sessions plus Orientation, Program, and Advanced Sessions (all
+  // real title+description content), and Checklists (title only — a
+  // checklist has no free-text description to reuse, just structured
+  // items, so faking one would be misleading).
+  let sourcePickerFilled = false;
+  async function populateSourcePicker(){
+    if(sourcePickerFilled) return;
+    sourcePickerFilled = true;
+    const sel = document.getElementById('lt-source-picker');
+    const groups = [];
+
+    const liveSessions = (await Store.get('live_sessions')) || [];
+    if(liveSessions.length){
+      groups.push({ label:'Live Training', opts: liveSessions.map(s=>({ value:'live:'+s.id, text:s.title })) });
+    }
+    if(window.SessionsInventory){
+      const list = SessionsInventory.allSessions();
+      if(list.length) groups.push({ label:'Orientation', opts: list.map(s=>({ value:'orient:'+s.id, text:s.name })) });
+    }
+    if(window.ProgramSessions){
+      const list = ProgramSessions.allSessions();
+      if(list.length) groups.push({ label:'Program Sessions', opts: list.map(s=>({ value:'program:'+s.id, text:s.name })) });
+    }
+    if(window.AdvSessions){
+      const list = AdvSessions.allSessions();
+      if(list.length) groups.push({ label:'Advanced Sessions', opts: list.map(s=>({ value:'advanced:'+s.id, text:s.name })) });
+    }
+    if(window.Checklists && Checklists.getTemplates){
+      const list = Checklists.getTemplates();
+      if(list.length) groups.push({ label:'Checklists (title only)', opts: list.map(t=>({ value:'checklist:'+t.id, text:t.name })) });
+    }
+
+    sel.innerHTML = '<option value="">Start blank</option>' + groups.map(g=>
+      `<optgroup label="${g.label}">${g.opts.map(o=>`<option value="${o.value}">${o.text.replace(/</g,'&lt;')}</option>`).join('')}</optgroup>`
+    ).join('');
+  }
+
+  async function applySourcePick(value){
+    if(!value) return;
+    const [pool, id] = value.split(':');
+    const titleInput = root().querySelector('#in-title');
+    const descInput = root().querySelector('#in-desc');
+
+    if(pool === 'live'){
+      const sessions = (await Store.get('live_sessions')) || [];
+      const s = sessions.find(x=>x.id===id);
+      if(!s) return;
+      titleInput.value = s.title + ' (copy)';
+      descInput.value = s.desc || '';
+      root().querySelector('#in-location').value = s.location || '';
+      root().querySelector('#in-duration').value = s.duration || '45 minutes';
+      App.stub('Loaded "' + s.title + '" — adjust date and time for the new session');
+    } else if(pool === 'orient' || pool === 'program' || pool === 'advanced'){
+      const ns = pool === 'orient' ? 'SessionsInventory' : pool === 'program' ? 'ProgramSessions' : 'AdvSessions';
+      const poolObj = window[ns];
+      const row = poolObj.allSessions().find(x=>x.id===id);
+      const full = poolObj.getFullSession ? await poolObj.getFullSession(id) : null;
+      if(!row) return;
+      titleInput.value = row.name;
+      descInput.value = (full && full.desc) || '';
+      App.stub('Loaded "' + row.name + '" from ' + ns.replace(/([A-Z])/g,' $1').trim());
+    } else if(pool === 'checklist'){
+      const list = Checklists.getTemplates ? Checklists.getTemplates() : [];
+      const t = list.find(x=>x.id===id);
+      if(!t) return;
+      titleInput.value = t.name;
+      const itemCount = (t.items||[]).length;
+      descInput.value = `Walkthrough of the ${t.name} — covers ${itemCount} step${itemCount===1?'':'s'}${t.department ? ' for the ' + t.department + ' team' : ''}. Add specifics here, or use AI Assist once this is filled in.`;
+      App.stub('Loaded "' + t.name + '" — checklists have no description to reuse, so this is just a starting point');
+    }
+    titleInput.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+
+  function renderAgendaItem(s){
+    const d = new Date(s.date + 'T00:00:00');
+    const month = isNaN(d) ? '—' : d.toLocaleString('en-US', {month:'short'});
+    const day = isNaN(d) ? '—' : d.getDate();
+    return `<div class="agenda-item" onclick="LiveTraining.preview('${s.title.replace(/'/g,"\\'")}','${s.location.replace(/'/g,"\\'")}')">
+      <div class="agenda-date-chip"><span class="m">${month}</span><span class="d">${day}</span></div>
+      <div class="agenda-body"><b>${s.title}</b><span>${s.time || ''} · ${s.location}</span><div class="agenda-stats"><span class="agenda-stat qr">QR ready</span></div></div>
+    </div>`;
+  }
+
+  async function scheduleSession(){
+    const title = root().querySelector('#in-title').value.trim();
+    const desc = root().querySelector('#in-desc').value.trim();
+    const date = root().querySelector('#in-date').value;
+    const time = root().querySelector('#in-time').value;
+    const duration = root().querySelector('#in-duration').value;
+    const locType = root().querySelector('.loc-chip.active')?.dataset.loc || 'In person';
+    const location = root().querySelector('#in-location').value.trim();
+    if(!title || !date){ App.stub('Add a title and date first'); return; }
+
+    const aiFlag = document.getElementById('in-ai-used');
+    const entry = {
+      id: 'lts-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6),
+      title, desc, date, time, duration, locationType: locType, location: location || 'TBD',
+      preQuizId: root().querySelector('#tog-pre').checked ? root().querySelector('#pre-quiz-select').value : null,
+      liveQuizId: root().querySelector('#tog-live').checked ? root().querySelector('#live-quiz-select').value : null,
+      postQuizId: root().querySelector('#tog-post').checked ? root().querySelector('#post-quiz-select').value : null,
+      aiGenerated: !!(aiFlag && aiFlag.value === '1'),
+      scheduledAt: Date.now(),
+    };
+    await Store.append('live_sessions', entry);
+    document.getElementById('lt-agenda-list').insertAdjacentHTML('afterbegin', renderAgendaItem(entry));
+    if(aiFlag) aiFlag.value = '0';
+    if(window.LiveSessionsList) LiveSessionsList.refresh();
+    App.stub('Session scheduled: ' + title);
+    open('calendar');
+  }
+
+  async function loadPersistedAgenda(){
+    const sessions = await Store.get('live_sessions');
+    if(!sessions || !sessions.length) return;
+    const list = document.getElementById('lt-agenda-list');
+    sessions.slice().reverse().forEach(s=> list.insertAdjacentHTML('afterbegin', renderAgendaItem(s)));
+  }
+  loadPersistedAgenda();
+
+  /* =========================================================
+     RECORDING — real getUserMedia + MediaRecorder capture.
+     Requires a secure context (HTTPS or localhost); browsers
+     block camera/mic on pages opened directly from disk.
+     ========================================================= */
+  let createRecordMode = 'video';
+  function toggleRecordOption(){
+    const on = document.getElementById('tog-record').checked;
+    document.getElementById('rec-mode-select').style.display = on ? 'block' : 'none';
+  }
+  function setRecordMode(el, mode){
+    document.querySelectorAll('#rec-mode-select .rec-chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    createRecordMode = mode;
+  }
+
+  let roomMode = 'video';
+  let mediaStream = null;
+  let recorders = [];
+  let recordedChunks = {};
+  let recordedBlobs = {};
+  let timerInterval = null;
+  let recordSeconds = 0;
+  let stoppedCount = 0;
+
+  function isRecordingSupported(){
+    return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  }
+  function modeLabel(m){ return m==='audio' ? 'Audio only' : m==='both' ? 'Audio + Video (2 files)' : 'Video'; }
+  function fmtDuration(s){ const m=Math.floor(s/60), r=s%60; return String(m).padStart(2,'0')+':'+String(r).padStart(2,'0'); }
+  function fmtSize(bytes){ if(!bytes) return '0 KB'; if(bytes<1024*1024) return Math.round(bytes/1024)+' KB'; return (bytes/1024/1024).toFixed(1)+' MB'; }
+  function pickMime(kind){
+    const candidates = kind==='video' ? ['video/webm;codecs=vp9,opus','video/webm'] : ['audio/webm;codecs=opus','audio/webm'];
+    for(const c of candidates){ if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) return c; }
+    return undefined;
+  }
+
+  function openRoom(){
+    document.querySelectorAll('#view-livetraining .lt-view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('lt-view-room').classList.add('active');
+    roomMode = createRecordMode;
+    document.querySelectorAll('#room-mode-row .rec-chip').forEach(c=> c.classList.toggle('active', c.dataset.mode===roomMode));
+    document.getElementById('rec-status-mode').textContent = modeLabel(roomMode);
+    document.getElementById('rec-status').innerHTML = 'Ready to record · mode: <span id="rec-status-mode">'+modeLabel(roomMode)+'</span>';
+    document.getElementById('rec-results').style.display = 'none';
+    recordedBlobs = {}; recordedChunks = {};
+    const supported = isRecordingSupported();
+    document.getElementById('rec-unavailable').style.display = supported ? 'none' : 'block';
+    document.getElementById('rec-btn').disabled = !supported;
+  }
+  function closeRoom(){
+    if(mediaStream){ stopRecording(); }
+    document.getElementById('lt-view-room').classList.remove('active');
+    document.getElementById('lt-view-calendar').classList.add('active');
+  }
+  function setRoomMode(el, mode){
+    if(document.getElementById('rec-btn').classList.contains('recording')) return; // can't switch mid-recording
+    document.querySelectorAll('#room-mode-row .rec-chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    roomMode = mode;
+    document.getElementById('rec-status').innerHTML = 'Ready to record · mode: <span id="rec-status-mode">'+modeLabel(roomMode)+'</span>';
+  }
+
+  async function toggleRecording(){
+    if(document.getElementById('rec-btn').classList.contains('recording')) stopRecording();
+    else await startRecording();
+  }
+
+  async function startRecording(){
+    if(!isRecordingSupported()){
+      document.getElementById('rec-unavailable').style.display = 'block';
+      return;
+    }
+    try{
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio:true, video: roomMode!=='audio' });
+    } catch(err){
+      document.getElementById('rec-status').textContent = 'Camera/mic permission was not granted — nothing recorded.';
+      return;
+    }
+    recordedChunks = {}; recordedBlobs = {}; recorders = []; stoppedCount = 0;
+
+    const videoEl = document.getElementById('rec-live-video');
+    const placeholder = document.getElementById('rec-placeholder');
+    if(roomMode !== 'audio'){
+      videoEl.srcObject = mediaStream;
+      videoEl.style.display = 'block';
+      placeholder.style.display = 'none';
+    } else {
+      placeholder.querySelector('span:last-child').textContent = 'Recording audio…';
+      placeholder.style.display = 'flex';
+    }
+
+    if(roomMode === 'video' || roomMode === 'both'){
+      recordedChunks.video = [];
+      const vr = new MediaRecorder(mediaStream, { mimeType: pickMime('video') });
+      vr.ondataavailable = e=>{ if(e.data && e.data.size>0) recordedChunks.video.push(e.data); };
+      vr.onstop = ()=>{ recordedBlobs.video = new Blob(recordedChunks.video, { type: vr.mimeType || 'video/webm' }); onRecorderStopped(); };
+      recorders.push(vr);
+    }
+    if(roomMode === 'audio' || roomMode === 'both'){
+      recordedChunks.audio = [];
+      const audioStream = roomMode === 'both' ? new MediaStream(mediaStream.getAudioTracks()) : mediaStream;
+      const ar = new MediaRecorder(audioStream, { mimeType: pickMime('audio') });
+      ar.ondataavailable = e=>{ if(e.data && e.data.size>0) recordedChunks.audio.push(e.data); };
+      ar.onstop = ()=>{ recordedBlobs.audio = new Blob(recordedChunks.audio, { type: ar.mimeType || 'audio/webm' }); onRecorderStopped(); };
+      recorders.push(ar);
+    }
+    recorders.forEach(r=> r.start());
+
+    recordSeconds = 0;
+    document.getElementById('rec-timer-text').textContent = fmtDuration(0);
+    timerInterval = setInterval(()=>{ recordSeconds++; document.getElementById('rec-timer-text').textContent = fmtDuration(recordSeconds); }, 1000);
+    document.getElementById('rec-timer').classList.add('show');
+    document.getElementById('rec-btn').classList.add('recording');
+    document.getElementById('rec-btn').textContent = '⏹';
+    document.getElementById('rec-status').textContent = 'Recording…';
+    document.getElementById('room-mode-row').style.pointerEvents = 'none';
+    document.getElementById('room-mode-row').style.opacity = '0.5';
+  }
+
+  function stopRecording(){
+    clearInterval(timerInterval);
+    document.getElementById('rec-timer').classList.remove('show');
+    recorders.forEach(r=>{ if(r.state !== 'inactive') r.stop(); });
+    if(mediaStream){ mediaStream.getTracks().forEach(t=>t.stop()); mediaStream = null; }
+    document.getElementById('rec-btn').classList.remove('recording');
+    document.getElementById('rec-btn').textContent = '⏺';
+    document.getElementById('rec-status').textContent = recorders.length ? 'Processing…' : 'Ready to record · mode: '+modeLabel(roomMode);
+    document.getElementById('rec-live-video').style.display = 'none';
+    document.getElementById('rec-live-video').srcObject = null;
+    document.getElementById('rec-placeholder').style.display = 'flex';
+    document.getElementById('rec-placeholder').querySelector('span:last-child').textContent = 'Press record to start capturing this session';
+  }
+
+  function onRecorderStopped(){
+    stoppedCount++;
+    if(stoppedCount >= recorders.length) showResults();
+  }
+  function showResults(){
+    let html = '';
+    if(recordedBlobs.video){
+      const url = URL.createObjectURL(recordedBlobs.video);
+      html += '<div class="rec-result-item"><span class="ic">🎥</span><div class="info"><b>Video recording</b><span>'+fmtDuration(recordSeconds)+' · '+fmtSize(recordedBlobs.video.size)+'</span></div><video class="rec-playback" src="'+url+'" controls></video></div>';
+    }
+    if(recordedBlobs.audio){
+      const url = URL.createObjectURL(recordedBlobs.audio);
+      html += '<div class="rec-result-item"><span class="ic">🎤</span><div class="info"><b>Audio recording</b><span>'+fmtDuration(recordSeconds)+' · '+fmtSize(recordedBlobs.audio.size)+'</span></div><audio src="'+url+'" controls></audio></div>';
+    }
+    document.getElementById('rec-results-list').innerHTML = html;
+    document.getElementById('rec-results').style.display = 'block';
+    document.getElementById('rec-status').textContent = 'Recording complete';
+    document.getElementById('room-mode-row').style.pointerEvents = '';
+    document.getElementById('room-mode-row').style.opacity = '';
+  }
+  function discardRecording(){
+    recordedBlobs = {}; recordedChunks = {};
+    document.getElementById('rec-results').style.display = 'none';
+    document.getElementById('rec-status').textContent = 'Ready to record · mode: '+modeLabel(roomMode);
+  }
+  async function saveRecording(){
+    const entry = {
+      id: 'rec-'+Date.now(),
+      sessionTitle: document.getElementById('room-title').textContent,
+      mode: roomMode,
+      durationSec: recordSeconds,
+      savedAt: new Date().toISOString(),
+      hasVideo: !!recordedBlobs.video,
+      hasAudio: !!recordedBlobs.audio,
+      videoBytes: recordedBlobs.video ? recordedBlobs.video.size : 0,
+      audioBytes: recordedBlobs.audio ? recordedBlobs.audio.size : 0
+    };
+    if(window.Store && Store.append) await Store.append('session_recordings', entry, 50);
+    App.stub('Recording saved to this session\u2019s record');
+    discardRecording();
+  }
+
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const _now = new Date();
+  let monthIdx = _now.getMonth();
+  let year = _now.getFullYear();
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function todayIso(){ return new Date().toISOString().slice(0,10); }
+
+  // Pulls real events from all three real sources — no more static, hand-picked dates.
+  async function getCalendarEvents(){
+    const sessions = (await Store.get('live_sessions')) || [];
+    const briefings = (await Store.get('daily_briefings')) || [];
+    const quizzes = (await Store.get('lt_quiz_pool')) || [];
+    const events = [];
+    sessions.forEach(s => { if(s.date) events.push({ date:s.date, title:s.title, type:'session', time:s.time, location:s.location }); });
+    briefings.forEach(b => { if(b.date) events.push({ date:b.date, title:b.title || 'Daily Briefing', type:'briefing' }); });
+    quizzes.forEach(q => { if(q.createdDate) events.push({ date:q.createdDate, title:q.name || q.title || 'Instant Quiz', type:'quiz' }); });
+    return events;
+  }
+
+  function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+  function firstDowMon(y,m){ return (new Date(y,m,1).getDay() + 6) % 7; } // 0=Monday, matching the Mon-first header
+
+  async function renderCalendar(){
+    document.getElementById('lt-cal-month').textContent = MONTHS[monthIdx] + ' ' + year;
+    const events = await getCalendarEvents();
+    const today = todayIso();
+    const numDays = daysInMonth(year, monthIdx);
+    const firstDow = firstDowMon(year, monthIdx);
+    const prevM = monthIdx === 0 ? 11 : monthIdx-1, prevY = monthIdx === 0 ? year-1 : year;
+    const prevDays = daysInMonth(prevY, prevM);
+
+    let html = '';
+    for(let i=firstDow-1; i>=0; i--) html += `<div class="cal-day muted"><span class="dn">${prevDays-i}</span></div>`;
+    for(let d=1; d<=numDays; d++){
+      const iso = year+'-'+String(monthIdx+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+      const isToday = iso === today;
+      const dayEvents = events.filter(e=>e.date===iso);
+      const evtHtml = dayEvents.slice(0,3).map(e=>{
+        const statusCls = e.type==='session' ? (iso<today?'done':(isToday?'live':'upcoming')) : '';
+        return `<span class="cal-evt ${statusCls}"><span class="cal-dot ${e.type}"></span>${esc(e.title)}</span>`;
+      }).join('');
+      html += `<div class="cal-day${isToday?' today':''}"><span class="dn">${d}</span>${evtHtml}</div>`;
+    }
+    const trailing = (7 - ((firstDow+numDays) % 7)) % 7;
+    for(let d=1; d<=trailing; d++) html += `<div class="cal-day muted"><span class="dn">${d}</span></div>`;
+    document.getElementById('lt-cal-days').innerHTML = html;
+
+    // Real agenda — every real, real-dated event from today onward, soonest first.
+    const upcoming = events.filter(e=>e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
+    document.getElementById('lt-agenda-list').innerHTML = upcoming.length
+      ? upcoming.map(e=>{
+          const d = new Date(e.date+'T00:00:00');
+          const m = d.toLocaleString('en-US',{month:'short'});
+          const label = e.type==='session' ? `${e.time||''} · ${e.location||''}` : (e.type==='briefing' ? 'Daily Briefing' : 'Instant Quiz');
+          return `<div class="agenda-item"><div class="agenda-date-chip"><span class="m">${m}</span><span class="d">${d.getDate()}</span></div><div class="agenda-body"><b><span class="cal-dot ${e.type}" style="margin-right:6px;"></span>${esc(e.title)}</b><span>${esc(label)}</span></div></div>`;
+        }).join('')
+      : '<div style="padding:16px; color:var(--ink-400); font-size:12.5px;">Nothing scheduled yet.</div>';
+  }
+
+  function navMonth(dir){
+    monthIdx += dir;
+    if(monthIdx > 11){ monthIdx = 0; year++; }
+    if(monthIdx < 0){ monthIdx = 11; year--; }
+    renderCalendar();
+  }
+  function toggleCalView(el, mode){
+    root().querySelectorAll('.cvt-btn').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+    const gridCard = document.getElementById('lt-cal-grid-card');
+    gridCard.style.display = mode === 'agenda' ? 'none' : 'block';
+  }
+
+  async function publishBriefing(){
+    const isLive = document.getElementById('brief-golive-yes').checked;
+    const date = isLive ? todayIso() : (document.getElementById('brf-date').value || todayIso());
+    const notes = document.getElementById('brf-notes').value.trim();
+    const bookings = document.getElementById('brf-bookings').value.trim();
+    const star = document.getElementById('brf-star').value;
+    const specials = Array.from(document.querySelectorAll('.brf-special-sel, .brf-special-txt')).map(el=>el.value.trim()).filter(Boolean);
+    const missing = Array.from(document.querySelectorAll('.brf-missing-sel, .brf-missing-txt')).map(el=>el.value.trim()).filter(Boolean);
+    const vips = Array.from(document.querySelectorAll('#brief-vip-rows .vip-row')).map(row => ({
+      name: row.querySelector('.vip-name')?.value.trim() || '',
+      tno: row.querySelector('.vip-tno')?.value.trim() || '',
+      pax: row.querySelector('.vip-pax')?.value.trim() || '',
+    })).filter(v => v.name);
+    const fileNote = document.getElementById('brf-file-note').value.trim();
+    const fileName = document.getElementById('brf-file-name').value.trim();
+
+    const entry = { id:'brf-'+Date.now().toString(36), date, title:'Daily Briefing', notes, bookings, star, specials, missing, vips, fileNote, fileName, recordedSeconds: (window.Briefing ? Briefing.getRecordedSeconds() : 0), live:isLive, publishedAt:Date.now() };
+    await Store.append('daily_briefings', entry);
+
+    // Reset the form for the next briefing
+    document.getElementById('brf-notes').value = '';
+    document.getElementById('brf-bookings').value = '';
+    document.getElementById('brf-star').value = '';
+    document.getElementById('brief-specials-grid').querySelectorAll('.brf-special-sel').forEach(el=>el.value='');
+    document.getElementById('brief-specials-grid').querySelectorAll('.brf-special-txt').forEach(el=>el.value='');
+    document.getElementById('brief-missing-grid').querySelectorAll('.brf-missing-sel').forEach(el=>el.value='');
+    document.getElementById('brief-missing-grid').querySelectorAll('.brf-missing-txt').forEach(el=>el.value='');
+    document.getElementById('brief-vip-rows').innerHTML = '<div class="vip-row"><input class="field-input vip-name" type="text" placeholder="Name" oninput="LiveTraining.updateBriefingPreview()"><input class="field-input" type="text" placeholder="Special comment"><input class="field-input vip-tno" type="text" placeholder="T. No" oninput="LiveTraining.updateBriefingPreview()"><input class="field-input vip-pax" type="text" placeholder="PAX" oninput="LiveTraining.updateBriefingPreview()"></div>';
+    document.getElementById('brf-file-note').value = '';
+    document.getElementById('brf-file-name').value = '';
+    if(window.Briefing) Briefing.resetRecording();
+    updateBriefingPreview();
+
+    App.toast(isLive ? '☀️ Daily briefing sent to the team' : '☀️ Daily briefing scheduled for ' + date);
+    renderBriefingList();
+  }
+
+  function updateBriefingPreview(){
+    const notesEl = document.getElementById('brf-notes');
+    if(!notesEl) return; // preview isn't on screen right now
+    const notes = notesEl.value.trim();
+    document.getElementById('brfprev-note-block').style.display = notes ? 'block' : 'none';
+    document.getElementById('brfprev-note').textContent = notes;
+    const bookings = document.getElementById('brf-bookings').value.trim();
+    document.getElementById('brfprev-bookings-block').style.display = bookings ? 'flex' : 'none';
+    document.getElementById('brfprev-bookings').textContent = bookings;
+    document.getElementById('brfprev-time').textContent = new Date().toLocaleString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}) + ' · ' + new Date().toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
+
+    const star = document.getElementById('brf-star').value;
+    document.getElementById('brfprev-star-block').style.display = star ? 'block' : 'none';
+    if(star){
+      document.getElementById('brfprev-star-name').textContent = star;
+      document.getElementById('brfprev-star-initials').textContent = star.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    }
+
+    const specials = Array.from(document.querySelectorAll('.brf-special-sel, .brf-special-txt')).map(el=>el.value.trim()).filter(Boolean);
+    document.getElementById('brfprev-specials-block').style.display = specials.length ? 'block' : 'none';
+    document.getElementById('brfprev-specials').innerHTML = specials.map(s=>`<span class="pb-tag">${esc(s)}</span>`).join('');
+
+    const missing = Array.from(document.querySelectorAll('.brf-missing-sel, .brf-missing-txt')).map(el=>el.value.trim()).filter(Boolean);
+    document.getElementById('brfprev-missing-block').style.display = missing.length ? 'block' : 'none';
+    document.getElementById('brfprev-missing').innerHTML = missing.map(m=>`<span class="pb-tag warn">${esc(m)}</span>`).join('');
+
+    const vips = Array.from(document.querySelectorAll('#brief-vip-rows .vip-row')).map(row => ({
+      name: row.querySelector('.vip-name')?.value.trim() || '',
+      tno: row.querySelector('.vip-tno')?.value.trim() || '',
+      pax: row.querySelector('.vip-pax')?.value.trim() || '',
+    })).filter(v => v.name);
+    document.getElementById('brfprev-vips-block').style.display = vips.length ? 'block' : 'none';
+    document.getElementById('brfprev-vips').innerHTML = '<tr><th>Name</th><th>T.No</th><th>PAX</th></tr>' + vips.map(v=>`<tr><td>${esc(v.name)}</td><td>${esc(v.tno)}</td><td>${esc(v.pax)}</td></tr>`).join('');
+
+    const recSecs = window.Briefing ? Briefing.getRecordedSeconds() : 0;
+    document.getElementById('brfprev-audio-block').style.display = recSecs > 0 ? 'block' : 'none';
+    if(recSecs > 0){
+      const m = Math.floor(recSecs/60), s = recSecs%60;
+      document.getElementById('brfprev-audio-time').textContent = m+':'+(s<10?'0':'')+s;
+      document.getElementById('brfprev-audio-fill').style.width = Math.min(100, recSecs) + '%';
+    }
+
+    const fileNote = document.getElementById('brf-file-note').value.trim();
+    const fileName = document.getElementById('brf-file-name').value.trim();
+    const fileLabel = fileName || fileNote;
+    document.getElementById('brfprev-file-block').style.display = fileLabel ? 'block' : 'none';
+    document.getElementById('brfprev-file-name').textContent = fileLabel;
+  }
+
+  async function renderBriefingList(){
+    const list = (await Store.get('daily_briefings')) || [];
+    const el = document.getElementById('lt-briefing-list');
+    if(!list.length){ el.textContent = 'Nothing published yet.'; return; }
+    el.innerHTML = list.slice(0,10).map(b=>{
+      const d = new Date(b.date+'T00:00:00');
+      const label = isNaN(d) ? b.date : d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      return `<div class="agenda-item"><div class="agenda-date-chip"><span class="m">${isNaN(d)?'':d.toLocaleString('en-US',{month:'short'})}</span><span class="d">${isNaN(d)?'':d.getDate()}</span></div><div class="agenda-body"><b><span class="cal-dot briefing" style="margin-right:6px;"></span>${esc(b.title)}</b><span>${esc(b.notes||'')}</span></div></div>`;
+    }).join('');
+  }
+
+  return { switchView, open, preview, scheduleSession, navMonth, toggleCalView, publishBriefing, updateBriefingPreview, renderCalendar, renderBriefingList, toggleRecordOption, setRecordMode, openRoom, closeRoom, setRoomMode, toggleRecording, discardRecording, saveRecording, populateSourcePicker, applySourcePick };
+})();
+

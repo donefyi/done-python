@@ -1,0 +1,109 @@
+<div class="set-view" id="set-view-programsessions">
+            <div class="page-crumb">Settings / Upload Central / Program Sessions</div>
+            <div class="page-title-row"><div><h1>Program Sessions</h1><p>Every session across your departments and programs, and where to build a new one.</p></div><button class="op-btn-primary" onclick="document.getElementById('pcf-create-anchor').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>document.getElementById('pcf-title').focus(),400)">+ Create</button></div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="si-toolbar">
+                <div class="si-search"><span>🔍</span><input type="text" id="ps-search" placeholder="Search sessions…" oninput="ProgramSessions.render()"></div>
+                <select class="op-select" id="ps-progfilter" style="max-width:230px;" onchange="ProgramSessions.render()"><option value="">Select Orientation — all programs</option></select>
+                <button class="tp-mini-btn" onclick="ProgramSessions.exportExcel()" title="Download as Excel">⬇ Excel</button>
+                <div class="si-status-filter" id="ps-status-filter"></div>
+              </div>
+
+              <div class="si-row head"><div></div><div>Ref</div><div>Session</div><div>Video · Attach · Slides</div><div>Views</div><div>Manage Questions</div><div>Live Verification</div><div>Learning Time</div><div>Status</div></div>
+              <div id="ps-rows"></div>
+
+              <div class="si-bulk-bar">
+                <div class="si-bulk-left"><span id="ps-sel-count">0 selected</span></div>
+                <div class="si-bulk-actions">
+                  <button class="si-bulk-btn" onclick="ProgramSessions.deactivateSelected()">Deactivate selected</button>
+                  <button class="si-bulk-btn danger" onclick="ProgramSessions.deleteSelected()">Delete selected</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="op-section-title" id="pcf-create-anchor">Create a New Session</div>
+            <div class="card" style="padding:26px 28px;">
+              <div class="op-form-grid" style="grid-template-columns:1fr 1fr 1fr;">
+                <div>
+                  <span class="op-field-label">Reference</span>
+                  <input class="op-input" type="text" id="pcf-reference" placeholder="Internal reference (optional)">
+                </div>
+                <div>
+                  <span class="op-field-label">Session title <span class="req">*</span></span>
+                  <input class="op-input" type="text" id="pcf-title" placeholder="e.g. Sequence of Service — Full Walkthrough">
+                </div>
+                <div>
+                  <span class="op-field-label">Department / Program</span>
+                  <select class="op-select" id="pcf-program"></select>
+                </div>
+              </div>
+
+              <span class="op-field-label">Description &amp; Learning Objectives <span class="req">*</span></span>
+              <div class="op-rte">
+                <div class="op-rte-toolbar">
+                  <div class="op-rte-btn">B</div><div class="op-rte-btn"><i>I</i></div><div class="op-rte-btn" style="text-decoration:underline;">U</div>
+                  <div class="op-rte-btn">↺</div><div class="op-rte-btn">↻</div><div class="op-rte-btn">🖼</div><div class="op-rte-btn">≣</div>
+                </div>
+                <textarea id="pcf-desc" placeholder="What will the learner know or be able to do after this session?"></textarea>
+              </div>
+
+              <div class="op-form-grid" style="margin-bottom:22px;">
+                <div>
+                  <span class="op-field-label">Type</span>
+                  <div class="op-radio-row">
+                    <label class="op-radio-opt"><input type="radio" name="pcf-type" checked>Quiz</label>
+                    <label class="op-radio-opt"><input type="radio" name="pcf-type">Live verification</label>
+                  </div>
+                </div>
+                <div style="display:flex; gap:16px;">
+                  <div style="flex:1;"><span class="op-field-label">Show answer on fail</span><select class="op-select" id="pcf-showanswer"><option>Yes</option><option>No</option></select></div>
+                  <div style="flex:1;"><span class="op-field-label">Session duration</span><input class="op-input" type="text" id="pcf-duration" value="00 : 05" style="text-align:center;"></div>
+                </div>
+              </div>
+
+              <div class="op-radio-row" style="margin-bottom:14px;">
+                <label class="op-radio-opt"><input type="radio" name="pcf-videosrc" checked onchange="ProgSessionsForm.setVideoSource('upload')">Upload a video</label>
+                <label class="op-radio-opt"><input type="radio" name="pcf-videosrc" onchange="ProgSessionsForm.setVideoSource('record')">Record a video</label>
+              </div>
+
+              <div class="op-drop" id="pcf-video-drop" onclick="document.getElementById('pcf-video-file').click()">
+                <span class="ic">🎥</span>
+                <div class="lbl" id="pcf-video-drop-label">Drop file here or click to upload</div>
+                <input type="file" id="pcf-video-file" accept="video/*" style="display:none;" onchange="ProgSessionsForm.handleVideoUpload(event)">
+              </div>
+
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
+                <b style="font-size:13px; color:var(--navy-950);">Auto-Generate Video Subtitles</b>
+                <label class="switch"><input type="checkbox" id="pcf-subtitles"><span class="slider"></span></label>
+              </div>
+              <div style="margin-bottom:18px; font-size:12.5px; color:var(--ink-600);">
+                <label style="display:block; margin-bottom:6px;"><input type="checkbox" id="pcf-intro" style="accent-color:var(--gold-600);"> Add Intro video</label>
+                <label style="display:block;"><input type="checkbox" id="pcf-outro" style="accent-color:var(--gold-600);"> Add Outro video</label>
+              </div>
+
+              <span class="op-field-label" style="font-size:15px; font-family:var(--font-display, 'Fraunces', serif); font-weight:500;">Video link</span>
+              <input class="op-input" type="text" id="pcf-videolink" placeholder="https://…" style="margin-bottom:22px;">
+
+              <span class="op-field-label" style="font-size:15px; font-family:var(--font-display, 'Fraunces', serif); font-weight:500;">Resources</span>
+              <p style="font-size:11.5px; color:var(--ink-400); margin:6px 0 16px;">Select an existing attachment, or upload a new one below.</p>
+
+              <div style="margin-bottom:14px;">
+                <span class="op-field-label">PDF or jpeg file <span style="color:var(--ink-400); font-weight:600;">(max 3 files)</span></span>
+                <div class="op-upload-row"><input type="text" readonly placeholder="No file chosen" id="pcf-pdf1-name"><button class="op-upload-btn" onclick="document.getElementById('pcf-pdf1').click()">Choose File..</button><input type="file" id="pcf-pdf1" accept=".pdf,.jpg,.jpeg" style="display:none;" onchange="ProgSessionsForm.handleResourceUpload(event,'pcf-pdf1-name')"></div>
+              </div>
+              <div style="margin-bottom:14px;">
+                <span class="op-field-label">Audio <span style="color:var(--ink-400); font-weight:600;">(wav, mp3, ogg)</span></span>
+                <div class="op-upload-row"><input type="text" readonly placeholder="No file chosen" id="pcf-audio-name"><button class="op-upload-btn" onclick="document.getElementById('pcf-audio').click()">Choose File..</button><input type="file" id="pcf-audio" accept="audio/*" style="display:none;" onchange="ProgSessionsForm.handleResourceUpload(event,'pcf-audio-name')"></div>
+              </div>
+              <div style="margin-bottom:6px;">
+                <span class="op-field-label">PDF file <span style="color:var(--ink-400); font-weight:600;">(for slideshow)</span></span>
+                <div class="op-upload-row"><input type="text" readonly placeholder="No file chosen" id="pcf-slidespdf-name"><button class="op-upload-btn" onclick="document.getElementById('pcf-slidespdf').click()">Choose File..</button><input type="file" id="pcf-slidespdf" accept=".pdf" style="display:none;" onchange="ProgSessionsForm.handleResourceUpload(event,'pcf-slidespdf-name')"></div>
+              </div>
+
+              <div class="op-form-foot">
+                <button class="op-btn-primary" onclick="ProgSessionsForm.save()">Save and Add Questions Now</button>
+                <button class="op-btn-cancel" onclick="ProgSessionsForm.cancel()">Cancel</button>
+              </div>
+            </div>
+          </div>

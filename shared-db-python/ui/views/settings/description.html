@@ -1,0 +1,90 @@
+<div class="set-view" id="set-view-description">
+            <div class="page-crumb">Settings / General Settings</div>
+            <div class="page-title-row"><div><h1>Customize Description</h1><p>The title and subtitle shown on each Home page section card — edit any of them below, then check Home to see it live.</p></div><button class="op-btn-primary" onclick="App.switchView('home')" style="background:var(--navy-950);">View Home →</button></div>
+
+            <div class="cd-grid" id="cd-grid">
+              <!-- Welcome to Done -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">◎</div><div><div class="cd-preview-title" id="cd-pv-t-welcome">Welcome to Done</div><div class="cd-preview-sub" id="cd-pv-s-welcome">3 training sessions</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-welcome" placeholder="Welcome to Done" oninput="HomeLabels.setTitle('welcome', this.value); document.getElementById('cd-pv-t-welcome').textContent = this.value || 'Welcome to Done'"></div>
+                  <div class="tp-field-group"><span class="tp-field-label">Subtitle</span><input class="tp-field-input" type="text" id="hl-s-welcome" placeholder="3 training sessions" oninput="HomeLabels.setSub('welcome', this.value); document.getElementById('cd-pv-s-welcome').textContent = this.value || '3 training sessions'"></div>
+                </div>
+              </div>
+
+              <!-- Onboarding Checklist -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">☑</div><div><div class="cd-preview-title" id="cd-pv-t-onboarding">Onboarding Checklist</div><div class="cd-preview-sub" id="cd-pv-s-onboarding">5 training sessions</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-onboarding" placeholder="Onboarding Checklist" oninput="HomeLabels.setTitle('onboarding', this.value); document.getElementById('cd-pv-t-onboarding').textContent = this.value || 'Onboarding Checklist'"></div>
+                  <div class="tp-field-group"><span class="tp-field-label">Subtitle</span><input class="tp-field-input" type="text" id="hl-s-onboarding" placeholder="5 training sessions" oninput="HomeLabels.setSub('onboarding', this.value); document.getElementById('cd-pv-s-onboarding').textContent = this.value || '5 training sessions'"></div>
+                </div>
+              </div>
+
+              <!-- Personalized learning program -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">☰</div><div><div class="cd-preview-title" id="cd-pv-t-orient">Your personalized learning program</div><div class="cd-preview-sub" id="cd-pv-s-orient">8 training sessions · An amazing experience</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-orient" placeholder="Your personalized learning program" oninput="HomeLabels.setTitle('orient', this.value); document.getElementById('cd-pv-t-orient').textContent = this.value || 'Your personalized learning program'"></div>
+                  <div class="tp-field-group"><span class="tp-field-label">Subtitle</span><input class="tp-field-input" type="text" id="hl-s-orient" placeholder="8 training sessions · An amazing experience" oninput="HomeLabels.setSub('orient', this.value); document.getElementById('cd-pv-s-orient').textContent = this.value || '8 training sessions · An amazing experience'"></div>
+                </div>
+              </div>
+
+              <!-- Menu / product knowledge -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">◈</div><div><div class="cd-preview-title" id="cd-pv-t-menu">Our Menu — the best stuff on earth</div><div class="cd-preview-sub" id="cd-pv-s-menu">21 sections</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-menu" placeholder="Our Menu — the best stuff on earth" oninput="HomeLabels.setTitle('menu', this.value); document.getElementById('cd-pv-t-menu').textContent = this.value || 'Our Menu — the best stuff on earth'"></div>
+                  <div class="tp-field-group"><span class="tp-field-label">Subtitle</span><input class="tp-field-input" type="text" id="hl-s-menu" placeholder="21 sections" oninput="HomeLabels.setSub('menu', this.value); document.getElementById('cd-pv-s-menu').textContent = this.value || '21 sections'"></div>
+                </div>
+              </div>
+
+              <!-- Advanced Programs -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">💡</div><div><div class="cd-preview-title" id="cd-pv-t-advanced">Advanced Programs — keep on learning</div><div class="cd-preview-sub" id="cd-pv-s-advanced">134 training sessions</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-advanced" placeholder="Advanced Programs — keep on learning" oninput="HomeLabels.setTitle('advanced', this.value); document.getElementById('cd-pv-t-advanced').textContent = this.value || 'Advanced Programs — keep on learning'"></div>
+                  <div class="tp-field-group"><span class="tp-field-label">Subtitle</span><input class="tp-field-input" type="text" id="hl-s-advanced" placeholder="134 training sessions" oninput="HomeLabels.setSub('advanced', this.value); document.getElementById('cd-pv-s-advanced').textContent = this.value || '134 training sessions'"></div>
+                </div>
+              </div>
+
+              <!-- Mission, Vision & Values -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">🚀</div><div><div class="cd-preview-title" id="cd-pv-t-vision">Who we are — our amazing emerging culture</div><div class="cd-preview-sub">Complete</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group" style="max-width:100%;"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-vision" placeholder="Who we are — our amazing emerging culture" oninput="HomeLabels.setTitle('vision', this.value); document.getElementById('cd-pv-t-vision').textContent = this.value || 'Who we are — our amazing emerging culture'"></div>
+                </div>
+              </div>
+
+              <!-- Handbook -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">📖</div><div><div class="cd-preview-title" id="cd-pv-t-handbook">Handbook</div><div class="cd-preview-sub">Complete</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group" style="max-width:100%;"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-handbook" placeholder="Handbook" oninput="HomeLabels.setTitle('handbook', this.value); document.getElementById('cd-pv-t-handbook').textContent = this.value || 'Handbook'"></div>
+                </div>
+              </div>
+
+              <!-- Franchise Manuals -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon">🗂</div><div><div class="cd-preview-title" id="cd-pv-t-franchise">Franchise Manuals</div><div class="cd-preview-sub" id="cd-pv-s-franchise">16 files to read and accept</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-franchise" placeholder="Franchise Manuals" oninput="HomeLabels.setTitle('franchise', this.value); document.getElementById('cd-pv-t-franchise').textContent = this.value || 'Franchise Manuals'"></div>
+                  <div class="tp-field-group"><span class="tp-field-label">Subtitle</span><input class="tp-field-input" type="text" id="hl-s-franchise" placeholder="16 files to read and accept" oninput="HomeLabels.setSub('franchise', this.value); document.getElementById('cd-pv-s-franchise').textContent = this.value || '16 files to read and accept'"></div>
+                </div>
+              </div>
+
+              <!-- Job Description -->
+              <div class="card cd-row">
+                <div class="cd-preview"><div class="c-icon jd">JD</div><div><div class="cd-preview-title" id="cd-pv-t-jobdesc">Job description</div><div class="cd-preview-sub">Complete</div></div></div>
+                <div class="cd-fields">
+                  <div class="tp-field-group" style="max-width:100%;"><span class="tp-field-label">Title</span><input class="tp-field-input" type="text" id="hl-t-jobdesc" placeholder="Job description" oninput="HomeLabels.setTitle('jobdesc', this.value); document.getElementById('cd-pv-t-jobdesc').textContent = this.value || 'Job description'"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cd-save-bar">
+              <button class="tp-save-btn" onclick="HomeLabels.save()">💾 Save all</button>
+              <button class="tp-reset-btn" onclick="HomeLabels.reset()">↺ Reset to Done defaults</button>
+              <span id="hl-saved-note" class="tp-saved-note"></span>
+            </div>
+          </div>

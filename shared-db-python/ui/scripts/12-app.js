@@ -1,0 +1,105 @@
+/* =====================================================================
+   APP SHELL — view switching + stub nav
+   ===================================================================== */
+window.App = (function(){
+  let toastTimer = null;
+  const VALID_VIEWS = ['brand','briefing','cert','checklists','evaluation','feed','flag','hadachat','home','jobdesc','livetraining','masterdash','messages','settings','training','verification','wiki'];
+  let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
+
+  // Tiny build stamp in the rail footer — Version, then a real HH/MM DD.MM.YY
+  // timestamp computed live, not hardcoded, so it always reflects right now.
+  (function stampVersion(){
+    const el = document.getElementById('rail-version-stamp');
+    if(!el) return;
+    const d = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const stamp = `${pad(d.getHours())}/${pad(d.getMinutes())} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(-2)}`;
+    el.textContent = 'Version 1.084 · ' + stamp;
+  })();
+
+  function openMgmtReport(){
+    // Management Performance now lives inside Reports, not as its own view —
+    // this takes any caller straight to that tab.
+    switchView('settings');
+    Settings.openCategory('reports');
+    Reports.open('mgmt');
+  }
+
+  function switchView(name){
+    document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
+    const target = document.getElementById('view-'+name);
+    if(target) target.classList.add('active');
+    document.querySelectorAll('.rail-btn').forEach(b=>b.classList.remove('active'));
+    const railBtn = document.querySelector('.rail-btn[data-rail="'+name+'"]');
+    if(railBtn) railBtn.classList.add('active');
+    document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
+
+    // keep the URL in sync so every page is a real, shareable, bookmarkable link —
+    // e.g. yourfile.html#training — without needing a server or a page reload.
+    // Wrapped in try/catch because sandboxed embeds (like an about:srcdoc iframe,
+    // which is how this renders inside the Claude.ai artifact preview) throw a
+    // SecurityError on pushState — that's fine, it just means URL-sync is skipped
+    // there; the actual view-switching above already happened regardless.
+    if(!isRoutingFromHash && target){
+      const newHash = '#' + name;
+      if(location.hash !== newHash){
+        try { history.pushState(null, '', newHash); }
+        catch(e){ /* sandboxed context — no URL to sync, harmless */ }
+      }
+    }
+    if(window.WikiHelp) WikiHelp.onViewChange(name);
+    if(name === 'cert' && window.MyProgress) MyProgress.render();
+    if(name === 'home' && window.HomeHero) HomeHero.render();
+    if(name === 'livetraining' && window.LiveTraining) LiveTraining.renderCalendar();
+    if(name === 'training' && window.Training && Training.renderMyLearningLists) Training.renderMyLearningLists();
+  }
+
+  function routeFromHash(){
+    const raw = location.hash.replace('#', '');
+    const [name, ...rest] = raw.split('/');
+    if(VALID_VIEWS.includes(name)){
+      isRoutingFromHash = true;
+      switchView(name);
+      isRoutingFromHash = false;
+      // Deep link support — this is what a scanned QR code lands on:
+      // #training/howitworks/{guideId} opens straight to that one guide.
+      if(name === 'training' && rest[0] === 'howitworks' && rest[1] && window.Training && window.HowItWorks){
+        Training.open('howitworks');
+        HowItWorks.openGuide(rest[1]);
+      }
+      // Deep link support for scanned Instant Quiz QR codes:
+      // #livetraining/quiz/{quizId} opens straight into that quiz.
+      if(name === 'livetraining' && rest[0] === 'quiz' && rest[1] && window.LiveTraining && window.InstantQuiz){
+        LiveTraining.open('instantquiz');
+        InstantQuiz.openPlayerFromHash(rest[1]);
+      }
+    }
+  }
+  window.addEventListener('hashchange', routeFromHash);
+  window.addEventListener('popstate', routeFromHash);
+  // Deferred to the next tick so every module below this point (Training,
+  // HowItWorks, etc.) has finished defining itself first — otherwise a
+  // fresh page load straight into a deep link like #training/howitworks/x
+  // (exactly what scanning a QR code does) would switch views correctly
+  // but silently fail to open the specific guide, since those modules
+  // wouldn't exist yet at this point in a synchronous top-to-bottom parse.
+  if(location.hash) setTimeout(routeFromHash, 0);
+  else setTimeout(()=> switchView('home'), 0); // no deep link — the default view is Home, but its render hooks (HomeHero, etc.) only ever ran via switchView, which was never actually called for this, the most common case of all: a fresh load
+
+  function stub(label){
+    const t = document.getElementById('app-toast');
+    t.innerHTML = '<b>'+label+'</b> isn\'t wired up in this prototype yet.';
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+  function toast(label){
+    const t = document.getElementById('app-toast');
+    t.innerHTML = label;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+  return { switchView, stub, toast, openMgmtReport };
+})();
+

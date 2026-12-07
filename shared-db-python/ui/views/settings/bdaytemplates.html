@@ -1,0 +1,73 @@
+<div class="set-view" id="set-view-bdaytemplates">
+            <div class="page-crumb">Settings / Birthday Card</div>
+            <div class="page-title-row"><div><h1>Birthday Card Templates</h1><p>The card design sent automatically to the Feed on each team member's birthday.</p></div></div>
+
+            <div class="card" style="padding:20px 22px;">
+              <div class="active-toggle-row" style="justify-content:space-between;"><span>Send automatically on birthday (posts to Feed + DM)</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 320px; gap:20px; align-items:start; margin-top:16px;">
+              <div>
+                <div class="card" style="padding:20px 22px;">
+                  <div class="section-head"><div class="section-title"><div class="ic">🎂</div><div><h4 id="bday-editor-title">Create a birthday card</h4><span>Use <code>{name}</code> in the message to personalize it automatically</span></div></div></div>
+
+                  <div class="tp-field-group">
+                    <span class="tp-field-label">Card message</span>
+                    <textarea class="tp-field-input" id="bday-msg" rows="3" style="resize:vertical; font-family:inherit;" placeholder="Happy Birthday, {name}! Thank you for everything you bring to the team." oninput="Settings.updateBdayPreview()">Happy Birthday, {name}! Thank you for everything you bring to the team.</textarea>
+                  </div>
+
+                  <div class="tp-field-group">
+                    <span class="tp-field-label">Card image or video</span>
+                    <div class="file-row"><input class="field-input" type="text" id="bday-img" placeholder="Paste an image or video URL…" oninput="Settings.updateBdayPreview()"><button class="file-btn" type="button">Choose File</button></div>
+                  </div>
+
+                  <div class="grid2">
+                    <div class="field-group">
+                      <span class="field-label">Background color</span>
+                      <input type="color" id="bday-bg" value="#0A1F3A" style="width:100%; height:40px; border-radius:9px; border:1px solid var(--line); cursor:pointer;" oninput="Settings.updateBdayPreview()">
+                    </div>
+                    <div class="field-group">
+                      <span class="field-label">Text color</span>
+                      <input type="color" id="bday-text" value="#FFFFFF" style="width:100%; height:40px; border-radius:9px; border:1px solid var(--line); cursor:pointer;" oninput="Settings.updateBdayPreview()">
+                    </div>
+                  </div>
+
+                  <div class="field-group">
+                    <span class="field-label">Font</span>
+                    <select class="field-input" id="bday-font" onchange="Settings.updateBdayPreview()">
+                      <option value="'Fraunces', serif">Fraunces — elegant serif</option>
+                      <option value="'Inter', sans-serif">Inter — clean sans</option>
+                      <option value="Georgia, serif">Georgia — classic serif</option>
+                      <option value="'Brush Script MT', cursive">Brush Script — playful</option>
+                      <option value="'IBM Plex Mono', monospace">IBM Plex Mono — modern</option>
+                    </select>
+                  </div>
+
+                  <div style="display:flex; gap:10px; margin-top:6px;">
+                    <button class="new-session-btn" onclick="Settings.saveBdayCard()">💾 Save this card</button>
+                    <button class="new-session-btn" id="bday-cancel-edit-btn" onclick="Settings.cancelBdayEdit()" style="display:none; background:var(--cream-100); color:var(--ink-600); border:1px solid var(--line);">Cancel edit</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="side">
+                <div class="preview-label">Live preview — what the Feed sees</div>
+                <div id="bday-preview-card" style="border-radius:18px; overflow:hidden; box-shadow:0 20px 50px -14px rgba(10,20,40,0.35); border:1px solid var(--line);">
+                  <div id="bday-preview-img" style="height:150px; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:34px;">🎂</div>
+                  <div id="bday-preview-body" style="padding:24px 20px; text-align:center;">
+                    <div id="bday-preview-msg" style="font-size:15px; line-height:1.5;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:20px 22px; margin-top:20px;">
+              <div class="section-head"><div class="section-title"><div class="ic">✓</div><div><h4>Current card</h4><span>This is what's actually sent right now</span></div></div></div>
+              <div id="bday-current-display" style="font-size:12.5px; color:var(--ink-400);">No card set as current yet — save one above and set it as current.</div>
+            </div>
+
+            <div class="card" style="padding:20px 22px; margin-top:20px;">
+              <div class="section-head"><div class="section-title"><div class="ic">☰</div><div><h4>Previously used cards</h4></div></div></div>
+              <div id="bday-list" style="font-size:12.5px; color:var(--ink-400);">Nothing saved yet.</div>
+            </div>
+          </div>
