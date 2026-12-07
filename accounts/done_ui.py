@@ -12,6 +12,8 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
+from legacydb.models import Accounts
+
 from .academy_locations import assigned_brands, load_location
 
 
@@ -60,7 +62,16 @@ def home(request):
         request.session.pop("academy_location", None)
         selection = next(iter(choices)) if len(choices) == 1 else None
     selected = load_location(request.user, *choices[selection]) if selection else None
-    context = {"brands": brands, "selection": selection, "selected": selected}
+    account_name = ""
+    if request.user.account_id:
+        account_name = Accounts.objects.filter(pk=request.user.account_id).values_list("company", flat=True).first()
+    name = " ".join(filter(None, (request.user.first_name, request.user.last_name)))
+    profile_name = name or request.user.username or "Your profile"
+    context = {
+        "brands": brands, "selection": selection, "selected": selected,
+        "account_name": account_name, "profile_name": profile_name,
+        "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),
+    }
     return HttpResponse(render_template("index.html", context, request))
 
 

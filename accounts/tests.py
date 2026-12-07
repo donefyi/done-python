@@ -14,21 +14,27 @@ class AcademyRenderingTests(SimpleTestCase):
         request = RequestFactory().get("/app/")
         request.user = SimpleNamespace(
             pk=42, user_type=1, is_active=True, is_authenticated=True,
-            first_name="Tess", username="tess",
+            first_name="Tess", last_name="Lee", username="tess", account_id=5,
         )
         request.session = {}
         location = {"name": "North", "key": "10:11", "timezone": "Asia/Kolkata"}
-        brand = {"id": 10, "brand_name": "Training", "locations": [location]}
+        brand = {"id": 10, "brand_name": "Training", "country_count": 1, "locations": [location]}
         with (
             patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.Accounts.objects.filter") as account,
             patch("accounts.done_ui.load_location", return_value={
                 "brand": brand, "location": location, "programs": [{"title": "North Program"}],
             }),
         ):
+            account.return_value.values_list.return_value.first.return_value = "Training Group"
             response = home(request)
 
         self.assertContains(response, "Welcome back, Tess!")
         self.assertContains(response, "North Program")
+        self.assertContains(response, "Training Group")
+        self.assertContains(response, "Tess Lee")
+        self.assertContains(response, "1 country · 1 location")
+        self.assertContains(response, 'value="10:11"')
         self.assertContains(response, 'data-location-key="10:11"')
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
         self.assertNotContains(response, "{% if selected %}")
