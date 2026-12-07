@@ -158,22 +158,28 @@ def orientation(request):
                         return HttpResponseForbidden("This quiz is available in the legacy academy.")
                     quiz["legacy"] = True
                 elif request.method == "POST":
-                    result = academy_quiz.grade_quiz(
-                        request, definition, identity, track_key, session, location["id"],
-                        learning["orientation"]["id"], learning["program"]["id"],
-                    )
-                    if result is None:
+                    try:
+                        result = academy_quiz.grade_quiz(
+                            request, definition, identity, track_key, session, location["id"],
+                            learning["orientation"]["id"], learning["program"]["id"],
+                        )
+                    except academy_quiz.QuizExpired:
+                        quiz["expired"] = True
+                        result = None
+                    if result is None and not quiz.get("expired"):
                         quiz["error"] = "Answer every question and try again."
-                    else:
+                    elif result is not None:
                         quiz["result"] = {"passed": result[0], "score": result[1]}
                         if result[0]:
                             learning = load_learning(request.user, brand["id"], location["id"])
                             track = learning.get(track_key)
                             session = {**session, "complete": True, "flagged": False}
                             dashboard = load_dashboard(request.user, brand["id"], location["id"])
-                if definition and not quiz.get("result", {}).get("passed"):
-                    quiz["questions"], quiz["attempt"] = academy_quiz.start_quiz(definition, identity)
-    if request.method == "POST" and not (request.GET.get("quiz") == "1" and (quiz.get("attempt") or quiz.get("result"))):
+                if definition and not quiz.get("expired") and not quiz.get("result", {}).get("passed"):
+                    quiz["questions"], quiz["attempt"], quiz["seconds"] = academy_quiz.start_quiz(definition, identity)
+    if request.method == "POST" and not (
+        request.GET.get("quiz") == "1" and (quiz.get("attempt") or quiz.get("result") or quiz.get("expired"))
+    ):
         return HttpResponseForbidden("This session does not accept that action.")
 
     response = render_academy(

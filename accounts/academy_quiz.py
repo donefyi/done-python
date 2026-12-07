@@ -29,6 +29,18 @@ WATCH_SALT = "academy-video-watch"
 QUIZ_SALT = "academy-choice-quiz"
 
 
+class QuizExpired(Exception):
+    pass
+
+
+def question_seconds(minutes):
+    try:
+        seconds = float(minutes or 0) * 60
+    except (TypeError, ValueError):
+        return 30
+    return max(1, math.ceil(seconds)) if math.isfinite(seconds) and seconds > 0 else 30
+
+
 def scope(request, location, track, session):
     video = (session["content"].video_link or "").encode()
     return [request.user.pk, location["key"], track, session["program_id"], session["key"], sha256(video).hexdigest()[:16]]
@@ -88,6 +100,7 @@ def quiz_definition(brand_id, track, session_id):
             "id": question.pk, "text": strip_tags(unescape(question.question_text)),
             "multiple": question.qtype == 3, "correct": correct,
             "written": question.qtype == 2, "expected": question.includes,
+            "seconds": question_seconds(question.times),
             "media": question.image, "media_type": question.media_type,
             "choices": [{"id": str(answer.pk), "text": strip_tags(unescape(answer.answer_text))} for answer in choices],
         }
@@ -143,7 +156,9 @@ def start_quiz(definition, identity):
             "choices": random.sample(question["choices"], len(question["choices"])),
             **question_media(question.get("media"), question.get("media_type")),
         })
-    return questions, signing.dumps([identity, ids], salt=QUIZ_SALT)
+    seconds = sum(pool[question_id].get("seconds", 30) for question_id in ids)
+    deadline = time.time() + seconds
+    return questions, signing.dumps([identity, ids, deadline], salt=QUIZ_SALT), seconds
 
 
 def refresh_progress(user_id, track, bootcamp_id, program_id, now):
@@ -203,11 +218,13 @@ def refresh_progress(user_id, track, bootcamp_id, program_id, now):
 def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id):
     pool, limit, passing = definition
     try:
-        signed_identity, ids = signing.loads(request.POST["token"], salt=QUIZ_SALT, max_age=3600)
-    except (signing.BadSignature, KeyError):
+        signed_identity, ids, deadline = signing.loads(request.POST["token"], salt=QUIZ_SALT)
+    except (signing.BadSignature, KeyError, ValueError):
         return None
     if signed_identity != identity or len(ids) != min(len(pool), limit) or not set(ids) <= pool.keys():
         return None
+    if time.time() >= deadline:
+        raise QuizExpired
 
     points = 0
     for question_id in ids:

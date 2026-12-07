@@ -10,7 +10,7 @@ from django.test import RequestFactory, SimpleTestCase, TestCase
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
 from .academy_orientation import sequence, video_url
-from .academy_quiz import playback_token, scope, start_quiz, written_answer_matches
+from .academy_quiz import QuizExpired, grade_quiz, playback_token, question_seconds, scope, start_quiz, written_answer_matches
 from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation
 
 
@@ -23,14 +23,26 @@ class AcademyRenderingTests(SimpleTestCase):
                 "written": True, "expected": "service standards"},
         }
         with patch("accounts.academy_quiz.default_storage.url", return_value="https://example.com/diagram.png") as sign:
-            questions, _ = start_quiz((pool, 2, 80), [42])
+            questions, _, seconds = start_quiz((pool, 2, 80), [42])
         by_id = {question["id"]: question for question in questions}
         sign.assert_called_once_with("diagram.png")
         self.assertEqual(by_id[1]["image"], "https://example.com/diagram.png")
         self.assertTrue(by_id[2]["written"])
         self.assertNotIn("expected", by_id[2])
+        self.assertEqual(seconds, 60)
+        self.assertEqual(question_seconds("1.5"), 90)
         self.assertTrue(written_answer_matches("service standards", "Service standard"))
         self.assertFalse(written_answer_matches("service standards", "holiday break"))
+
+    def test_timed_quiz_rejects_an_expired_attempt_before_grading(self):
+        definition = ({1: {"id": 1, "text": "Test", "multiple": False, "choices": [], "seconds": 45}}, 1, 80)
+        identity = [42]
+        with patch("accounts.academy_quiz.time.time", return_value=100):
+            _, token, seconds = start_quiz(definition, identity)
+        self.assertEqual(seconds, 45)
+        request = RequestFactory().post("/", {"token": token})
+        with patch("accounts.academy_quiz.time.time", return_value=145), self.assertRaises(QuizExpired):
+            grade_quiz(request, definition, identity, "orientation", {}, 11, 7, 8)
 
     def test_session_quiz_requires_full_playback_before_showing_questions(self):
         factory = RequestFactory()

@@ -30,21 +30,36 @@
             </div>
             {% if session.complete %}<span class="lr-status done">✓ Completed</span>{% endif %}
           </div>
-          {% if quiz.questions or quiz.result or quiz.legacy %}
-            <section class="card academy-orient-resources">
+          {% if quiz.questions or quiz.result or quiz.legacy or quiz.expired %}
+            <section class="qz-modal academy-session-quiz" aria-label="Session quiz">
               <h2>Session quiz</h2>
               {% if quiz.result %}<p role="status">Score: {{ quiz.result.score }}%. {% if quiz.result.passed %}You passed.{% else %}Try again to complete this session.{% endif %}</p>{% endif %}
               {% if quiz.error %}<p role="alert">{{ quiz.error }}</p>{% endif %}
-              {% if quiz.legacy %}
+              {% if quiz.expired %}
+                <p role="status">Time is up. Start a new attempt to try again.</p>
+                <a class="qz-next-btn" href="{{ quiz.url }}">Try again</a>
+              {% elif quiz.legacy %}
                 <p>This quiz is available in the legacy academy.</p>
                 <a class="next-btn" href="{{ legacy_orientation_url }}">Open legacy academy ↗</a>
               {% elif quiz.questions %}
-                <form action="{{ quiz.url }}" method="post" class="academy-quiz-form">
+                <form action="{{ quiz.url }}" method="post" class="academy-quiz-form" id="academy-quiz-form" data-seconds="{{ quiz.seconds }}">
                   {% csrf_token %}
                   <input type="hidden" name="token" value="{{ quiz.attempt }}">
+                  <div class="qz-progress">
+                    <span data-quiz-position>Q1/{{ quiz.questions|length }}</span>
+                    <div class="qz-progress-track" aria-hidden="true"><div class="qz-progress-fill" data-quiz-progress></div></div>
+                    <div class="qz-timer-ring" data-quiz-clock role="timer" aria-label="Time remaining">
+                      <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+                        <circle cx="22" cy="22" r="20" fill="none" stroke="var(--cream-100)" stroke-width="4"></circle>
+                        <circle cx="22" cy="22" r="20" fill="none" stroke="var(--gold-500)" stroke-width="4" stroke-linecap="round"
+                                pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 22 22)" data-quiz-arc></circle>
+                      </svg>
+                      <div class="t"><b data-quiz-time></b><span>left</span></div>
+                    </div>
+                  </div>
                   {% for question in quiz.questions %}
-                    <fieldset>
-                      <legend>{{ forloop.counter }}. {{ question.text }}</legend>
+                    <fieldset data-quiz-question{% if not forloop.first %} hidden{% endif %}>
+                      <legend class="qz-q" tabindex="-1">{{ question.text }}</legend>
                       {% if question.image %}
                         <img class="academy-quiz-image" src="{{ question.image }}" alt="Image for question {{ forloop.counter }}">
                       {% elif question.youtube %}
@@ -53,16 +68,20 @@
                         <div class="video-player"><video controls playsinline src="{{ question.video }}"></video></div>
                       {% endif %}
                       {% if question.written %}
-                        <label>Your answer <textarea name="question-{{ question.id }}" rows="4" maxlength="500" required></textarea></label>
+                        <label>Your answer <textarea class="qz-text-input" name="question-{{ question.id }}" rows="4" maxlength="500"></textarea></label>
                       {% else %}
                         {% if question.multiple %}<p>Select all that apply.</p>{% endif %}
                         {% for option in question.choices %}
-                          <label><input type="{% if question.multiple %}checkbox{% else %}radio{% endif %}" name="question-{{ question.id }}" value="{{ option.id }}"{% if not question.multiple %} required{% endif %}> {{ option.text }}</label>
+                          <label class="qz-opt"><input type="{% if question.multiple %}checkbox{% else %}radio{% endif %}" name="question-{{ question.id }}" value="{{ option.id }}"> {{ option.text }}</label>
                         {% endfor %}
                       {% endif %}
                     </fieldset>
                   {% endfor %}
-                  <button class="next-btn" type="submit">Submit quiz</button>
+                  <div class="qz-actions"><button class="qz-next-btn" type="submit" data-quiz-next disabled>Next</button></div>
+                  <div data-quiz-expired hidden>
+                    <p role="status">Time is up. Start a new attempt to try again.</p>
+                    <a class="qz-next-btn" href="{{ quiz.url }}">Try again</a>
+                  </div>
                 </form>
               {% else %}
                 {% if track.next %}<a class="next-btn" href="{{ track.next.url }}">Next session</a>{% endif %}
