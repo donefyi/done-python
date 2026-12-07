@@ -10,6 +10,8 @@ Deploy the repository with the parent Django project's Python 3.13 environment a
 
 The academy opens at [https://app.done.fyi/](https://app.done.fyi/). Guests go to the existing DONE login screen. Active users with a user type other than `0` enter the academy. Type `0` users continue to use the existing superadmin site. The academy has its own secure session cookie and URL configuration.
 
+Deploy the UI and Django code from the same repository revision, then restart the academy WSGI service. If Home displays literal Django tags such as `{% if selected %}`, check that the deployed revision includes both `accounts/done_ui.py` and `accounts/academy_locations.py` along with the templates in `shared-db-python/ui/`. The Home page should show the signed-in user's name and selected location after the restart.
+
 ## Run the DONE UI
 
 From `shared-db-python`, start the local server using the parent Django project's virtual environment and open the URL it prints. The default is [http://127.0.0.1:8765/app/](http://127.0.0.1:8765/app/).

@@ -1,10 +1,38 @@
 from datetime import date
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.template.loader import render_to_string
-from django.test import SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from .create_views import ProvisionError, _validate_brands
+from .done_ui import home
+
+
+class AcademyRenderingTests(SimpleTestCase):
+    def test_academy_renders_location_and_session_templates(self):
+        request = RequestFactory().get("/app/")
+        request.user = SimpleNamespace(
+            pk=42, user_type=1, is_active=True, is_authenticated=True,
+            first_name="Tess", username="tess",
+        )
+        request.session = {}
+        location = {"name": "North", "key": "10:11", "timezone": "Asia/Kolkata"}
+        brand = {"id": 10, "brand_name": "Training", "locations": [location]}
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={
+                "brand": brand, "location": location, "programs": [{"title": "North Program"}],
+            }),
+        ):
+            response = home(request)
+
+        self.assertContains(response, "Welcome back, Tess!")
+        self.assertContains(response, "North Program")
+        self.assertContains(response, 'data-location-key="10:11"')
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        self.assertNotContains(response, "{% if selected %}")
+        self.assertNotContains(response, "{{ selected.location.name }}")
 
 
 class AccountCreationTests(SimpleTestCase):
