@@ -38,7 +38,7 @@
             {% if media.learning_objects %}<p>{{ media.learning_objects|linebreaksbr }}</p>{% endif %}
           </div>
           {% if media.youtube %}
-            <div class="video-player"><iframe id="academy-youtube-video" src="https://www.youtube-nocookie.com/embed/{{ media.youtube }}{% if quiz.token %}?enablejsapi=1&amp;origin={{ player_origin|urlencode }}{% endif %}" title="{{ session.title }}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <div class="video-player"><iframe id="academy-youtube-video" src="https://www.youtube-nocookie.com/embed/{{ media.youtube }}{% if quiz.token or live.token %}?enablejsapi=1&amp;origin={{ player_origin|urlencode }}{% endif %}" title="{{ session.title }}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p><a href="https://www.youtube.com/watch?v={{ media.youtube }}" target="_blank" rel="noopener">Watch on YouTube ↗</a></p>
           {% elif media.inline_video %}
             <div class="video-player"><video id="academy-native-video" controls playsinline preload="metadata" src="{{ media.video }}"></video></div>
@@ -52,7 +52,42 @@
               <ul>{% for document in media.documents %}<li><a href="{{ document }}" target="_blank" rel="noopener noreferrer">Open document {{ forloop.counter }} ↗</a></li>{% endfor %}</ul>
             </section>
           {% endif %}
-          {% if quiz.url %}
+          {% if live %}
+            <section class="card academy-orient-resources">
+              <h2>Live verification</h2>
+              {% if live.needs_completion %}
+                {% if not live.unlocked and live.trackable %}
+                  <form id="academy-watch-gate" method="post" action="{{ session.url }}" data-complete-message="Video complete. Confirm below to complete the session.">
+                    {% csrf_token %}
+                    <input type="hidden" name="token" value="{{ live.token }}">
+                    <p id="academy-watch-status" role="status">Watch the full video before marking this session complete.</p>
+                    <button class="next-btn" id="academy-watch-retry" type="button" hidden>Retry unlock</button>
+                  </form>
+                {% endif %}
+                {% if live.unlocked or live.trackable %}
+                  <form method="post" action="{{ session.url }}"{% if not live.unlocked %} data-watch-unlock hidden{% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="live-complete">
+                    <label><input type="checkbox" name="completed" value="yes" required> I’ve completed this session</label>
+                    <button type="submit" class="next-btn">Complete session</button>
+                  </form>
+                {% else %}
+                  <p>Complete this video in the legacy academy.</p>
+                  <a class="next-btn" href="{{ legacy_orientation_url }}">Open legacy academy ↗</a>
+                {% endif %}
+              {% elif live.verify_url %}
+                <p>Session complete. Live verification is pending.</p>
+                <details>
+                  <summary>Verify me</summary>
+                  <p>Ask your manager, HR, or administrator to scan this QR code.</p>
+                  <div class="academy-verification-qr" data-verification-url="{{ live.verify_url }}"></div>
+                  <p><a href="{{ live.verify_url }}">Open verification link</a></p>
+                </details>
+              {% else %}
+                <p>✓ Live verification complete.</p>
+              {% endif %}
+            </section>
+          {% elif quiz.url %}
             <section class="card academy-orient-resources">
               <h2>Session quiz</h2>
               {% if quiz.unlocked %}
@@ -63,7 +98,7 @@
                   <input type="hidden" name="token" value="{{ quiz.token }}">
                   <p id="academy-watch-status" role="status">Watch the full video to unlock the quiz.</p>
                   <button class="next-btn" id="academy-watch-retry" type="button" hidden>Retry unlock</button>
-                  <a class="next-btn" id="academy-quiz-link" href="{{ quiz.url }}" hidden>Take quiz</a>
+                  <a class="next-btn" data-watch-unlock href="{{ quiz.url }}" hidden>Take quiz</a>
                 </form>
               {% else %}
                 <p>This video and its quiz are available in the legacy academy.</p>

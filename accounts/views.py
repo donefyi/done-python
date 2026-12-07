@@ -1,7 +1,7 @@
 from legacydb.models import Locations
 import uuid
 from django.shortcuts import render, redirect
-from django.urls import reverse
+from django.urls import Resolver404, resolve, reverse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.views.decorators.http import require_http_methods
@@ -39,12 +39,23 @@ from teamaccounts.models import MasterAdminTeamRole
 
 @require_http_methods(["GET", "POST"])
 def superadmin_login(request, academy_only=False):
+    verification_next = request.GET.get("next", "")
+    if verification_next.startswith("/") and not verification_next.startswith("//"):
+        try:
+            if resolve(verification_next).url_name != "done_ui_verify":
+                verification_next = ""
+        except Resolver404:
+            verification_next = ""
+    else:
+        verification_next = ""
 
     if request.user.is_authenticated:
         if request.user.is_active:
             if academy_only and request.user.user_type == 0:
                 return HttpResponseForbidden("You do not have access to the DONE academy.")
-            return redirect("superadmin_dashboard" if request.user.user_type == 0 else "done_ui")
+            if request.user.user_type == 0:
+                return redirect("superadmin_dashboard")
+            return redirect(verification_next or "done_ui")
         logout(request)
 
     if request.method == "POST":
@@ -89,7 +100,7 @@ def superadmin_login(request, academy_only=False):
 
             if user.user_type == 0:
                 return redirect("superadmin_dashboard")
-            return redirect(reverse("done_ui") + "#home")
+            return redirect(verification_next or reverse("done_ui") + "#home")
 
         messages.error(
             request,

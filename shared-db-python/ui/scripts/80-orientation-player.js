@@ -3,13 +3,13 @@
   if(!form) return;
 
   const status = document.getElementById('academy-watch-status');
-  const quizLink = document.getElementById('academy-quiz-link');
+  const unlockedAction = document.querySelector('[data-watch-unlock]');
   const retry = document.getElementById('academy-watch-retry');
   let finishedVideo = null;
   let saving = false;
 
   async function save(){
-    if(!finishedVideo || saving || !quizLink.hidden) return;
+    if(!finishedVideo || saving || !unlockedAction?.hidden) return;
     saving = true;
     retry.hidden = true;
     const body = new FormData(form);
@@ -20,8 +20,8 @@
       const response = await fetch(form.action, { method: 'POST', body, credentials: 'same-origin' });
       const result = await response.json();
       if(!response.ok || !result.unlocked) throw new Error(result.error);
-      quizLink.hidden = false;
-      status.textContent = 'Video complete. You can now take the quiz.';
+      unlockedAction.hidden = false;
+      status.textContent = form.dataset.completeMessage || 'Video complete. You can now take the quiz.';
     } catch {
       status.textContent = 'Could not unlock the quiz. Try again.';
       retry.hidden = false;

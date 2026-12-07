@@ -5,19 +5,20 @@ from functools import wraps
 from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
+from django.core import signing
 from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from legacydb.models import Accounts
+from legacydb.models import Accounts, Users
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, player_content
-from . import academy_quiz
+from . import academy_quiz, academy_verification
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -135,6 +136,7 @@ def orientation(request):
     session = None
     media = {}
     quiz = {}
+    live = {}
     quiz_page = request.GET.get("quiz") == "1"
     quiz_ajax = request.method == "POST" and quiz_page and request.headers.get("Accept") == "application/json"
     if "session" in request.GET:
@@ -144,6 +146,29 @@ def orientation(request):
         if session["locked"]:
             return HttpResponseForbidden("Complete the earlier or flagged session first.")
         media = player_content(session)
+        if media.get("live_verification"):
+            if quiz_page:
+                return redirect(session["url"])
+            identity = academy_quiz.scope(request, location, track_key, session)
+            video_required = bool((session["content"].video_link or "").strip())
+            needs_completion = not session["complete"] or session["flagged"]
+            unlocked = not needs_completion or not video_required or academy_quiz.watched(request, identity)
+            trackable = bool(media.get("youtube") or media.get("inline_video"))
+            if request.method == "POST" and needs_completion:
+                if request.POST.get("action") == "watch":
+                    if not trackable or not video_required or not academy_quiz.record_watch(request, identity):
+                        return JsonResponse({"error": "Watch the full video before completing the session."}, status=400)
+                    return JsonResponse({"unlocked": True})
+                if request.POST.get("action") == "live-complete":
+                    if not unlocked or request.POST.get("completed") != "yes":
+                        return HttpResponseForbidden("Watch the full video and confirm completion.")
+                    academy_verification.complete_live_session(request.user.pk, track_key, session, learning)
+                    return redirect(session["url"])
+            live = {"needs_completion": needs_completion, "unlocked": unlocked, "trackable": trackable,
+                    "token": academy_quiz.playback_token(identity) if needs_completion and not unlocked else ""}
+            if not needs_completion and session["reviewed"] != 2:
+                token = academy_verification.verification_token(request.user.pk, selection, track_key, session)
+                live["verify_url"] = request.build_absolute_uri(reverse("done_ui_verify", args=[token]))
         if media.get("has_quiz") and (not session["complete"] or session["flagged"]):
             identity = academy_quiz.scope(request, location, track_key, session)
             video_required = bool((session["content"].video_link or "").strip())
@@ -201,7 +226,7 @@ def orientation(request):
 
     response = render_academy(
         request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
-        track=track, track_key=track_key, session=session, media=media, quiz=quiz,
+        track=track, track_key=track_key, session=session, media=media, quiz=quiz, live=live,
         quiz_page=quiz_page, quiz_ajax=quiz_ajax,
         player_origin=f"{request.scheme}://{request.get_host()}" if media.get("youtube") else "",
         legacy_orientation_url=LEGACY_ORIENTATION_URL,
@@ -209,6 +234,58 @@ def orientation(request):
     if media.get("youtube") or any(question.get("youtube") for question in quiz.get("questions", [])):
         response["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def verify_session(request, token):
+    try:
+        user_id, selection, track_key, course_id, session_key = signing.loads(
+            token, salt=academy_verification.SALT, max_age=86400,
+        )
+    except signing.BadSignature:
+        raise Http404("Ask the learner to open a new verification QR code.")
+    learner = Users.objects.filter(pk=user_id, active=1).first()
+    if not learner or not academy_verification.may_verify(request.user, learner):
+        return HttpResponseForbidden("You do not have permission to verify this learner.")
+
+    scope = location_choices(assigned_brands(learner)).get(selection)
+    if scope is None or selection not in location_choices(assigned_brands(request.user)):
+        return HttpResponseForbidden("This learner's location is outside your verification access.")
+    brand, location = scope
+    learning = load_learning(learner, brand["id"], location["id"])
+    track = learning.get(track_key) or {}
+    session = next((row for row in track.get("rows", []) if row["key"] == session_key), None)
+    if not session or not session["content"] or session["program_id"] != course_id or session["content"].verification_type != 2:
+        raise Http404
+    if not session["complete"] or session["flagged"]:
+        return HttpResponseForbidden("The learner must complete the session first.")
+    questions = academy_verification.verification_questions(track_key, session)
+    for question in questions:
+        question.prompt_image = academy_quiz.question_media(question.image, 1).get("image")
+    verified = session["reviewed"] == 2
+    error = ""
+    result = None
+    if request.method == "POST" and not verified:
+        try:
+            ratings = [int(request.POST[f"rating-{question.pk}"]) for question in questions]
+            responses = [request.POST.get(f"response-{question.pk}", "").strip() for question in questions]
+            if request.POST.get("confirm") != "yes" or any(
+                not 0 <= rating <= question.rating for question, rating in zip(questions, ratings)
+            ) or any(len(response) > 2000 for response in responses):
+                raise ValueError
+        except (ValueError, KeyError):
+            error = "Confirm verification and provide a valid rating for each question."
+        else:
+            result = academy_verification.record_verification(
+                request.user, learner, track_key, session, learning, questions, ratings, responses,
+            )
+            if result is None:
+                error = "Verification is unavailable. Refresh to check the current status."
+    return render(request, "accounts/academy/verification.html", {
+        "learner": learner, "session": session, "location": location, "questions": questions,
+        "error": error, "result": result, "verified": verified,
+    })
 
 
 @academy_access

@@ -43,6 +43,7 @@ def session_row(key, title, state, content=None):
         "key": key, "title": strip_tags(title), "content": content,
         "complete": getattr(state, "success", 0) == 1 if content else bool(getattr(state, "success", 0)),
         "flagged": getattr(state, "flagit", 0) == 2,
+        "reviewed": getattr(state, "reviewd", 0),
         "date": datetime.fromtimestamp(end_date, tz=utc.utc) if end_date else None,
     }
 
@@ -184,4 +185,5 @@ def player_content(session):
         )))),
         "needs_assessment": bool(content.quiz or content.questions or content.verification_type == 2),
         "has_quiz": content.verification_type == 1,
+        "live_verification": content.verification_type == 2,
     }

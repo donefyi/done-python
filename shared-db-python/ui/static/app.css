@@ -4024,6 +4024,10 @@ body{
 .academy-quiz-form .qz-opt:has(input:checked) { border-color: var(--gold-500); background: var(--gold-100); font-weight: 700; }
 .academy-quiz-form textarea { display: block; width: 100%; max-width: 640px; margin-top: 5px; font: inherit; }
 .academy-quiz-image { display: block; max-width: 100%; max-height: 320px; margin: 12px 0; object-fit: contain; }
+.academy-verifier { display: grid; place-items: start center; min-height: 100vh; padding: 24px; overflow: auto; }
+.academy-verifier .qz-modal { box-sizing: border-box; max-width: 640px; }
+.academy-verifier fieldset + fieldset { margin-top: 20px; }
+.academy-verification-qr { margin: 12px 0; min-height: 4px; }
 @media (max-width: 900px) {
   .academy-orientation .layout, .academy-orient-summary { grid-template-columns: 1fr; }
 }

@@ -15,10 +15,65 @@ from .academy_quiz import (
     QuizExpired, QuizVideoError, grade_quiz, playback_token, question_seconds,
     scope, start_quiz, video_answer_extension, written_answer_matches,
 )
-from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation
+from .academy_verification import may_verify, verification_token
+from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, verify_session
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_live_session_checkbox_requires_playback_and_then_shows_qr_link(self):
+        user = SimpleNamespace(pk=42, user_type=6, is_active=True, is_authenticated=True,
+                               account_id=None, first_name="Tess", last_name="Lee", username="tess", rdone=1)
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        row = {"key": "1952", "title": "Live training", "program_id": 7, "complete": False,
+               "flagged": False, "reviewed": 0, "content": SimpleNamespace(video_link="lesson.mp4")}
+        learning = {"orientation": {**sequence([row], "orientation"), "id": 7, "name": "Orientation"}}
+        factory = RequestFactory()
+        request = factory.post("/app/orientation/?session=1952", {"action": "live-complete", "completed": "yes"})
+        request.user, request.session = user, {}
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.load_learning", return_value=learning),
+            patch("accounts.done_ui.player_content", return_value={"live_verification": True, "inline_video": True}),
+            patch("accounts.done_ui.academy_quiz.watched", side_effect=[False, True]),
+            patch("accounts.done_ui.academy_verification.complete_live_session") as complete,
+        ):
+            self.assertEqual(orientation(request).status_code, 403)
+            complete.assert_not_called()
+            self.assertEqual(orientation(request).status_code, 302)
+            complete.assert_called_once_with(user.pk, "orientation", row, learning)
+            row.update(complete=True, reviewed=1)
+            request = factory.get("/app/orientation/?session=1952")
+            request.user, request.session = user, {}
+            self.assertContains(orientation(request), "Verify me")
+
+    def test_live_verification_requires_authorized_reviewer_and_assigned_location(self):
+        learner = SimpleNamespace(pk=42, user_type=6, account_id=5, dep_id=4, first_name="Tess", last_name="Lee")
+        reviewer = SimpleNamespace(pk=8, user_type=9, account_id=5, dep_id=4, is_active=True, is_authenticated=True)
+        self.assertTrue(may_verify(reviewer, learner))
+        self.assertFalse(may_verify(reviewer, SimpleNamespace(**{**vars(learner), "dep_id": 6})))
+        self.assertFalse(may_verify(reviewer, SimpleNamespace(**{**vars(learner), "account_id": 6})))
+        self.assertFalse(may_verify(reviewer, SimpleNamespace(**{**vars(learner), "pk": 8})))
+        session = {"key": "1952", "title": "Live session", "program_id": 7, "complete": True, "flagged": False,
+                   "reviewed": 1, "content": SimpleNamespace(verification_type=2)}
+        token = verification_token(learner.pk, "10:11", "orientation", session)
+        brand = {"id": 10, "locations": [{"id": 11, "key": "10:11", "name": "North"}]}
+        factory = RequestFactory()
+        request = factory.get("/app/orientation/verify/")
+        request.user = reviewer
+        question = SimpleNamespace(pk=1, question="Explain the process", answer="", image="", rating=5)
+        with (
+            patch("accounts.done_ui.Users.objects.filter") as users,
+            patch("accounts.done_ui.assigned_brands", side_effect=[[brand], [], [brand], [brand]]),
+            patch("accounts.done_ui.load_learning", return_value={"orientation": {"rows": [session]}}),
+            patch("accounts.done_ui.academy_verification.verification_questions", return_value=[question]),
+        ):
+            users.return_value.first.return_value = learner
+            self.assertEqual(verify_session(request, token).status_code, 403)
+            self.assertContains(verify_session(request, token), "Explain the process")
+
     def test_required_video_question_is_included_and_requires_a_video(self):
         pool = {
             1: {"id": 1, "text": "Pick one", "multiple": False, "choices": [{"id": "10", "text": "One"}],

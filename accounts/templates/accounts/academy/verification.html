@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live verification · DONE</title>
+  <link rel="stylesheet" href="{% url 'done_ui_asset' 'app.css' %}">
+</head>
+<body>
+  <main class="academy-verifier">
+    <section class="qz-modal" aria-labelledby="verification-heading">
+      <h1 class="qz-q" id="verification-heading">Live verification</h1>
+      <h2 class="qz-q">{{ session.title }}</h2>
+      <p>{{ learner.first_name }} {{ learner.last_name }} · {{ location.name }}</p>
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      {% if verified %}
+        <p role="status">This session is already verified.</p>
+      {% elif result %}
+        <p role="status">{% if result.passed %}Verification complete.{% else %}Verification did not pass.{% endif %} Score: {{ result.score }}%.</p>
+        {% if not result.passed %}<p><a href="{{ request.path }}">Review again</a></p>{% endif %}
+      {% else %}
+        <form method="post" class="academy-quiz-form">
+          {% csrf_token %}
+          {% for question in questions %}
+            <fieldset>
+              <legend class="qz-q">{{ forloop.counter }}. {{ question.question|striptags }}</legend>
+              {% if question.prompt_image %}<img class="academy-quiz-image" src="{{ question.prompt_image }}" alt="Question {{ forloop.counter }} reference">{% endif %}
+              {% if question.answer %}<p>Expected response: {{ question.answer|striptags }}</p>{% endif %}
+              <label>Observed response <textarea name="response-{{ question.pk }}" rows="2" maxlength="2000"></textarea></label>
+              <label>Rating out of {{ question.rating }}
+                <input type="number" name="rating-{{ question.pk }}" min="0" max="{{ question.rating }}" step="1" required>
+              </label>
+            </fieldset>
+          {% empty %}
+            <p>This session has no verification questions.</p>
+          {% endfor %}
+          <label><input type="checkbox" name="confirm" value="yes" required> I’ve reviewed this session with the learner.</label>
+          <div class="qz-actions"><button type="submit" class="qz-next-btn">Verify and submit</button></div>
+        </form>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
