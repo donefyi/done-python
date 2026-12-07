@@ -54,7 +54,8 @@
                   <button class="next-btn" type="submit">Submit quiz</button>
                 </form>
               {% else %}
-                <a class="next-btn" href="{% url 'done_ui_orientation' %}?track={{ track_key }}">Back to sessions</a>
+                {% if track.next %}<a class="next-btn" href="{{ track.next.url }}">Next session</a>{% endif %}
+                <a class="academy-orient-back" href="{% url 'done_ui_orientation' %}?track={{ track_key }}">Back to sessions</a>
               {% endif %}
             </section>
           {% else %}

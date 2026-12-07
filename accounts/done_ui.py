@@ -166,6 +166,11 @@ def orientation(request):
                         quiz["error"] = "Answer every question and try again."
                     else:
                         quiz["result"] = {"passed": result[0], "score": result[1]}
+                        if result[0]:
+                            learning = load_learning(request.user, brand["id"], location["id"])
+                            track = learning.get(track_key)
+                            session = {**session, "complete": True, "flagged": False}
+                            dashboard = load_dashboard(request.user, brand["id"], location["id"])
                 if definition and not quiz.get("result", {}).get("passed"):
                     quiz["questions"], quiz["attempt"] = academy_quiz.start_quiz(definition, identity)
     if request.method == "POST" and not (request.GET.get("quiz") == "1" and (quiz.get("attempt") or quiz.get("result"))):

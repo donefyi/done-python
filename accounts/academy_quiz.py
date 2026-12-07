@@ -1,5 +1,6 @@
 """Playback and choice-quiz handling for academy training sessions."""
 
+import json
 import math
 import random
 import time
@@ -12,6 +13,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 
 from legacydb import models
+from .academy_dashboard import read_json
 
 
 TRACKS = {
@@ -98,6 +100,60 @@ def start_quiz(definition, identity):
     return questions, signing.dumps([identity, ids], salt=QUIZ_SALT)
 
 
+def refresh_progress(user_id, track, bootcamp_id, program_id, now):
+    """Recalculate the affected part of the shared CI progress snapshot."""
+    _, _, state_model, field, _ = TRACKS[track]
+    if track == "orientation":
+        course_id = bootcamp_id
+        links = models.BootcampLinkedSessions.objects.filter(bootcamp_id=course_id)
+        sessions = models.BootcampSessions.objects.filter(deleted=0, admin_verify=1)
+    else:
+        course_id = program_id
+        links = models.LinkedSessions.objects.filter(program_id=course_id)
+        sessions = models.ProgramSessions.objects.filter(deleted=0, admin_verify=1)
+    sessions = sessions.filter(pk__in=links.values("sess_id"))
+    completed = state_model.objects.filter(
+        user_id=user_id, success=1, session_id__in=sessions.values("pk"), **{field: course_id},
+    )
+    success = completed.values("session_id").distinct().count()
+    reviewed = completed.filter(reviewd=2).values("session_id").distinct().count()
+    total = (sessions if track == "orientation" else sessions.filter(type=0)).count()
+    exam_total = exam_passed = 0
+    if track == "orientation":
+        exams = [models.UsersBootcampsEx2]
+        if models.BootcampData.objects.filter(pk=course_id, exam1=1).exists():
+            exams.insert(0, models.UsersBootcampsEx1)
+        for exam_model in exams:
+            exam = exam_model.objects.filter(user_id=user_id, bootcamp_id=course_id).order_by("pk").first()
+            if exam:
+                exam_total += 1
+                exam_passed += bool(exam.success)
+    elif total:
+        final = models.UsersProgramsEx2.objects.filter(user_id=user_id, program_id=course_id).order_by("pk").first()
+        exam_total = 1
+        exam_passed = int(bool(final and final.success))
+    else:
+        success = reviewed = 0
+
+    snapshot = models.UsersProgress.objects.select_for_update().filter(user_id=user_id).order_by("pk").first()
+    if snapshot is None:
+        snapshot = models.UsersProgress(user_id=user_id, created_at=now)
+    detail = read_json(snapshot.progress_detail, dict)
+    detail.update({
+        f"{track}_total_sessions": total,
+        f"{track}_success_sessions": success,
+        f"{track}_review_sessions": reviewed,
+        f"{track}_percentage": (success + exam_passed) * 100 / (total + exam_total) if total + exam_total else 0,
+    })
+    snapshot.progress_detail = json.dumps(detail)
+    setattr(snapshot, field, course_id)
+    snapshot.updated_at = now
+    if snapshot.pk:
+        snapshot.save(update_fields=("progress_detail", field, "updated_at"))
+    else:
+        snapshot.save()
+
+
 def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id):
     pool, limit, passing = definition
     try:
@@ -148,6 +204,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
             status="completed" if passed else "failed", created=timezone.localdate(),
         )
         if passed:
+            refresh_progress(request.user.pk, track, bootcamp_id, program_id, now)
             models.UsersProgressCron.objects.create(
                 user_id=request.user.pk, program_id=program_id, bootcamp_id=bootcamp_id,
                 location_id=location_id, status=0, type=track.upper(), created_at=now,
