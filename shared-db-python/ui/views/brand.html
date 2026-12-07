@@ -1,149 +1,52 @@
-<div class="app-view" id="view-brand">
-      <div class="main">
-        <div class="layout">
-          <div>
-            <div class="crumb">Brand Admin</div>
-            <h1 class="gold-title">Hospitality Academy by Done!</h1>
-            <p class="page-sub">Multi-brand administration. Selecting a brand opens its own control center — locations, session permissions, languages, and login page, all in one place. Your personal Induction Program stays fixed to a single brand.</p>
+<div class="app-view{% if not selected %} active{% endif %}" id="view-brand">
+  <div class="main">
+    <h1 class="gold-title">Your brands</h1>
+    <p class="page-sub">Choose a location to open its Home page.</p>
+    <div class="brand-grid">
+      {% for brand in brands %}
+        <button type="button" class="brand-card academy-brand-card" data-brand-id="{{ brand.id }}"
+                onclick="Brand.open(this.dataset.brandId)">
+          <span class="brand-top">
+            <span class="brand-logo">✓</span>
+            <span><span class="brand-name">{{ brand.brand_name|default:"Brand" }}</span>
+            <span class="brand-meta">{{ brand.locations|length }} location{{ brand.locations|pluralize }}</span></span>
+          </span>
+          <span class="brand-locs">
+            {% for location in brand.locations %}
+              <span class="brand-loc-chip">{{ location.name }}</span>
+            {% endfor %}
+          </span>
+        </button>
 
-            <div class="top-actions">
-              <div class="action-card" onclick="App.switchView('masterdash')"><div class="ic">📊</div><div><b>Master Dashboard</b><span>Performance across every brand</span></div></div>
-              <div class="action-card" onclick="App.stub('Manage Account')"><div class="ic">👤</div><div><b>Manage Account</b><span>Your admin profile &amp; access</span></div></div>
-              <div class="action-card"><div class="ic">🧭</div><div><b>Auto Onboarding Guide</b><span>Guided setup for new brands</span></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
-              <div class="action-card" onclick="SuperAdmin.openLogin()"><div class="ic">🔐</div><div><b>Login Admin</b><span>Enter the Super Admin Panel</span></div></div>
-            </div>
-
-            <h3 class="sect-title">Your brands</h3>
-            <div class="brand-grid">
-              <div class="brand-card" onclick="Brand.open()">
-                <div class="attn-dot"></div>
-                <div class="brand-top"><div class="brand-logo" style="background:linear-gradient(155deg,#15335C,#0A1F3A);">✓</div><div><div class="brand-name">Hospitality Academy</div><div class="brand-meta">1 country · 3 locations</div></div></div>
-                <div class="brand-locs"><span class="brand-loc-chip">Global</span><span class="brand-loc-chip">Amazing learning experiences</span><span class="brand-loc-chip">Learning Unlimited</span></div>
-                <div class="brand-actions"><div class="manage-btn" onclick="event.stopPropagation(); Brand.open()">Manage Brand →</div><div class="report-btn-mini" onclick="event.stopPropagation(); App.openMgmtReport()" title="Open performance report">📊</div></div>
-              </div>
-              <div class="brand-card" onclick="App.stub('Amazonico Brand Control Center')">
-                <div class="brand-top"><div class="brand-logo" style="background:linear-gradient(155deg,#1c4d3c,#0f3327);">A</div><div><div class="brand-name">Amazonico</div><div class="brand-meta">3 countries · 3 locations</div></div></div>
-                <div class="brand-locs"><span class="brand-loc-chip">Dubai</span><span class="brand-loc-chip">London</span><span class="brand-loc-chip">Madrid</span></div>
-                <div class="brand-actions"><div class="manage-btn" onclick="event.stopPropagation(); App.stub('Amazonico Brand Control Center')">Manage Brand →</div><div class="report-btn-mini" onclick="event.stopPropagation(); App.openMgmtReport()" title="Open performance report">📊</div></div>
-              </div>
-              <div class="brand-card" onclick="App.stub('Mentor Arabia Brand Control Center')">
-                <div class="brand-top"><div class="brand-logo" style="background:linear-gradient(155deg,#2f7d5d,#1c4d3c);">M</div><div><div class="brand-name">Mentor Arabia</div><div class="brand-meta">1 country · 1 location</div></div></div>
-                <div class="brand-locs"><span class="brand-loc-chip">Middle East</span></div>
-                <div class="brand-actions"><div class="manage-btn" onclick="event.stopPropagation(); App.stub('Mentor Arabia Brand Control Center')">Manage Brand →</div><div class="report-btn-mini" onclick="event.stopPropagation(); App.openMgmtReport()" title="Open performance report">📊</div></div>
-              </div>
-              <div class="brand-card" onclick="App.stub('C&amp;C Lounge Brand Control Center')">
-                <div class="brand-top"><div class="brand-logo" style="background:linear-gradient(155deg,#1B1F27,#000);">C</div><div><div class="brand-name">C&amp;C Lounge</div><div class="brand-meta">1 country · 1 location</div></div></div>
-                <div class="brand-locs"><span class="brand-loc-chip">Dubai</span></div>
-                <div class="brand-actions"><div class="manage-btn" onclick="event.stopPropagation(); App.stub('C&amp;C Lounge Brand Control Center')">Manage Brand →</div><div class="report-btn-mini" onclick="event.stopPropagation(); App.openMgmtReport()" title="Open performance report">📊</div></div>
-              </div>
-              <div class="brand-card" onclick="App.stub('Grandma\'s Burrito\'s Brand Control Center')">
-                <div class="attn-dot"></div>
-                <div class="brand-top"><div class="brand-logo" style="background:linear-gradient(155deg,#C4443A,#8f2e27);">G</div><div><div class="brand-name">Grandma's Burrito's</div><div class="brand-meta">1 country · 1 location</div></div></div>
-                <div class="brand-locs"><span class="brand-loc-chip">Dubai</span></div>
-                <div class="brand-actions"><div class="manage-btn" onclick="event.stopPropagation(); App.stub('Grandma\'s Burrito\'s Brand Control Center')">Manage Brand →</div><div class="report-btn-mini" onclick="event.stopPropagation(); App.openMgmtReport()" title="Open performance report">📊</div></div>
-              </div>
-              <div class="brand-card" onclick="App.stub('Bas Batata Brand Control Center')">
-                <div class="brand-top"><div class="brand-logo" style="background:linear-gradient(155deg,#C6A15B,#A9812F);">B</div><div><div class="brand-name">Bas Batata</div><div class="brand-meta">2 countries · 2 locations</div></div></div>
-                <div class="brand-locs"><span class="brand-loc-chip">Dubai — Festival City</span><span class="brand-loc-chip">India</span></div>
-                <div class="brand-actions"><div class="manage-btn" onclick="event.stopPropagation(); App.stub('Bas Batata Brand Control Center')">Manage Brand →</div><div class="report-btn-mini" onclick="event.stopPropagation(); App.openMgmtReport()" title="Open performance report">📊</div></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="side">
-            <div class="profile-card">
-              <div class="avatar">MD</div>
-              <div class="p-name">Mark Dickinson</div>
-              <div class="p-pills"><div class="p-pill" onclick="App.switchView('messages')" style="cursor:pointer;">✉</div><div class="p-pill" onclick="App.switchView('livetraining')" style="cursor:pointer;">📅</div></div>
-              <div class="lang-label">Select language</div>
-              <select class="lang-select"><option>English (Default)</option></select>
-            </div>
-            <div class="support-card"><h4>Feeling stuck?</h4><p>Someone from the team is on hand to help right now.</p><div class="support-btn" onclick="SupportChat.open()" style="cursor:pointer;">💬 Chat with support</div></div>
-            <div class="app-card"><div class="lbl">Get the app</div><div class="app-row"><div class="app-badge">▶ Google Play</div><div class="qr"></div></div><div class="app-row"><div class="app-badge">🍎 App Store</div><div class="qr"></div></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-backdrop" id="bcc-backdrop">
-        <div class="bcc-modal">
+        <dialog id="academy-brand-{{ brand.id }}" class="bcc-modal academy-location-dialog"
+                aria-labelledby="academy-brand-title-{{ brand.id }}">
           <div class="bcc-head">
             <div class="bcc-head-row">
               <div class="bcc-head-title">
-                <div class="bcc-logo" style="background:linear-gradient(155deg,#15335C,#0A1F3A);">✓</div>
-                <div><h2>Hospitality Academy</h2><span>Part of Hospitality Academy by Done! · 3 locations</span></div>
+                <div class="bcc-logo">✓</div>
+                <div><h2 id="academy-brand-title-{{ brand.id }}">{{ brand.brand_name|default:"Brand" }}</h2>
+                  <span>{{ brand.locations|length }} assigned location{{ brand.locations|pluralize }}</span></div>
               </div>
-              <div class="modal-close" onclick="Brand.close()">✕</div>
+              <form method="dialog"><button class="modal-close" aria-label="Close locations">✕</button></form>
             </div>
-            <div class="bcc-report-btn" onclick="App.openMgmtReport()">📊 Open Report</div>
           </div>
-
-          <div class="bcc-tabs">
-            <button class="bcc-tab active" data-tab="locations">Locations</button>
-            <button class="bcc-tab" data-tab="sessions">Session Settings</button>
-            <button class="bcc-tab" data-tab="login">Login Page</button>
-          </div>
-
           <div class="bcc-body">
-            <div class="bcc-panel active" id="panel-locations">
-              <div class="loc-group">
-                <h5>Hospitality Academy</h5>
-                <div class="loc-row"><div class="loc-thumb" style="background:var(--navy-950);"></div><b>Global <span style="color:var(--danger-600); font-weight:700; font-size:10.5px;">· Your account is here</span></b><a class="loc-jump" href="#" onclick="App.switchView('home'); return false;">Jump to Home →</a></div>
-                <div class="loc-row"><div class="loc-thumb" style="background:linear-gradient(155deg,#3f6ea6,#15335C);"></div><b>Amazing learning experiences</b><a class="loc-jump" href="#">Jump to Home →</a></div>
-                <div class="loc-row"><div class="loc-thumb" style="background:linear-gradient(155deg,#C6A15B,#A9812F);"></div><b>Learning Unlimited</b><a class="loc-jump" href="#">Jump to Home →</a></div>
-              </div>
-            </div>
-
-            <div class="bcc-panel" id="panel-sessions">
-              <div class="ss-group">
-                <h5>Hospitality Academy</h5>
-                <div class="ss-headers"><span>Location</span><span>New</span><span>Edit</span><span>Default language</span><span>Second language</span></div>
-                <div class="ss-row">
-                  <div class="ss-loc"><div class="ss-loc-thumb" style="background:var(--navy-950);"></div>Global</div>
-                  <label class="switch sm"><input type="checkbox"><span class="slider"></span></label>
-                  <label class="switch sm"><input type="checkbox"><span class="slider"></span></label>
-                  <div class="lang-pill-row"><span class="lang-dot set"></span><select class="lang-mini-select"><option>English</option></select></div>
-                  <div class="lang-pill-row"><span class="lang-dot set"></span><select class="lang-mini-select"><option>French</option></select></div>
-                </div>
-                <div class="ss-row">
-                  <div class="ss-loc"><div class="ss-loc-thumb" style="background:linear-gradient(155deg,#3f6ea6,#15335C);"></div>Amazing learning experiences</div>
-                  <label class="switch sm"><input type="checkbox"><span class="slider"></span></label>
-                  <label class="switch sm"><input type="checkbox"><span class="slider"></span></label>
-                  <div class="lang-pill-row"><span class="lang-dot set"></span><select class="lang-mini-select"><option>English</option></select></div>
-                  <div class="lang-pill-row"><span class="lang-dot set"></span><select class="lang-mini-select"><option>French</option></select></div>
-                </div>
-                <div class="ss-row">
-                  <div class="ss-loc"><div class="ss-loc-thumb" style="background:linear-gradient(155deg,#C6A15B,#A9812F);"></div>Learning Unlimited</div>
-                  <label class="switch sm"><input type="checkbox"><span class="slider"></span></label>
-                  <label class="switch sm"><input type="checkbox"><span class="slider"></span></label>
-                  <div class="lang-pill-row"><span class="lang-dot set"></span><select class="lang-mini-select"><option>English</option></select></div>
-                  <div class="lang-pill-row"><span class="lang-dot unset"></span><select class="lang-mini-select"><option>Select language…</option></select></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="bcc-panel" id="panel-login">
-              <div class="login-grid">
-                <div>
-                  <div class="field-group"><span class="field-label">Brand name</span><input class="field-input" type="text" value="Hospitality Academy by Done!"></div>
-                  <div class="field-group"><span class="field-label">Base URL</span><input class="field-input" type="text" value="https://done.fyi/"></div>
-                  <div class="field-group"><span class="field-label">End point</span><input class="field-input" type="text" value="hospitalityacademy"></div>
-                  <div class="field-group"><span class="field-label">Full URL</span><div class="url-row"><input class="field-input" type="text" value="https://done.fyi/hospitalityacademy" readonly><button class="copy-btn">⧉</button></div></div>
-                  <button class="preview-page-btn">👁 Preview Login Page</button>
-                </div>
-                <div>
-                  <span class="field-label">Background image</span>
-                  <div class="bg-upload">
-                    <svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;">
-                      <defs><linearGradient id="bgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c4d3c"/><stop offset="1" stop-color="#0f3327"/></linearGradient></defs>
-                      <rect width="400" height="250" fill="url(#bgg)"/>
-                      <circle cx="320" cy="40" r="80" fill="rgba(198,161,91,0.15)"/>
-                    </svg>
-                    <div class="bg-upload-actions"><div class="bg-ic-btn" onclick="DeleteLog.softDelete('Brand Admin — login background image', 'Login page background', 'Login Page settings')">🗑</div><div class="bg-ic-btn">✎</div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <form method="post" action="{% url 'done_ui' %}" class="loc-group">
+              {% csrf_token %}
+              <h5>Locations</h5>
+              {% for location in brand.locations %}
+                <button class="loc-row academy-location-row" type="submit" name="location" value="{{ location.key }}">
+                  <span class="loc-thumb" aria-hidden="true"></span>
+                  <b>{{ location.name }}{% if location.key == selection %} · Current location{% endif %}</b>
+                  <span class="loc-jump">Jump to Home →</span>
+                </button>
+              {% endfor %}
+            </form>
           </div>
-        </div>
-      </div>
+        </dialog>
+      {% empty %}
+        <p>No active brand locations are assigned to your account.</p>
+      {% endfor %}
     </div>
+  </div>
+</div>

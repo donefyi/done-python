@@ -4,6 +4,7 @@
 window.App = (function(){
   let toastTimer = null;
   const VALID_VIEWS = ['brand','briefing','cert','checklists','evaluation','feed','flag','hadachat','home','jobdesc','livetraining','masterdash','messages','settings','training','verification','wiki'];
+  const hasLocation = Boolean(document.getElementById('done-logout').dataset.locationKey);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
   // Tiny build stamp in the rail footer — Version, then a real HH/MM DD.MM.YY
@@ -26,6 +27,7 @@ window.App = (function(){
   }
 
   function switchView(name){
+    if(!hasLocation) name = 'brand';
     document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
     const target = document.getElementById('view-'+name);
     if(target) target.classList.add('active');
@@ -49,12 +51,15 @@ window.App = (function(){
     }
     if(window.WikiHelp) WikiHelp.onViewChange(name);
     if(name === 'cert' && window.MyProgress) MyProgress.render();
-    if(name === 'home' && window.HomeHero) HomeHero.render();
     if(name === 'livetraining' && window.LiveTraining) LiveTraining.renderCalendar();
     if(name === 'training' && window.Training && Training.renderMyLearningLists) Training.renderMyLearningLists();
   }
 
   function routeFromHash(){
+    if(!hasLocation){
+      switchView('brand');
+      return;
+    }
     const raw = location.hash.replace('#', '');
     const [name, ...rest] = raw.split('/');
     if(VALID_VIEWS.includes(name)){
@@ -83,8 +88,9 @@ window.App = (function(){
   // (exactly what scanning a QR code does) would switch views correctly
   // but silently fail to open the specific guide, since those modules
   // wouldn't exist yet at this point in a synchronous top-to-bottom parse.
-  if(location.hash) setTimeout(routeFromHash, 0);
-  else setTimeout(()=> switchView('home'), 0); // no deep link — the default view is Home, but its render hooks (HomeHero, etc.) only ever ran via switchView, which was never actually called for this, the most common case of all: a fresh load
+  if(!hasLocation) setTimeout(()=> switchView('brand'), 0);
+  else if(location.hash && VALID_VIEWS.includes(location.hash.slice(1).split('/')[0])) setTimeout(routeFromHash, 0);
+  else setTimeout(()=> switchView('home'), 0);
 
   function stub(label){
     const t = document.getElementById('app-toast');

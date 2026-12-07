@@ -33,13 +33,8 @@ window.WIKI_TOURS = {
 
   'brand-admin': [
     { before: ()=>{ App.switchView('brand'); },
-      selector: '#view-brand .top-actions', title: 'Quick links',
-      text: 'Master Dashboard, your account settings, and the Super Admin panel — all one click away.' },
-    { selector: '#view-brand .brand-grid', title: "Your brands",
-      text: 'Every brand you manage, one card each. Click a card to open it.' },
-    { before: ()=>{ const card = document.querySelector('#view-brand .brand-card[onclick*="Brand.open"]'); if(card) card.click(); },
-      selector: '.bcc-modal', title: 'Its control center',
-      text: "Locations, access, languages, and its login page — all specific to this one brand." },
+      selector: '#view-brand .brand-grid', title: 'Your brands',
+      text: 'Open a brand card to see your assigned locations, then choose a location to open Home.' },
   ],
 
   'training-overview': [
