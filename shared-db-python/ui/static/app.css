@@ -3983,6 +3983,14 @@ body{
   .cg-stat span{ font-size:10px; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:0.03em; font-weight:700; }
   @media (max-width:760px){ .cg-track-flex{ flex-direction:column-reverse; } .cg-detail-col{ position:static; width:100%; } .cg-path-col{ width:100%; } .cg-nodes, .cg-track-line{ width:100%; } }
 /* Account brand and location selection */
+#view-brand .main {
+  max-width: none;
+}
+@media (min-width: 1181px) {
+  #view-brand .layout {
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 18vw, 325px);
+  }
+}
 body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):not(:last-child) {
   display: none;
 }
@@ -3990,6 +3998,59 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
   width: 100%;
   text-align: left;
   font: inherit;
+}
+#view-brand .academy-brand-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  cursor: default;
+  transform: none;
+}
+#view-brand .brand-grid {
+  column-gap: 20px;
+  row-gap: 22px;
+}
+.academy-brand-card h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#view-brand .academy-brand-card .brand-actions {
+  margin-top: auto;
+}
+#view-brand .academy-brand-actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+.academy-brand-actions button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+}
+#view-brand .academy-brand-actions .ic {
+  font-size: 20px;
+}
+#view-brand .brand-loc-chip[aria-current="location"] {
+  border-color: var(--gold-500);
+  color: var(--navy-950);
+}
+#view-brand .brand-loc-chip:hover {
+  border-color: var(--gold-500);
+}
+#view-brand .brand-loc-chip,
+#view-brand .manage-btn,
+#view-brand .p-pill,
+#view-brand .support-btn {
+  cursor: pointer;
+}
+#view-brand .p-pill,
+#view-brand .support-btn {
+  border: 0;
+}
+#view-brand .academy-profile-language {
+  padding: 9px 12px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 9px;
+  text-align: left;
 }
 .academy-brand-card .brand-name,
 .academy-brand-card .brand-meta {
@@ -4000,6 +4061,18 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .academy-location-dialog .loc-thumb {
   color: white;
   background: linear-gradient(155deg, #15335c, #0a1f3a);
+}
+#view-brand .academy-brand-card:nth-child(3n + 2) .brand-logo {
+  background: linear-gradient(155deg, #236b55, #0f3327);
+}
+#view-brand .academy-brand-card:nth-child(3n) .brand-logo {
+  background: linear-gradient(155deg, #a87727, #765218);
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  #view-brand .brand-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 500px) {
+  #view-brand .brand-grid { grid-template-columns: 1fr; }
 }
 #view-brand .academy-location-dialog {
   border: 0;
