@@ -4020,6 +4020,8 @@ body{
 .academy-orientation .next-btn[hidden] { display: none; }
 .academy-quiz-form fieldset { margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .academy-quiz-form label { display: block; padding-block: 5px; }
+.academy-quiz-form textarea { display: block; width: 100%; max-width: 640px; margin-top: 5px; font: inherit; }
+.academy-quiz-image { display: block; max-width: 100%; max-height: 320px; margin: 12px 0; object-fit: contain; }
 @media (max-width: 900px) {
   .academy-orientation .layout, .academy-orient-summary { grid-template-columns: 1fr; }
 }

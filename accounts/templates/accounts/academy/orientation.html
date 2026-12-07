@@ -45,10 +45,21 @@
                   {% for question in quiz.questions %}
                     <fieldset>
                       <legend>{{ forloop.counter }}. {{ question.text }}</legend>
-                      {% if question.multiple %}<p>Select all that apply.</p>{% endif %}
-                      {% for option in question.choices %}
-                        <label><input type="{% if question.multiple %}checkbox{% else %}radio{% endif %}" name="question-{{ question.id }}" value="{{ option.id }}"{% if not question.multiple %} required{% endif %}> {{ option.text }}</label>
-                      {% endfor %}
+                      {% if question.image %}
+                        <img class="academy-quiz-image" src="{{ question.image }}" alt="Image for question {{ forloop.counter }}">
+                      {% elif question.youtube %}
+                        <div class="video-player"><iframe src="https://www.youtube-nocookie.com/embed/{{ question.youtube }}" title="Video for question {{ forloop.counter }}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+                      {% elif question.video %}
+                        <div class="video-player"><video controls playsinline src="{{ question.video }}"></video></div>
+                      {% endif %}
+                      {% if question.written %}
+                        <label>Your answer <textarea name="question-{{ question.id }}" rows="4" maxlength="500" required></textarea></label>
+                      {% else %}
+                        {% if question.multiple %}<p>Select all that apply.</p>{% endif %}
+                        {% for option in question.choices %}
+                          <label><input type="{% if question.multiple %}checkbox{% else %}radio{% endif %}" name="question-{{ question.id }}" value="{{ option.id }}"{% if not question.multiple %} required{% endif %}> {{ option.text }}</label>
+                        {% endfor %}
+                      {% endif %}
                     </fieldset>
                   {% endfor %}
                   <button class="next-btn" type="submit">Submit quiz</button>

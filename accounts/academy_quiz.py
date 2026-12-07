@@ -6,14 +6,17 @@ import random
 import time
 from hashlib import sha256
 from html import unescape
+from urllib.parse import unquote, urlsplit
 
 from django.core import signing
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
 from django.utils.html import strip_tags
 
 from legacydb import models
 from .academy_dashboard import read_json
+from .academy_orientation import youtube_video_id
 
 
 TRACKS = {
@@ -68,7 +71,7 @@ def quiz_definition(brand_id, track, session_id):
     if not limit or not passing:
         return None
     question_rows = list(questions.objects.filter(session_id=session_id).order_by("pk"))
-    if not question_rows or any(question.qtype not in (1, 3, 4) or question.image for question in question_rows):
+    if not question_rows or any(question.qtype not in (1, 2, 3, 4) for question in question_rows):
         return None
     options = {}
     for answer in answers.objects.filter(question_id__in=[row.pk for row in question_rows], deleted=0):
@@ -77,14 +80,55 @@ def quiz_definition(brand_id, track, session_id):
     for question in question_rows:
         choices = options.get(question.pk, [])
         correct = {str(answer.pk) for answer in choices if answer.answer_validity == 1}
-        if len(choices) < 2 or not correct or (question.qtype != 3 and len(correct) != 1):
+        if question.qtype != 2 and (
+            len(choices) < 2 or not correct or (question.qtype != 3 and len(correct) != 1)
+        ):
             return None
         pool[question.pk] = {
             "id": question.pk, "text": strip_tags(unescape(question.question_text)),
             "multiple": question.qtype == 3, "correct": correct,
+            "written": question.qtype == 2, "expected": question.includes,
+            "media": question.image, "media_type": question.media_type,
             "choices": [{"id": str(answer.pk), "text": strip_tags(unescape(answer.answer_text))} for answer in choices],
         }
     return pool, limit, passing
+
+
+def question_media(value, media_type):
+    if not value or str(media_type) not in {"1", "2"}:
+        return {}
+    try:
+        if str(media_type) == "2":
+            youtube = youtube_video_id(value)
+            if youtube:
+                return {"youtube": youtube}
+        filename = unquote(urlsplit(value).path.rsplit("/", 1)[-1])
+    except ValueError:
+        return {}
+    if not filename or filename in {".", ".."} or any(char in "/\\" or ord(char) < 32 for char in filename):
+        return {}
+    return {"image" if str(media_type) == "1" else "video": default_storage.url(filename)}
+
+
+def word_matches(expected, submitted):
+    """Use the CI helper's 70% Levenshtein word match."""
+    size = max(len(expected), len(submitted))
+    if not size or abs(len(expected) - len(submitted)) * 10 > size * 3:
+        return False
+    previous = list(range(len(submitted) + 1))
+    for row, letter in enumerate(expected, 1):
+        current = [row]
+        for column, other in enumerate(submitted, 1):
+            current.append(min(current[-1] + 1, previous[column] + 1, previous[column - 1] + (letter != other)))
+        previous = current
+    return previous[-1] * 10 <= size * 3
+
+
+def written_answer_matches(expected, submitted):
+    keywords = (expected or "").encode().lower().split(b" ")
+    answer_words = set(submitted.encode().lower().split(b" "))
+    matches = sum(any(word_matches(keyword, word) for word in answer_words) for keyword in keywords)
+    return matches * 2 >= len(keywords)
 
 
 def start_quiz(definition, identity):
@@ -95,7 +139,9 @@ def start_quiz(definition, identity):
         question = pool[question_id]
         questions.append({
             "id": question_id, "text": question["text"], "multiple": question["multiple"],
+            "written": question.get("written", False),
             "choices": random.sample(question["choices"], len(question["choices"])),
+            **question_media(question.get("media"), question.get("media_type")),
         })
     return questions, signing.dumps([identity, ids], salt=QUIZ_SALT)
 
@@ -166,6 +212,12 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
     points = 0
     for question_id in ids:
         question = pool[question_id]
+        if question.get("written"):
+            answer = request.POST.get(f"question-{question_id}", "").strip()
+            if not answer or len(answer) > 500:
+                return None
+            points += written_answer_matches(question["expected"], answer)
+            continue
         selected = set(request.POST.getlist(f"question-{question_id}"))
         if not selected or not selected <= {choice["id"] for choice in question["choices"]}:
             return None

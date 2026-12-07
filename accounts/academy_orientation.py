@@ -152,13 +152,8 @@ def video_url(value):
     return media_url(value)
 
 
-def player_content(session):
-    content = session["content"]
-    if content is None:
-        return {}
-
-    video = video_url(content.video_link)
-    url = urlsplit(video)
+def youtube_video_id(value):
+    url = urlsplit(value)
     youtube_id = ""
     if url.hostname == "youtu.be":
         youtube_id = url.path.strip("/").split("/")[0]
@@ -166,11 +161,21 @@ def player_content(session):
         youtube_id = parse_qs(url.query).get("v", [""])[0]
         if not youtube_id and url.path.startswith(("/embed/", "/shorts/")):
             youtube_id = url.path.split("/")[2]
+    return youtube_id if re.fullmatch(r"[\w-]{11}", youtube_id, flags=re.ASCII) else ""
+
+
+def player_content(session):
+    content = session["content"]
+    if content is None:
+        return {}
+
+    video = video_url(content.video_link)
+    url = urlsplit(video)
     return {
         "description": strip_tags(content.description or ""),
         "learning_objects": strip_tags(content.learning_objects or ""),
         "video": video,
-        "youtube": youtube_id if re.fullmatch(r"[\w-]{11}", youtube_id, flags=re.ASCII) else "",
+        "youtube": youtube_video_id(video),
         "inline_video": url.path.lower().endswith(VIDEO_EXTENSIONS),
         "audio": media_url(content.audio_link),
         "documents": list(dict.fromkeys(filter(None, (

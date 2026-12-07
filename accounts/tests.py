@@ -10,11 +10,28 @@ from django.test import RequestFactory, SimpleTestCase, TestCase
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
 from .academy_orientation import sequence, video_url
-from .academy_quiz import playback_token, scope
+from .academy_quiz import playback_token, scope, start_quiz, written_answer_matches
 from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_quiz_renders_media_and_written_answer_without_exposing_key(self):
+        pool = {
+            1: {"id": 1, "text": "Read the diagram", "multiple": False, "choices": [],
+                "media": "https://done.fyi/app/assets/images/diagram.png", "media_type": "1"},
+            2: {"id": 2, "text": "Type the answer", "multiple": False, "choices": [],
+                "written": True, "expected": "service standards"},
+        }
+        with patch("accounts.academy_quiz.default_storage.url", return_value="https://example.com/diagram.png") as sign:
+            questions, _ = start_quiz((pool, 2, 80), [42])
+        by_id = {question["id"]: question for question in questions}
+        sign.assert_called_once_with("diagram.png")
+        self.assertEqual(by_id[1]["image"], "https://example.com/diagram.png")
+        self.assertTrue(by_id[2]["written"])
+        self.assertNotIn("expected", by_id[2])
+        self.assertTrue(written_answer_matches("service standards", "Service standard"))
+        self.assertFalse(written_answer_matches("service standards", "holiday break"))
+
     def test_session_quiz_requires_full_playback_before_showing_questions(self):
         factory = RequestFactory()
         user = SimpleNamespace(pk=42, user_type=1, is_active=True, is_authenticated=True,

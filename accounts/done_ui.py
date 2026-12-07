@@ -182,7 +182,7 @@ def orientation(request):
         player_origin=f"{request.scheme}://{request.get_host()}" if media.get("youtube") else "",
         legacy_orientation_url=LEGACY_ORIENTATION_URL,
     )
-    if media.get("youtube"):
+    if media.get("youtube") or any(question.get("youtube") for question in quiz.get("questions", [])):
         response["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
