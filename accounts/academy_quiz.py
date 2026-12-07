@@ -28,6 +28,10 @@ TRACKS = {
     "program": (models.SessionsQuestions, models.SessionsQuestionsAnswers,
                 models.UsersProgramsSessionsState, "program_id", "prog_session"),
 }
+EXAMS = {
+    "orientation": {"ex1": models.UsersBootcampsEx1, "ex2": models.UsersBootcampsEx2},
+    "program": {"ex1": models.UsersProgramsEx1, "ex2": models.UsersProgramsEx2},
+}
 WATCH_SALT = "academy-video-watch"
 QUIZ_SALT = "academy-choice-quiz"
 VIDEO_UPLOAD_LIMIT = 50 * 1024 * 1024
@@ -62,7 +66,7 @@ def question_seconds(minutes):
 
 
 def scope(request, location, track, session):
-    video = (session["content"].video_link or "").encode()
+    video = (getattr(session["content"], "video_link", "") or "").encode()
     return [request.user.pk, location["key"], track, session["program_id"], session["key"], sha256(video).hexdigest()[:16]]
 
 
@@ -93,8 +97,19 @@ def record_watch(request, identity):
     return True
 
 
-def quiz_definition(brand_id, track, session_id):
+def quiz_definition(brand_id, track, session_id, rows=None):
     questions, answers, _, _, prefix = TRACKS[track]
+    if rows is None:
+        question_query = questions.objects.filter(session_id=session_id)
+    else:
+        prefix = ("prog_" if track == "program" else "") + ("exam1" if session_id == "ex1" else "exam2")
+        eligible = [
+            row["key"] for row in rows if row["content"] is not None
+            and (track == "program" or row["content"].verification_type == 1)
+        ]
+        if session_id == "ex1":
+            eligible = eligible[:(len(eligible) + 1) // 2]
+        question_query = questions.objects.filter(session_id__in=eligible, qtype__in=(1, 2, 3, 4))
     config = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values(
         f"{prefix}_min_questions", f"{prefix}_min",
     ).first() or {}
@@ -102,7 +117,7 @@ def quiz_definition(brand_id, track, session_id):
     passing = config.get(f"{prefix}_min")
     if not limit or not passing:
         return None
-    question_rows = list(questions.objects.filter(session_id=session_id).order_by("pk"))
+    question_rows = list(question_query.order_by("pk"))
     if not question_rows or any(question.qtype not in (1, 2, 3, 4, 5) for question in question_rows):
         return None
     options = {}
@@ -239,6 +254,38 @@ def refresh_progress(user_id, track, bootcamp_id, program_id, now):
         snapshot.save()
 
 
+def record_exam(user_id, track, session, bootcamp_id, program_id, passed, score, now):
+    _, _, _, field, _ = TRACKS[track]
+    course_id = session["program_id"]
+    query = EXAMS[track][session["key"]].objects.filter(user_id=user_id, **{field: course_id})
+    state = query.order_by("-pk").first()
+    if state and state.success:
+        return {"passed": True, "score": state.score, "wrong": []}
+    if state is None:
+        state = EXAMS[track][session["key"]](user_id=user_id, attempts=0, reviewd=0, **{field: course_id})
+    state.attempts += 1
+    state.success = int(passed)
+    state.pending = int(not passed)
+    state.score = score
+    state.date = int(now.timestamp())
+    if passed:
+        state.reviewd = 1
+    state.save()
+    if passed:
+        if session["key"] == "ex2":
+            enrollment = models.UsersBootcamps if track == "orientation" else models.UsersProgramsState
+            updated = enrollment.objects.filter(user_id=user_id, **{field: course_id}).update(
+                success=1, end_date=int(now.timestamp()),
+            )
+            if not updated and track == "orientation":
+                enrollment.objects.create(
+                    user_id=user_id, bootcamp_id=course_id, success=1,
+                    start_date=int(now.timestamp()), end_date=int(now.timestamp()),
+                )
+        refresh_progress(user_id, track, bootcamp_id, program_id, now)
+    return None
+
+
 def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id):
     pool, limit, passing = definition
     try:
@@ -294,6 +341,9 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
     with ExitStack() as cleanup:
         with transaction.atomic():
             models.Users.objects.select_for_update().only("pk").get(pk=request.user.pk)
+            if session["key"] in EXAMS[track]:
+                existing = record_exam(request.user.pk, track, session, bootcamp_id, program_id, passed, score, now)
+                return existing or {"passed": passed, "score": score, "wrong": wrong}
             state = state_model.objects.filter(user_id=request.user.pk, session_id=session["key"], **{
                 program_field: session["program_id"],
             }).order_by("-pk").first()

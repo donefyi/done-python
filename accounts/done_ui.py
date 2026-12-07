@@ -137,6 +137,7 @@ def orientation(request):
     media = {}
     quiz = {}
     live = {}
+    exam = False
     quiz_page = request.GET.get("quiz") == "1"
     quiz_ajax = request.method == "POST" and quiz_page and request.headers.get("Accept") == "application/json"
     if "session" in request.GET:
@@ -145,6 +146,8 @@ def orientation(request):
             raise Http404
         if session["locked"]:
             return HttpResponseForbidden("Complete the earlier or flagged session first.")
+        exam = session["key"] in academy_quiz.EXAMS[track_key]
+        quiz_page = quiz_page or exam
         media = player_content(session)
         if media.get("live_verification"):
             if quiz_page:
@@ -169,9 +172,9 @@ def orientation(request):
             if not needs_completion and session["reviewed"] != 2:
                 token = academy_verification.verification_token(request.user.pk, selection, track_key, session)
                 live["verify_url"] = request.build_absolute_uri(reverse("done_ui_verify", args=[token]))
-        if media.get("has_quiz") and (not session["complete"] or session["flagged"]):
+        if (exam or media.get("has_quiz")) and (not session["complete"] or session["flagged"]):
             identity = academy_quiz.scope(request, location, track_key, session)
-            video_required = bool((session["content"].video_link or "").strip())
+            video_required = not exam and bool((session["content"].video_link or "").strip())
             unlocked = not video_required or academy_quiz.watched(request, identity)
             if request.method == "POST" and request.POST.get("action") == "watch":
                 if not video_required or not (media.get("youtube") or media.get("inline_video")):
@@ -187,7 +190,10 @@ def orientation(request):
             if quiz_page:
                 if not unlocked:
                     return HttpResponseForbidden("Watch the full video to unlock the quiz.")
-                definition = academy_quiz.quiz_definition(brand["id"], track_key, session["key"])
+                definition = (
+                    academy_quiz.quiz_definition(brand["id"], track_key, session["key"], rows=track["rows"])
+                    if exam else academy_quiz.quiz_definition(brand["id"], track_key, session["key"])
+                )
                 if definition is None:
                     if request.method == "POST":
                         return HttpResponseForbidden("This quiz is available in the legacy academy.")
@@ -227,7 +233,7 @@ def orientation(request):
     response = render_academy(
         request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
         track=track, track_key=track_key, session=session, media=media, quiz=quiz, live=live,
-        quiz_page=quiz_page, quiz_ajax=quiz_ajax,
+        quiz_page=quiz_page, quiz_ajax=quiz_ajax, exam=exam,
         player_origin=f"{request.scheme}://{request.get_host()}" if media.get("youtube") else "",
         legacy_orientation_url=LEGACY_ORIENTATION_URL,
     )

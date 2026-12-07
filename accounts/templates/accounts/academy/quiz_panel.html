@@ -1,5 +1,5 @@
 <section class="qz-modal academy-session-quiz" id="academy-quiz-panel" aria-label="Session quiz">
-  <h2 tabindex="-1">Session quiz</h2>
+  <h2 tabindex="-1">{% if exam %}{{ session.title }}{% else %}Session quiz{% endif %}</h2>
   {% if quiz.result %}<p role="status">Score: {{ quiz.result.score }}%. {% if quiz.result.passed %}You passed.{% else %}Try again to complete this session.{% endif %}</p>{% endif %}
   {% if quiz.result.wrong %}
     <div class="qz-review-body">

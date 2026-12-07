@@ -70,9 +70,9 @@ def add_exams(rows, user_id, program, field, first_model, final_model):
     state = {"user_id": user_id, field: program.pk}
     if str(program.exam1) == "1":
         first = first_model.objects.filter(**state).order_by("-pk").first()
-        rows.insert((len(rows) + 1) // 2, session_row("ex1", "First Exam", first))
+        rows.insert((len(rows) + 1) // 2, {**session_row("ex1", "First Exam", first), "program_id": program.pk})
     final = final_model.objects.filter(**state).order_by("-pk").first()
-    rows.append(session_row("ex2", "Final Exam", final))
+    rows.append({**session_row("ex2", "Final Exam", final), "program_id": program.pk})
 
 
 def load_learning(user, brand_id, location_id):

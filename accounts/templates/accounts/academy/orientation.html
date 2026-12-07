@@ -32,6 +32,8 @@
           </div>
           {% if quiz.questions or quiz.result or quiz.legacy or quiz.expired %}
             {% include "accounts/academy/quiz_panel.html" %}
+          {% elif exam and session.complete %}
+            <p>This exam is complete.</p>
           {% else %}
           <div class="intro-copy">
             {% if media.description %}<p>{{ media.description|linebreaksbr }}</p>{% endif %}
