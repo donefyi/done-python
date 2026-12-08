@@ -3,7 +3,7 @@
     <div class="main">
       <div class="page-head-row">
         <div><h1 class="gold-title">My Certification</h1>
-          <div class="welcome">{{ selected.location.name }} · {{ certification.completed }} of {{ certification.total }} requirements complete</div>
+          <div class="welcome">{{ certification.progress }}% of the way there{% if certification.next_step %} — focus next on {{ certification.next_step }}{% else %} — all requirements complete{% endif %}</div>
         </div>
       </div>
       <div class="layout">
@@ -12,13 +12,19 @@
             <div class="cg-detail-col">
               {% for step in certification.steps %}
                 <section class="cg-detail" id="cert-detail-{{ forloop.counter }}" data-cert-detail{% if not forloop.first %} hidden{% endif %}>
-                  <h2 class="cg-detail-title">{{ step.icon }} {{ step.title }}</h2>
+                  <h2 class="cg-detail-title">{{ step.icon }} {{ step.title }}{% if step.total > 1 %} — {{ step.completed }} of {{ step.total }}{% endif %}</h2>
                   <div class="cg-detail-sub">{{ step.description }}</div>
+                  {% if step.total > 1 %}
+                    <div class="academy-cert-stats">
+                      <div><b>{{ step.label }}</b><span>Program</span></div>
+                      <div><b>{{ step.total }}</b><span>Sessions required</span></div>
+                    </div>
+                  {% endif %}
                   <div class="cg-detail-list"><div class="cg-detail-row {% if step.complete %}done{% else %}pending{% endif %}">
                     <span class="d" aria-hidden="true">{% if step.complete %}✓{% endif %}</span>
                     {% if step.complete %}Complete{% elif step.percentage %}{{ step.percentage|floatformat:"-2" }}% complete{% else %}Pending{% endif %}
                   </div></div>
-                  {% if step.url %}<a class="cg-detail-action" href="{{ step.url }}">{% if step.external %}{% if step.complete %}View evaluation{% else %}Start evaluation{% endif %}{% else %}Open training{% endif %} →</a>{% endif %}
+                  {% if step.url %}<a class="cg-detail-action" href="{{ step.url }}">{% if step.external %}{% if step.complete %}View evaluation{% else %}Start evaluation{% endif %}{% else %}Go to {{ step.label }}{% endif %} →</a>{% endif %}
                 </section>
               {% endfor %}
               <section class="cg-detail" id="cert-detail-award" data-cert-detail hidden>
@@ -30,49 +36,36 @@
                 {% else %}
                   <div class="cg-detail-sub">Complete the requirements to unlock your certificate.</div>
                 {% endif %}
+                <div class="cg-detail-row">Manager evaluation · {% if certification.manager_evaluated %}Completed{% else %}Pending{% endif %}</div>
               </section>
             </div>
             <div class="cg-path-col">
               <div class="cg-ring-top">
-                <svg viewBox="0 0 120 120" width="108" height="108" aria-hidden="true">
+                <svg viewBox="0 0 120 120" width="136" height="136" aria-hidden="true">
                   <circle cx="60" cy="60" r="50" fill="none" stroke="#ffffff26" stroke-width="10"/>
                   <circle cx="60" cy="60" r="50" fill="none" stroke="#e6c178" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ certification.progress }} 100" transform="rotate(-90 60 60)"/>
                 </svg>
                 <div class="cg-ring-top-text"><span>{{ certification.progress }}%</span><span>COMPLETE</span></div>
               </div>
               <div class="academy-cert-path">
-                <svg class="cg-track-line" aria-hidden="true"><path data-cert-path fill="none" stroke="#e8dcc0" stroke-width="5" opacity=".3"/><path data-cert-fill fill="none" stroke="#e6c178" stroke-width="6" stroke-linecap="round"/></svg>
+                <svg class="cg-track-line" aria-hidden="true"><path data-cert-path fill="none" stroke="#e8dcc0" stroke-width="7" opacity=".3"/><path data-cert-fill fill="none" stroke="#e6c178" stroke-width="8" stroke-linecap="round" pathLength="100"/></svg>
                 <ol class="academy-cert-nodes">
                   {% for step in certification.steps %}
                     <li><button type="button" class="cg-node {% if step.complete %}done{% else %}upcoming{% endif %}" aria-controls="cert-detail-{{ forloop.counter }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}">
                       <span class="cg-node-circle" aria-hidden="true">{% if step.complete %}✓{% else %}{{ step.icon }}{% endif %}</span>
-                      <span class="cg-node-label">{{ step.title }}</span>
-                      <span class="cg-node-frac">{% if step.complete %}Complete{% elif step.percentage %}{{ step.percentage|floatformat:"-2" }}%{% else %}Pending{% endif %}</span>
+                      <span class="cg-node-label">{{ step.label }}</span>
+                      {% if step.total > 1 %}<span class="cg-node-frac">{{ step.completed }}/{{ step.total }}</span>{% endif %}
                     </button></li>
                   {% endfor %}
                   <li><button type="button" class="cg-node {% if certification.earned %}done{% else %}upcoming{% endif %}" data-key="certificate" aria-controls="cert-detail-award" aria-pressed="false">
                     <span class="cg-node-circle" aria-hidden="true">🏅</span><span class="cg-node-label">Certificate</span>
+                    <span class="cg-node-frac">{% if certification.earned %}1{% else %}0{% endif %}/1</span>
                   </button></li>
                 </ol>
               </div>
             </div>
           </div>
         </section>
-        <aside class="side">
-          <div class="profile-card">
-            <div class="avatar-wrap"><div class="avatar">{{ profile_initials }}</div></div>
-            <div class="p-name">{{ profile_name }}</div>
-          </div>
-          <div class="cert-settings-card">
-            <div class="lbl">Process status</div>
-            <div class="setting-row"><div><span class="n">Manager evaluation</span><span class="d">{% if certification.manager_evaluated %}Completed{% else %}Pending{% endif %}</span></div></div>
-            <div class="setting-row"><div><span class="n">Certificate</span><span class="d">{% if certification.earned %}Earned{% else %}Pending{% endif %}</span></div></div>
-          </div>
-          <div class="support-card">
-            <h4>Feeling stuck?</h4><p>Get help with your academy.</p>
-            <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
-          </div>
-        </aside>
       </div>
     </div>
   {% endif %}

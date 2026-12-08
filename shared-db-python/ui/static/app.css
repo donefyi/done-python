@@ -4554,30 +4554,43 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
   .feed-compose-columns { grid-template-columns: 1fr; }
   .feed-compose-panel + .feed-compose-panel { border-left: 0; border-top: 1px solid var(--line); }
 }
-.academy-certification .layout { align-items: start; grid-template-columns: minmax(0, 1fr) minmax(210px, 260px); }
-.academy-certification .cg-track-flex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 22px; }
-.academy-certification .cg-detail-col { position: sticky; inset: 16px auto auto; }
+.academy-certification .layout { grid-template-columns: minmax(0, 1fr); }
+.academy-certification .cg-track-card { padding: clamp(16px, 2.4vw, 34px); }
+.academy-certification .cg-track-flex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(18px, 3vw, 44px); align-items: start; }
+.academy-certification .cg-detail-col { position: relative; inset: auto; margin-top: var(--cert-detail-offset, 0px); }
 .academy-certification .cg-detail[hidden] { display: none; }
-.academy-certification .cg-detail-action { display: inline-block; text-decoration: none; }
-.academy-certification .cg-path-col { width: 100%; margin: 0; padding: 22px 10px; }
+.academy-certification .cg-detail { min-height: 0; padding: clamp(16px, 2.4vw, 32px); }
+.academy-certification .cg-detail-title { font-size: clamp(18px, 2vw, 25px); margin-top: 0; }
+.academy-certification .cg-detail-sub { font-size: 14px; }
+.academy-certification .cg-detail-action { display: inline-block; text-decoration: none; font-size: 14px; padding: 14px 25px; }
+.academy-cert-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.academy-cert-stats div { padding: 12px; border: 1px solid #ffffff1a; background: #ffffff0c; border-radius: 10px; overflow-wrap: anywhere; }
+.academy-cert-stats b { display: block; color: #e6c178; font-family: 'IBM Plex Mono', monospace; }
+.academy-cert-stats span { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #aab8c8; }
+.academy-certification .cg-path-col { width: 100%; margin: 0; padding: 30px 12px 48px; }
+.academy-certification .cg-ring-top { width: 136px; height: 136px; margin-bottom: 10px; }
+.academy-certification .cg-ring-top circle:last-child, .academy-cert-path [data-cert-fill] { filter: drop-shadow(0 0 6px #e6c178a6); }
 .academy-cert-path { position: relative; }
 .academy-cert-path .cg-track-line { inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.academy-cert-nodes { position: relative; list-style: none; padding: 0; margin: 0; }
-.academy-cert-nodes li { display: grid; justify-items: center; padding: 12px 0; }
-.academy-cert-nodes li:nth-child(4n + 2) { padding-right: 38%; }
-.academy-cert-nodes li:nth-child(4n) { padding-left: 38%; }
+.academy-cert-nodes {
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: clamp(145px, 17vw, 238px); list-style: none; padding: 0; margin: 0;
+}
+.academy-cert-nodes li { display: flex; justify-content: center; align-items: flex-start; }
 .academy-certification .cg-node {
   position: static; transform: none; border: 0; padding: 0; background: transparent; font: inherit;
-  width: min(132px, 100%); min-height: 96px;
+  width: min(132px, 100%);
 }
+.academy-certification .cg-node-circle { width: clamp(44px, 5.6vw, 78px); height: clamp(44px, 5.6vw, 78px); font-size: clamp(22px, 3vw, 36px); }
+.academy-certification .cg-node.current .cg-node-circle { width: clamp(52px, 6.4vw, 90px); height: clamp(52px, 6.4vw, 90px); margin-top: clamp(-6px, -0.4vw, -4px); }
+.academy-certification .cg-node[data-key="certificate"] .cg-node-circle { width: clamp(56px, 7.2vw, 100px); height: clamp(56px, 7.2vw, 100px); }
+.academy-certification .cg-node-label { font-size: clamp(10px, 1.15vw, 14px); }
+.academy-certification .cg-node-frac { font-size: 11px; }
 .academy-certification .cg-node[aria-pressed="true"] .cg-node-circle { outline: 2px solid #fff; outline-offset: 4px; }
 .academy-certification .cg-node:focus-visible { outline: 2px solid #e6c178; outline-offset: 5px; border-radius: 12px; }
-@media (max-width: 1120px) {
-  .academy-certification .layout { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 660px) {
   .academy-certification .cg-track-card { padding: 14px; }
   .academy-certification .cg-track-flex { grid-template-columns: minmax(0, 1fr); }
-  .academy-certification .cg-detail-col { top: 0; z-index: 2; }
+  .academy-certification .cg-detail-col { position: sticky; top: 0; z-index: 2; margin-top: 0; }
   .academy-certification .cg-detail { min-height: 0; padding: 16px; }
 }

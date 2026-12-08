@@ -18,6 +18,9 @@ TRAINING_ROUTES = {
     "orientation": "done_ui_orientation", "program": "done_ui_orientation", "onboarding": "done_ui_orientation",
     "product": "done_ui_menu", "advance": "done_ui_advanced",
 }
+MILESTONE_LABELS = {"mvv": "MVV", "handbook": "Handbook", "job": "Job Description",
+                    "orientation": "Orientation", "program": "Program", "onboarding": "Onboarding",
+                    "product": "Product", "advance": "Advanced"}
 
 
 def legacy_id(value):
@@ -39,6 +42,9 @@ def journey(user, dashboard):
             "title": course["title"] if course else title,
             "description": course["description"] if course else description,
             "icon": icon, "url": url,
+            "label": MILESTONE_LABELS[key],
+            "total": course.get("total", 0) if course else 0,
+            "completed": course.get("completed", 0) if course else 0,
             "complete": bool(course and course["count_status"] == "done"),
             "percentage": course["percentage"] if course else 0,
         })
@@ -53,7 +59,8 @@ def journey(user, dashboard):
         action = "self_evaluation_pdf" if evaluations else "evaluate_program"
         evaluation_url = f"{LEGACY_APP}evaluation/{action}/{legacy_id(user.pk)}/{legacy_id(program.pk)}"
     steps.append({
-        "title": "Self evaluation", "icon": "✓", "url": evaluation_url, "external": True,
+        "title": "Self evaluation", "label": "Self Evaluation", "icon": "✓",
+        "url": evaluation_url, "external": True,
         "description": "Reflect on how you are doing in your role.",
         "complete": bool(evaluations), "percentage": 100 if evaluations else 0,
     })
@@ -63,6 +70,7 @@ def journey(user, dashboard):
     return {
         "steps": steps, "completed": completed, "total": len(steps),
         "progress": round(completed * 100 / len(steps)),
+        "next_step": next((step["label"] for step in steps if not step["complete"]), ""),
         "manager_evaluated": any(entry["evaldatem"] > 0 for entry in evaluations),
         "earned": earned, "issued": datetime.fromtimestamp(issued, timezone.utc) if issued else None,
         "certificate_url": (

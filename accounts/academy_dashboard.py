@@ -139,6 +139,7 @@ def course_cards(labels, counts):
             "description": strip_tags(description),
             "icon": icon, "view": view, "tab": tab,
             "percentage": float(pct), "status": status, "count_status": count_status,
+            "total": total, "completed": completed,
             "status_label": {"done": "Complete", "progress": "In progress", "not_started": "Not started"}[status],
             "locked": required_pending and key not in REQUIRED,
         })
