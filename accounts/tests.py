@@ -7,6 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import resolve, reverse
 
 from legacydb.models import UsersProgramsSessionsState
 
@@ -81,7 +82,21 @@ class AcademyRenderingTests(SimpleTestCase):
             request.user, request.session = user, {}
             response = orientation(request)
             self.assertContains(response, "Verify me")
-            self.assertContains(response, 'src="data:image/svg+xml;base64,')
+            self.assertContains(response, '/qr.svg"')
+
+    def test_verification_qr_route_serves_an_svg_only_to_the_learner(self):
+        token = verification_token(42, "10:11", "onboarding", {"program_id": 101, "key": "5"})
+        path = reverse("done_ui_verify_qr", args=[token])
+        route = resolve(path)
+        request = RequestFactory().get(path)
+        request.user = SimpleNamespace(pk=42, is_authenticated=True, is_active=True, user_type=6)
+        response = route.func(request, **route.kwargs)
+        self.assertContains(response, "<svg")
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response["Content-Type"], "image/svg+xml")
+        request.user.pk = 43
+        with self.assertRaises(Http404):
+            route.func(request, **route.kwargs)
 
     def test_live_verification_requires_authorized_reviewer_and_assigned_location(self):
         learner = SimpleNamespace(pk=42, user_type=6, account_id=5, dep_id=4, first_name="Tess", last_name="Lee")

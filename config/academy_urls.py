@@ -9,6 +9,7 @@ urlpatterns = [
     path("", done_ui.home, name="done_ui"),
     path("orientation/", done_ui.orientation, name="done_ui_orientation"),
     path("orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),
+    path("orientation/verify/<str:token>/qr.svg", done_ui.verify_qr, name="done_ui_verify_qr"),
     path("api/home/", done_ui.dashboard_data, name="done_ui_home_data"),
     path("assets/<str:name>", done_ui.asset, name="done_ui_asset"),
     path("accounts/login/", views.superadmin_login, {"academy_only": True}, name="superadmin_login"),

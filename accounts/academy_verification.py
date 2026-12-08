@@ -1,6 +1,5 @@
 """Live verification for orientation and induction sessions."""
 
-from base64 import b64encode
 from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 
@@ -8,7 +7,7 @@ from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 from qrcode import QRCode, constants
-from qrcode.image.svg import SvgPathImage
+from qrcode.image.svg import SvgPathFillImage
 
 from legacydb import models
 
@@ -39,11 +38,11 @@ def verification_token(user_id, location_key, track, session):
 
 
 def verification_qr(url):
-    qr = QRCode(error_correction=constants.ERROR_CORRECT_H, image_factory=SvgPathImage)
+    qr = QRCode(error_correction=constants.ERROR_CORRECT_H, image_factory=SvgPathFillImage)
     qr.add_data(url)
     image = BytesIO()
     qr.make_image().save(image)
-    return "data:image/svg+xml;base64," + b64encode(image.getvalue()).decode("ascii")
+    return image.getvalue()
 
 
 def session_state(user_id, track, session):

@@ -192,7 +192,7 @@ def orientation(request):
             if not needs_completion and session["reviewed"] == 1:
                 token = academy_verification.verification_token(request.user.pk, selection, track_key, session)
                 live["verify_url"] = request.build_absolute_uri(reverse("done_ui_verify", args=[token]))
-                live["qr_image"] = academy_verification.verification_qr(live["verify_url"])
+                live["qr_image"] = reverse("done_ui_verify_qr", args=[token])
                 live["show_qr"] = request.GET.get("show_qr") == "1"
         if (exam or media.get("has_quiz")) and (not session["complete"] or session["flagged"]):
             identity = academy_quiz.scope(request, location, track_key, session)
@@ -266,15 +266,27 @@ def orientation(request):
     return response
 
 
+def verification_scope(token):
+    try:
+        return signing.loads(token, salt=academy_verification.SALT, max_age=86400)
+    except signing.BadSignature:
+        raise Http404("Ask the learner to open a new verification QR code.")
+
+
+@academy_access
+@require_safe
+def verify_qr(request, token):
+    user_id, *_ = verification_scope(token)
+    if request.user.pk != user_id:
+        raise Http404
+    url = request.build_absolute_uri(reverse("done_ui_verify", args=[token]))
+    return HttpResponse(academy_verification.verification_qr(url), content_type="image/svg+xml")
+
+
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def verify_session(request, token):
-    try:
-        user_id, selection, track_key, course_id, session_key = signing.loads(
-            token, salt=academy_verification.SALT, max_age=86400,
-        )
-    except signing.BadSignature:
-        raise Http404("Ask the learner to open a new verification QR code.")
+    user_id, selection, track_key, course_id, session_key = verification_scope(token)
     learner = Users.objects.filter(pk=user_id, active=1).first()
     if not learner or not academy_verification.may_verify(request.user, learner):
         return HttpResponseForbidden("You do not have permission to verify this learner.")
