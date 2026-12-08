@@ -21,6 +21,15 @@
                 <a class="thumb{% if link.page.pk == scanned_page.pk %} active{% endif %}" href="{{ link.url }}"{% if link.page.pk == scanned_page.pk %} aria-current="page"{% endif %} aria-label="Page {{ forloop.counter }}"><span>{{ forloop.counter }}</span></a>
               {% endfor %}
             </nav>
+          {% elif pdf_reader %}
+            <div class="handbook-sheet handbook-pdf-sheet" data-handbook-sheet data-pdf-source="{{ media_url }}"
+                 data-pdf-library="{% url 'done_ui_handbook_pdf_asset' 'pdf.min.mjs' %}"
+                 data-pdf-worker="{% url 'done_ui_handbook_pdf_asset' 'pdf.worker.min.mjs' %}">
+              <div class="handbook-pdf-page" data-pdf-page></div>
+              <p class="a4-footer-meta" data-pdf-footer aria-live="polite">Loading PDF…</p>
+            </div>
+            <nav class="thumb-strip" data-pdf-thumbs aria-label="Handbook pages" hidden></nav>
+            <noscript><a href="{{ media_url }}">Open PDF</a></noscript>
           {% elif media_url %}
             <div class="handbook-sheet"><iframe class="handbook-pdf" src="{{ media_url }}" title="{{ document.title|default:'Handbook' }}"></iframe></div>
           {% else %}
@@ -29,7 +38,20 @@
         </div>
         {% if media_url %}
           <nav class="toolbar" aria-label="Document controls">
-            {% if page_links %}
+            {% if pdf_reader %}
+              <div class="tb-group">
+                <button class="tb-btn" type="button" data-pdf-prev aria-label="Previous page" disabled>◀</button>
+                <span class="tb-page" data-pdf-counter aria-live="polite">Loading…</span>
+                <button class="tb-btn" type="button" data-pdf-next aria-label="Next page" disabled>▶</button>
+              </div>
+              <span class="tb-divider" aria-hidden="true"></span>
+              <div class="tb-group">
+                <button class="tb-btn" type="button" data-handbook-zoom="-10" aria-label="Zoom out">−</button>
+                <output class="tb-zoom" data-handbook-scale>100%</output>
+                <button class="tb-btn" type="button" data-handbook-zoom="10" aria-label="Zoom in">+</button>
+              </div>
+              <span class="tb-divider" aria-hidden="true"></span>
+            {% elif page_links %}
               <div class="tb-group">
                 {% if previous_page %}<a class="tb-btn" href="{{ previous_page }}" aria-label="Previous page">◀</a>{% else %}<button class="tb-btn" type="button" aria-label="Previous page" disabled>◀</button>{% endif %}
                 <span class="tb-page">Page {{ page_number }} of {{ page_links|length }}</span>
@@ -87,6 +109,7 @@
           <div class="row"><span class="doc-icon">{% if scanned_page %}IMG{% else %}PDF{% endif %}</span><div><b>{{ document.title|default:"Handbook document" }}</b>{% if document.file_name %}<span class="meta">{{ document.file_name }}</span>{% endif %}</div></div>
           <div class="doc-facts">
             {% if page_links %}<div><b>{{ page_links|length }}</b><span>Pages</span></div>{% endif %}
+            {% if pdf_reader %}<div data-pdf-facts hidden><b data-pdf-total></b><span>Pages</span></div>{% endif %}
             {% if document.created_at %}<div><b>{{ document.created_at|date:"M Y" }}</b><span>Added</span></div>{% endif %}
           </div>
         </section>
@@ -96,8 +119,8 @@
             <div class="progress-row"><span>Pages viewed this session</span><b>{{ pages_viewed }} / {{ page_links|length }}</b></div>
             <progress value="{{ pages_viewed }}" max="{{ page_links|length }}" aria-label="Pages viewed this session"></progress>
           {% else %}
-            <div class="progress-row"><span>Documents accepted</span><b>{{ accepted_count }} / {{ document_count }}</b></div>
-            <progress value="{{ accepted_count }}" max="{{ document_count }}" aria-label="Documents accepted"></progress>
+            <div class="progress-row"><span data-pdf-progress-label>Documents accepted</span><b data-pdf-progress-text>{{ accepted_count }} / {{ document_count }}</b></div>
+            <progress data-pdf-progress value="{{ accepted_count }}" max="{{ document_count }}" aria-label="Documents accepted"></progress>
           {% endif %}
         </section>
         <nav class="card toc-card" aria-label="Important documents">

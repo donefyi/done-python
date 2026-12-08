@@ -18,6 +18,7 @@ urlpatterns = [
     path("orientation/verify/<str:token>/qr.svg", done_ui.verify_qr, name="done_ui_verify_qr"),
     path("api/home/", done_ui.dashboard_data, name="done_ui_home_data"),
     path("assets/<str:name>", done_ui.asset, name="done_ui_asset"),
+    path("assets/handbook-pdf/<path:name>", done_ui.handbook_pdf_asset, name="done_ui_handbook_pdf_asset"),
     path("accounts/login/", views.superadmin_login, {"academy_only": True}, name="superadmin_login"),
     path("accounts/logout/", views.superadmin_logout, name="superadmin_logout"),
 ]

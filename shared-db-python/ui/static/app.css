@@ -4077,6 +4077,11 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-handbook .head-btn { cursor: pointer; }
 .handbook-sheet { width: 520px; max-width: 94%; aspect-ratio: 1 / 1.414; flex: none; overflow: hidden; background: #fff; border-radius: 3px; box-shadow: 0 18px 46px -14px rgba(10,20,40,.32); }
 .handbook-pdf, .handbook-page-image { display: block; width: 100%; height: 100%; border: 0; }
+.handbook-pdf-sheet { display: flex; flex-direction: column; padding: 0 0 14px; }
+.handbook-pdf-page { flex: 1; min-height: 0; display: grid; place-items: center; }
+.handbook-pdf-page canvas { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.handbook-pdf-sheet .a4-footer-meta { margin: 0 9%; padding: 12px 0 0; }
+.academy-handbook [data-pdf-thumbs][hidden], .academy-handbook [data-pdf-facts][hidden] { display: none; }
 .handbook-page-image { object-fit: contain; }
 .academy-handbook .handbook-zoomed { align-items: safe center; }
 .academy-handbook .tb-btn { border: 0; }

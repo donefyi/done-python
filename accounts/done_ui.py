@@ -212,6 +212,7 @@ def employee_handbook(request):
         context.update(
             document_url=academy_handbook.handbook_url(file=document.pk),
             media_url=academy_handbook.handbook_url(**media_params, media="open") if current or document.file_name else "",
+            pdf_reader=bool(not current and document.file_name and PurePosixPath(document.file_name).suffix.lower() == ".pdf"),
             download_url=academy_handbook.handbook_url(**media_params, media="download"),
             scanned_page=current, page_links=page_links, page_number=index + 1,
             pages_viewed=pages_viewed,
@@ -746,3 +747,17 @@ def asset(request, name):
         raise Http404
     content = (UI / "static" / name).read_bytes()
     return HttpResponse(content, content_type=f"{ASSETS[name]}; charset=utf-8")
+
+
+@academy_access
+@require_safe
+def handbook_pdf_asset(request, name):
+    if not re.fullmatch(
+        r"(?:pdf\.(?:min|worker\.min|renderer\.min)\.mjs|(?:cmaps|standard_fonts|wasm)/[\w.-]+)", name,
+    ):
+        raise Http404
+    path = UI / "static" / "pdfjs" / name
+    if not path.is_file():
+        raise Http404
+    mime = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm"}
+    return FileResponse(path.open("rb"), content_type=mime.get(path.suffix, "application/octet-stream"))
