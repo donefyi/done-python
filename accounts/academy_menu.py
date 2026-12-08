@@ -12,7 +12,7 @@ from django.utils import timezone
 from legacydb import models
 
 from . import academy_quiz
-from .academy_orientation import media_url, video_url
+from .academy_orientation import media_url, video_url, youtube_video_id
 
 
 QUIZ_TYPES = {
@@ -75,9 +75,10 @@ def menu_context(request, brand, location):
             row["photo"] = academy_quiz.question_media(row["item"].photo, 1).get("image")
     page.update(items=listing, query=query, item=item, landing_url=section.url)
     if item:
+        video = video_url(item.video)
         page.update(
             item_photo=academy_quiz.question_media(item.photo, 1).get("image"),
-            item_video=video_url(item.video), item_pdf=media_url(item.pdf_link),
+            item_video=video, item_youtube=youtube_video_id(video), item_pdf=media_url(item.pdf_link),
             prices=models.RestMenuItemPrices.objects.filter(item_id=item.pk).order_by("pk") if item.iitem_price else [],
             ingredients=models.ItemIngredients.objects.filter(item_id=item.pk).order_by("step_nb", "pk"),
             steps=models.ItemSteps.objects.filter(item_id=item.pk).order_by("step_nb", "pk"),

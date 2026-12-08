@@ -25,6 +25,21 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_product_detail_renders_inline_players(self):
+        context = {
+            "menu": SimpleNamespace(pk=5),
+            "item": SimpleNamespace(item_name="Apple tart"),
+            "item_video": "https://media.example.com/tart.mp4",
+        }
+        page = render_to_string("accounts/academy/menu.html", context)
+        self.assertIn('<video controls playsinline', page)
+        self.assertIn('src="https://media.example.com/tart.mp4"', page)
+
+        context["item_youtube"] = "abcdefghijk"
+        page = render_to_string("accounts/academy/menu.html", context)
+        self.assertIn('src="https://www.youtube-nocookie.com/embed/abcdefghijk"', page)
+        self.assertNotIn("<video", page)
+
     def test_menu_search_is_scoped_to_active_catalog_and_item_assignments(self):
         menu = SimpleNamespace(pk=5, menu_name="Lunch")
         section = SimpleNamespace(pk=7, section_name="Mains", section_description="")

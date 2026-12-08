@@ -27,7 +27,15 @@
             {% if item.itableware and item.tableware %}<p><strong>Tableware</strong> {{ item.tableware }}</p>{% endif %}
             {% if item.ican_add and item.can_add %}<p><strong>Can add</strong> {{ item.can_add }}</p>{% endif %}
             {% if item.ican_remove and item.can_remove %}<p><strong>Can remove</strong> {{ item.can_remove }}</p>{% endif %}
-            {% if item_video %}<p><a class="mi-link-chip" href="{{ item_video }}" target="_blank" rel="noopener noreferrer">Watch video</a></p>{% endif %}
+            {% if item_youtube %}
+              <div class="video-player">
+                <iframe src="https://www.youtube-nocookie.com/embed/{{ item_youtube }}" title="{{ item.item_name }} video" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+              </div>
+            {% elif item_video %}
+              <div class="video-player">
+                <video controls playsinline preload="metadata" src="{{ item_video }}" aria-label="{{ item.item_name }} video"></video>
+              </div>
+            {% endif %}
             {% if item_pdf %}<p><a class="mi-link-chip" href="{{ item_pdf }}" target="_blank" rel="noopener noreferrer">Open product document</a></p>{% endif %}
             {% if ingredients and item.ising %}
               <h3>Ingredients</h3>
