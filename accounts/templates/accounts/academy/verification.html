@@ -8,39 +8,47 @@
 </head>
 <body>
   <main class="academy-verifier">
-    <section class="qz-modal" aria-labelledby="verification-heading">
-      <h1 class="qz-q" id="verification-heading">Live verification</h1>
-      <h2 class="qz-q">{{ session.title }}</h2>
-      <p>{{ learner.first_name }} {{ learner.last_name }} · {{ location.name }}</p>
-      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <section class="verification-card" aria-labelledby="verification-heading">
+      <header class="verification-header">
+        <p>Live verification</p>
+        <h1 id="verification-heading">{{ session.title }}</h1>
+        <div>{{ learner.first_name }} {{ learner.last_name }} · {{ location.name }}</div>
+      </header>
+      <div class="verification-content">
+      {% if error %}<p class="verification-result verification-error" role="alert">{{ error }}</p>{% endif %}
       {% if verification_quiz %}
         {% include "accounts/academy/quiz_panel.html" %}
         <script src="{% url 'done_ui_asset' 'session-quiz.js' %}" defer></script>
       {% elif verified %}
-        <p role="status">This session is already verified.</p>
+        <p class="verification-result verification-passed" role="status">This session is already verified.</p>
       {% elif result %}
-        <p role="status">{% if result.passed %}Verification complete.{% else %}Verification did not pass.{% endif %} Score: {{ result.score }}%.</p>
-        {% if not result.passed %}<p><a href="{{ request.path }}">Review again</a></p>{% endif %}
+        <p class="verification-result {% if result.passed %}verification-passed{% else %}verification-error{% endif %}" role="status">{% if result.passed %}Verification complete.{% else %}Verification did not pass.{% endif %} Score: {{ result.score }}%.</p>
+        {% if not result.passed %}<p><a class="academy-orient-back" href="{{ request.path }}">Review again</a></p>{% endif %}
       {% else %}
-        <form method="post" class="academy-quiz-form">
+        <form method="post" class="verification-form">
           {% csrf_token %}
           {% for question in questions %}
-            <fieldset>
-              <legend class="qz-q">{{ forloop.counter }}. {{ question.question|striptags }}</legend>
+            <fieldset class="verification-question">
+              <legend><span>{{ forloop.counter }}</span> {{ question.question|striptags }}</legend>
               {% if question.prompt_image %}<img class="academy-quiz-image" src="{{ question.prompt_image }}" alt="Question {{ forloop.counter }} reference">{% endif %}
-              {% if question.answer %}<p>Expected response: {{ question.answer|striptags }}</p>{% endif %}
-              <label>Observed response <textarea name="response-{{ question.pk }}" rows="2" maxlength="2000"></textarea></label>
-              <label>Rating out of {{ question.rating }}
-                <input type="number" name="rating-{{ question.pk }}" min="0" max="{{ question.rating }}" step="1" required>
-              </label>
+              {% if question.answer %}<div class="verification-expected"><strong>Expected response</strong><p>{{ question.answer|striptags }}</p></div>{% endif %}
+              <div class="verification-fields">
+                <label>Observed response <textarea name="response-{{ question.pk }}" rows="3" maxlength="2000"></textarea></label>
+                <label>Rating out of {{ question.rating }}
+                  <input type="number" name="rating-{{ question.pk }}" min="0" max="{{ question.rating }}" step="1" required>
+                </label>
+              </div>
             </fieldset>
           {% empty %}
             <p>This session has no verification questions.</p>
           {% endfor %}
-          <label><input type="checkbox" name="confirm" value="yes" required> I’ve reviewed this session with the learner.</label>
-          <div class="qz-actions"><button type="submit" class="qz-next-btn">Verify and submit</button></div>
+          <div class="verification-actions">
+            <label><input type="checkbox" name="confirm" value="yes" required> {% if request.user.pk == learner.pk %}I’ve reviewed my session.{% else %}I’ve reviewed this session with the learner.{% endif %}</label>
+            <button type="submit" class="qz-next-btn">Verify and submit</button>
+          </div>
         </form>
       {% endif %}
+      </div>
     </section>
   </main>
 </body>
