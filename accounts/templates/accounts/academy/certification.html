@@ -1,51 +1,77 @@
 <div class="app-view{% if certification %} active{% endif %} academy-certification" id="view-cert">
   {% if certification %}
     <div class="main">
-      <div class="page-head-row"><div><h1 class="gold-title">My Certification</h1><div class="welcome">{{ selected.location.name }}</div></div></div>
+      <div class="page-head-row">
+        <div><h1 class="gold-title">My Certification</h1>
+          <div class="welcome">{{ selected.location.name }} · {{ certification.completed }} of {{ certification.total }} requirements complete</div>
+        </div>
+      </div>
       <div class="layout">
-        <section class="card cg-track-card academy-cert-track" aria-labelledby="cert-journey-title">
-          <header class="academy-cert-hero">
-            <div>
-              <h2 id="cert-journey-title">Your certification journey</h2>
-              <p>{{ certification.completed }} of {{ certification.total }} requirements completed</p>
+        <section class="card cg-track-card" aria-label="Your certification journey" data-cert-journey>
+          <div class="cg-track-flex">
+            <div class="cg-detail-col">
+              {% for step in certification.steps %}
+                <section class="cg-detail" id="cert-detail-{{ forloop.counter }}" data-cert-detail{% if not forloop.first %} hidden{% endif %}>
+                  <h2 class="cg-detail-title">{{ step.icon }} {{ step.title }}</h2>
+                  <div class="cg-detail-sub">{{ step.description }}</div>
+                  <div class="cg-detail-list"><div class="cg-detail-row {% if step.complete %}done{% else %}pending{% endif %}">
+                    <span class="d" aria-hidden="true">{% if step.complete %}✓{% endif %}</span>
+                    {% if step.complete %}Complete{% elif step.percentage %}{{ step.percentage|floatformat:"-2" }}% complete{% else %}Pending{% endif %}
+                  </div></div>
+                  {% if step.url %}<a class="cg-detail-action" href="{{ step.url }}">{% if step.external %}{% if step.complete %}View evaluation{% else %}Start evaluation{% endif %}{% else %}Open training{% endif %} →</a>{% endif %}
+                </section>
+              {% endfor %}
+              <section class="cg-detail" id="cert-detail-award" data-cert-detail hidden>
+                <h2 class="cg-detail-title">Certificate</h2>
+                {% if certification.earned %}
+                  <div class="cg-detail-sub">Earned{% if certification.issued %} · {{ certification.issued|date:"M j, Y" }}{% endif %}</div>
+                  {% if certification.certificate_url %}<a class="cg-detail-action" href="{{ certification.certificate_url }}">Open certificate →</a>
+                  {% else %}<p>Your certificate link is unavailable.</p>{% endif %}
+                {% else %}
+                  <div class="cg-detail-sub">Complete the requirements to unlock your certificate.</div>
+                {% endif %}
+              </section>
             </div>
-            <div class="academy-cert-percent" style="--cert-progress: {{ certification.progress }}%" aria-label="{{ certification.progress }} percent complete">
-              <strong>{{ certification.progress }}%</strong>
+            <div class="cg-path-col">
+              <div class="cg-ring-top">
+                <svg viewBox="0 0 120 120" width="108" height="108" aria-hidden="true">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#ffffff26" stroke-width="10"/>
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#e6c178" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ certification.progress }} 100" transform="rotate(-90 60 60)"/>
+                </svg>
+                <div class="cg-ring-top-text"><span>{{ certification.progress }}%</span><span>COMPLETE</span></div>
+              </div>
+              <div class="academy-cert-path">
+                <svg class="cg-track-line" aria-hidden="true"><path data-cert-path fill="none" stroke="#e8dcc0" stroke-width="5" opacity=".3"/><path data-cert-fill fill="none" stroke="#e6c178" stroke-width="6" stroke-linecap="round"/></svg>
+                <ol class="academy-cert-nodes">
+                  {% for step in certification.steps %}
+                    <li><button type="button" class="cg-node {% if step.complete %}done{% else %}upcoming{% endif %}" aria-controls="cert-detail-{{ forloop.counter }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}">
+                      <span class="cg-node-circle" aria-hidden="true">{% if step.complete %}✓{% else %}{{ step.icon }}{% endif %}</span>
+                      <span class="cg-node-label">{{ step.title }}</span>
+                      <span class="cg-node-frac">{% if step.complete %}Complete{% elif step.percentage %}{{ step.percentage|floatformat:"-2" }}%{% else %}Pending{% endif %}</span>
+                    </button></li>
+                  {% endfor %}
+                  <li><button type="button" class="cg-node {% if certification.earned %}done{% else %}upcoming{% endif %}" data-key="certificate" aria-controls="cert-detail-award" aria-pressed="false">
+                    <span class="cg-node-circle" aria-hidden="true">🏅</span><span class="cg-node-label">Certificate</span>
+                  </button></li>
+                </ol>
+              </div>
             </div>
-          </header>
-          <ol class="academy-cert-steps">
-            {% for step in certification.steps %}
-              <li>
-                <span class="academy-cert-icon{% if step.complete %} is-complete{% endif %}" aria-hidden="true">{{ step.icon }}</span>
-                <div class="academy-cert-step-copy">
-                  <h3>{{ step.title }}</h3>
-                  <p>{{ step.description }}</p>
-                  {% if step.url %}<a href="{{ step.url }}">{% if step.external %}{% if step.complete %}View evaluation{% else %}Start evaluation{% endif %}{% else %}Open training{% endif %}</a>{% endif %}
-                </div>
-                <span class="academy-cert-status{% if step.complete %} is-complete{% endif %}">{% if step.complete %}Complete{% elif step.percentage %}{{ step.percentage|floatformat:"-2" }}% complete{% else %}Pending{% endif %}</span>
-              </li>
-            {% endfor %}
-          </ol>
+          </div>
         </section>
         <aside class="side">
           <div class="profile-card">
             <div class="avatar-wrap"><div class="avatar">{{ profile_initials }}</div></div>
             <div class="p-name">{{ profile_name }}</div>
           </div>
-          <section class="cert-settings-card academy-cert-award">
-            <h2>Certificate</h2>
-            {% if certification.earned %}
-              <p>Earned{% if certification.issued %} · {{ certification.issued|date:"M j, Y" }}{% endif %}</p>
-              {% if certification.certificate_url %}<a class="feed-submit" href="{{ certification.certificate_url }}">Open certificate</a>
-              {% else %}<p>Your certificate link is unavailable.</p>{% endif %}
-            {% else %}
-              <p>Complete the requirements to unlock your certificate.</p>
-            {% endif %}
-          </section>
-          <section class="cert-settings-card academy-cert-award">
-            <h2>Manager evaluation</h2>
-            <p>{% if certification.manager_evaluated %}Completed{% else %}No completed evaluation on record{% endif %}</p>
-          </section>
+          <div class="cert-settings-card">
+            <div class="lbl">Process status</div>
+            <div class="setting-row"><div><span class="n">Manager evaluation</span><span class="d">{% if certification.manager_evaluated %}Completed{% else %}Pending{% endif %}</span></div></div>
+            <div class="setting-row"><div><span class="n">Certificate</span><span class="d">{% if certification.earned %}Earned{% else %}Pending{% endif %}</span></div></div>
+          </div>
+          <div class="support-card">
+            <h4>Feeling stuck?</h4><p>Get help with your academy.</p>
+            <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
+          </div>
         </aside>
       </div>
     </div>

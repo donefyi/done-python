@@ -4554,41 +4554,30 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
   .feed-compose-columns { grid-template-columns: 1fr; }
   .feed-compose-panel + .feed-compose-panel { border-left: 0; border-top: 1px solid var(--line); }
 }
-.academy-certification .layout { align-items: start; grid-template-columns: minmax(0, 1fr) 280px; }
-.academy-certification .academy-cert-track { overflow: hidden; padding: 0; }
-.academy-cert-hero {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
-  padding: clamp(20px, 4vw, 38px); color: #fff; background: linear-gradient(135deg, var(--navy-950), #193754);
-  border-bottom: 3px solid var(--gold-400);
+.academy-certification .layout { align-items: start; grid-template-columns: minmax(0, 1fr) minmax(210px, 260px); }
+.academy-certification .cg-track-flex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 22px; }
+.academy-certification .cg-detail-col { position: sticky; inset: 16px auto auto; }
+.academy-certification .cg-detail[hidden] { display: none; }
+.academy-certification .cg-detail-action { display: inline-block; text-decoration: none; }
+.academy-certification .cg-path-col { width: 100%; margin: 0; padding: 22px 10px; }
+.academy-cert-path { position: relative; }
+.academy-cert-path .cg-track-line { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.academy-cert-nodes { position: relative; list-style: none; padding: 0; margin: 0; }
+.academy-cert-nodes li { display: grid; justify-items: center; padding: 12px 0; }
+.academy-cert-nodes li:nth-child(4n + 2) { padding-right: 38%; }
+.academy-cert-nodes li:nth-child(4n) { padding-left: 38%; }
+.academy-certification .cg-node {
+  position: static; transform: none; border: 0; padding: 0; background: transparent; font: inherit;
+  width: min(132px, 100%); min-height: 96px;
 }
-.academy-cert-hero h2 { margin: 0 0 8px; font-size: clamp(23px, 3vw, 35px); }
-.academy-cert-hero p { margin: 0; color: #e7d5af; }
-.academy-cert-percent {
-  position: relative; isolation: isolate; display: grid; place-items: center; flex: none;
-  width: 88px; height: 88px; border-radius: 50%; font-size: 21px;
-  background: conic-gradient(#e6c178 var(--cert-progress), #ffffff26 0);
-}
-.academy-cert-percent::before { content: ""; position: absolute; z-index: -1; inset: 7px; border-radius: inherit; background: var(--navy-950); }
-.academy-cert-steps { list-style: none; padding: 8px clamp(14px, 4vw, 32px); margin: 0; }
-.academy-cert-steps li {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-  gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line);
-}
-.academy-cert-steps li:last-child { border-bottom: 0; }
-.academy-cert-icon {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
-  background: var(--navy-950); color: #fff; font-size: 17px;
-}
-.academy-cert-icon.is-complete { background: #f3e7cc; color: var(--navy-950); }
-.academy-cert-step-copy h3, .academy-cert-award h2 { margin: 0; color: var(--navy-950); font-size: 17px; }
-.academy-cert-step-copy p, .academy-cert-award p { margin: 4px 0 8px; color: var(--ink-600); font-size: 13px; }
-.academy-cert-step-copy a { font-size: 13px; font-weight: 600; }
-.academy-cert-status { border-radius: 999px; padding: 5px 9px; background: #f3e7cc; color: #735115; font-size: 11px; }
-.academy-cert-status.is-complete { background: #e0f0e7; color: #1c654f; }
-@media (max-width: 880px) {
+.academy-certification .cg-node[aria-pressed="true"] .cg-node-circle { outline: 2px solid #fff; outline-offset: 4px; }
+.academy-certification .cg-node:focus-visible { outline: 2px solid #e6c178; outline-offset: 5px; border-radius: 12px; }
+@media (max-width: 1120px) {
   .academy-certification .layout { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 460px) {
-  .academy-cert-steps li { grid-template-columns: auto minmax(0, 1fr); }
-  .academy-cert-status { grid-column: 2; justify-self: start; }
+@media (max-width: 660px) {
+  .academy-certification .cg-track-card { padding: 14px; }
+  .academy-certification .cg-track-flex { grid-template-columns: minmax(0, 1fr); }
+  .academy-certification .cg-detail-col { top: 0; z-index: 2; }
+  .academy-certification .cg-detail { min-height: 0; padding: 16px; }
 }
