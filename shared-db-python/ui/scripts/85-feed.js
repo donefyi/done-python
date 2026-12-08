@@ -2,6 +2,10 @@
   const feed = document.querySelector('#view-feed.academy-feed.active');
   const rootUrl = document.getElementById('done-logout')?.dataset.feedUrl;
   if (!feed || !rootUrl) return;
+  const messages = {
+    create: 'Update published.', edit: 'Changes saved.', delete: 'Post deleted.',
+    comment: 'Comment sent.', like: 'Like updated.', react: 'Reaction saved.', 'react-comment': 'Reaction saved.',
+  };
   let busy = false;
 
   async function refresh(url, { body, article, loadMore, addHistory, action } = {}) {
@@ -39,17 +43,20 @@
         const updated = incoming.querySelector('[data-feed-posts] article');
         if (!updated || updated.id !== article.id) throw new Error('This post could not be updated. Try again.');
         article.replaceWith(updated);
+        if (action === 'comment') updated.querySelector('.comment-input[id]')?.focus({ preventScroll: true });
       } else if (article && !new URL(location.href).searchParams.has('post') &&
           feed.querySelectorAll('[data-feed-posts] article').length > 1) {
         article.remove();
       } else {
         feed.replaceChildren(...incoming.childNodes);
         if (addHistory || body) {
-          const destination = new URL(response.url);
+          const destination = new URL(response.url || url, window.location.href);
           const address = destination.pathname + destination.search;
           if (location.pathname + location.search !== address) history.pushState(null, '', address);
         }
       }
+      const status = feed.querySelector('[data-feed-status]');
+      if (status) status.textContent = messages[action] || (loadMore ? 'More posts loaded.' : '');
     } catch (problem) {
       error.textContent = problem.message || 'The request failed. Try again.';
       error.hidden = false;
@@ -62,19 +69,22 @@
 
   feed.addEventListener('submit', event => {
     const form = event.target;
-    if (new URL(form.action).pathname !== rootUrl) return;
+    const url = new URL(form.getAttribute('action') || rootUrl, window.location.href);
+    if (url.origin !== window.location.origin || url.pathname !== rootUrl) return;
     event.preventDefault();
-    const body = new FormData(form, event.submitter);
+    const body = new FormData(form);
+    const button = event.submitter;
+    if (button?.name) body.append(button.name, button.value);
     const article = form.closest('article.post');
     if (article) body.set('detail', '1');
-    refresh(form.action, { body, article, action: body.get('action') });
+    refresh(url, { body, article, action: body.get('action') });
   });
 
   feed.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
     if (!link || link.target || event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.getAttribute('href').startsWith('#')) return;
-    const url = new URL(link.href);
+    const url = new URL(link.getAttribute('href'), window.location.href);
     if (url.origin !== location.origin || url.pathname !== rootUrl) return;
     event.preventDefault();
     const loadMore = link.hasAttribute('data-feed-more');

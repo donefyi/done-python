@@ -4095,6 +4095,7 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .feed-thread summary, .feed-post-menu summary, .feed-reaction-menu summary { cursor: pointer; }
 .feed-post-menu form { display: grid; gap: 8px; margin-bottom: 10px; }
 .feed-empty { padding: 20px; color: var(--ink-600); }
+.feed-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 810px) {
   #view-feed.academy-feed .layout { grid-template-columns: minmax(0, 1fr); }
 }
