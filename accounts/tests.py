@@ -30,6 +30,34 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_certification_unlocks_only_after_training_and_self_evaluation(self):
+        from .academy_certification import journey
+
+        user = SimpleNamespace(pk=42, ckey="issued-key")
+        keys = ("mvv", "handbook", "job", "orientation")
+        courses = [{"key": key, "title": key, "description": "", "count_status": "done", "percentage": 100}
+                   for key in keys]
+        with (
+            patch("accounts.academy_certification.latest_program", return_value=SimpleNamespace(pk=11)),
+            patch("accounts.academy_certification.UserEvaluation.objects.filter") as evaluations,
+        ):
+            values = evaluations.return_value.order_by.return_value.values
+            values.return_value = []
+            result = journey(user, {"courses": courses})
+            self.assertFalse(result["earned"])
+            self.assertIn("/evaluate_program/", result["steps"][-1]["url"])
+
+            values.return_value = [{"evaldatem": 0, "certdate": 1767225600}]
+            result = journey(user, {"courses": courses})
+            self.assertTrue(result["earned"])
+            self.assertFalse(result["manager_evaluated"])
+            self.assertIn("/self_evaluation_pdf/", result["steps"][-1]["url"])
+            self.assertTrue(result["certificate_url"].endswith("/issued-key"))
+            self.assertFalse(journey(user, {"courses": courses[1:]})["earned"])
+        html = render_to_string("accounts/academy/certification.html", {"certification": result})
+        self.assertIn("Your certification journey", html)
+        self.assertIn("Open certificate", html)
+
     def test_feed_ajax_request_renders_only_feed_fragment(self):
         user = SimpleNamespace(pk=42, user_type=6, account_id=None, dep_id=3, is_active=True,
                                is_authenticated=True, first_name="Tess", last_name="Lee", username="tess")

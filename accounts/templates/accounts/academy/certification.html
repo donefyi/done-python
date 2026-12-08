@@ -1,0 +1,53 @@
+<div class="app-view{% if certification %} active{% endif %} academy-certification" id="view-cert">
+  {% if certification %}
+    <div class="main">
+      <div class="page-head-row"><div><h1 class="gold-title">My Certification</h1><div class="welcome">{{ selected.location.name }}</div></div></div>
+      <div class="layout">
+        <section class="card cg-track-card academy-cert-track" aria-labelledby="cert-journey-title">
+          <header class="academy-cert-hero">
+            <div>
+              <h2 id="cert-journey-title">Your certification journey</h2>
+              <p>{{ certification.completed }} of {{ certification.total }} requirements completed</p>
+            </div>
+            <div class="academy-cert-percent" style="--cert-progress: {{ certification.progress }}%" aria-label="{{ certification.progress }} percent complete">
+              <strong>{{ certification.progress }}%</strong>
+            </div>
+          </header>
+          <ol class="academy-cert-steps">
+            {% for step in certification.steps %}
+              <li>
+                <span class="academy-cert-icon{% if step.complete %} is-complete{% endif %}" aria-hidden="true">{{ step.icon }}</span>
+                <div class="academy-cert-step-copy">
+                  <h3>{{ step.title }}</h3>
+                  <p>{{ step.description }}</p>
+                  {% if step.url %}<a href="{{ step.url }}">{% if step.external %}{% if step.complete %}View evaluation{% else %}Start evaluation{% endif %}{% else %}Open training{% endif %}</a>{% endif %}
+                </div>
+                <span class="academy-cert-status{% if step.complete %} is-complete{% endif %}">{% if step.complete %}Complete{% elif step.percentage %}{{ step.percentage|floatformat:"-2" }}% complete{% else %}Pending{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </section>
+        <aside class="side">
+          <div class="profile-card">
+            <div class="avatar-wrap"><div class="avatar">{{ profile_initials }}</div></div>
+            <div class="p-name">{{ profile_name }}</div>
+          </div>
+          <section class="cert-settings-card academy-cert-award">
+            <h2>Certificate</h2>
+            {% if certification.earned %}
+              <p>Earned{% if certification.issued %} · {{ certification.issued|date:"M j, Y" }}{% endif %}</p>
+              {% if certification.certificate_url %}<a class="feed-submit" href="{{ certification.certificate_url }}">Open certificate</a>
+              {% else %}<p>Your certificate link is unavailable.</p>{% endif %}
+            {% else %}
+              <p>Complete the requirements to unlock your certificate.</p>
+            {% endif %}
+          </section>
+          <section class="cert-settings-card academy-cert-award">
+            <h2>Manager evaluation</h2>
+            <p>{% if certification.manager_evaluated %}Completed{% else %}No completed evaluation on record{% endif %}</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  {% endif %}
+</div>

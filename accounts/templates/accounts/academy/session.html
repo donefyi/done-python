@@ -4,6 +4,7 @@
       data-accreditation-url="{% url 'done_ui_accreditation' %}" data-manuals-url="{% url 'done_ui_manuals' %}" data-mvv-url="{% url 'done_ui_mvv' %}"
       data-mvv-accepted="{% if request.user.mdone == 1 %}1{% else %}0{% endif %}" data-handbook-url="{% url 'done_ui_handbook' %}"
       data-job-url="{% url 'done_ui_job_description' %}" data-feed-url="{% url 'done_ui_feed' %}"
-      data-start-view="{% if orientation_page %}orientation{% elif job_page %}jobdesc{% elif feed_page %}feed{% endif %}" hidden>
+      data-cert-url="{% url 'done_ui_certification' %}"
+      data-start-view="{% if orientation_page %}orientation{% elif job_page %}jobdesc{% elif feed_page %}feed{% elif certification %}cert{% endif %}" hidden>
   {% csrf_token %}
 </form>

@@ -23,6 +23,7 @@ from legacydb.models import (
 )
 
 from .academy_dashboard import REQUIRED, load_dashboard
+from .academy_certification import journey
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
@@ -38,6 +39,7 @@ DYNAMIC_FRAGMENTS = {
     "views/orientation.html": "accounts/academy/orientation.html",
     "views/jobdesc.html": "accounts/academy/job_description.html",
     "views/feed.html": "accounts/academy/feed.html",
+    "views/cert.html": "accounts/academy/certification.html",
     "layout/session.html": "accounts/academy/session.html",
 }
 ASSETS = {
@@ -126,6 +128,20 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
             if result.get("passed") else "",
         })
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_safe
+def certification(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    dashboard = load_dashboard(request.user, brand["id"], location["id"])
+    return render_academy(request, brands, choices, selection, dashboard=dashboard,
+                          certification=journey(request.user, dashboard))
 
 
 @academy_access
