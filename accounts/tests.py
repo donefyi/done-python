@@ -45,7 +45,8 @@ class AcademyRenderingTests(SimpleTestCase):
             patch("accounts.done_ui.FeedSettings.objects.filter") as settings,
             patch("accounts.done_ui.load_learning", return_value={}),
             patch("accounts.done_ui.academy_feed.feed_page", return_value=([], "")),
-            patch("accounts.done_ui.academy_feed.audience_options", return_value={"location": {11: "North"}}),
+            patch("accounts.done_ui.academy_feed.audience_options",
+                  return_value=({"location": {11: "North"}}, [{"location": 11, "users": set()}])),
             patch("accounts.done_ui.academy_feed.shareable_products",
                   return_value={"17": {"title": "Coffee", "url": "/menu/"}}),
         ):
@@ -76,6 +77,31 @@ class AcademyRenderingTests(SimpleTestCase):
             self.assertEqual(response.status_code, 302)
             self.assertEqual(save.call_args.kwargs["type"], "product")
             self.assertEqual(save.call_args.kwargs["content_id"], 17)
+
+    def test_feed_audience_filters_users_by_brand_and_department(self):
+        from .academy_feed import post_audience
+
+        options = {"brand": {10: "North", 20: "South"}, "department": {4: "Training"},
+                   "users": {7: "Ana", 8: "Lou", 9: "Sam"}}
+        paths = [
+            {"brand": 10, "location": 11, "users": {7, 8}},
+            {"brand": 10, "location": 11, "department": 4, "users": {7}},
+            {"brand": 20, "location": 21, "users": {9}},
+        ]
+        request = RequestFactory()
+        user = SimpleNamespace(user_type=6)
+        scope = {"brand": 10, "location": 11}
+        with (
+            patch("accounts.academy_feed.audience_options", return_value=(options, paths)),
+            patch("accounts.academy_feed.models.FeedSettings.objects.filter") as settings,
+        ):
+            settings.return_value.exclude.return_value.exists.return_value = False
+            direct = request.post("/feed/", {"users": ["7", "9"]})
+            direct.user = user
+            self.assertEqual(post_audience(direct, scope, {}, "dm")["location"], [11, 21])
+            invalid = request.post("/feed/", {"brand": "10", "department": "4", "users": "8"})
+            invalid.user = user
+            self.assertIsNone(post_audience(invalid, scope, {}, "dm"))
 
     def test_feed_audience_applies_to_direct_post_actions(self):
         from .academy_feed import interact, visible

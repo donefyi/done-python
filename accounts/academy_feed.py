@@ -93,16 +93,38 @@ def audience_options(user, choices):
     departments = models.BrandDepartments.objects.filter(
         account_id=user.account_id, location_id__in=locations, brand_id__in=brands, active=1, deleted=0,
     ).order_by("dep_name", "pk")
-    return {
-        "brand": brands, "location": locations,
+    people = dict(recipients_for(user, locations).values_list("pk", "dep_id"))
+    memberships = defaultdict(set)
+    for person, location in models.UserLocations.objects.filter(
+        user_id__in=people, location_id__in=locations,
+    ).values_list("user_id", "location_id"):
+        memberships[location].add(person)
+    options = {
+        "brand": brands,
         "country": dict(models.Country.objects.filter(pk__in=countries).values_list("pk", "name")),
+        "location": locations,
         "department": {entry.pk: entry.dep_name for entry in departments},
-        "users": names_for(recipients_for(user, locations).values_list("pk", flat=True)),
+        "users": names_for(people),
     }
+    departments_by_location = defaultdict(list)
+    for department in departments:
+        departments_by_location[department.brand_id, department.location_id].append(department.pk)
+    paths = []
+    for brand, location in choices.values():
+        branch = {"brand": brand["id"], "country": location.get("country_id"), "location": location["id"]}
+        people_here = memberships[location["id"]]
+        paths.append({**branch, "users": people_here})
+        for department in departments_by_location[brand["id"], location["id"]]:
+            paths.append({**branch, "department": department,
+                          "users": {person for person in people_here if people[person] == department}})
+    return options, paths
 
 
 def post_audience(request, scope, choices, kind):
-    options = audience_options(request.user, choices)
+    if kind == "session":
+        choices = {key: pair for key, pair in choices.items()
+                   if (pair[0]["id"], pair[1]["id"]) == (scope["brand"], scope["location"])}
+    options, paths = audience_options(request.user, choices)
     selected = {}
     for field, available in options.items():
         try:
@@ -113,28 +135,20 @@ def post_audience(request, scope, choices, kind):
             return None
         if values:
             selected[field] = sorted(map(int, values))
-    locations = [
-        location for brand, location in choices.values()
-        if (not selected.get("brand") or brand["id"] in selected["brand"])
-        and (not selected.get("country") or location.get("country_id") in selected["country"])
-        and location["id"] in selected.get("location", [scope["location"]])
-    ]
-    if not locations or (kind == "dm" and not selected.get("users")):
+    filters = {key: values for key, values in selected.items() if key != "users"}
+    if not selected:
+        filters = {"brand": [scope["brand"]], "location": [scope["location"]]}
+    matching = [branch for branch in paths if all(branch.get(key) in values for key, values in filters.items())]
+    users = set(selected.get("users", []))
+    if users:
+        matching = [branch for branch in matching if users & branch["users"]]
+    if not matching or (kind == "dm" and not users):
         return None
-    if kind == "session" and {location["id"] for location in locations} != {scope["location"]}:
+    if not users.issubset(set().union(*(branch["users"] for branch in matching))):
         return None
-    selected["location"] = sorted({location["id"] for location in locations})
-    if not selected.get("brand"):
-        selected["brand"] = sorted({brand["id"] for brand, location in choices.values() if location in locations})
+    selected["location"] = sorted({branch["location"] for branch in matching})
+    selected["brand"] = sorted({branch["brand"] for branch in matching})
     if models.FeedSettings.objects.filter(location_id__in=selected["location"], user_type_id=request.user.user_type).exclude(status="on").exists():
-        return None
-    if selected.get("users") and recipients_for(request.user, selected["location"]).filter(
-        pk__in=selected["users"],
-    ).count() != len(selected["users"]):
-        return None
-    if selected.get("department") and models.BrandDepartments.objects.filter(
-        pk__in=selected["department"], location_id__in=selected["location"],
-    ).count() != len(selected["department"]):
         return None
     return selected
 

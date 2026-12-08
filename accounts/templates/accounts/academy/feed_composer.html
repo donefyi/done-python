@@ -36,9 +36,10 @@
           <label>Caption<textarea name="text" maxlength="5000" rows="3" placeholder="Write a caption"></textarea></label>
         {% endif %}
         <h3>Who can see this post?</h3>
+        {{ audience_links|json_script:"feed-audience-links" }}
         <div class="feed-compose-audience">
           {% for field in audience_fields %}
-            <details class="feed-audience-picker" data-feed-audience-picker{% if composer == "dm" and field.name == "users" %} data-feed-audience-required{% endif %}>
+            <details class="feed-audience-picker" data-feed-audience-picker="{{ field.name }}"{% if composer == "dm" and field.name == "users" %} data-feed-audience-required{% endif %}>
               <summary>
                 <strong>{{ field.label }}{% if composer == "dm" and field.name == "users" %} <span>(required)</span>{% endif %}</strong>
                 <span class="feed-audience-value" data-feed-audience-value>Select {{ field.label|lower }}</span>
@@ -48,7 +49,7 @@
                   <input type="search" data-feed-audience-search aria-label="Search {{ field.label|lower }}" placeholder="Search {{ field.label|lower }}">
                   <div class="feed-audience-options">
                     {% for option in field.options %}
-                      <label><input type="checkbox" name="{{ field.name }}" value="{{ option.token }}"{% if option.selected %} checked{% endif %}><span>{{ option.name }}</span></label>
+                      <label><input type="checkbox" name="{{ field.name }}" value="{{ option.token }}"><span>{{ option.name }}</span></label>
                     {% endfor %}
                   </div>
                   <p data-feed-audience-empty hidden>No matching options.</p>

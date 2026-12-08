@@ -158,14 +158,23 @@ def feed(request):
     before = decode_id("before", request.GET.get("before"), academy_feed.SCOPE)
     tab = "celebrations" if request.GET.get("tab") == "celebrations" else ""
     posts, more = academy_feed.feed_page(user.account_id, scope, before, post_id, tab, sessions)
-    defaults = {"brand": brand["id"], "country": location.get("country_id"), "location": location["id"]}
+    audience_choices = {selection: choices[selection]} if composer == "session" else choices
+    audience_options, audience_paths = academy_feed.audience_options(user, audience_choices) if composer else ({}, [])
+    tokens = {
+        field: {key: encode_id(field, key, academy_feed.SCOPE) for key in options}
+        for field, options in audience_options.items()
+    }
     fields = [
         {"name": field, "label": field.title(), "options": [
-            {"name": name, "token": encode_id(field, key, academy_feed.SCOPE),
-             "selected": key == defaults.get(field)} for key, name in options.items()
+            {"name": name, "token": tokens[field][key]} for key, name in options.items()
         ]}
-        for field, options in academy_feed.audience_options(user, choices).items()
-    ] if composer else []
+        for field, options in audience_options.items()
+    ]
+    audience_links = [
+        {**{field: tokens[field].get(key) for field, key in branch.items() if field != "users"},
+         "users": [tokens["users"][key] for key in sorted(branch["users"])]}
+        for branch in audience_paths
+    ]
     shareable = [{"title": row["title"], "token": encode_id("session", row["key"], academy_feed.SCOPE)}
                  for row in sessions.values()] if composer == "session" else []
     products = [
@@ -176,7 +185,7 @@ def feed(request):
         request, brands, choices, selection, feed_page=True, feed_posts=posts, more_posts=more,
         feed_tab=tab, feed_detail=post_id is not None, can_post=can_post, composer=composer,
         composer_label=academy_feed.LABELS.get(composer),
-        audience_fields=fields, reference_choices=(("session", shareable), ("product", products)),
+        audience_fields=fields, audience_links=audience_links, reference_choices=(("session", shareable), ("product", products)),
         reactions=academy_feed.REACTIONS,
     )
 
