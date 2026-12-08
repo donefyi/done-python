@@ -36,6 +36,7 @@ class AcademyRenderingTests(SimpleTestCase):
         self.assertIn("First week", page)
         self.assertIn("Pending verification", page)
         self.assertIn("Show QR", page)
+        self.assertIn("show_qr=1#verification-qr", page)
         self.assertIn("session=5&amp;checklist=101", page)
         self.assertIn('value="0" max="1"', page)
         self.assertNotIn("academy-orient-list", page)
@@ -78,7 +79,9 @@ class AcademyRenderingTests(SimpleTestCase):
             row.update(complete=True, reviewed=1)
             request = factory.get("/app/orientation/?session=1952")
             request.user, request.session = user, {}
-            self.assertContains(orientation(request), "Verify me")
+            response = orientation(request)
+            self.assertContains(response, "Verify me")
+            self.assertContains(response, 'src="data:image/svg+xml;base64,')
 
     def test_live_verification_requires_authorized_reviewer_and_assigned_location(self):
         learner = SimpleNamespace(pk=42, user_type=6, account_id=5, dep_id=4, first_name="Tess", last_name="Lee")

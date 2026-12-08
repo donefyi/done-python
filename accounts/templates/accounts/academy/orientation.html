@@ -95,27 +95,32 @@
                 {% endif %}
               {% elif live.verify_url %}
                 {% if track_key == "onboarding" %}
-                  <div class="pending-row">
-                    <div class="pending-qr-wrap"><div class="academy-verification-qr" data-verification-url="{{ live.verify_url }}"></div></div>
-                    <div class="pending-info">
-                      <b><span class="pulse-dot" aria-hidden="true"></span> Pending verification</b>
-                      <p>Ask your manager, HR, or administrator to scan this QR code.</p>
-                      <a href="{{ live.verify_url }}">Open verification link</a>
+                  <details id="verification-qr"{% if live.show_qr %} open{% endif %}>
+                    <summary>Verify me</summary>
+                    <div class="pending-row">
+                      <div class="pending-qr-wrap"><img class="academy-verification-qr" src="{{ live.qr_image }}" width="224" height="224" alt="Live verification QR code"></div>
+                      <div class="pending-info">
+                        <b><span class="pulse-dot" aria-hidden="true"></span> Pending verification</b>
+                        <p>Ask your manager, HR, or administrator to scan this QR code.</p>
+                        <a href="{{ live.verify_url }}">Open verification link</a>
+                      </div>
                     </div>
-                  </div>
+                  </details>
                 {% else %}
                 <p>Session complete. Live verification is pending.</p>
-                <details>
+                <details{% if live.show_qr %} open{% endif %}>
                   <summary>Verify me</summary>
                   <p>Ask your manager, HR, or administrator to scan this QR code.</p>
-                  <div class="academy-verification-qr" data-verification-url="{{ live.verify_url }}"></div>
+                  <img class="academy-verification-qr" src="{{ live.qr_image }}" width="224" height="224" alt="Live verification QR code">
                   <p><a href="{{ live.verify_url }}">Open verification link</a></p>
                 </details>
                 {% endif %}
-              {% else %}
+              {% elif session.reviewed == 2 %}
                 {% if track_key == "onboarding" %}
                   <div class="verified-row"><span class="verified-badge" aria-hidden="true">✓</span><div class="verified-text"><b>Verified &amp; completed</b>{% if session.date %}<span>{{ session.date|date:"M j, Y" }}</span>{% endif %}</div></div>
                 {% else %}<p>✓ Live verification complete.</p>{% endif %}
+              {% else %}
+                <p>Verification is unavailable for this completion record.</p>
               {% endif %}
             </section>
           {% elif quiz.url %}

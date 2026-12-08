@@ -9,6 +9,7 @@ jmespath==1.1.0
 mysqlclient==2.3.0
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.4
+qrcode==8.2
 s3transfer==0.19.3
 six==1.17.0
 sqlparse==0.6.1

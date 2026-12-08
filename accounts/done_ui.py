@@ -189,9 +189,11 @@ def orientation(request):
                     return redirect(session["url"])
             live = {"needs_completion": needs_completion, "unlocked": unlocked, "trackable": trackable,
                     "token": academy_quiz.playback_token(identity) if needs_completion and not unlocked else ""}
-            if not needs_completion and session["reviewed"] != 2:
+            if not needs_completion and session["reviewed"] == 1:
                 token = academy_verification.verification_token(request.user.pk, selection, track_key, session)
                 live["verify_url"] = request.build_absolute_uri(reverse("done_ui_verify", args=[token]))
+                live["qr_image"] = academy_verification.verification_qr(live["verify_url"])
+                live["show_qr"] = request.GET.get("show_qr") == "1"
         if (exam or media.get("has_quiz")) and (not session["complete"] or session["flagged"]):
             identity = academy_quiz.scope(request, location, track_key, session)
             video_required = not exam and bool((session["content"].video_link or "").strip())

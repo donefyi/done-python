@@ -32,7 +32,7 @@
               {% if row.date and not row.pending_verification %}<div><b>{{ row.date|date:"M j, Y" }}</b><span>Completed</span></div>{% endif %}
             </div>
             {% include "accounts/academy/onboarding_status.html" %}
-            {% if row.pending_verification and not row.locked %}<a class="onb-qr-link" href="{{ row.url }}">Show QR</a>{% endif %}
+            {% if row.pending_verification and not row.locked and not row.flagged %}<a class="onb-qr-link" href="{{ row.url }}&amp;show_qr=1#verification-qr">Show QR</a>{% endif %}
           </div>
         </li>
       {% endfor %}
