@@ -4070,7 +4070,8 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-advanced-preview + .academy-advanced-preview { margin-top: 12px; }
 .academy-advanced-preview summary { cursor: pointer; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .academy-advanced-preview summary span { float: right; color: var(--gold-600); }
-#advanced-notes textarea { resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+#advanced-notes textarea, #accreditation-notes textarea { resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.accreditation-session-cover { min-height: clamp(160px, 30vw, 420px); margin: 18px 0; }
 .academy-menu .mn-search-box { max-width: 100%; }
 .academy-menu .mn-search-box input[type="search"] { min-width: 0; }
 .academy-menu .mn-search-box button { border: 0; cursor: pointer; }

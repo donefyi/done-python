@@ -18,12 +18,13 @@ VIDEO_EXTENSIONS = (".mp4", ".webm", ".ogg")
 
 
 def session_rows(user, location_id, track, program_id, links, content, states, program_field, *, approved_only=True):
-    available = models.AssignSessionsByLocations.objects.filter(
-        location_id=location_id, type=track,
-    ).values("session_id")
-    session_ids = list(dict.fromkeys(links.objects.filter(
-        sess_id__in=available, **{program_field: program_id},
-    ).order_by("rank", "pk").values_list("sess_id", flat=True)))
+    linked = links.objects.filter(**{program_field: program_id})
+    if location_id is not None:
+        available = models.AssignSessionsByLocations.objects.filter(
+            location_id=location_id, type=track,
+        ).values("session_id")
+        linked = linked.filter(sess_id__in=available)
+    session_ids = list(dict.fromkeys(linked.order_by("rank", "pk").values_list("sess_id", flat=True)))
     sessions = content.objects.filter(pk__in=session_ids, deleted=0)
     if approved_only:
         sessions = sessions.filter(admin_verify=1)
@@ -35,17 +36,18 @@ def session_rows(user, location_id, track, program_id, links, content, states, p
         progress.setdefault(state.session_id, state)
 
     return [
-        {**session_row(str(session_id), sessions[session_id].title, progress.get(session_id), sessions[session_id]),
+        {**session_row(str(session_id), sessions[session_id].title, progress.get(session_id), sessions[session_id],
+                       completion_states=(1, 2) if track == "accreditation" else (1,)),
          "program_id": program_id}
         for session_id in session_ids if session_id in sessions
     ]
 
 
-def session_row(key, title, state, content=None):
+def session_row(key, title, state, content=None, *, completion_states=(1,)):
     end_date = getattr(state, "end_date", None) if content else getattr(state, "date", None)
     return {
         "key": key, "title": strip_tags(title), "content": content,
-        "complete": getattr(state, "success", 0) == 1 if content else bool(getattr(state, "success", 0)),
+        "complete": getattr(state, "success", 0) in completion_states if content else bool(getattr(state, "success", 0)),
         "flagged": getattr(state, "flagit", 0) == 2,
         "reviewed": getattr(state, "reviewd", 0),
         "date": datetime.fromtimestamp(end_date, tz=utc.utc) if end_date else None,

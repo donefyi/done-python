@@ -1,35 +1,35 @@
 <div class="page-head-row">
-  <h1 class="gold-title">Advanced</h1>
+  <h1 class="gold-title">{{ catalog_name }}</h1>
   <button type="button" class="jd-btn" onclick="App.switchView('jobdesc')">View my job description{% if request.user.rdone == 1 %} <span class="check">✓</span>{% endif %}</button>
 </div>
-{% if learning.advanced %}
+{% if programs %}
   <div class="academy-orient-summary">
     <div class="academy-orient-hero">
       <span class="academy-orient-emblem" aria-hidden="true">✓</span>
-      <h2>Advanced</h2>
-      <p>{{ learning.advanced|length }} program{{ learning.advanced|pluralize }} · Knowledge</p>
+      <h2>{{ catalog_name }}</h2>
+      <p>{{ programs|length }} program{{ programs|pluralize }}{% if track_key == "advance" %} · Knowledge{% endif %}</p>
     </div>
     <div class="card resume-card">
       <div class="rc-top">
-        <div><div class="rc-label">Advanced</div><h4>{{ learning.completed_programs }}/{{ learning.advanced|length }} Completed</h4></div>
+        <div><div class="rc-label">{{ catalog_name }}</div><h4>{{ learning.completed_programs }}/{{ programs|length }} Completed</h4></div>
         {% if learning.next_program %}<a class="next-btn" href="{{ learning.next_program.url }}">Next program</a>{% endif %}
       </div>
       {% if learning.next_program %}<p>{{ learning.next_program.title }}</p>{% endif %}
       <div class="academy-orient-progress">
         <div><span>{% if learning.average_progress == 100 %}Completed{% elif learning.average_progress %}In progress{% else %}Not started{% endif %}</span><strong>{{ learning.average_progress }}%</strong></div>
-        <progress value="{{ learning.average_progress }}" max="100" aria-label="Advanced program progress"></progress>
+        <progress value="{{ learning.average_progress }}" max="100" aria-label="{{ catalog_name }} progress"></progress>
       </div>
     </div>
   </div>
   <section class="card academy-orient-list">
     <div class="list-row academy-orient-columns" aria-hidden="true"><span>Name</span><span>Progress</span><span>Type</span><span>Status</span></div>
-    {% for program in learning.advanced %}
+    {% for program in programs %}
       <div class="list-row">
         <div class="lr-title">
           <span class="academy-orient-row-icon" aria-hidden="true">{% if program.progress == 100 %}✓{% else %}▶{% endif %}</span>
           <span class="academy-advanced-row-label">
             {% if program.locked %}<strong>{{ program.title }}</strong>{% else %}<a href="{{ program.url }}">{{ forloop.counter }}. {{ program.title }}</a>{% endif %}
-            <small>{{ program.duration }} minutes</small>
+            <small>{% if track_key == "accreditation" %}Accreditation{% else %}{{ program.duration }} minutes{% endif %}</small>
           </span>
         </div>
         <span class="lr-pct">{{ program.progress }}%</span>
@@ -39,7 +39,7 @@
     {% endfor %}
   </section>
 {% else %}
-  <p>No advanced programs are assigned to you at this location.</p>
+  <p>No {{ catalog_name|lower }} programs are assigned to you.</p>
 {% endif %}
 {% if learning.sale %}
   <section class="card academy-orient-list">

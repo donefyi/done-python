@@ -21,6 +21,10 @@ window.Home = (function(){
 
   function openCourse(button){
     const {view, tab, courseKey} = button.dataset;
+    if(courseKey === 'accreditation'){
+      window.location.assign(document.getElementById('done-logout').dataset.accreditationUrl);
+      return;
+    }
     if(courseKey === 'advance'){
       window.location.assign(document.getElementById('done-logout').dataset.advancedUrl);
       return;

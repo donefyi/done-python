@@ -1,12 +1,12 @@
 {% if orientation_page %}
-<div class="app-view active academy-orientation{% if track_key == 'onboarding' %} academy-onboarding{% elif track_key == 'advance' %} academy-advanced{% endif %}" id="view-orientation">
+<div class="app-view active academy-orientation{% if track_key == 'onboarding' %} academy-onboarding{% elif program_catalog %} academy-advanced{% endif %}" id="view-orientation">
   <nav class="train-tabs" aria-label="Training">
     <button type="button" class="ttab" onclick="Training.goHome('vision')">Mission, Vision &amp; Values</button>
     <button type="button" class="ttab" onclick="Training.goHome('handbook')">Employee Handbook</button>
     <a class="ttab{% if track_key == 'onboarding' %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=onboarding">Onboarding Checklist</a>
     <a class="ttab{% if track_key == 'orientation' or track_key == 'program' %} active{% endif %}" href="{% url 'done_ui_orientation' %}">My Learning</a>
     <a class="ttab{% if track_key == 'advance' %} active{% endif %}" href="{% url 'done_ui_advanced' %}">Advanced Programs</a>
-    <button type="button" class="ttab" onclick="Training.goHome('accreditation')">Accreditation</button>
+    <a class="ttab{% if track_key == 'accreditation' %} active{% endif %}" href="{% url 'done_ui_accreditation' %}">Accreditation</a>
     <button type="button" class="ttab" onclick="Training.goHome('howitworks')">How It Works</button>
     <a class="ttab{% if menu_page %} active{% endif %}" href="{% url 'done_ui_menu' %}">Menu / Product</a>
     <button type="button" class="ttab" onclick="Training.goHome('franchise')">Franchise Manuals</button>
@@ -15,7 +15,7 @@
     {% include "accounts/academy/menu.html" %}
   {% else %}
   <div class="main">
-    {% if track_key != "onboarding" and track_key != "advance" %}
+    {% if track_key != "onboarding" and not program_catalog %}
     <nav class="train-tabs" aria-label="My Learning">
       <a class="ttab{% if not session %} active{% endif %}" href="{{ landing_url }}">Program landing</a>
       {% if session %}
@@ -61,6 +61,11 @@
             <div class="video-player"><video id="academy-native-video" controls playsinline preload="metadata" src="{{ media.video }}"></video></div>
           {% elif media.video %}
             <p><a class="next-btn" href="{{ media.video }}" target="_blank" rel="noopener noreferrer">Open session video ↗</a></p>
+          {% elif track_key == "accreditation" %}
+            <div class="academy-orient-hero accreditation-session-cover">
+              <span class="academy-orient-emblem" aria-hidden="true">✓</span>
+              <h2>{{ session.title }}</h2>
+            </div>
           {% endif %}
           {% if media.audio %}<audio controls preload="none" src="{{ media.audio }}"></audio>{% endif %}
           {% if media.documents %}
@@ -71,7 +76,7 @@
           {% endif %}
           {% if live %}
             <section class="card academy-orient-resources{% if track_key == 'onboarding' %} verify-card{% endif %}">
-              <h2>Live verification</h2>
+              <h2>{% if live.self_completion %}Session completion{% else %}Live verification{% endif %}</h2>
               {% if live.needs_completion %}
                 {% if not live.unlocked and live.trackable %}
                   <form id="academy-watch-gate" method="post" action="{{ session.url }}" data-complete-message="Video complete. Confirm below to complete the session.">
@@ -108,6 +113,7 @@
                   <p><a href="{{ live.verify_url }}">{% if request.user.user_type == 13 %}Verify my session{% else %}Open verification link{% endif %}</a></p>
                 </details>
                 {% endif %}
+              {% elif live.self_completion %}<p>✓ Session complete.</p>
               {% elif session.reviewed == 2 %}
                 {% if track_key == "onboarding" %}
                   <div class="verified-row"><span class="verified-badge" aria-hidden="true">✓</span><div class="verified-text"><b>Verified &amp; completed</b>{% if session.date %}<span>{{ session.date|date:"M j, Y" }}</span>{% endif %}</div></div>
@@ -134,7 +140,7 @@
                 <a class="next-btn" href="{{ legacy_orientation_url }}">Open legacy academy ↗</a>
               {% endif %}
             </section>
-          {% elif track_key == "advance" and session.complete and media.has_quiz %}
+          {% elif program_catalog and session.complete and media.has_quiz %}
             <section class="card academy-orient-resources"><h2>Quiz</h2><p>{{ session.title }} · Quiz completed</p></section>
           {% elif not session.content or media.needs_assessment and not media.has_quiz %}
             <p><a class="next-btn" href="{{ legacy_orientation_url }}">Open assessments in the legacy academy ↗</a></p>
@@ -143,9 +149,11 @@
         {% elif track_key == "onboarding" %}
           {% include "accounts/academy/onboarding_overview.html" %}
         {% elif track_key == "advance" and not track %}
-          {% include "accounts/academy/advanced_overview.html" %}
+          {% include "accounts/academy/advanced_overview.html" with programs=learning.advanced catalog_name="Advanced" %}
+        {% elif track_key == "accreditation" and not track %}
+          {% include "accounts/academy/advanced_overview.html" with programs=learning.accreditation catalog_name="Accreditation" %}
         {% else %}
-          {% if track_key == "advance" %}<p><a class="academy-orient-back" href="{% url 'done_ui_advanced' %}">‹ Back to Advanced Programs</a></p>{% endif %}
+          {% if program_catalog %}<p><a class="academy-orient-back" href="{{ catalog_url }}">‹ Back to {% if track_key == "accreditation" %}Accreditation{% else %}Advanced Programs{% endif %}</a></p>{% endif %}
           <div class="page-head-row">
             <h1 class="gold-title">{{ track.name|default:"Orientation" }}</h1>
             {% if track_key != "advance" %}<button type="button" class="jd-btn" onclick="App.switchView('jobdesc')">View my job description{% if request.user.rdone == 1 %} <span class="check">✓</span>{% endif %}</button>{% endif %}
@@ -155,8 +163,8 @@
             <div class="academy-orient-summary">
               <div class="academy-orient-hero">
                 <span class="academy-orient-emblem" aria-hidden="true">✓</span>
-                <h2>{{ track.name }}{% if track_key != "advance" %} · {{ track.title }}{% endif %}</h2>
-                <p>{% if track_key == "advance" %}{{ track.rows|length }} session{{ track.rows|pluralize }} · Advanced{% else %}{{ track.rows|length }} step{{ track.rows|pluralize }}{% endif %}</p>
+                <h2>{{ track.name }}{% if not program_catalog %} · {{ track.title }}{% endif %}</h2>
+                <p>{% if program_catalog %}{{ track.rows|length }} session{{ track.rows|pluralize }} · {% if track_key == "accreditation" %}Accreditation{% else %}Advanced{% endif %}{% else %}{{ track.rows|length }} step{{ track.rows|pluralize }}{% endif %}</p>
               </div>
               <div class="card resume-card">
                 <div class="rc-top">
@@ -174,8 +182,8 @@
         {% endif %}
 
         {% if not quiz_page %}
-        {% if track_key == "advance" and session %}
-          <section class="card academy-orient-resources" id="advanced-notes">
+        {% if program_catalog and session %}
+          <section class="card academy-orient-resources" id="{% if track_key == 'accreditation' %}accreditation-notes{% else %}advanced-notes{% endif %}">
             <h2>Notes</h2>
             <form method="post" action="{{ session.url }}" class="academy-quiz-form">
               {% csrf_token %}
@@ -203,13 +211,13 @@
             <h2>{{ track.name }} sessions</h2>
             <div class="list-row academy-orient-columns" aria-hidden="true"><span>Session</span><span>Progress</span><span>Completed on</span><span>Status</span></div>
             {% for row in track.rows %}
-              <div class="list-row{% if row.locked %} course-locked{% endif %}{% if track_key == 'advance' and row.key == session.key %} academy-advanced-current{% endif %}">
+              <div class="list-row{% if row.locked %} course-locked{% endif %}{% if program_catalog and row.key == session.key %} academy-advanced-current{% endif %}">
                 <div class="lr-title">
                   <span class="academy-orient-row-icon" aria-hidden="true">{% if row.flagged %}⚑{% elif row.complete %}✓{% else %}▶{% endif %}</span>
-                  <span{% if track_key == "advance" %} class="academy-advanced-row-label"{% endif %}>
+                  <span{% if program_catalog %} class="academy-advanced-row-label"{% endif %}>
                     {% if row.locked %}<strong>{{ row.title }}</strong>
-                    {% else %}<a href="{{ row.url }}"{% if row.key == session.key %} aria-current="page"{% endif %}>{% if track_key == "advance" %}{{ forloop.counter }}. {% endif %}{{ row.title }}</a>{% endif %}
-                    {% if track_key == "advance" %}<small>{{ row.content.times }} min{% if row.content.verification_type == 2 %} · Live verification{% elif row.content.verification_type == 1 %} · Knowledge{% endif %}</small>{% endif %}
+                    {% else %}<a href="{{ row.url }}"{% if row.key == session.key %} aria-current="page"{% endif %}>{% if program_catalog %}{{ forloop.counter }}. {% endif %}{{ row.title }}</a>{% endif %}
+                    {% if program_catalog %}<small>{% if row.content.times %}{{ row.content.times }} min · {% endif %}{% if row.content.verification_type == 2 %}Live verification{% else %}Knowledge{% endif %}</small>{% endif %}
                   </span>
                 </div>
                 <span class="lr-pct">{% if row.complete %}100%{% else %}0%{% endif %}</span>
@@ -218,7 +226,7 @@
               </div>
             {% endfor %}
           </section>
-        {% elif track_key != "advance" or track %}
+        {% elif not program_catalog or track %}
           <p>No {{ track.name|default:"orientation"|lower }} sessions are assigned to you at this location.</p>
         {% endif %}
         {% if track_key == "orientation" and learning.program.rows %}
@@ -231,7 +239,7 @@
       <aside class="side">
         <section class="profile-card">
           <div class="avatar">{{ profile_initials }}</div><div class="p-name">{{ profile_name }}</div>
-          {% if track_key == "advance" and dashboard %}<div class="p-pills">
+          {% if program_catalog and dashboard %}<div class="p-pills">
             <button type="button" class="p-pill" onclick="App.switchView('messages')" aria-label="{{ dashboard.unread }} unread messages">✉ <b>{{ dashboard.unread }}</b></button>
             <button type="button" class="p-pill" onclick="App.switchView('livetraining')" aria-label="{{ dashboard.upcoming }} upcoming live trainings">▦ <b>{{ dashboard.upcoming }}</b></button>
           </div>{% endif %}

@@ -31,6 +31,8 @@ TRACKS = {
                    models.UsersOnboardingSessionsState, "program_id", ""),
     "advance": (models.BootcampQuestionsAdv, models.BootcampQuestionsAnswersAdv,
                 models.AdvanceProgress, "bootcamp_id", "adv_session"),
+    "accreditation": (models.AccreditationQuestions, models.AccreditationQuestionsAnswers,
+                      models.UsersAccreditationSessionsState, "accreditation_id", ""),
 }
 EXAMS = {
     "orientation": {"ex1": models.UsersBootcampsEx1, "ex2": models.UsersBootcampsEx2},
@@ -116,6 +118,11 @@ def quiz_definition(brand_id, track, session_id, rows=None):
         question_query = questions.objects.filter(session_id__in=eligible, qtype__in=(1, 2, 3, 4))
     if track == "onboarding":
         limit, passing = 7, 70
+    elif track == "accreditation":
+        limit = question_query.count()
+        passing = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values_list(
+            "accreditation_min_score", flat=True,
+        ).first()
     else:
         config = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values(
             f"{prefix}_min_questions", f"{prefix}_min",
@@ -292,10 +299,12 @@ def refresh_onboarding_progress(user_id, program_id, brand_id, now):
 def refresh_session_progress(user_id, track, session, bootcamp_id, program_id, now):
     if track == "onboarding":
         refresh_onboarding_progress(user_id, program_id, session["brand_id"], now)
-    elif track == "advance":
+    elif track in {"advance", "accreditation"}:
         models.UsersProgressCron.objects.create(
             user_id=user_id, program_id=program_id, bootcamp_id=bootcamp_id,
-            location_id=session["location_id"], status=0, type="ADVANCED", created_at=now,
+            location_id=session["location_id"], status=0,
+            type="ADVANCED" if track == "advance" else "ACCREDITATION",
+            accreditation_id=session["program_id"] if track == "accreditation" else None, created_at=now,
         )
     else:
         refresh_progress(user_id, track, bootcamp_id, program_id, now)
@@ -444,7 +453,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
             state.save()
             history = models.SessionQuizHistory.objects.create(
                 user_id=user_id, session_id=session["key"],
-                program_id=session["program_id"] if track != "orientation" else None,
+                program_id=session["program_id"] if track not in {"orientation", "accreditation"} else None,
                 session_type=track, quiz_type="regular" if verification else "normal", score=score,
                 status="completed" if passed else "failed", created=timezone.localdate(),
             )
@@ -459,7 +468,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                 )
             if passed:
                 refresh_session_progress(user_id, track, session, bootcamp_id, program_id, now)
-                if track != "advance":
+                if track not in {"advance", "accreditation"}:
                     models.UsersProgressCron.objects.create(
                         user_id=user_id, program_id=program_id, bootcamp_id=bootcamp_id,
                         location_id=location_id, status=0, type=track.upper(), created_at=now,

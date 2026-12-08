@@ -85,20 +85,20 @@ def load_advanced(user, brand_id, location_id):
     }
 
 
-def notes_for(user_id, session):
+def notes_for(user_id, session, note_type="Advance"):
     return models.MyNotes.objects.filter(
-        users_id=user_id, session_id=session["key"], session_type="Advance", program_id=session["program_id"],
+        users_id=user_id, session_id=session["key"], session_type=note_type, program_id=session["program_id"],
     ).order_by("-pk")
 
 
 @transaction.atomic
-def save_note(user_id, session, description):
+def save_note(user_id, session, description, note_type="Advance"):
     models.Users.objects.select_for_update().only("pk").get(pk=user_id)
-    note = notes_for(user_id, session).first()
+    note = notes_for(user_id, session, note_type).first()
     if note is None:
         if description:
             models.MyNotes.objects.create(
-                users_id=user_id, session_id=session["key"], session_type="Advance", program_id=session["program_id"],
+                users_id=user_id, session_id=session["key"], session_type=note_type, program_id=session["program_id"],
                 sesssion_title=session["title"][:255], description=description, status=1, created=timezone.now(),
             )
     else:

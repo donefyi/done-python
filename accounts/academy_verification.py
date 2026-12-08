@@ -54,7 +54,7 @@ def session_state(user_id, track, session):
 
 
 @transaction.atomic
-def complete_live_session(user_id, track, session, learning):
+def complete_live_session(user_id, track, session, learning, *, self_completion=False):
     models.Users.objects.select_for_update().only("pk").get(pk=user_id)
     query = session_state(user_id, track, session)
     state = query.first()
@@ -67,7 +67,7 @@ def complete_live_session(user_id, track, session, learning):
     if track == "advance":
         state.status = 1
     state.end_date = int(now.timestamp())
-    state.reviewd = 1
+    state.reviewd = 2 if self_completion else 1
     state.score = 100
     state.pending = state.flagtime = state.flagit = state.retake = 0
     state.verify_by = state.verification_date = None
@@ -76,6 +76,8 @@ def complete_live_session(user_id, track, session, learning):
 
 
 def verification_questions(track, session):
+    if track == "accreditation":
+        return []
     return list(models.LiveVerificationQuestion.objects.filter(
         session_id=session["key"], type=track,
     ).order_by("pk"))
@@ -97,15 +99,16 @@ def record_verification(reviewer, learner, track, session, learning, questions, 
         return None
     passed = percentage >= passing_grade if total else True
     now = timezone.now()
-    history = models.LiveVerificationHistory.objects.create(
-        user_id=learner.pk, session_id=session["key"], type=track,
-        status="Completed" if passed else "Failed", score=score, date=now,
-    )
-    models.LiveVerificationUserAnswers.objects.bulk_create([
-        models.LiveVerificationUserAnswers(
-            question_id=question.pk, verification_id=history.pk, actual=response, rating=rating,
-        ) for question, rating, response in zip(questions, ratings, responses)
-    ])
+    if track != "accreditation":
+        history = models.LiveVerificationHistory.objects.create(
+            user_id=learner.pk, session_id=session["key"], type=track,
+            status="Completed" if passed else "Failed", score=score, date=now,
+        )
+        models.LiveVerificationUserAnswers.objects.bulk_create([
+            models.LiveVerificationUserAnswers(
+                question_id=question.pk, verification_id=history.pk, actual=response, rating=rating,
+            ) for question, rating, response in zip(questions, ratings, responses)
+        ])
     state.reviewd = 2 if passed else 1
     state.verify_by = reviewer.pk
     state.verification_date = int(now.timestamp())

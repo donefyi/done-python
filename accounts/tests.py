@@ -16,6 +16,7 @@ from legacydb.models import UsersProgramsSessionsState
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
 from .academy_advanced import advanced_url
+from .academy_accreditation import accreditation_url, load_accreditation
 from .academy_url_ids import decode_id, encode_id
 from .academy_menu import menu_context
 from .academy_orientation import sequence, video_url
@@ -28,6 +29,34 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_accreditation_requires_enrollment_link_and_individual_assignment(self):
+        user = SimpleNamespace(pk=42)
+        accreditation = SimpleNamespace(pk=12, program_name="Service accreditation")
+        with (
+            patch("accounts.academy_accreditation.models.UsersProgramsState.objects.filter") as enrollments,
+            patch("accounts.academy_accreditation.models.DepartmentPrograms.objects.filter"),
+            patch("accounts.academy_accreditation.models.AccreditationProgram.objects.filter") as links,
+            patch("accounts.academy_accreditation.models.AccreditationUserDetail.objects.filter") as assignments,
+            patch("accounts.academy_accreditation.models.Accreditation.objects.filter") as programs,
+            patch("accounts.academy_accreditation.session_rows", return_value=[]) as rows,
+        ):
+            enrollments.return_value.order_by.return_value.first.return_value = SimpleNamespace(program_id=7)
+            programs.return_value.filter.return_value.order_by.return_value = [accreditation]
+            data = load_accreditation(user, 10, 11)
+            links.assert_called_once_with(prog_id=7)
+            assignments.assert_called_once_with(user_id=42)
+            self.assertEqual(programs.call_args.kwargs["deleted"], 0)
+            self.assertEqual(programs.return_value.filter.call_args.kwargs["pk__in"],
+                             assignments.return_value.values.return_value)
+            self.assertEqual(rows.call_args.args[2:4], ("accreditation", 12))
+        entry = data["accreditation"][0]
+        self.assertEqual(entry["url"], accreditation_url(program=12))
+        html = render_to_string("accounts/academy/orientation.html", {
+            "orientation_page": True, "track_key": "accreditation", "program_catalog": True, "learning": data,
+        })
+        self.assertIn("Service accreditation", html)
+        self.assertIn(entry["url"], html)
+
     def test_advanced_program_route_opens_assigned_sessions_and_rejects_other_programs(self):
         user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
                                first_name="Tess", last_name="Lee", username="tess")
