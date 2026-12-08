@@ -144,28 +144,40 @@ def feed(request):
     setting = FeedSettings.objects.filter(location_id=location["id"], user_type_id=user.user_type).order_by("pk").first()
     can_post = not setting or setting.status == "on"
     composer = request.GET.get("compose") if can_post else None
+    if composer not in {"dm", "news", "photo", "video", "session"}:
+        composer = None
     learning = load_learning(user, brand["id"], location["id"])
     sessions = {row["key"]: row for row in (learning.get("program") or {}).get("rows", [])
                 if row["content"] and not row["locked"]}
     if request.method == "POST":
         if not can_post:
             return HttpResponseForbidden("Posting is unavailable for your role at this location.")
-        return academy_feed.create_post(request, scope, sessions)
+        products = academy_feed.shareable_products(brand["id"], location["id"]) if request.POST.get("reference_type") == "product" else {}
+        return academy_feed.create_post(request, scope, sessions, products, choices)
     post_id = decode_id("post", request.GET.get("post"), academy_feed.SCOPE)
     before = decode_id("before", request.GET.get("before"), academy_feed.SCOPE)
     tab = "celebrations" if request.GET.get("tab") == "celebrations" else ""
     posts, more = academy_feed.feed_page(user.account_id, scope, before, post_id, tab, sessions)
-    people = [
-        {"name": f"{person.first_name} {person.last_name}".strip() or person.username,
-         "token": encode_id("recipient", person.pk, academy_feed.SCOPE)}
-        for person in academy_feed.recipients_for(user, location["id"])
-    ] if composer == "dm" else []
+    defaults = {"brand": brand["id"], "country": location.get("country_id"), "location": location["id"]}
+    fields = [
+        {"name": field, "label": field.title(), "options": [
+            {"name": name, "token": encode_id(field, key, academy_feed.SCOPE),
+             "selected": key == defaults.get(field)} for key, name in options.items()
+        ]}
+        for field, options in academy_feed.audience_options(user, choices).items()
+    ] if composer else []
     shareable = [{"title": row["title"], "token": encode_id("session", row["key"], academy_feed.SCOPE)}
                  for row in sessions.values()] if composer == "session" else []
+    products = [
+        {"title": row["title"], "token": encode_id("product", key, academy_feed.SCOPE)}
+        for key, row in academy_feed.shareable_products(brand["id"], location["id"]).items()
+    ] if composer == "session" else []
     return render_academy(
         request, brands, choices, selection, feed_page=True, feed_posts=posts, more_posts=more,
         feed_tab=tab, feed_detail=post_id is not None, can_post=can_post, composer=composer,
-        people=people, shareable=shareable, reactions=academy_feed.REACTIONS,
+        composer_label=academy_feed.LABELS.get(composer),
+        audience_fields=fields, reference_choices=(("session", shareable), ("product", products)),
+        reactions=academy_feed.REACTIONS,
     )
 
 

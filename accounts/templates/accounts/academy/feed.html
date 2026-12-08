@@ -19,26 +19,7 @@
               <a class="comp-pill" href="?compose=video">▶ Video</a>
               <a class="comp-pill live" href="?compose=session"><span class="ic">●</span>Session</a>
             </nav>
-            {% if composer == "dm" or composer == "news" or composer == "photo" or composer == "video" or composer == "session" %}
-              <form class="feed-compose-form" method="post" enctype="multipart/form-data" action="{% url 'done_ui_feed' %}">
-                {% csrf_token %}<input type="hidden" name="action" value="create"><input type="hidden" name="kind" value="{{ composer }}">
-                {% if composer == "dm" %}
-                  <label>Recipients <select name="recipient" multiple required>{% for person in people %}<option value="{{ person.token }}">{{ person.name }}</option>{% endfor %}</select></label>
-                {% elif composer == "session" %}
-                  <label>Training session <select name="session" required><option value="">Select a session</option>{% for entry in shareable %}<option value="{{ entry.token }}">{{ entry.title }}</option>{% endfor %}</select></label>
-                {% elif composer == "photo" %}
-                  <label>Photo <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required></label>
-                {% elif composer == "video" %}
-                  <label>Video link <input type="url" name="video" placeholder="https://" required></label>
-                {% endif %}
-                <label>Update <textarea name="text" maxlength="5000" rows="3"{% if composer == "dm" or composer == "news" %} required{% endif %}></textarea></label>
-                <div class="feed-options">
-                  <label><input type="checkbox" name="like" checked> Allow reactions</label>
-                  <label><input type="checkbox" name="comment" checked> Allow comments</label>
-                </div>
-                <div class="feed-options"><button type="submit" class="feed-submit">{% if composer == "dm" %}Send message{% else %}Publish{% endif %}</button><a href="{% url 'done_ui_feed' %}">Cancel</a></div>
-              </form>
-            {% endif %}
+            {% if composer %}{% include "accounts/academy/feed_composer.html" %}{% endif %}
           </section>
         {% endif %}
         <div class="feed-head">

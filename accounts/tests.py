@@ -36,7 +36,7 @@ class AcademyRenderingTests(SimpleTestCase):
         location = {"id": 11, "key": "10:11", "name": "North"}
         brand = {"id": 10, "locations": [location]}
         path = reverse("done_ui_feed")
-        request = RequestFactory().get(path, HTTP_X_ACADEMY_FEED="1")
+        request = RequestFactory().get(path, {"compose": "session"}, HTTP_X_ACADEMY_FEED="1")
         request.user, request.session = user, {}
         with (
             patch("accounts.done_ui.assigned_brands", return_value=[brand]),
@@ -45,11 +45,37 @@ class AcademyRenderingTests(SimpleTestCase):
             patch("accounts.done_ui.FeedSettings.objects.filter") as settings,
             patch("accounts.done_ui.load_learning", return_value={}),
             patch("accounts.done_ui.academy_feed.feed_page", return_value=([], "")),
+            patch("accounts.done_ui.academy_feed.audience_options", return_value={"location": {11: "North"}}),
+            patch("accounts.done_ui.academy_feed.shareable_products",
+                  return_value={"17": {"title": "Coffee", "url": "/menu/"}}),
         ):
             settings.return_value.order_by.return_value.first.return_value = None
             response = resolve(path).func(request)
         self.assertContains(response, "data-feed-posts")
+        self.assertContains(response, 'data-feed-reference-group="product"')
+        self.assertContains(response, encode_id("product", 17, "feed"))
+        self.assertContains(response, encode_id("location", 11, "feed"))
         self.assertNotContains(response, 'id="app-main"')
+
+    def test_feed_create_restricts_products_to_the_available_catalog(self):
+        from .academy_feed import create_post
+
+        path = reverse("done_ui_feed")
+        request = RequestFactory().post(path, {
+            "kind": "session", "reference_type": "product", "product": encode_id("product", 17, "feed"),
+            "text": "Try this product", "like": "on",
+        })
+        request.user = SimpleNamespace(pk=42, account_id=5)
+        with (
+            patch("accounts.academy_feed.post_audience", return_value={"location": [11]}),
+            patch("accounts.academy_feed.models.Posts.objects.create") as save,
+        ):
+            self.assertEqual(create_post(request, {}, {}, {}, {}).status_code, 400)
+            save.assert_not_called()
+            response = create_post(request, {}, {}, {"17": {"title": "Coffee"}}, {})
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(save.call_args.kwargs["type"], "product")
+            self.assertEqual(save.call_args.kwargs["content_id"], 17)
 
     def test_feed_audience_applies_to_direct_post_actions(self):
         from .academy_feed import interact, visible

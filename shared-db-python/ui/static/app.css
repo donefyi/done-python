@@ -4455,3 +4455,37 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
   margin: 0;
   font-weight: 600;
 }
+.feed-compose-dialog {
+  width: min(1020px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0;
+  border: 1px solid var(--line); border-radius: 18px; color: var(--navy-950); background: #fff;
+  box-shadow: 0 20px 70px #0d203950; overflow: auto;
+}
+.feed-compose-dialog::backdrop { background: #0d203977; }
+.feed-compose-dialog .feed-compose-form { margin: 0; gap: 0; }
+.feed-compose-header, .feed-compose-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px;
+}
+.feed-compose-header { border-bottom: 1px solid var(--line); }
+.feed-compose-header h2 { margin: 0; font-size: 23px; }
+.feed-compose-header a { font-size: 26px; line-height: 1; text-decoration: none; }
+.feed-compose-footer { justify-content: flex-end; border-top: 1px solid var(--line); }
+.feed-compose-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.feed-compose-panel { min-width: 0; display: grid; align-content: start; gap: 16px; padding: 24px; }
+.feed-compose-panel + .feed-compose-panel { border-left: 1px solid var(--line); }
+.feed-compose-panel label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.feed-compose-panel [hidden] { display: none; }
+.feed-compose-panel .feed-options label { display: flex; align-items: center; }
+.feed-compose-panel h3 { margin: 0; font-size: 16px; }
+.feed-compose-profile { display: flex; align-items: center; gap: 10px; }
+.feed-compose-audience { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.feed-compose-audience label:last-child { grid-column: 1 / -1; }
+.feed-compose-panel .feed-compose-upload {
+  min-height: 200px; padding: 24px; align-content: center; text-align: center;
+  border: 2px dashed var(--line); border-radius: 12px; background: var(--cream-50);
+}
+.feed-compose-panel summary { cursor: pointer; margin-bottom: 6px; }
+.feed-compose-form [data-feed-compose-error] { margin: 0; padding: 0 24px 14px; color: #a12828; }
+@media (max-width: 720px) {
+  .feed-compose-columns { grid-template-columns: 1fr; }
+  .feed-compose-panel + .feed-compose-panel { border-left: 0; border-top: 1px solid var(--line); }
+}

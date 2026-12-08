@@ -8,11 +8,47 @@
   };
   let busy = false;
 
+  function mountComposer() {
+    const dialog = feed.querySelector('[data-feed-composer]');
+    if (!dialog) return;
+    dialog.removeAttribute('open');
+    dialog.showModal();
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      refresh(rootUrl, { addHistory: true });
+    });
+    const reference = dialog.querySelector('[data-feed-reference]');
+    if (!reference) return;
+    const search = dialog.querySelector('[data-feed-reference-search]');
+    const groups = dialog.querySelectorAll('[data-feed-reference-group]');
+    function filterReferences() {
+      const query = search.value.trim().toLocaleLowerCase();
+      for (const group of groups) {
+        const active = group.dataset.feedReferenceGroup === reference.value;
+        const select = group.querySelector('select');
+        group.hidden = !active;
+        select.disabled = !active;
+        select.required = active;
+        for (const option of select.options) {
+          option.hidden = Boolean(option.value) && !option.selected && !option.text.toLocaleLowerCase().includes(query);
+        }
+      }
+    }
+    reference.addEventListener('change', () => {
+      search.value = '';
+      filterReferences();
+    });
+    search.addEventListener('input', filterReferences);
+    filterReferences();
+  }
+  mountComposer();
+
   async function refresh(url, { body, article, loadMore, addHistory, action } = {}) {
     if (busy) return;
     busy = true;
     feed.setAttribute('aria-busy', 'true');
-    const error = feed.querySelector('[data-feed-error]');
+    const error = feed.querySelector('[data-feed-composer][open] [data-feed-compose-error]') ||
+      feed.querySelector('[data-feed-error]');
     error.hidden = true;
     try {
       const response = await fetch(url, {
@@ -49,6 +85,7 @@
         article.remove();
       } else {
         feed.replaceChildren(...incoming.childNodes);
+        mountComposer();
         if (addHistory || body) {
           const destination = new URL(response.url || url, window.location.href);
           const address = destination.pathname + destination.search;

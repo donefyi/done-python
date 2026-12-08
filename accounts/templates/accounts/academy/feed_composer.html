@@ -1,0 +1,62 @@
+{% url 'done_ui_feed' as feed_url %}
+<dialog class="feed-compose-dialog" open data-feed-composer aria-labelledby="feed-compose-title">
+  <form class="feed-compose-form" method="post" enctype="multipart/form-data" action="{{ feed_url }}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <input type="hidden" name="kind" value="{{ composer }}">
+    <header class="feed-compose-header">
+      <h2 id="feed-compose-title">Create your post</h2>
+      <a href="{{ feed_url }}" data-feed-compose-close aria-label="Close composer">&times;</a>
+    </header>
+    <div class="feed-compose-columns">
+      <section class="feed-compose-panel">
+        {% if composer == "dm" or composer == "news" %}
+          <label>{{ composer_label }}<textarea name="text" maxlength="5000" rows="12" required placeholder="Write your message"></textarea></label>
+        {% elif composer == "photo" %}
+          <label class="feed-compose-upload">Upload photo<input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required></label>
+        {% elif composer == "video" %}
+          <label class="feed-compose-upload">Upload video<input type="file" name="video_file" accept="video/mp4,video/quicktime,video/webm"></label>
+          <label>Or enter a video link<input type="url" name="video" placeholder="https://"></label>
+        {% else %}
+          <label>Type<select name="reference_type" data-feed-reference><option value="session">Session</option><option value="product">Product</option></select></label>
+          <label>Search<input type="search" data-feed-reference-search placeholder="Search sessions or products"></label>
+          {% for name, entries in reference_choices %}
+            <label data-feed-reference-group="{{ name }}"{% if name == "product" %} hidden{% endif %}>{{ name|title }}
+              <select name="{{ name }}"{% if name == "product" %} disabled{% else %} required{% endif %}>
+                <option value="">Choose a {{ name }}</option>
+                {% for entry in entries %}<option value="{{ entry.token }}">{{ entry.title }}</option>{% endfor %}
+              </select>
+            </label>
+          {% endfor %}
+        {% endif %}
+      </section>
+      <section class="feed-compose-panel">
+        <div class="feed-compose-profile"><span class="avatar sm">{{ profile_initials }}</span><strong>{{ profile_name }}</strong></div>
+        {% if composer != "dm" and composer != "news" %}
+          <label>Caption<textarea name="text" maxlength="5000" rows="3" placeholder="Write a caption"></textarea></label>
+        {% endif %}
+        <h3>Who can see this post?</h3>
+        <div class="feed-compose-audience">
+          {% for field in audience_fields %}
+            <label>{{ field.label }}
+              <select name="{{ field.name }}" multiple size="3"{% if composer == "dm" and field.name == "users" %} required{% endif %}>
+                {% for option in field.options %}<option value="{{ option.token }}"{% if option.selected %} selected{% endif %}>{{ option.name }}</option>{% empty %}
+                  <option disabled>No options available</option>
+                {% endfor %}
+              </select>
+            </label>
+          {% endfor %}
+        </div>
+        <details>
+          <summary>Advanced settings</summary>
+          <div class="feed-options">
+            <label><input type="checkbox" name="like" checked> Allow likes and reactions</label>
+            <label><input type="checkbox" name="comment" checked> Allow comments</label>
+          </div>
+        </details>
+      </section>
+    </div>
+    <p data-feed-compose-error role="alert" hidden></p>
+    <footer class="feed-compose-footer"><a href="{{ feed_url }}">Cancel</a><button type="submit" class="feed-submit">Save</button></footer>
+  </form>
+</dialog>
