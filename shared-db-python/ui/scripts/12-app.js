@@ -70,6 +70,10 @@ window.App = (function(){
     }
     const raw = location.hash.replace('#', '');
     const [name, ...rest] = (raw || (isMenuPage ? startView : '')).split('/');
+    if(name === 'training' && ['vision', 'mvv', 'who-we-are'].includes(rest[0]) && sessionForm?.dataset.mvvUrl){
+      window.location.replace(sessionForm.dataset.mvvUrl);
+      return;
+    }
     if(VALID_VIEWS.includes(name)){
       isRoutingFromHash = true;
       switchView(name);

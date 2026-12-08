@@ -21,6 +21,10 @@ window.Home = (function(){
 
   function openCourse(button){
     const {view, tab, courseKey} = button.dataset;
+    if(courseKey === 'mvv'){
+      window.location.assign(document.getElementById('done-logout').dataset.mvvUrl);
+      return;
+    }
     if(courseKey === 'franchise'){
       window.location.assign(document.getElementById('done-logout').dataset.manualsUrl);
       return;

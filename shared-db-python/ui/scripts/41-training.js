@@ -34,6 +34,10 @@ window.Training = (function(){
   }
   function goHome(name){
     const session = document.getElementById('done-logout')?.dataset;
+    if(name === 'vision' && session?.locationKey && session.mvvUrl){
+      window.location.assign(session.mvvUrl);
+      return;
+    }
     if((name === 'orient' || name === 'onboarding') && session?.locationKey && session.orientationUrl){
       window.location.assign(session.orientationUrl + (name === 'onboarding' ? '?track=onboarding' : ''));
       return;
@@ -241,8 +245,24 @@ window.Training = (function(){
     const order = computeOrder();
     // if the currently-open tab lost access (franchise toggled off), fall back to the new first tab
     if(!order.includes(currentTab)) currentTab = order[0];
+    const academySession = document.getElementById('done-logout')?.dataset;
     bar.innerHTML = order.map(key=>{
       const done = progress[key] ? ' <span class="ttab-done">✓</span>' : '';
+      if(key === 'vision' && academySession?.locationKey && academySession.mvvUrl){
+        const link = document.createElement('a');
+        link.className = 'ttab';
+        link.dataset.tab = key;
+        link.href = academySession.mvvUrl;
+        link.textContent = 'Who We Are';
+        if(academySession.mvvAccepted === '1'){
+          const check = document.createElement('span');
+          check.className = 'ttab-done';
+          check.textContent = ' ✓';
+          check.setAttribute('aria-label', 'Accepted');
+          link.append(check);
+        }
+        return link.outerHTML;
+      }
       return `<button class="ttab ${key===currentTab?'active':''}" data-tab="${key}" onclick="Training.switchTop(this,'${key}')">${LABELS[key]}${done}</button>`;
     }).join('');
     // keep the visible train-view content in sync with whichever tab is actually marked active
