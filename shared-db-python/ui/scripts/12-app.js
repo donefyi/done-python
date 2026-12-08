@@ -8,6 +8,7 @@ window.App = (function(){
   const hasLocation = Boolean(sessionForm?.dataset.locationKey);
   const startView = sessionForm?.dataset.startView;
   const isMenuPage = Boolean(startView && location.pathname === sessionForm.dataset.menuUrl);
+  const isFeedPage = Boolean(startView && location.pathname === sessionForm.dataset.feedUrl);
   if(startView) VALID_VIEWS.push(startView);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
@@ -32,6 +33,10 @@ window.App = (function(){
 
   function switchView(name){
     if(!hasLocation) name = 'brand';
+    if(name === 'feed' && sessionForm?.dataset.feedUrl && !isFeedPage){
+      window.location.assign(sessionForm.dataset.feedUrl);
+      return;
+    }
     const target = document.getElementById('view-'+name);
     if(!target) return;
     document.querySelectorAll('.app-view').forEach(view=>{
@@ -42,7 +47,10 @@ window.App = (function(){
     const railView = name === 'orientation' ? 'training' : name;
     const railBtn = document.querySelector('.rail-btn[data-rail="'+railView+'"]');
     if(railBtn) railBtn.classList.add('active');
-    document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
+    const feedAnchor = isFeedPage && name === 'feed' && location.hash.startsWith('#feed-post-')
+      ? document.getElementById(location.hash.slice(1)) : null;
+    if(feedAnchor) feedAnchor.scrollIntoView();
+    else document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
 
     // keep the URL in sync so every page is a real, shareable, bookmarkable link —
     // e.g. yourfile.html#training — without needing a server or a page reload.
@@ -51,7 +59,7 @@ window.App = (function(){
     // SecurityError on pushState — that's fine, it just means URL-sync is skipped
     // there; the actual view-switching above already happened regardless.
     if(!isRoutingFromHash && target){
-      const newHash = isMenuPage && name === startView ? '' : '#' + name;
+      const newHash = feedAnchor ? location.hash : (isMenuPage || isFeedPage) && name === startView ? '' : '#' + name;
       if(location.hash !== newHash){
         try { history.pushState(null, '', newHash || location.pathname + location.search); }
         catch(e){ /* sandboxed context — no URL to sync, harmless */ }
@@ -69,7 +77,11 @@ window.App = (function(){
       return;
     }
     const raw = location.hash.replace('#', '');
-    const [name, ...rest] = (raw || (isMenuPage ? startView : '')).split('/');
+    const [name, ...rest] = (raw || (isMenuPage || isFeedPage ? startView : '')).split('/');
+    if(name === 'feed' && sessionForm?.dataset.feedUrl && !isFeedPage){
+      window.location.replace(sessionForm.dataset.feedUrl);
+      return;
+    }
     if(name === 'jobdesc' && sessionForm?.dataset.jobUrl && location.pathname !== sessionForm.dataset.jobUrl){
       window.location.replace(sessionForm.dataset.jobUrl);
       return;

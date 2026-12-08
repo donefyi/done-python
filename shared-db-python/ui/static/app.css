@@ -4072,6 +4072,32 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-advanced-preview summary span { float: right; color: var(--gold-600); }
 #advanced-notes textarea, #accreditation-notes textarea { resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .accreditation-session-cover { min-height: clamp(160px, 30vw, 420px); margin: 18px 0; }
+#view-feed.academy-feed .layout { grid-template-columns: minmax(0, 1fr) 280px; }
+#view-feed.academy-feed .feed-col { max-width: 760px; min-width: 0; }
+.feed-compose-form { display: grid; gap: 12px; margin-top: 16px; }
+.feed-compose-form > label, .feed-post-menu form > label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.feed-compose-form :is(textarea,select,input:not([type=checkbox])), .feed-post-menu textarea {
+  width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 10px;
+  background: var(--cream-50); color: var(--navy-950); font: inherit;
+}
+.feed-options { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; }
+.feed-submit { display: inline-block; border: 0; border-radius: 8px; padding: 8px 14px; background: var(--navy-950); color: #fff; cursor: pointer; font-size: 12px; font-weight: 700; }
+.academy-feed .post-actions { flex-wrap: wrap; }
+.academy-feed .pa-btn { border: 0; background: transparent; font-family: inherit; }
+.academy-feed .post-text, .feed-thread { overflow-wrap: anywhere; }
+.academy-feed iframe.post-media { display: block; width: 100%; border: 0; aspect-ratio: 16 / 9; }
+.academy-feed img.post-media { object-fit: contain; max-height: 600px; }
+.academy-feed .comment-input { min-width: 0; font-family: inherit; }
+.feed-thread { margin: 0 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.feed-thread p, .feed-reply p { margin: 4px 0 8px; }
+.feed-thread small { color: var(--ink-600); }
+.feed-reply { margin-left: 15px; padding-left: 12px; border-left: 2px solid var(--line); }
+.feed-thread summary, .feed-post-menu summary, .feed-reaction-menu summary { cursor: pointer; }
+.feed-post-menu form { display: grid; gap: 8px; margin-bottom: 10px; }
+.feed-empty { padding: 20px; color: var(--ink-600); }
+@media (max-width: 810px) {
+  #view-feed.academy-feed .layout { grid-template-columns: minmax(0, 1fr); }
+}
 #view-jobdesc.academy-job-description .layout { grid-template-columns: minmax(0,1fr) 260px; }
 #view-jobdesc.academy-job-description .jd-single-media { grid-template-columns: minmax(0,1fr); }
 #view-jobdesc.academy-job-description .photo-card { padding: 0; }

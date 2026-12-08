@@ -17,7 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from legacydb.models import (
-    Accounts, CompanyHandbook, CompanyHandbookImages, Files, HandbookReadAcceptStatus,
+    Accounts, CompanyHandbook, CompanyHandbookImages, FeedSettings, Files, HandbookReadAcceptStatus,
     MissionVisionQuestions, OnboardingQuestions, UserFranchiseFileStatus, Users,
     UsersHandbookStatus, UsersMissionQuizState,
 )
@@ -25,7 +25,7 @@ from legacydb.models import (
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
-from . import academy_accreditation, academy_advanced, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
+from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
 from .legacy_password import verify_legacy_password
 
@@ -37,6 +37,7 @@ DYNAMIC_FRAGMENTS = {
     "views/home.html": "accounts/academy/home.html",
     "views/orientation.html": "accounts/academy/orientation.html",
     "views/jobdesc.html": "accounts/academy/job_description.html",
+    "views/feed.html": "accounts/academy/feed.html",
     "layout/session.html": "accounts/academy/session.html",
 }
 ASSETS = {
@@ -123,6 +124,47 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
             if result.get("passed") else "",
         })
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def feed(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    user = request.user
+    scope = academy_feed.audience(user, brand, location)
+    if request.method == "POST" and request.POST.get("action") != "create":
+        return academy_feed.interact(request, user.account_id, scope)
+    setting = FeedSettings.objects.filter(location_id=location["id"], user_type_id=user.user_type).order_by("pk").first()
+    can_post = not setting or setting.status == "on"
+    composer = request.GET.get("compose") if can_post else None
+    learning = load_learning(user, brand["id"], location["id"])
+    sessions = {row["key"]: row for row in (learning.get("program") or {}).get("rows", [])
+                if row["content"] and not row["locked"]}
+    if request.method == "POST":
+        if not can_post:
+            return HttpResponseForbidden("Posting is unavailable for your role at this location.")
+        return academy_feed.create_post(request, scope, sessions)
+    post_id = decode_id("post", request.GET.get("post"), academy_feed.SCOPE)
+    before = decode_id("before", request.GET.get("before"), academy_feed.SCOPE)
+    tab = "celebrations" if request.GET.get("tab") == "celebrations" else ""
+    posts, more = academy_feed.feed_page(user.account_id, scope, before, post_id, tab, sessions)
+    people = [
+        {"name": f"{person.first_name} {person.last_name}".strip() or person.username,
+         "token": encode_id("recipient", person.pk, academy_feed.SCOPE)}
+        for person in academy_feed.recipients_for(user, location["id"])
+    ] if composer == "dm" else []
+    shareable = [{"title": row["title"], "token": encode_id("session", row["key"], academy_feed.SCOPE)}
+                 for row in sessions.values()] if composer == "session" else []
+    return render_academy(
+        request, brands, choices, selection, feed_page=True, feed_posts=posts, more_posts=more,
+        feed_tab=tab, feed_detail=post_id is not None, can_post=can_post, composer=composer,
+        people=people, shareable=shareable, reactions=academy_feed.REACTIONS,
+    )
 
 
 @academy_access

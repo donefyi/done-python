@@ -1,0 +1,70 @@
+<div class="app-view{% if feed_page %} active{% endif %} academy-feed" id="view-feed">
+  {% if feed_page %}
+  <div class="main">
+    <div class="layout">
+      <div class="feed-col">
+        <h1 class="gold-title">My Feed</h1>
+        {% if can_post and not feed_detail %}
+          <section class="card composer" aria-label="Share an update">
+            <div class="composer-top">
+              <div class="avatar sm">{{ profile_initials }}</div>
+              <a class="composer-input" href="{% url 'done_ui_feed' %}?compose=news">Share an update with your team…</a>
+            </div>
+            <nav class="composer-actions" aria-label="Post type">
+              <a class="comp-pill" href="?compose=dm">✉ DM</a>
+              <a class="comp-pill" href="?compose=news">▤ News</a>
+              <a class="comp-pill" href="?compose=photo">▧ Photo</a>
+              <a class="comp-pill" href="?compose=video">▶ Video</a>
+              <a class="comp-pill live" href="?compose=session"><span class="ic">●</span>Session</a>
+            </nav>
+            {% if composer == "dm" or composer == "news" or composer == "photo" or composer == "video" or composer == "session" %}
+              <form class="feed-compose-form" method="post" enctype="multipart/form-data" action="{% url 'done_ui_feed' %}">
+                {% csrf_token %}<input type="hidden" name="action" value="create"><input type="hidden" name="kind" value="{{ composer }}">
+                {% if composer == "dm" %}
+                  <label>Recipients <select name="recipient" multiple required>{% for person in people %}<option value="{{ person.token }}">{{ person.name }}</option>{% endfor %}</select></label>
+                {% elif composer == "session" %}
+                  <label>Training session <select name="session" required><option value="">Select a session</option>{% for entry in shareable %}<option value="{{ entry.token }}">{{ entry.title }}</option>{% endfor %}</select></label>
+                {% elif composer == "photo" %}
+                  <label>Photo <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required></label>
+                {% elif composer == "video" %}
+                  <label>Video link <input type="url" name="video" placeholder="https://" required></label>
+                {% endif %}
+                <label>Update <textarea name="text" maxlength="5000" rows="3"{% if composer == "dm" or composer == "news" %} required{% endif %}></textarea></label>
+                <div class="feed-options">
+                  <label><input type="checkbox" name="like" checked> Allow reactions</label>
+                  <label><input type="checkbox" name="comment" checked> Allow comments</label>
+                </div>
+                <div class="feed-options"><button type="submit" class="feed-submit">{% if composer == "dm" %}Send message{% else %}Publish{% endif %}</button><a href="{% url 'done_ui_feed' %}">Cancel</a></div>
+              </form>
+            {% endif %}
+          </section>
+        {% endif %}
+        <div class="feed-head">
+          <nav class="feed-tabs" aria-label="Feed filters">
+            <a class="ftab{% if not feed_tab %} active{% endif %}" href="{% url 'done_ui_feed' %}">For You</a>
+            <a class="ftab{% if feed_tab %} active{% endif %}" href="{% url 'done_ui_feed' %}?tab=celebrations">Celebrations</a>
+          </nav>
+          {% if dashboard.unread %}<button type="button" class="feed-bell" onclick="App.switchView('messages')" aria-label="{{ dashboard.unread }} unread messages">🔔<span class="dot">{{ dashboard.unread }}</span></button>{% endif %}
+        </div>
+        {% for post in feed_posts %}
+          {% include "accounts/academy/feed_post.html" %}
+        {% empty %}
+          <p class="card feed-empty">{% if feed_tab %}No celebrations to show.{% else %}No posts to show yet.{% endif %}</p>
+        {% endfor %}
+        {% if more_posts %}<div class="load-more"><a class="feed-submit" href="{{ more_posts }}">Load more posts</a></div>{% endif %}
+      </div>
+      <aside class="side">
+        <section class="profile-card">
+          <div class="avatar">{{ profile_initials }}</div><div class="p-name">{{ profile_name }}</div>
+          <div class="lang-label">Location language</div>
+          <div class="academy-profile-language">{{ selected.primary_language|default:"Unspecified" }}{% if selected.secondary_language %} · {{ selected.secondary_language }}{% endif %}</div>
+        </section>
+        <section class="support-card">
+          <h4>Feeling stuck?</h4><p>Get help with your academy.</p>
+          <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
+        </section>
+      </aside>
+    </div>
+  </div>
+  {% endif %}
+</div>

@@ -30,6 +30,32 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_feed_audience_applies_to_direct_post_actions(self):
+        from .academy_feed import interact, visible
+
+        post = SimpleNamespace(pk=7, user_id=99, meta='{"comment":1}',
+                               assign_detail='{"brand":[10],"location":[11],"users":["42"]}')
+        scope = {"users": 42, "brand": 10, "location": 11}
+        self.assertTrue(visible(post, scope))
+        self.assertFalse(visible(post, {**scope, "location": 12}))
+        self.assertFalse(visible(post, {**scope, "users": 43}))
+        path = reverse("done_ui_feed")
+        request = RequestFactory().post(path, {"action": "comment", "post": encode_id("post", 7, "feed"),
+                                               "text": "Thanks", "user_id": "99"})
+        with (
+            patch("accounts.academy_feed.transaction.atomic"),
+            patch("accounts.academy_feed.models.Posts.objects.select_for_update") as posts,
+            patch("accounts.academy_feed.models.PostComments.objects.create") as comments,
+        ):
+            posts.return_value.filter.return_value.first.return_value = post
+            with self.assertRaises(Http404):
+                interact.__wrapped__(request, 5, {**scope, "users": 43})
+            comments.assert_not_called()
+            response = interact.__wrapped__(request, 5, scope)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(comments.call_args.kwargs["user_id"], 42)
+            posts.return_value.filter.assert_called_with(pk="7", account_id=5, deleted=0)
+
     def test_job_description_renders_ci_role_and_records_acceptance_for_current_user(self):
         user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
                                first_name="Tess", last_name="Lee", username="tess", rdone=0)

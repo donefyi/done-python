@@ -1,0 +1,79 @@
+<article class="card post" id="feed-post-{{ post.token }}">
+  <header class="post-head">
+    <div class="avatar sm">{{ post.initials }}</div>
+    <div class="post-author"><b>{{ post.author }} <span class="type-tag {{ post.kind }}">{{ post.label }}</span></b><div class="post-meta">{{ post.date|date:"M j, Y · g:i a" }}</div></div>
+    {% if post.own %}
+      <details class="feed-post-menu"><summary class="post-menu" aria-label="Post options">⋯</summary>
+        <form method="post" action="{% url 'done_ui_feed' %}">
+          {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}">
+          <label>Edit update <textarea name="text" maxlength="5000" rows="3">{{ post.text }}</textarea></label>
+          <div class="feed-options"><button class="feed-submit" name="action" value="edit">Save</button>
+            <button type="submit" name="action" value="delete" onclick="return confirm('Delete this post?')">Delete</button></div>
+        </form>
+      </details>
+    {% endif %}
+  </header>
+  {% if post.text %}<div class="post-text">{{ post.text|linebreaksbr }}</div>
+  {% elif post.kind == "birthday" %}<div class="post-text">Celebrate {{ post.author }}’s birthday.</div>{% endif %}
+  {% if post.image %}<div class="post-media-wrap"><img class="post-media" src="{{ post.image }}" alt="Photo shared by {{ post.author }}" loading="lazy"></div>{% endif %}
+  {% if post.youtube or post.video %}
+    <div class="post-media-wrap">
+      {% if post.youtube %}<iframe class="post-media" src="https://www.youtube-nocookie.com/embed/{{ post.youtube }}" title="Video shared by {{ post.author }}" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe>
+      {% else %}<video class="post-media" src="{{ post.video }}" controls playsinline preload="metadata"></video>{% endif %}
+    </div>
+  {% endif %}
+  {% if post.session %}<div class="post-cta"><a class="feed-submit" href="{{ post.session.url }}">Open {{ post.session.title }}</a></div>{% endif %}
+  <div class="react-summary"><span>{{ post.reactions }} reaction{{ post.reactions|pluralize }}</span><span>{{ post.comments|length }} comment{{ post.comments|pluralize }}</span></div>
+  <div class="post-actions">
+    {% if post.can_like %}
+      <form method="post" action="{% url 'done_ui_feed' %}">
+        {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}">{% if feed_detail %}<input type="hidden" name="detail" value="1">{% endif %}
+        <button class="pa-btn{% if post.liked %} liked{% endif %}" type="submit" name="action" value="like" aria-pressed="{{ post.liked|yesno:'true,false' }}">♥ {% if post.liked %}Liked{% else %}Like{% endif %}</button>
+      </form>
+      <details class="feed-reaction-menu"><summary class="pa-btn">React</summary>
+        <form method="post" action="{% url 'done_ui_feed' %}">
+          {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}"><input type="hidden" name="action" value="react">
+          {% if feed_detail %}<input type="hidden" name="detail" value="1">{% endif %}
+          {% for reaction in reactions %}<button type="submit" name="reaction" value="{{ reaction }}">{{ reaction }}</button>{% endfor %}
+        </form>
+      </details>
+    {% endif %}
+    {% if post.can_comment %}<a class="pa-btn" href="#feed-comment-{{ post.token }}">Comment</a>{% endif %}
+    <a class="pa-btn" href="{{ post.url }}">Open post ↗</a>
+  </div>
+  {% for comment in post.comments %}
+    <div class="feed-thread">
+      <b>{{ comment.author }}</b> <small>{{ comment.date|date:"M j" }}</small>
+      <p>{{ comment.text|linebreaksbr }}</p>
+      {% if post.can_like %}
+        <details class="feed-reaction-menu"><summary>React{% if comment.reactions %} · {{ comment.reactions }}{% endif %}</summary>
+          <form method="post" action="{% url 'done_ui_feed' %}">
+            {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}"><input type="hidden" name="action" value="react-comment">
+            <input type="hidden" name="comment_id" value="{{ comment.token }}">
+            {% if feed_detail %}<input type="hidden" name="detail" value="1">{% endif %}
+            {% for reaction in reactions %}<button type="submit" name="reaction" value="{{ reaction }}">{{ reaction }}</button>{% endfor %}
+          </form>
+        </details>
+      {% endif %}
+      {% for reply in comment.replies %}<div class="feed-reply"><b>{{ reply.author }}</b><p>{{ reply.text|linebreaksbr }}</p></div>{% endfor %}
+      {% if post.can_comment %}
+        <details><summary>Reply</summary>
+          <form class="comment-row" method="post" action="{% url 'done_ui_feed' %}">
+            {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}"><input type="hidden" name="parent" value="{{ comment.token }}">
+            {% if feed_detail %}<input type="hidden" name="detail" value="1">{% endif %}
+            <input class="comment-input" name="text" maxlength="2000" placeholder="Write a reply…" aria-label="Reply to {{ comment.author }}" required>
+            <button type="submit" class="feed-submit" name="action" value="comment">Reply</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if post.can_comment %}
+    <form class="comment-row" method="post" action="{% url 'done_ui_feed' %}">
+      {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}">{% if feed_detail %}<input type="hidden" name="detail" value="1">{% endif %}
+      <div class="avatar sm">{{ profile_initials }}</div>
+      <input class="comment-input" name="text" id="feed-comment-{{ post.token }}" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment" required>
+      <button type="submit" class="feed-submit" name="action" value="comment">Send</button>
+    </form>
+  {% endif %}
+</article>
