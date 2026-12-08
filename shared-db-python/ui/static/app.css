@@ -1238,30 +1238,30 @@ body{
 }
 
 /* ----- Mission, Vision & Values (fourth tab inside Training) ----- */
-#train-vision .vm-crumb{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-600); font-weight:600; margin-bottom:6px; }
-#train-vision .manifesto{ padding:48px 56px 44px; position:relative; overflow:hidden; }
-#train-vision .manifesto::before{ content:''; position:absolute; top:0; left:0; right:0; height:5px; background:linear-gradient(90deg,var(--gold-600),var(--gold-300),var(--gold-600)); }
-#train-vision .mf-head{ display:flex; align-items:center; justify-content:center; gap:26px; margin-bottom:44px; flex-wrap:wrap; text-align:center; }
-#train-vision .crest{ width:96px; height:96px; border-radius:50%; background:radial-gradient(circle at 35% 30%, var(--navy-800), var(--navy-950) 70%); position:relative; flex:none; box-shadow:0 10px 26px -8px rgba(10,20,40,0.4); display:flex; align-items:center; justify-content:center; }
-#train-vision .crest::before{ content:''; position:absolute; inset:6px; border:1px solid rgba(198,161,91,0.5); border-radius:50%; }
-#train-vision .crest .glyph{ font-family:var(--font-display, 'Fraunces', serif); font-weight:600; font-size:30px; color:var(--gold-300); }
-#train-vision .mf-eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.16em; text-transform:uppercase; color:var(--gold-600); font-weight:700; margin-bottom:8px; }
-#train-vision .mf-title{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:32px; color:var(--navy-950); margin:0; letter-spacing:-0.01em; }
-#train-vision .mf-section{ max-width:680px; margin:0 auto 40px; text-align:center; }
-#train-vision .mf-label{ display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold-600); font-weight:700; padding-bottom:8px; border-bottom:2px solid var(--gold-300); margin-bottom:20px; }
-#train-vision .mf-quote{ font-family:var(--font-display, 'Fraunces', serif); font-style:italic; font-weight:400; font-size:24px; line-height:1.5; color:var(--navy-950); position:relative; }
-#train-vision .mf-quote::before{ content:'\201C'; font-family:var(--font-display, 'Fraunces', serif); font-size:60px; color:var(--gold-300); position:absolute; left:-38px; top:-14px; font-style:normal; }
-#train-vision .mf-values{ max-width:760px; margin:0 auto; text-align:center; }
-#train-vision .value-grid{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:20px; }
-#train-vision .value-chip{ display:flex; align-items:center; gap:9px; background:var(--cream-50); border:1px solid var(--line); border-radius:999px; padding:11px 20px; font-size:13.5px; font-weight:700; color:var(--navy-950); transition:all .15s; }
-#train-vision .value-chip:hover{ border-color:var(--gold-500); background:var(--gold-100); transform:translateY(-2px); }
-#train-vision .value-chip .vi{ font-size:15px; }
-#train-vision .mf-footer{ display:flex; justify-content:center; margin-top:48px; }
-#train-vision .home-btn{ background:var(--navy-950); color:#fff; font-weight:700; font-size:13px; padding:13px 32px; border-radius:11px; border:none; cursor:pointer; letter-spacing:0.02em; }
-#train-vision .home-btn:hover{ background:var(--navy-800); }
+:is(#train-vision, .academy-mvv) .vm-crumb{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-600); font-weight:600; margin-bottom:6px; }
+:is(#train-vision, .academy-mvv) .manifesto{ padding:48px 56px 44px; position:relative; overflow:hidden; }
+:is(#train-vision, .academy-mvv) .manifesto::before{ content:''; position:absolute; top:0; left:0; right:0; height:5px; background:linear-gradient(90deg,var(--gold-600),var(--gold-300),var(--gold-600)); }
+:is(#train-vision, .academy-mvv) .mf-head{ display:flex; align-items:center; justify-content:center; gap:26px; margin-bottom:44px; flex-wrap:wrap; text-align:center; }
+:is(#train-vision, .academy-mvv) .crest{ width:96px; height:96px; border-radius:50%; background:radial-gradient(circle at 35% 30%, var(--navy-800), var(--navy-950) 70%); position:relative; flex:none; box-shadow:0 10px 26px -8px rgba(10,20,40,0.4); display:flex; align-items:center; justify-content:center; }
+:is(#train-vision, .academy-mvv) .crest::before{ content:''; position:absolute; inset:6px; border:1px solid rgba(198,161,91,0.5); border-radius:50%; }
+:is(#train-vision, .academy-mvv) .crest .glyph{ font-family:var(--font-display, 'Fraunces', serif); font-weight:600; font-size:30px; color:var(--gold-300); }
+:is(#train-vision, .academy-mvv) .mf-eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.16em; text-transform:uppercase; color:var(--gold-600); font-weight:700; margin-bottom:8px; }
+:is(#train-vision, .academy-mvv) .mf-title{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:32px; color:var(--navy-950); margin:0; letter-spacing:-0.01em; }
+:is(#train-vision, .academy-mvv) .mf-section{ max-width:680px; margin:0 auto 40px; text-align:center; }
+:is(#train-vision, .academy-mvv) .mf-label{ display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold-600); font-weight:700; padding-bottom:8px; border-bottom:2px solid var(--gold-300); margin-bottom:20px; }
+:is(#train-vision, .academy-mvv) .mf-quote{ font-family:var(--font-display, 'Fraunces', serif); font-style:italic; font-weight:400; font-size:24px; line-height:1.5; color:var(--navy-950); position:relative; }
+:is(#train-vision, .academy-mvv) .mf-quote::before{ content:'\201C'; font-family:var(--font-display, 'Fraunces', serif); font-size:60px; color:var(--gold-300); position:absolute; left:-38px; top:-14px; font-style:normal; }
+:is(#train-vision, .academy-mvv) .mf-values{ max-width:760px; margin:0 auto; text-align:center; }
+:is(#train-vision, .academy-mvv) .value-grid{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:20px; }
+:is(#train-vision, .academy-mvv) .value-chip{ display:flex; align-items:center; gap:9px; background:var(--cream-50); border:1px solid var(--line); border-radius:999px; padding:11px 20px; font-size:13.5px; font-weight:700; color:var(--navy-950); transition:all .15s; }
+:is(#train-vision, .academy-mvv) .value-chip:hover{ border-color:var(--gold-500); background:var(--gold-100); transform:translateY(-2px); }
+:is(#train-vision, .academy-mvv) .value-chip .vi{ font-size:15px; }
+:is(#train-vision, .academy-mvv) .mf-footer{ display:flex; justify-content:center; margin-top:48px; }
+:is(#train-vision, .academy-mvv) .home-btn{ background:var(--navy-950); color:#fff; font-weight:700; font-size:13px; padding:13px 32px; border-radius:11px; border:none; cursor:pointer; letter-spacing:0.02em; }
+:is(#train-vision, .academy-mvv) .home-btn:hover{ background:var(--navy-800); }
 @media (max-width:1080px){
-  #train-vision .manifesto{ padding:36px 24px 34px; }
-  #train-vision .mf-quote::before{ display:none; }
+  :is(#train-vision, .academy-mvv) .manifesto{ padding:36px 24px 34px; }
+  :is(#train-vision, .academy-mvv) .mf-quote::before{ display:none; }
 }
 
 /* ----- Employee Handbook (fifth tab inside Training) ----- */
@@ -4072,6 +4072,16 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-advanced-preview summary span { float: right; color: var(--gold-600); }
 #advanced-notes textarea, #accreditation-notes textarea { resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .accreditation-session-cover { min-height: clamp(160px, 30vw, 420px); margin: 18px 0; }
+.academy-mvv .value-grid { list-style: none; padding: 0; }
+.academy-mvv .mf-footer { gap: 10px; flex-wrap: wrap; align-items: center; }
+.academy-mvv .mf-footer .mvv-home { background: transparent; border: 1px solid var(--line); color: var(--ink-600); }
+.academy-mvv .mf-footer .mvv-accept { background: linear-gradient(155deg,var(--gold-500),var(--gold-600)); color: var(--navy-950); }
+.academy-mvv .mvv-status { color: var(--success-600); font-size: 13px; font-weight: 700; }
+@media (max-width: 600px) {
+  .academy-mvv .manifesto { padding: 24px 18px; }
+  .academy-mvv .mf-quote { font-size: 20px; }
+  .academy-mvv .mf-quote::before { display: none; }
+}
 .academy-manuals .pass-row input, .academy-manuals .fm-search-box input { min-width: 0; }
 .academy-manuals .fm-search-box .sb { border: 0; cursor: pointer; }
 .academy-manuals .tree-card { overflow-x: auto; }

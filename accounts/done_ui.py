@@ -16,12 +16,12 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from legacydb.models import Accounts, Files, OnboardingQuestions, UserFranchiseFileStatus, Users
+from legacydb.models import Accounts, Files, MissionVisionQuestions, OnboardingQuestions, UserFranchiseFileStatus, Users, UsersMissionQuizState
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
-from . import academy_accreditation, academy_advanced, academy_manuals, academy_menu, academy_quiz, academy_verification
+from . import academy_accreditation, academy_advanced, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
 from .legacy_password import verify_legacy_password
 
@@ -116,6 +116,62 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
             if result.get("passed") else "",
         })
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def mission_vision(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    user_id, location_id = request.user.pk, location["id"]
+    landing = reverse("done_ui_mvv")
+    template, sections = academy_mvv.load_content(brand["id"], location_id)
+    if request.method == "POST" and request.POST.get("action") == "accept":
+        if not sections:
+            return HttpResponseForbidden("There is no content to accept at this location.")
+        academy_mvv.accept(user_id, location_id, template)
+        return redirect(landing)
+    questions = MissionVisionQuestions.objects.filter(location_id=location_id)
+    state = UsersMissionQuizState.objects.filter(user_id=user_id, location_id=location_id).order_by("-pk").first()
+    passed = bool(state and state.success == 1 and not state.retake and state.flagit != 2)
+    page = {"mvv_page": True, "track_key": "mvv", "mvv_sections": sections, "mvv_accepted": request.user.mdone == 1,
+            "mvv_passed": passed, "mvv_has_quiz": questions.exists(), "landing_url": landing}
+    if request.GET.get("quiz") == "1" and not passed:
+        quiz_url = landing + "?quiz=1"
+        quiz = {"url": quiz_url, "title": "Mission, Vision & Values quiz"}
+        page["quiz"] = quiz
+        definition = academy_mvv.quiz_definition(brand["id"], questions)
+        identity = ["mvv", user_id, selection, template.pk if template else None]
+        ajax = request.method == "POST" and request.headers.get("Accept") == "application/json"
+        if definition is None:
+            quiz["unavailable"] = True
+        elif request.method == "POST":
+            try:
+                graded = academy_quiz.score_quiz(
+                    request, definition, identity, show_correct=bool(template and template.show_answers_on_fail),
+                )
+            except academy_quiz.QuizExpired:
+                quiz["expired"] = True
+            else:
+                if graded is None:
+                    quiz["error"] = "Check your answers and try submitting again."
+                else:
+                    result, _, answers = graded
+                    quiz["result"] = academy_mvv.record_quiz(user_id, location_id, definition, result, answers)
+        if ajax:
+            if not quiz.get("result") and not quiz.get("expired"):
+                return JsonResponse({"error": quiz.get("error", "This quiz is unavailable.")}, status=400)
+            html = render_to_string("accounts/academy/quiz_panel.html", page, request=request)
+            return JsonResponse({"html": html})
+        if definition and not quiz.get("result") and not quiz.get("expired"):
+            quiz["questions"], quiz["attempt"], quiz["seconds"] = academy_quiz.start_quiz(definition, identity)
+    elif request.method == "POST":
+        return HttpResponseForbidden("This page does not accept that action.")
+    return render_academy(request, brands, choices, selection, orientation_page=True, **page)
 
 
 @academy_access

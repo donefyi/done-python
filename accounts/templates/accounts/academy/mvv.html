@@ -1,0 +1,68 @@
+<div class="main academy-mvv">
+  <div class="layout">
+    <div>
+      <div class="vm-crumb">Training / Orientation</div>
+      {% if quiz %}
+        {% include "accounts/academy/quiz_panel.html" %}
+      {% else %}
+        <section class="card manifesto" aria-labelledby="mvv-title">
+          <header class="mf-head">
+            <div class="crest" aria-hidden="true"><span class="glyph">✓</span></div>
+            <div>
+              <div class="mf-eyebrow">Our Foundation</div>
+              <h1 class="mf-title" id="mvv-title">Mission, Vision &amp; Values</h1>
+            </div>
+          </header>
+          {% for section in mvv_sections %}
+            {% if section.values %}
+              <section class="mf-values">
+                <h2 class="mf-label">{{ section.label }}</h2>
+                <ul class="value-grid">
+                  {% for value in section.values %}<li class="value-chip">{{ value }}</li>{% endfor %}
+                </ul>
+              </section>
+            {% else %}
+              <section class="mf-section">
+                <h2 class="mf-label">{{ section.label }}</h2>
+                <div class="mf-quote">{{ section.text|linebreaksbr }}</div>
+              </section>
+            {% endif %}
+          {% empty %}
+            <p class="mf-section">Mission, Vision &amp; Values content is unavailable at this location.</p>
+          {% endfor %}
+          <footer class="mf-footer">
+            {% if mvv_sections and not mvv_accepted %}
+              <form method="post" action="{{ landing_url }}">
+                {% csrf_token %}
+                <button class="home-btn mvv-accept" type="submit" name="action" value="accept">✓ Read &amp; accept</button>
+              </form>
+            {% elif mvv_accepted %}
+              <span class="mvv-status">✓ Accepted</span>
+            {% endif %}
+            {% if mvv_passed %}
+              <span class="mvv-status">✓ Quiz completed</span>
+            {% elif mvv_has_quiz %}
+              <a class="home-btn" href="{{ landing_url }}?quiz=1">Take quiz</a>
+            {% endif %}
+            <a class="home-btn mvv-home" href="{% url 'done_ui' %}#home">Home</a>
+          </footer>
+        </section>
+      {% endif %}
+    </div>
+    <aside class="side">
+      <section class="profile-card">
+        <div class="avatar">{{ profile_initials }}</div><div class="p-name">{{ profile_name }}</div>
+        {% if dashboard %}<div class="p-pills">
+          <button type="button" class="p-pill" onclick="App.switchView('messages')" aria-label="{{ dashboard.unread }} unread messages">✉ <b>{{ dashboard.unread }}</b></button>
+          <button type="button" class="p-pill" onclick="App.switchView('livetraining')" aria-label="{{ dashboard.upcoming }} upcoming live trainings">▦ <b>{{ dashboard.upcoming }}</b></button>
+        </div>{% endif %}
+        <div class="lang-label">Location language</div>
+        <div class="academy-profile-language">{{ selected.primary_language|default:"Unspecified" }}{% if selected.secondary_language %} · {{ selected.secondary_language }}{% endif %}</div>
+      </section>
+      <section class="support-card">
+        <h4>Feeling stuck?</h4><p>Get help with your academy.</p>
+        <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
+      </section>
+    </aside>
+  </div>
+</div>

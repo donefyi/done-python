@@ -75,8 +75,9 @@
   {% else %}
     {% if not quiz.result.passed %}<a class="qz-next-btn" href="{{ quiz.url }}">Try again</a>
     {% elif track.next %}<a class="next-btn" href="{{ track.next.url }}">Next session</a>{% endif %}
-    {% if landing_url and not verification_quiz %}<a class="academy-orient-back" href="{{ landing_url }}">Back to sessions</a>{% endif %}
+    {% if landing_url and not verification_quiz and not mvv_page %}<a class="academy-orient-back" href="{{ landing_url }}">Back to sessions</a>{% endif %}
   {% endif %}
   {% if verification_quiz %}<p><a class="academy-orient-back" href="{{ landing_url }}">Back to onboarding sessions</a></p>{% endif %}
+  {% if mvv_page %}<p><a class="academy-orient-back" href="{{ landing_url }}">Back to Mission, Vision &amp; Values</a></p>{% endif %}
   {% if menu_page and quiz.unavailable or menu_page and quiz.expired %}<p><a class="academy-orient-back" href="{{ landing_url }}">Back to section</a></p>{% endif %}
 </section>

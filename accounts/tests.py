@@ -30,6 +30,40 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_mvv_read_and_accept_is_separate_from_location_quiz(self):
+        user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
+                               first_name="Tess", last_name="Lee", username="tess", mdone=0)
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        path = reverse("done_ui_mvv")
+        route = resolve(path)
+        factory = RequestFactory()
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.academy_mvv.load_content", return_value=(
+                SimpleNamespace(pk=18), [{"label": "Mission", "text": "Serve every guest."}],
+            )) as content,
+            patch("accounts.done_ui.academy_mvv.accept") as accept,
+            patch("accounts.done_ui.MissionVisionQuestions.objects.filter") as questions,
+            patch("accounts.done_ui.UsersMissionQuizState.objects.filter") as states,
+        ):
+            states.return_value.order_by.return_value.first.return_value = None
+            request = factory.get(path)
+            request.user, request.session = user, {}
+            overview = route.func(request)
+            self.assertContains(overview, "Serve every guest.")
+            self.assertContains(overview, "Read &amp; accept")
+            self.assertContains(overview, path + "?quiz=1")
+            content.assert_called_with(10, 11)
+            questions.assert_called_once_with(location_id=11)
+
+            request = factory.post(path, {"action": "accept"})
+            request.user, request.session = user, {}
+            self.assertEqual(route.func(request).url, path)
+            accept.assert_called_once_with(42, 11, content.return_value[0])
+
     def test_manuals_folder_tree_nests_visible_children_and_excludes_private_branches(self):
         from .academy_manuals import folders_for
 

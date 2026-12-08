@@ -24,6 +24,7 @@ urlpatterns = [
     path("app/advanced-programs/", done_ui.orientation, {"advanced": True}, name="done_ui_advanced"),
     path("app/accreditation/", done_ui.orientation, {"accreditation": True}, name="done_ui_accreditation"),
     path("app/franchise-manuals/", done_ui.franchise_manuals, name="done_ui_manuals"),
+    path("app/mission-vision-values/", done_ui.mission_vision, name="done_ui_mvv"),
     path("app/menu/", done_ui.menu, name="done_ui_menu"),
     path("app/orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),
     path("app/orientation/verify/<str:token>/qr.svg", done_ui.verify_qr, name="done_ui_verify_qr"),
