@@ -25,7 +25,7 @@ from legacydb.models import (
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
-from . import academy_accreditation, academy_advanced, academy_handbook, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
+from . import academy_accreditation, academy_advanced, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
 from .legacy_password import verify_legacy_password
 
@@ -36,6 +36,7 @@ DYNAMIC_FRAGMENTS = {
     "views/brand.html": "accounts/academy/brand.html",
     "views/home.html": "accounts/academy/home.html",
     "views/orientation.html": "accounts/academy/orientation.html",
+    "views/jobdesc.html": "accounts/academy/job_description.html",
     "layout/session.html": "accounts/academy/session.html",
 }
 ASSETS = {
@@ -58,6 +59,8 @@ def academy_access(view):
 
 
 def render_template(name, context, request):
+    if name == "views/jobdesc.html" and not context.get("job_page"):
+        return (UI / name).read_text(encoding="utf-8")
     if name in DYNAMIC_FRAGMENTS:
         return render_to_string(DYNAMIC_FRAGMENTS[name], context, request=request)
     source = (UI / name).read_text(encoding="utf-8")
@@ -120,6 +123,27 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
             if result.get("passed") else "",
         })
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def job_description(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    program = academy_job_description.latest_program(request.user.pk)
+    if request.method == "POST":
+        if program is None or request.POST.get("action") != "accept":
+            return HttpResponseForbidden("There is no job description to accept.")
+        academy_job_description.accept(request.user.pk)
+        return redirect(reverse("done_ui") + "#home")
+    job = academy_job_description.job_description(program) if program else None
+    response = render_academy(request, brands, choices, selection, job_page=True, job=job)
+    if job and job["youtube"]:
+        response["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 
 @academy_access

@@ -3,6 +3,6 @@
       data-orientation-url="{% url 'done_ui_orientation' %}" data-menu-url="{% url 'done_ui_menu' %}" data-advanced-url="{% url 'done_ui_advanced' %}"
       data-accreditation-url="{% url 'done_ui_accreditation' %}" data-manuals-url="{% url 'done_ui_manuals' %}" data-mvv-url="{% url 'done_ui_mvv' %}"
       data-mvv-accepted="{% if request.user.mdone == 1 %}1{% else %}0{% endif %}" data-handbook-url="{% url 'done_ui_handbook' %}"
-      data-start-view="{% if orientation_page %}orientation{% endif %}" hidden>
+      data-job-url="{% url 'done_ui_job_description' %}" data-start-view="{% if orientation_page %}orientation{% elif job_page %}jobdesc{% endif %}" hidden>
   {% csrf_token %}
 </form>

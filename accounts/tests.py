@@ -30,6 +30,40 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_job_description_renders_ci_role_and_records_acceptance_for_current_user(self):
+        user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
+                               first_name="Tess", last_name="Lee", username="tess", rdone=0)
+        program = SimpleNamespace(
+            program_name="Concierge", description="<p>Welcome arriving guests.</p>",
+            msg_desc='{"reports_to":"Front Office Manager","activities_of_this_job":{"daily_activities":["Review arrivals"]}}',
+            video_link="", image="", pdf_file="",
+        )
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        path = reverse("done_ui_job_description")
+        route = resolve(path)
+        factory = RequestFactory()
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.academy_job_description.latest_program", return_value=program) as latest,
+            patch("accounts.done_ui.academy_job_description.accept") as accept,
+        ):
+            request = factory.get(path)
+            request.user, request.session = user, {}
+            response = route.func(request)
+            self.assertContains(response, "Front Office Manager")
+            self.assertContains(response, "Welcome arriving guests.")
+            self.assertContains(response, "Review arrivals")
+            latest.assert_called_once_with(user.pk)
+            request = factory.post(path, {"action": "accept", "user_id": "999"})
+            request.user, request.session = user, {}
+            self.assertEqual(route.func(request).url, reverse("done_ui") + "#home")
+            accept.assert_called_once_with(user.pk)
+            latest.return_value = None
+            self.assertEqual(route.func(request).status_code, 403)
+
     def test_handbook_acceptance_requires_assigned_file_and_all_confirmations(self):
         from .academy_handbook import ACCEPTANCE, handbook_url
 

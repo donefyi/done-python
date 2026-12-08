@@ -70,6 +70,10 @@ window.App = (function(){
     }
     const raw = location.hash.replace('#', '');
     const [name, ...rest] = (raw || (isMenuPage ? startView : '')).split('/');
+    if(name === 'jobdesc' && sessionForm?.dataset.jobUrl && location.pathname !== sessionForm.dataset.jobUrl){
+      window.location.replace(sessionForm.dataset.jobUrl);
+      return;
+    }
     if(name === 'training' && ['vision', 'mvv', 'who-we-are'].includes(rest[0]) && sessionForm?.dataset.mvvUrl){
       window.location.replace(sessionForm.dataset.mvvUrl);
       return;

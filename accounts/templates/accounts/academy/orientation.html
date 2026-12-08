@@ -162,7 +162,7 @@
           {% if program_catalog %}<p><a class="academy-orient-back" href="{{ catalog_url }}">‹ Back to {% if track_key == "accreditation" %}Accreditation{% else %}Advanced Programs{% endif %}</a></p>{% endif %}
           <div class="page-head-row">
             <h1 class="gold-title">{{ track.name|default:"Orientation" }}</h1>
-            {% if track_key != "advance" %}<button type="button" class="jd-btn" onclick="App.switchView('jobdesc')">View my job description{% if request.user.rdone == 1 %} <span class="check">✓</span>{% endif %}</button>{% endif %}
+            {% if track_key != "advance" %}<a class="jd-btn" href="{% url 'done_ui_job_description' %}">View my job description{% if request.user.rdone == 1 %} <span class="check">✓</span>{% endif %}</a>{% endif %}
           </div>
           {% if track.description %}<div class="intro-copy"><p>{{ track.description|linebreaksbr }}</p></div>{% endif %}
           {% if track.rows %}

@@ -21,6 +21,10 @@ window.Home = (function(){
 
   function openCourse(button){
     const {view, tab, courseKey} = button.dataset;
+    if(courseKey === 'job'){
+      window.location.assign(document.getElementById('done-logout').dataset.jobUrl);
+      return;
+    }
     if(courseKey === 'handbook'){
       window.location.assign(document.getElementById('done-logout').dataset.handbookUrl);
       return;

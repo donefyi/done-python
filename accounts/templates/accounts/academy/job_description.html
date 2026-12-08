@@ -1,0 +1,114 @@
+<div class="app-view active academy-job-description" id="view-jobdesc">
+  <div class="main">
+    <header class="page-head-row">
+      <div>
+        <h1 class="gold-title">{{ job.title|default:"Job Description" }}</h1>
+        {% if job %}<p class="welcome">Job description</p>{% endif %}
+      </div>
+      <a class="edit-pill" href="{% url 'done_ui' %}#home">Back to Home</a>
+    </header>
+    <div class="layout">
+      <div>
+        {% if job %}
+          {% if job.image or job.video %}
+            <div class="hero-row{% if not job.image or not job.video %} jd-single-media{% endif %}">
+              {% if job.image %}
+                <div class="media-card photo-card"><img src="{{ job.image }}" alt="{{ job.title }}"></div>
+              {% endif %}
+              {% if job.video %}
+                <div class="media-card video-card">
+                  {% if job.youtube %}
+                    <iframe src="https://www.youtube-nocookie.com/embed/{{ job.youtube }}" title="{{ job.title }} video"
+                            referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                  {% else %}
+                    <video controls playsinline preload="metadata" src="{{ job.video }}" aria-label="{{ job.title }} video"></video>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if job.facts %}
+            <div class="info-row">
+              {% for fact in job.facts %}
+                <div class="card info-chip"><div class="ic" aria-hidden="true">{{ fact.icon }}</div><div class="txt"><div>{{ fact.label }}</div><div>{{ fact.value }}</div></div></div>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if job.qualities %}
+            <section class="card qual-card">
+              <h2 class="jd-sect-title">Qualities of the person in this position</h2>
+              <div class="qual-cloud">{% for quality in job.qualities %}<span class="qual-pill"><span class="dot"></span>{{ quality }}</span>{% endfor %}</div>
+            </section>
+          {% endif %}
+          {% if job.summary %}
+            <section class="quote-card">
+              <h2 class="quote-eyebrow">Job summary</h2><span class="quote-mark" aria-hidden="true">“</span>
+              <p class="quote-text">{{ job.summary|linebreaksbr }}</p>
+            </section>
+          {% endif %}
+          {% if job.description %}
+            <section class="card cadence-card">
+              <h2 class="jd-sect-title">What this role does</h2><p class="jd-body-copy">{{ job.description|linebreaksbr }}</p>
+            </section>
+          {% endif %}
+          {% if job.cadence %}
+            <section class="card cadence-card">
+              <h2 class="jd-sect-title">Activity cadence</h2>
+              <div class="cadence-body">
+                <div class="jd-cadence-rings" aria-hidden="true"><div><span>Quarterly</span><div><span>Monthly</span><div><span>Weekly</span><div><span>Daily</span></div></div></div></div></div>
+                <div class="cadence-list">
+                  {% for tier in job.cadence %}
+                    <div class="cadence-tier"><div class="tdot jd-period-{{ tier.key }}"></div>
+                      <div class="ttxt"><b>{{ tier.label }}</b><ul>{% for item in tier.items %}<li>{{ item }}</li>{% endfor %}</ul></div>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            </section>
+          {% endif %}
+          {% if job.responsibilities %}
+            <section class="card cadence-card">
+              <h2 class="jd-sect-title">Organizing responsibilities</h2>
+              <ul class="jd-body-copy">{% for item in job.responsibilities %}<li>{{ item }}</li>{% endfor %}</ul>
+            </section>
+          {% endif %}
+          {% if job.pdf %}
+            <section class="card deck-card">
+              <div class="deck-head"><h2 class="jd-sect-title">Job description document</h2><a class="edit-pill" href="{{ job.pdf }}" target="_blank" rel="noopener noreferrer">Open PDF</a></div>
+              <iframe class="jd-document" src="{{ job.pdf }}" title="{{ job.title }} job description document"></iframe>
+            </section>
+          {% endif %}
+          <section class="card jd-acknowledgement">
+            {% if request.user.rdone == 1 %}
+              <h2 class="jd-sect-title">✓ Accepted</h2>
+            {% else %}
+              <h2 class="jd-sect-title">Read &amp; Accept</h2>
+              <p class="jd-body-copy">Confirm you’ve read this job description in full.</p>
+              <form method="post" action="{% url 'done_ui_job_description' %}">
+                {% csrf_token %}
+                <button class="jd-save" type="submit" name="action" value="accept">✓ I’ve read this — Accept</button>
+              </form>
+            {% endif %}
+          </section>
+        {% else %}
+          <section class="card cadence-card"><p>No job description is assigned to your account.</p></section>
+        {% endif %}
+      </div>
+      <aside class="side">
+        <section class="profile-card">
+          <div class="avatar">{{ profile_initials }}</div><div class="p-name">{{ profile_name }}</div>
+          {% if dashboard %}<div class="p-pills">
+            <button type="button" class="p-pill" onclick="App.switchView('messages')" aria-label="{{ dashboard.unread }} unread messages">✉ <b>{{ dashboard.unread }}</b></button>
+            <button type="button" class="p-pill" onclick="App.switchView('livetraining')" aria-label="{{ dashboard.upcoming }} upcoming live trainings">▦ <b>{{ dashboard.upcoming }}</b></button>
+          </div>{% endif %}
+          <div class="lang-label">Location language</div>
+          <div class="academy-profile-language">{{ selected.primary_language|default:"Unspecified" }}{% if selected.secondary_language %} · {{ selected.secondary_language }}{% endif %}</div>
+        </section>
+        <section class="support-card">
+          <h4>Feeling stuck?</h4><p>Get help with your academy.</p>
+          <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
+        </section>
+      </aside>
+    </div>
+  </div>
+</div>

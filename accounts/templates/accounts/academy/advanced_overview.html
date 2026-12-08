@@ -1,6 +1,6 @@
 <div class="page-head-row">
   <h1 class="gold-title">{{ catalog_name }}</h1>
-  <button type="button" class="jd-btn" onclick="App.switchView('jobdesc')">View my job description{% if request.user.rdone == 1 %} <span class="check">✓</span>{% endif %}</button>
+  <a class="jd-btn" href="{% url 'done_ui_job_description' %}">View my job description{% if request.user.rdone == 1 %} <span class="check">✓</span>{% endif %}</a>
 </div>
 {% if programs %}
   <div class="academy-orient-summary">

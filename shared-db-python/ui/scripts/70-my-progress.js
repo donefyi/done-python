@@ -123,7 +123,11 @@ window.MyProgress = (function(){
 
     nodes.push({ key:'jd', icon:'🧭', label:'Job Description', simple:true, total:1, completed:jdAccepted?1:0,
       subtitle:'Read &amp; Accept', stats:[], doneItems: jdAccepted?['Accepted']:[], pendingItems: jdAccepted?[]:['Not yet accepted'],
-      due:null, actionLabel:'Go to Job Description', action: ()=> Departments.openDefaultJD() });
+      due:null, actionLabel:'Go to Job Description', action: ()=> {
+        const url = document.getElementById('done-logout')?.dataset.jobUrl;
+        if(url) window.location.assign(url);
+        else Departments.openDefaultJD();
+      } });
 
     // 1. Orientation — total/completed now include the exam as the final
     // sequence step, matching the real rule: nothing after it unlocks

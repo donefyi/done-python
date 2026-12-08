@@ -13,6 +13,7 @@ urlpatterns = [
     path("franchise-manuals/", done_ui.franchise_manuals, name="done_ui_manuals"),
     path("mission-vision-values/", done_ui.mission_vision, name="done_ui_mvv"),
     path("handbook/", done_ui.employee_handbook, name="done_ui_handbook"),
+    path("job-description/", done_ui.job_description, name="done_ui_job_description"),
     path("menu/", done_ui.menu, name="done_ui_menu"),
     path("orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),
     path("orientation/verify/<str:token>/qr.svg", done_ui.verify_qr, name="done_ui_verify_qr"),
