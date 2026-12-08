@@ -290,6 +290,37 @@ def verify_qr(request, token):
     return HttpResponse(academy_verification.verification_qr(url), content_type="image/svg+xml")
 
 
+def onboarding_verification_quiz(request, learner, session, learning, location, token):
+    identity = ["onboarding-verification", request.user.pk, token]
+    quiz = {"url": request.path}
+    definition = academy_quiz.quiz_definition(session["brand_id"], "onboarding", session["key"])
+    ajax = request.method == "POST" and request.headers.get("Accept") == "application/json"
+    if definition is None:
+        quiz["unavailable"] = True
+    elif request.method == "POST":
+        try:
+            quiz["result"] = academy_quiz.grade_quiz(
+                request, definition, identity, "onboarding", session, location["id"],
+                learning["orientation"]["id"], learning["program"]["id"], learner_id=learner.pk,
+            )
+        except academy_quiz.QuizExpired:
+            quiz["expired"] = True
+        except academy_quiz.QuizVideoError as error:
+            quiz["error"] = str(error)
+        if not quiz.get("result") and not quiz.get("expired"):
+            quiz.setdefault("error", "Check your answers and try submitting again.")
+    if definition and not quiz.get("result") and not quiz.get("expired") and not ajax:
+        quiz["questions"], quiz["attempt"], quiz["seconds"] = academy_quiz.start_quiz(definition, identity)
+    context = {"learner": learner, "session": session, "location": location,
+               "quiz": quiz, "verification_quiz": True}
+    if ajax:
+        if not quiz.get("result") and not quiz.get("expired"):
+            return JsonResponse({"error": quiz.get("error", "This verification quiz is unavailable.")}, status=400)
+        html = render_to_string("accounts/academy/quiz_panel.html", context, request=request)
+        return JsonResponse({"html": html, "passed": (quiz.get("result") or {}).get("passed", False)})
+    return render(request, "accounts/academy/verification.html", context)
+
+
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def verify_session(request, token):
@@ -316,13 +347,13 @@ def verify_session(request, token):
         raise Http404
     content = session["content"]
     if content.verification_type != 2 and not (
-        track_key == "onboarding" and (content.quiz == 1 or session["pending_verification"])
+        track_key == "onboarding" and (content.quiz == 1 or session["reviewed"] in (1, 2))
     ):
         raise Http404
     if not session["complete"] or session["flagged"]:
         return HttpResponseForbidden("The learner must complete the session first.")
     if track_key == "onboarding" and session["reviewed"] == 1 and OnboardingQuestions.objects.filter(session_id=session["key"]).exists():
-        return redirect(f"https://done.fyi/app/programs/verification/{learner.pk}/{int(session_key)}/{course_id}/onboarding")
+        return onboarding_verification_quiz(request, learner, session, learning, location, token)
     questions = academy_verification.verification_questions(track_key, session)
     for question in questions:
         question.prompt_image = academy_quiz.question_media(question.image, 1).get("image")
@@ -369,6 +400,9 @@ def asset(request, name):
         scripts = sorted((UI / "scripts").glob("*.js"))
         content = "".join(script.read_text(encoding="utf-8") for script in scripts)
         return HttpResponse(content, content_type="text/javascript; charset=utf-8")
+    if name == "session-quiz.js":
+        content = (UI / "scripts" / "81-session-quiz.js").read_bytes()
+        return HttpResponse(content, content_type="text/javascript")
     if name not in ASSETS:
         raise Http404
     content = (UI / "static" / name).read_bytes()

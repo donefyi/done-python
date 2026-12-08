@@ -71,8 +71,9 @@
         clearInterval(timer);
         document.getElementById('academy-quiz-panel').replaceWith(panel);
         if(result.passed){
-          document.getElementById('academy-session-completed').hidden = false;
-          const home = new DOMParser().parseFromString(result.home, 'text/html').getElementById('view-home');
+          const completed = document.getElementById('academy-session-completed');
+          if(completed) completed.hidden = false;
+          const home = result.home && new DOMParser().parseFromString(result.home, 'text/html').getElementById('view-home');
           if(home){
             home.hidden = true;
             document.getElementById('view-home')?.replaceWith(home);

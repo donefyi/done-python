@@ -322,7 +322,8 @@ def record_exam(user_id, track, session, bootcamp_id, program_id, passed, score,
     return None
 
 
-def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id):
+def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id, *, learner_id=None):
+    verification = learner_id is not None
     pool, limit, passing = definition
     try:
         signed_identity, ids, deadline = signing.loads(request.POST["token"], salt=QUIZ_SALT, max_age=86400)
@@ -373,21 +374,24 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
     score = math.ceil(points * 100 / scored_count) if scored_count else 100
     passed = points * 100 >= passing * scored_count
     _, _, state_model, program_field, _ = TRACKS[track]
+    user_id = learner_id if verification else request.user.pk
     now = timezone.now()
     with ExitStack() as cleanup:
         with transaction.atomic():
-            models.Users.objects.select_for_update().only("pk").get(pk=request.user.pk)
+            models.Users.objects.select_for_update().only("pk").get(pk=user_id)
             if session["key"] in EXAMS.get(track, {}):
                 existing = record_exam(request.user.pk, track, session, bootcamp_id, program_id, passed, score, now)
                 return existing or {"passed": passed, "score": score, "wrong": wrong}
-            state = state_model.objects.filter(user_id=request.user.pk, session_id=session["key"], **{
+            state = state_model.objects.filter(user_id=user_id, session_id=session["key"], **{
                 program_field: session["program_id"],
             }).order_by("-pk").first()
-            if state and state.success == 1 and state.flagit != 2:
+            if verification and (not state or state.success != 1 or state.flagit == 2 or state.reviewd not in (1, 2)):
+                return None
+            if state and state.success == 1 and state.flagit != 2 and (not verification or state.reviewd == 2):
                 return {"passed": True, "score": state.score, "wrong": []}
             if state is None:
                 state = state_model(
-                    user_id=request.user.pk, session_id=session["key"], attempts=0,
+                    user_id=user_id, session_id=session["key"], attempts=0,
                     success=0, start_date=int(now.timestamp()), score=0, reviewd=0,
                     flagit=0, retake=0, flagtime=0, pending=0, by_app=0,
                     userstamp="0", userstampr="0", **{program_field: session["program_id"]},
@@ -401,12 +405,14 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                 state.reviewd = 2 if track == "onboarding" else 1
                 if track == "onboarding":
                     state.verification_date = int(now.timestamp())
+                    if verification:
+                        state.verify_by = request.user.pk
                 state.flagit = state.retake = state.flagtime = 0
             state.save()
             history = models.SessionQuizHistory.objects.create(
-                user_id=request.user.pk, session_id=session["key"],
+                user_id=user_id, session_id=session["key"],
                 program_id=session["program_id"] if track != "orientation" else None,
-                session_type=track, quiz_type="normal", score=score,
+                session_type=track, quiz_type="regular" if verification else "normal", score=score,
                 status="completed" if passed else "failed", created=timezone.localdate(),
             )
             for question_id, upload, extension in uploads:
@@ -419,9 +425,9 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                     session_quiz_id=history.pk, question_id=question_id, answer_id="", answer_video=filename,
                 )
             if passed:
-                refresh_session_progress(request.user.pk, track, session, bootcamp_id, program_id, now)
+                refresh_session_progress(user_id, track, session, bootcamp_id, program_id, now)
                 models.UsersProgressCron.objects.create(
-                    user_id=request.user.pk, program_id=program_id, bootcamp_id=bootcamp_id,
+                    user_id=user_id, program_id=program_id, bootcamp_id=bootcamp_id,
                     location_id=location_id, status=0, type=track.upper(), created_at=now,
                 )
         cleanup.pop_all()

@@ -13,7 +13,10 @@
       <h2 class="qz-q">{{ session.title }}</h2>
       <p>{{ learner.first_name }} {{ learner.last_name }} · {{ location.name }}</p>
       {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-      {% if verified %}
+      {% if verification_quiz %}
+        {% include "accounts/academy/quiz_panel.html" %}
+        <script src="{% url 'done_ui_asset' 'session-quiz.js' %}" defer></script>
+      {% elif verified %}
         <p role="status">This session is already verified.</p>
       {% elif result %}
         <p role="status">{% if result.passed %}Verification complete.{% else %}Verification did not pass.{% endif %} Score: {{ result.score }}%.</p>

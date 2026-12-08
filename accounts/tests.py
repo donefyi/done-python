@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
@@ -28,11 +29,14 @@ class AcademyRenderingTests(SimpleTestCase):
                                   account_id=5, dep_id=4, first_name="Tess", last_name="Lee", username="tess")
         location = {"id": 11, "key": "10:11", "name": "North"}
         brand = {"id": 10, "locations": [location]}
-        row = {"key": "5", "title": "Meet your manager", "program_id": 101,
+        row = {"key": "5", "title": "Meet your manager", "program_id": 101, "brand_id": 10,
                "complete": True, "flagged": False, "pending_verification": True, "reviewed": 1,
                "content": SimpleNamespace(quiz=0, verification_type=1, video_link="lesson.mp4")}
         checklist = {**sequence([row], "onboarding"), "id": 101, "title": "First week",
                      "verified_count": 0}
+        learning = {"onboarding": [checklist], "orientation": {"id": 8}, "program": {"id": 9}}
+        pool = {1: {"id": 1, "text": "Choose one", "multiple": False, "choices": [{"id": "10", "text": "Yes"}],
+                    "correct": {"10"}, "seconds": 30}}
         factory = RequestFactory()
         request = factory.get(reverse("done_ui_orientation"), {"track": "onboarding"})
         request.user, request.session = learner, {}
@@ -40,11 +44,18 @@ class AcademyRenderingTests(SimpleTestCase):
             patch("accounts.done_ui.assigned_brands", return_value=[brand]),
             patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
             patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
-            patch("accounts.done_ui.load_onboarding", return_value={"onboarding": [checklist]}),
+            patch("accounts.done_ui.load_onboarding", return_value=learning),
             patch("accounts.done_ui.player_content", return_value={"live_verification": False, "has_quiz": True}),
             patch("accounts.done_ui.Accounts.objects.filter"),
             patch("accounts.done_ui.Users.objects.filter") as find_learner,
             patch("accounts.done_ui.OnboardingQuestions.objects.filter") as find_questions,
+            patch("accounts.academy_quiz.quiz_definition", return_value=(pool, 7, 70)),
+            patch("accounts.academy_quiz.transaction.atomic", return_value=nullcontext()),
+            patch("accounts.academy_quiz.models.Users.objects.select_for_update"),
+            patch("accounts.academy_quiz.models.UsersOnboardingSessionsState.objects.filter") as states,
+            patch("accounts.academy_quiz.models.SessionQuizHistory.objects.create") as history,
+            patch("accounts.academy_quiz.models.UsersProgressCron.objects.create"),
+            patch("accounts.academy_quiz.refresh_session_progress") as refresh,
         ):
             page = orientation(request).content.decode()
             self.assertTrue(row["qr_image"].endswith("/qr.svg"))
@@ -61,8 +72,21 @@ class AcademyRenderingTests(SimpleTestCase):
             find_learner.return_value.first.return_value = learner
             find_questions.return_value.exists.return_value = True
             scan = verify_session(request, token)
-            self.assertEqual(scan.status_code, 302)
-            self.assertEqual(scan.url, "https://done.fyi/app/programs/verification/42/5/101/onboarding")
+            self.assertContains(scan, "Verification quiz")
+            self.assertContains(scan, 'action="' + request.path + '"')
+            self.assertContains(scan, "Choose one")
+            _, attempt, _ = start_quiz((pool, 7, 70), ["onboarding-verification", reviewer.pk, token])
+            request = factory.post(request.path, {"token": attempt, "question-1": "10"},
+                                   HTTP_ACCEPT="application/json")
+            request.user = reviewer
+            state = states.return_value.order_by.return_value.first.return_value
+            state.success, state.flagit, state.reviewd, state.attempts = 1, 0, 1, 1
+            submit = verify_session(request, token)
+            self.assertContains(submit, "You passed.")
+            states.assert_called_once_with(user_id=42, session_id="5", program_id=101)
+            self.assertEqual((state.reviewd, state.verify_by), (2, reviewer.pk))
+            self.assertEqual(history.call_args.kwargs["user_id"], learner.pk)
+            self.assertEqual(refresh.call_args.args[0], learner.pk)
         self.assertIn("Training / Orientation", page)
         self.assertIn("card program-card", page)
         self.assertIn("First week", page)
