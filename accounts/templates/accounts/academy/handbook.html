@@ -5,7 +5,7 @@
     {% if media_url %}
       <div class="head-actions">
         <a class="head-btn" href="{{ download_url }}">↓ Download{% if scanned_page %} page{% endif %}</a>
-        <button class="head-btn" type="button" onclick="document.getElementById('academy-handbook-reader').requestFullscreen()">⛶ Fullscreen</button>
+        <button class="head-btn" type="button" data-handbook-fullscreen>⛶ Fullscreen</button>
       </div>
     {% endif %}
   </div>
@@ -15,14 +15,14 @@
       <div class="viewer-col">
         <div class="viewer-frame" id="academy-handbook-reader">
           {% if scanned_page %}
-            <img class="handbook-page-image" src="{{ media_url }}" alt="{{ document.title }} page {{ page_number }}">
+            <div class="handbook-sheet" data-handbook-sheet><img class="handbook-page-image" src="{{ media_url }}" alt="{{ document.title }} page {{ page_number }}"></div>
             <nav class="thumb-strip" aria-label="Handbook pages">
               {% for link in page_links %}
                 <a class="thumb{% if link.page.pk == scanned_page.pk %} active{% endif %}" href="{{ link.url }}"{% if link.page.pk == scanned_page.pk %} aria-current="page"{% endif %} aria-label="Page {{ forloop.counter }}"><span>{{ forloop.counter }}</span></a>
               {% endfor %}
             </nav>
           {% elif media_url %}
-            <iframe class="handbook-pdf" src="{{ media_url }}" title="{{ document.title|default:'Handbook' }}"></iframe>
+            <div class="handbook-sheet"><iframe class="handbook-pdf" src="{{ media_url }}" title="{{ document.title|default:'Handbook' }}"></iframe></div>
           {% else %}
             <p>This document has no available pages.</p>
           {% endif %}
@@ -30,11 +30,24 @@
         {% if media_url %}
           <nav class="toolbar" aria-label="Document controls">
             {% if page_links %}
-              {% if previous_page %}<a class="tb-btn" href="{{ previous_page }}" aria-label="Previous page">◀</a>{% endif %}
-              <span class="tb-page">Page {{ page_number }} of {{ page_links|length }}</span>
-              {% if next_page %}<a class="tb-btn" href="{{ next_page }}" aria-label="Next page">▶</a>{% endif %}
+              <div class="tb-group">
+                {% if previous_page %}<a class="tb-btn" href="{{ previous_page }}" aria-label="Previous page">◀</a>{% else %}<button class="tb-btn" type="button" aria-label="Previous page" disabled>◀</button>{% endif %}
+                <span class="tb-page">Page {{ page_number }} of {{ page_links|length }}</span>
+                {% if next_page %}<a class="tb-btn" href="{{ next_page }}" aria-label="Next page">▶</a>{% else %}<button class="tb-btn" type="button" aria-label="Next page" disabled>▶</button>{% endif %}
+              </div>
+              <span class="tb-divider" aria-hidden="true"></span>
+              <div class="tb-group">
+                <button class="tb-btn" type="button" data-handbook-zoom="-10" aria-label="Zoom out">−</button>
+                <output class="tb-zoom" data-handbook-scale>100%</output>
+                <button class="tb-btn" type="button" data-handbook-zoom="10" aria-label="Zoom in">+</button>
+              </div>
+              <span class="tb-divider" aria-hidden="true"></span>
             {% endif %}
-            <a class="tb-btn" href="{{ media_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open document in a new tab">↗</a>
+            <div class="tb-group">
+              <a class="tb-btn" href="{{ download_url }}" aria-label="Download">↓</a>
+              <button class="tb-btn" type="button" data-handbook-fullscreen aria-label="Fullscreen">⛶</button>
+              {% if not scanned_page %}<a class="tb-btn" href="{{ media_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open document in a new tab">↗</a>{% endif %}
+            </div>
           </nav>
         {% endif %}
         {% if accepted %}
@@ -45,11 +58,15 @@
             <form class="card accept-bar" method="post" action="{{ document_url }}">
               {% csrf_token %}
               <label class="accept-left"><input type="checkbox" name="confirm" value="yes" required> I have read and accept this document</label>
-              <button class="accept-btn" type="submit" name="action" value="accept">Read &amp; accept</button>
+              <button class="accept-btn" type="submit" name="action" value="accept">Accept &amp; Continue</button>
             </form>
           {% else %}
+            <form class="card accept-bar" data-handbook-accept>
+              <label class="accept-left"><input type="checkbox" required><strong>I have read and accept the Employee Handbook</strong></label>
+              <button class="accept-btn" type="submit">Accept &amp; Continue</button>
+            </form>
             <details class="card handbook-acceptance"{% if reviewed %} open{% endif %}>
-              <summary class="accept-bar"><strong>Read &amp; accept</strong><span class="accept-btn">Review confirmations</span></summary>
+              <summary class="accept-bar"><strong>Handbook confirmations</strong></summary>
               <form method="post" action="{{ document_url }}">
                 {% csrf_token %}
                 {% for key, label, saved in acceptance_questions %}
@@ -67,21 +84,48 @@
       </div>
       <aside class="side">
         <section class="card doc-info">
-          <div class="row"><span class="doc-icon">{% if scanned_page %}IMG{% else %}DOC{% endif %}</span><div><b>{{ document.title|default:"Handbook document" }}</b><span class="meta">{{ document.created_at|date:"M j, Y" }}</span></div></div>
-          {% if page_links %}<div class="doc-facts"><div><b>{{ page_links|length }}</b><span>Pages</span></div></div>{% endif %}
+          <div class="row"><span class="doc-icon">{% if scanned_page %}IMG{% else %}PDF{% endif %}</span><div><b>{{ document.title|default:"Handbook document" }}</b>{% if document.file_name %}<span class="meta">{{ document.file_name }}</span>{% endif %}</div></div>
+          <div class="doc-facts">
+            {% if page_links %}<div><b>{{ page_links|length }}</b><span>Pages</span></div>{% endif %}
+            {% if document.created_at %}<div><b>{{ document.created_at|date:"M Y" }}</b><span>Added</span></div>{% endif %}
+          </div>
         </section>
         <section class="card progress-card">
           <h5>Your reading progress</h5>
-          <div class="progress-row"><span>Documents accepted</span><b>{{ accepted_count }} / {{ document_count }}</b></div>
-          <progress value="{{ accepted_count }}" max="{{ document_count }}" aria-label="Documents accepted"></progress>
+          {% if page_links %}
+            <div class="progress-row"><span>Pages viewed this session</span><b>{{ pages_viewed }} / {{ page_links|length }}</b></div>
+            <progress value="{{ pages_viewed }}" max="{{ page_links|length }}" aria-label="Pages viewed this session"></progress>
+          {% else %}
+            <div class="progress-row"><span>Documents accepted</span><b>{{ accepted_count }} / {{ document_count }}</b></div>
+            <progress value="{{ accepted_count }}" max="{{ document_count }}" aria-label="Documents accepted"></progress>
+          {% endif %}
         </section>
+        <nav class="card toc-card" aria-label="Important documents">
+          <h5>Important documents</h5>
+          {% for entry in documents %}
+            {% if entry.type == "document" %}
+              <a class="hb-fe-doc-row" href="{{ entry.url }}"{% if entry.pk == document.pk %} aria-current="page"{% endif %}>
+                <span class="hb-fe-doc-ic" aria-hidden="true">📄</span><b>{{ entry.title|default:"Handbook document" }}</b>
+                {% if entry.accepted %}<span aria-label="Accepted">✓</span>{% endif %}
+              </a>
+            {% endif %}
+          {% endfor %}
+        </nav>
         <nav class="card toc-card" aria-label="Handbook documents">
-          <h5>Contents &amp; important documents</h5>
+          <h5>Contents</h5>
           <div class="toc-list">
             {% for entry in documents %}
+              {% if entry.type != "document" %}
               <div class="toc-row{% if entry.pk == document.pk %} active{% endif %}">
                 <a href="{{ entry.url }}"{% if entry.pk == document.pk %} aria-current="page"{% endif %}>{{ entry.title|default:"Handbook document" }}</a>
                 {% if entry.accepted %}<span class="pg" aria-label="Accepted">✓</span>{% endif %}
+              </div>
+              {% endif %}
+            {% endfor %}
+            {% for link in page_links %}
+              <div class="toc-row{% if link.page.pk == scanned_page.pk %} active{% endif %}">
+                <a href="{{ link.url }}"{% if link.page.pk == scanned_page.pk %} aria-current="page"{% endif %}>Page {{ forloop.counter }}</a>
+                <span class="pg">pg {{ forloop.counter }}</span>
               </div>
             {% endfor %}
           </div>

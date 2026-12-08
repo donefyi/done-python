@@ -199,12 +199,22 @@ def employee_handbook(request):
         page_links = [{"page": entry, "url": academy_handbook.handbook_url(file=document.pk, page=entry.pk)}
                       for entry in pages]
         index = pages.index(current) if current else 0
+        pages_viewed = 0
+        if current:
+            progress_key = f"{selection}:{document.pk}"
+            reading = request.session.get("academy_handbook_pages", {})
+            viewed = set(reading.get(progress_key, [])) & {entry.pk for entry in pages}
+            viewed.add(current.pk)
+            reading[progress_key] = sorted(viewed)
+            request.session["academy_handbook_pages"] = reading
+            pages_viewed = len(viewed)
         media_params = {"file": document.pk, **({"page": current.pk} if current else {})}
         context.update(
             document_url=academy_handbook.handbook_url(file=document.pk),
             media_url=academy_handbook.handbook_url(**media_params, media="open") if current or document.file_name else "",
             download_url=academy_handbook.handbook_url(**media_params, media="download"),
             scanned_page=current, page_links=page_links, page_number=index + 1,
+            pages_viewed=pages_viewed,
             previous_page=page_links[index - 1]["url"] if index else "",
             next_page=page_links[index + 1]["url"] if index + 1 < len(page_links) else "",
             accepted=document.pk in accepted_ids, accepted_count=len(accepted_ids), document_count=len(documents),
