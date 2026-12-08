@@ -11,7 +11,7 @@ from qrcode.image.svg import SvgPathFillImage
 
 from legacydb import models
 
-from .academy_quiz import TRACKS, refresh_session_progress
+from .academy_quiz import TRACKS, new_session_state, refresh_session_progress
 
 
 SALT = "academy-live-verification"
@@ -62,12 +62,10 @@ def complete_live_session(user_id, track, session, learning):
         return
     now = timezone.now()
     if state is None:
-        _, _, model, field, _ = TRACKS[track]
-        state = model(
-            user_id=user_id, session_id=session["key"], start_date=int(now.timestamp()),
-            attempts=0, by_app=0, userstamp="0", userstampr="0", **{field: session["program_id"]},
-        )
+        state = new_session_state(track, user_id, session, now)
     state.success = 1
+    if track == "advance":
+        state.status = 1
     state.end_date = int(now.timestamp())
     state.reviewd = 1
     state.score = 100

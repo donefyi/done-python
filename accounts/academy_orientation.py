@@ -16,14 +16,17 @@ LEGACY_ORIENTATION_URL = "https://done.fyi/app/orientation"
 VIDEO_EXTENSIONS = (".mp4", ".webm", ".ogg")
 
 
-def session_rows(user, location_id, track, program_id, links, content, states, program_field):
+def session_rows(user, location_id, track, program_id, links, content, states, program_field, *, approved_only=True):
     available = models.AssignSessionsByLocations.objects.filter(
         location_id=location_id, type=track,
     ).values("session_id")
     session_ids = list(dict.fromkeys(links.objects.filter(
         sess_id__in=available, **{program_field: program_id},
     ).order_by("rank", "pk").values_list("sess_id", flat=True)))
-    sessions = content.objects.filter(pk__in=session_ids, deleted=0, admin_verify=1).in_bulk()
+    sessions = content.objects.filter(pk__in=session_ids, deleted=0)
+    if approved_only:
+        sessions = sessions.filter(admin_verify=1)
+    sessions = sessions.in_bulk()
     progress = {}
     for state in states.objects.filter(
         user_id=user.pk, session_id__in=sessions, **{program_field: program_id},

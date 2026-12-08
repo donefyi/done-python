@@ -18,7 +18,7 @@ from legacydb.models import Accounts, OnboardingQuestions, Users
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
-from . import academy_menu, academy_quiz, academy_verification
+from . import academy_advanced, academy_menu, academy_quiz, academy_verification
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -139,8 +139,8 @@ def menu(request):
 
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
-def orientation(request):
-    if request.GET.get("track") == "menu":
+def orientation(request, advanced=False):
+    if not advanced and request.GET.get("track") == "menu":
         query = request.GET.copy()
         del query["track"]
         url = academy_menu.menu_url()
@@ -154,8 +154,8 @@ def orientation(request):
         return redirect(reverse("done_ui") + "#brand")
 
     brand, location = choices[selection]
-    track_key = request.GET.get("track", "orientation")
-    if track_key not in {"orientation", "program", "onboarding"}:
+    track_key = "advance" if advanced else request.GET.get("track", "orientation")
+    if not advanced and track_key not in {"orientation", "program", "onboarding"}:
         raise Http404
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     if any(course["key"] in REQUIRED and course["count_status"] != "done" for course in dashboard["courses"]):
@@ -165,6 +165,13 @@ def orientation(request):
     checklist_id = request.GET.get("checklist")
 
     def learning_page():
+        if advanced:
+            data = academy_advanced.load_advanced(request.user, brand["id"], location["id"])
+            program = request.GET.get("program")
+            track = next((row for row in data["advanced"] if str(row["id"]) == program), None)
+            if program is not None and track is None:
+                raise Http404
+            return data, track
         if track_key != "onboarding":
             data = load_learning(request.user, brand["id"], location["id"])
             return data, data.get(track_key)
@@ -182,6 +189,7 @@ def orientation(request):
     media = {}
     quiz = {}
     live = {}
+    note = None
     exam = False
     quiz_page = request.GET.get("quiz") == "1"
     quiz_ajax = request.method == "POST" and quiz_page and request.headers.get("Accept") == "application/json"
@@ -191,6 +199,12 @@ def orientation(request):
             raise Http404
         if session["locked"]:
             return HttpResponseForbidden("Complete the earlier or flagged session first.")
+        if advanced and request.method == "POST" and request.POST.get("action") == "save-note":
+            description = request.POST.get("description", "").strip()
+            if len(description) > 10000:
+                return HttpResponseForbidden("Notes must be 10,000 characters or fewer.")
+            academy_advanced.save_note(request.user.pk, session, description)
+            return redirect(session["url"] + "#advanced-notes")
         exam = session["key"] in academy_quiz.EXAMS.get(track_key, {})
         quiz_page = quiz_page or exam
         media = player_content(session)
@@ -289,15 +303,23 @@ def orientation(request):
                     token = academy_verification.verification_token(request.user.pk, selection, track_key, row)
                     row["qr_image"] = reverse("done_ui_verify_qr", args=[token])
 
+    if advanced and session and not quiz_page:
+        note = academy_advanced.notes_for(request.user.pk, session).first()
+    landing_url = reverse("done_ui_orientation") + f"?track={track_key}"
+    if advanced:
+        landing_url = track["url"] if track else academy_advanced.advanced_url()
+    elif track_key == "onboarding" and track:
+        landing_url += f"&checklist={track['id']}"
     response = render_academy(
         request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
         track=track, track_key=track_key, session=session, media=media, quiz=quiz, live=live,
-        quiz_page=quiz_page, quiz_ajax=quiz_ajax, exam=exam,
+        quiz_page=quiz_page, quiz_ajax=quiz_ajax, exam=exam, note=note,
         player_origin=f"{request.scheme}://{request.get_host()}" if media.get("youtube") else "",
-        legacy_orientation_url="https://done.fyi/app/onboarding/program" if track_key == "onboarding" else LEGACY_ORIENTATION_URL,
-        landing_url=reverse("done_ui_orientation") + f"?track={track_key}" + (
-            f"&checklist={track['id']}" if track_key == "onboarding" and track else ""
-        ),
+        legacy_orientation_url={
+            "onboarding": "https://done.fyi/app/onboarding/program",
+            "advance": "https://done.fyi/app/advance",
+        }.get(track_key, LEGACY_ORIENTATION_URL),
+        landing_url=landing_url,
     )
     if media.get("youtube") or any(question.get("youtube") for question in quiz.get("questions", [])):
         response["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -373,6 +395,9 @@ def verify_session(request, token):
     if track_key == "onboarding":
         learning = load_onboarding(learner, brand["id"])
         track = next((item for item in learning["onboarding"] if item["id"] == course_id), {})
+    elif track_key == "advance":
+        learning = academy_advanced.load_advanced(learner, brand["id"], location["id"])
+        track = next((item for item in learning["advanced"] if item["id"] == course_id), {})
     else:
         learning = load_learning(learner, brand["id"], location["id"])
         track = learning.get(track_key) or {}

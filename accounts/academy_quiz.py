@@ -29,6 +29,8 @@ TRACKS = {
                 models.UsersProgramsSessionsState, "program_id", "prog_session"),
     "onboarding": (models.OnboardingQuestions, models.OnboardingQuestionsAnswers,
                    models.UsersOnboardingSessionsState, "program_id", ""),
+    "advance": (models.BootcampQuestionsAdv, models.BootcampQuestionsAnswersAdv,
+                models.AdvanceProgress, "bootcamp_id", "adv_session"),
 }
 EXAMS = {
     "orientation": {"ex1": models.UsersBootcampsEx1, "ex2": models.UsersBootcampsEx2},
@@ -290,8 +292,24 @@ def refresh_onboarding_progress(user_id, program_id, brand_id, now):
 def refresh_session_progress(user_id, track, session, bootcamp_id, program_id, now):
     if track == "onboarding":
         refresh_onboarding_progress(user_id, program_id, session["brand_id"], now)
+    elif track == "advance":
+        models.UsersProgressCron.objects.create(
+            user_id=user_id, program_id=program_id, bootcamp_id=bootcamp_id,
+            location_id=session["location_id"], status=0, type="ADVANCED", created_at=now,
+        )
     else:
         refresh_progress(user_id, track, bootcamp_id, program_id, now)
+
+
+def new_session_state(track, user_id, session, now):
+    _, _, model, field, _ = TRACKS[track]
+    dates = {"created": now, "status": 0} if track == "advance" else {
+        "start_date": int(now.timestamp()), "userstamp": "0", "userstampr": "0",
+    }
+    return model(
+        user_id=user_id, session_id=session["key"], attempts=0, by_app=0,
+        **{field: session["program_id"]}, **dates,
+    )
 
 
 def record_exam(user_id, track, session, bootcamp_id, program_id, passed, score, now):
@@ -407,16 +425,14 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
             if state and state.success == 1 and state.flagit != 2 and (not verification or state.reviewd == 2):
                 return {"passed": True, "score": state.score, "wrong": []}
             if state is None:
-                state = state_model(
-                    user_id=user_id, session_id=session["key"], attempts=0,
-                    success=0, start_date=int(now.timestamp()), score=0, reviewd=0,
-                    flagit=0, retake=0, flagtime=0, pending=0, by_app=0,
-                    userstamp="0", userstampr="0", **{program_field: session["program_id"]},
-                )
+                state = new_session_state(track, user_id, session, now)
+                state.success = state.score = state.reviewd = state.flagit = state.retake = state.flagtime = 0
             state.attempts += 1
             state.pending = int(not passed)
             if passed:
                 state.success = 1
+                if track == "advance":
+                    state.status = 1
                 state.score = score
                 state.end_date = int(now.timestamp())
                 state.reviewd = 2 if track == "onboarding" else 1
@@ -443,9 +459,10 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
                 )
             if passed:
                 refresh_session_progress(user_id, track, session, bootcamp_id, program_id, now)
-                models.UsersProgressCron.objects.create(
-                    user_id=user_id, program_id=program_id, bootcamp_id=bootcamp_id,
-                    location_id=location_id, status=0, type=track.upper(), created_at=now,
-                )
+                if track != "advance":
+                    models.UsersProgressCron.objects.create(
+                        user_id=user_id, program_id=program_id, bootcamp_id=bootcamp_id,
+                        location_id=location_id, status=0, type=track.upper(), created_at=now,
+                    )
         cleanup.pop_all()
     return {"passed": passed, "score": score, "wrong": wrong}

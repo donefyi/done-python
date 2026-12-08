@@ -1,6 +1,6 @@
 <form id="done-logout" method="post" action="{% url 'superadmin_logout' %}"
       data-user-id="{{ request.user.pk }}" data-location-key="{{ selection|default_if_none:'' }}"
-      data-orientation-url="{% url 'done_ui_orientation' %}" data-menu-url="{% url 'done_ui_menu' %}"
+      data-orientation-url="{% url 'done_ui_orientation' %}" data-menu-url="{% url 'done_ui_menu' %}" data-advanced-url="{% url 'done_ui_advanced' %}"
       data-start-view="{% if orientation_page %}orientation{% endif %}" hidden>
   {% csrf_token %}
 </form>

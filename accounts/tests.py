@@ -25,6 +25,38 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_advanced_program_route_opens_assigned_sessions_and_rejects_other_programs(self):
+        user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
+                               first_name="Tess", last_name="Lee", username="tess")
+        path = reverse("done_ui_advanced")
+        program_url = path + "?program=5"
+        session = {"key": "8", "title": "Opening duties", "program_id": 5, "locked": False,
+                   "complete": True, "url": program_url + "&session=8",
+                   "content": SimpleNamespace(times="5", verification_type=1)}
+        program = {"id": 5, "name": "Concierge", "title": "Concierge", "url": program_url,
+                   "rows": [session], "progress": 100, "complete": 1}
+        learning = {"advanced": [program], "average_progress": 100, "completed_programs": 1}
+        brand = {"id": 10, "locations": [{"id": 11, "key": "10:11", "name": "North"}]}
+        factory = RequestFactory()
+        route = resolve(path)
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": brand["locations"][0]}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.academy_advanced.load_advanced", return_value=learning),
+        ):
+            request = factory.get(path)
+            request.user, request.session = user, {}
+            overview = route.func(request, **route.kwargs)
+            self.assertContains(overview, f'href="{program_url}"')
+            request = factory.get(program_url)
+            request.user, request.session = user, {}
+            self.assertContains(route.func(request, **route.kwargs), "Opening duties")
+            request = factory.get(path, {"program": "99", "session": "8"})
+            request.user, request.session = user, {}
+            with self.assertRaises(Http404):
+                route.func(request, **route.kwargs)
+
     def test_product_detail_renders_inline_players(self):
         context = {
             "menu": SimpleNamespace(pk=5),

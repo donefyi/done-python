@@ -21,6 +21,10 @@ window.Home = (function(){
 
   function openCourse(button){
     const {view, tab, courseKey} = button.dataset;
+    if(courseKey === 'advance'){
+      window.location.assign(document.getElementById('done-logout').dataset.advancedUrl);
+      return;
+    }
     if(courseKey === 'product'){
       window.location.assign(document.getElementById('done-logout').dataset.menuUrl);
       return;
