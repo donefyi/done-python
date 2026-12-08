@@ -40,8 +40,8 @@
             <div class="sect-row">
               <h3>Select product section</h3>
               <form method="get" action="{% url 'done_ui_menu' %}" class="mn-search-box">
-                <input type="hidden" name="menu" value="{{ menu.pk }}">
-                <input type="hidden" name="section" value="{{ section.pk }}">
+                <input type="hidden" name="menu" value="{{ menu_token }}">
+                <input type="hidden" name="section" value="{{ section_token }}">
                 <input type="search" name="q" value="{{ query }}" placeholder="Search for any item…" aria-label="Search this menu">
                 <button class="sbtn" type="submit" aria-label="Search">🔍</button>
               </form>

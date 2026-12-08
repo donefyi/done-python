@@ -12,11 +12,12 @@ from django.utils.html import strip_tags
 from legacydb import models
 
 from .academy_orientation import session_rows
+from .academy_url_ids import encode_id
 
 
 def advanced_url(**params):
     url = reverse("done_ui_advanced")
-    return f"{url}?{urlencode(params)}" if params else url
+    return f"{url}?{urlencode({kind: encode_id(kind, value) for kind, value in params.items()})}" if params else url
 
 
 def duration_minutes(rows):

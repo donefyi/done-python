@@ -2,7 +2,7 @@
 
 import re
 from datetime import datetime, timedelta, timezone as utc
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from django.core.files.storage import default_storage
 from django.urls import reverse
@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 
 from legacydb import models
+from .academy_url_ids import encode_id
 
 
 LEGACY_ORIENTATION_URL = "https://done.fyi/app/orientation"
@@ -56,9 +57,11 @@ def sequence(rows, track):
     blocked = False
     for row in rows:
         row["locked"] = track != "onboarding" and not row["flagged"] and (flagged or blocked)
-        row["url"] = reverse("done_ui_orientation") + f"?track={track}&session={row['key']}"
+        key = row["key"]
+        params = {"track": track, "session": key if key in {"ex1", "ex2"} else encode_id("session", key, track)}
         if track == "onboarding":
-            row["url"] += f"&checklist={row['program_id']}"
+            params["checklist"] = encode_id("checklist", row["program_id"], track)
+        row["url"] = reverse("done_ui_orientation") + "?" + urlencode(params)
         if not row["complete"]:
             blocked = True
     complete = sum(row["complete"] for row in rows)

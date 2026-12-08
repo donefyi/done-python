@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
@@ -14,6 +15,8 @@ from legacydb.models import UsersProgramsSessionsState
 
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
+from .academy_advanced import advanced_url
+from .academy_url_ids import decode_id, encode_id
 from .academy_menu import menu_context
 from .academy_orientation import sequence, video_url
 from .academy_quiz import (
@@ -29,9 +32,10 @@ class AcademyRenderingTests(SimpleTestCase):
         user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
                                first_name="Tess", last_name="Lee", username="tess")
         path = reverse("done_ui_advanced")
-        program_url = path + "?program=5"
+        program_url = advanced_url(program=5)
+        session_url = advanced_url(program=5, session=8)
         session = {"key": "8", "title": "Opening duties", "program_id": 5, "locked": False,
-                   "complete": True, "url": program_url + "&session=8",
+                   "complete": True, "url": session_url,
                    "content": SimpleNamespace(times="5", verification_type=1)}
         program = {"id": 5, "name": "Concierge", "title": "Concierge", "url": program_url,
                    "rows": [session], "progress": 100, "complete": 1}
@@ -52,10 +56,21 @@ class AcademyRenderingTests(SimpleTestCase):
             request = factory.get(program_url)
             request.user, request.session = user, {}
             self.assertContains(route.func(request, **route.kwargs), "Opening duties")
+            request = factory.get(path, {"program": "5", "session": "8"})
+            request.user, request.session = user, {}
+            self.assertEqual(route.func(request, **route.kwargs).url, session_url)
             request = factory.get(path, {"program": "99", "session": "8"})
             request.user, request.session = user, {}
             with self.assertRaises(Http404):
                 route.func(request, **route.kwargs)
+
+    def test_advanced_url_tokens_are_signed_and_scoped_by_id_kind(self):
+        token = encode_id("session", 8)
+        self.assertEqual(decode_id("session", token), "8")
+        with self.assertRaises(Http404):
+            decode_id("program", token)
+        with self.assertRaises(Http404):
+            decode_id("session", token + "x")
 
     def test_product_detail_renders_inline_players(self):
         context = {
@@ -94,7 +109,10 @@ class AcademyRenderingTests(SimpleTestCase):
             questions.return_value.count.return_value = 0
             page = menu_context(request, {"id": 10}, {"id": 12})
             self.assertEqual([row["item"] for row in page["items"]], [product])
-            self.assertIn("section=8&item=11", page["items"][0]["url"])
+            params = parse_qs(urlsplit(page["items"][0]["url"]).query)
+            self.assertNotEqual(params["item"], ["11"])
+            self.assertEqual(decode_id("section", params["section"][0], "menu"), "8")
+            self.assertEqual(decode_id("item", params["item"][0], "menu"), "11")
             self.assertTrue(page["items"][0]["url"].startswith(menu_path + "?"))
             self.assertNotIn("track=menu", page["items"][0]["url"])
             html = render_to_string("accounts/academy/orientation.html", {**page, "orientation_page": True})
@@ -185,7 +203,7 @@ class AcademyRenderingTests(SimpleTestCase):
         self.assertIn("Pending verification", page)
         self.assertIn("Show QR", page)
         self.assertIn("show_qr=1#verification-qr", page)
-        self.assertIn("session=5&amp;checklist=101", page)
+        self.assertIn(row["url"].replace("&", "&amp;"), page)
         self.assertIn('value="0" max="1"', page)
         self.assertNotIn("academy-orient-list", page)
 
@@ -194,8 +212,11 @@ class AcademyRenderingTests(SimpleTestCase):
                 for checklist in (101, 102)]
         track = sequence(rows, "onboarding")
         self.assertFalse(any(row["locked"] for row in track["rows"]))
-        self.assertTrue(track["rows"][0]["url"].endswith("&checklist=101"))
-        self.assertTrue(track["rows"][1]["url"].endswith("&checklist=102"))
+        for row, checklist in zip(track["rows"], (101, 102)):
+            params = parse_qs(urlsplit(row["url"]).query)
+            self.assertNotEqual(params["session"][0], "5")
+            self.assertEqual(decode_id("session", params["session"][0], "onboarding"), "5")
+            self.assertEqual(decode_id("checklist", params["checklist"][0], "onboarding"), str(checklist))
 
     def test_new_induction_state_uses_the_legacy_normal_session_default(self):
         self.assertEqual(UsersProgramsSessionsState().is_from_post, 0)

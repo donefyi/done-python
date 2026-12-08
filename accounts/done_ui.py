@@ -3,6 +3,7 @@
 import re
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -19,6 +20,7 @@ from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
 from . import academy_advanced, academy_menu, academy_quiz, academy_verification
+from .academy_url_ids import decode_id, encode_id
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -162,12 +164,12 @@ def orientation(request, advanced=False):
         if "session" in request.GET:
             return HttpResponseForbidden("Complete the required courses before opening this session.")
         return redirect(reverse("done_ui") + "#home")
-    checklist_id = request.GET.get("checklist")
+    checklist_id = decode_id("checklist", request.GET.get("checklist"), track_key) if track_key == "onboarding" else None
 
     def learning_page():
         if advanced:
             data = academy_advanced.load_advanced(request.user, brand["id"], location["id"])
-            program = request.GET.get("program")
+            program = decode_id("program", request.GET.get("program"))
             track = next((row for row in data["advanced"] if str(row["id"]) == program), None)
             if program is not None and track is None:
                 raise Http404
@@ -194,11 +196,24 @@ def orientation(request, advanced=False):
     quiz_page = request.GET.get("quiz") == "1"
     quiz_ajax = request.method == "POST" and quiz_page and request.headers.get("Accept") == "application/json"
     if "session" in request.GET:
-        session = next((row for row in (track or {}).get("rows", []) if row["key"] == request.GET["session"]), None)
+        session_key = request.GET["session"]
+        if session_key not in academy_quiz.EXAMS.get(track_key, {}):
+            session_key = decode_id("session", session_key, "advanced" if advanced else track_key)
+        session = next((row for row in (track or {}).get("rows", []) if row["key"] == session_key), None)
         if session is None:
             raise Http404
         if session["locked"]:
             return HttpResponseForbidden("Complete the earlier or flagged session first.")
+    if advanced and track and request.method in {"GET", "HEAD"}:
+        raw_ids = {"program": track["id"]}
+        if session:
+            raw_ids["session"] = session["key"]
+        if any(request.GET.get(kind) == str(value) for kind, value in raw_ids.items()):
+            query = request.GET.copy()
+            for kind, value in raw_ids.items():
+                query[kind] = encode_id(kind, value)
+            return redirect(f"{academy_advanced.advanced_url()}?{query.urlencode()}")
+    if session:
         if advanced and request.method == "POST" and request.POST.get("action") == "save-note":
             description = request.POST.get("description", "").strip()
             if len(description) > 10000:
@@ -309,7 +324,7 @@ def orientation(request, advanced=False):
     if advanced:
         landing_url = track["url"] if track else academy_advanced.advanced_url()
     elif track_key == "onboarding" and track:
-        landing_url += f"&checklist={track['id']}"
+        landing_url += "&" + urlencode({"checklist": encode_id("checklist", track["id"], track_key)})
     response = render_academy(
         request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
         track=track, track_key=track_key, session=session, media=media, quiz=quiz, live=live,
