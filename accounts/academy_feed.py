@@ -241,7 +241,9 @@ def feed_page(account_id, scope, before, post_id, tab, sessions, products=None):
     by_post = defaultdict(list)
     replies = defaultdict(list)
     for comment in comments:
-        entry = {"author": names.get(comment.user_id, "Former team member"), "text": comment.comment,
+        author = names.get(comment.user_id, "Former team member")
+        entry = {"author": author, "text": comment.comment,
+                 "initials": "".join(word[0] for word in author.split()[:2]).upper(),
                  "token": encode_id("comment", comment.pk, SCOPE), "date": comment.created_at,
                  "reactions": comment_reactions.get(comment.pk, 0)}
         if comment.parent_id:

@@ -43,8 +43,13 @@
   </div>
   {% for comment in post.comments %}
     <div class="feed-thread">
-      <b>{{ comment.author }}</b> <small>{{ comment.date|date:"M j" }}</small>
-      <p>{{ comment.text|linebreaksbr }}</p>
+      <span class="feed-thread-avatar" aria-hidden="true">{{ comment.initials }}</span>
+      <div class="feed-thread-content">
+      <div class="feed-comment-bubble">
+        <div class="feed-comment-meta"><b>{{ comment.author }}</b><time datetime="{{ comment.date|date:'c' }}">{{ comment.date|date:"M j" }}</time></div>
+        <p>{{ comment.text|linebreaksbr }}</p>
+      </div>
+      <div class="feed-comment-actions">
       {% if post.can_like %}
         <details class="feed-reaction-menu"><summary>React{% if comment.reactions %} · {{ comment.reactions }}{% endif %}</summary>
           <form method="post" action="{% url 'done_ui_feed' %}">
@@ -55,9 +60,8 @@
           </form>
         </details>
       {% endif %}
-      {% for reply in comment.replies %}<div class="feed-reply"><b>{{ reply.author }}</b><p>{{ reply.text|linebreaksbr }}</p></div>{% endfor %}
       {% if post.can_comment %}
-        <details><summary>Reply</summary>
+        <details class="feed-reply-menu"><summary>Reply</summary>
           <form class="comment-row" method="post" action="{% url 'done_ui_feed' %}">
             {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}"><input type="hidden" name="parent" value="{{ comment.token }}">
             {% if feed_detail %}<input type="hidden" name="detail" value="1">{% endif %}
@@ -66,10 +70,25 @@
           </form>
         </details>
       {% endif %}
+      </div>
+      {% if comment.replies %}
+        <div class="feed-replies">
+          {% for reply in comment.replies %}
+            <div class="feed-reply">
+              <span class="feed-thread-avatar" aria-hidden="true">{{ reply.initials }}</span>
+              <div class="feed-comment-bubble">
+                <div class="feed-comment-meta"><b>{{ reply.author }}</b><time datetime="{{ reply.date|date:'c' }}">{{ reply.date|date:"M j" }}</time></div>
+                <p>{{ reply.text|linebreaksbr }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      </div>
     </div>
   {% endfor %}
   {% if post.can_comment %}
-    <form class="comment-row" method="post" action="{% url 'done_ui_feed' %}">
+    <form class="comment-row feed-comment-compose" method="post" action="{% url 'done_ui_feed' %}">
       {% csrf_token %}<input type="hidden" name="post" value="{{ post.token }}">{% if feed_detail %}<input type="hidden" name="detail" value="1">{% endif %}
       <div class="avatar sm">{{ profile_initials }}</div>
       <input class="comment-input" name="text" id="feed-comment-{{ post.token }}" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment" required>
