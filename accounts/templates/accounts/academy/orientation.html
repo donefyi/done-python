@@ -2,7 +2,7 @@
 <div class="app-view active academy-orientation{% if track_key == 'onboarding' %} academy-onboarding{% elif program_catalog %} academy-advanced{% endif %}" id="view-orientation">
   <nav class="train-tabs" aria-label="Training">
     <a class="ttab{% if mvv_page %} active{% endif %}" href="{% url 'done_ui_mvv' %}">Mission, Vision &amp; Values</a>
-    <button type="button" class="ttab" onclick="Training.goHome('handbook')">Employee Handbook</button>
+    <a class="ttab{% if handbook_page %} active{% endif %}" href="{% url 'done_ui_handbook' %}">Employee Handbook</a>
     <a class="ttab{% if track_key == 'onboarding' %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=onboarding">Onboarding Checklist</a>
     <a class="ttab{% if track_key == 'orientation' or track_key == 'program' %} active{% endif %}" href="{% url 'done_ui_orientation' %}">My Learning</a>
     <a class="ttab{% if track_key == 'advance' %} active{% endif %}" href="{% url 'done_ui_advanced' %}">Advanced Programs</a>
@@ -17,6 +17,8 @@
     {% include "accounts/academy/franchise_manuals.html" %}
   {% elif mvv_page %}
     {% include "accounts/academy/mvv.html" %}
+  {% elif handbook_page %}
+    {% include "accounts/academy/handbook.html" %}
   {% else %}
   <div class="main">
     {% if track_key != "onboarding" and not program_catalog %}

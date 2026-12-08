@@ -30,6 +30,38 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_handbook_acceptance_requires_assigned_file_and_all_confirmations(self):
+        from .academy_handbook import ACCEPTANCE, handbook_url
+
+        user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True)
+        document = SimpleNamespace(pk=6, type="handbook", media_type="pdf", file_name="guide.pdf")
+        handbook = SimpleNamespace(pk=2, type="pdf")
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        route = resolve(reverse("done_ui_handbook"))
+        factory = RequestFactory()
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.CompanyHandbook.objects.filter") as handbooks,
+            patch("accounts.done_ui.academy_handbook.assigned_files", return_value=[document]),
+            patch("accounts.done_ui.CompanyHandbookImages.objects.filter"),
+            patch("accounts.done_ui.academy_handbook.record_acceptance", return_value=True) as record,
+        ):
+            handbooks.return_value.order_by.return_value.first.return_value = handbook
+            request = factory.post(handbook_url(file=6), {"action": "accept"})
+            request.user, request.session = user, {}
+            self.assertEqual(route.func(request).status_code, 403)
+            record.assert_not_called()
+            answers = dict.fromkeys(ACCEPTANCE, 1)
+            request = factory.post(handbook_url(file=6), {"action": "accept", **answers})
+            request.user, request.session = user, {}
+            self.assertEqual(route.func(request).url, handbook_url(file=6, reviewed="accepted"))
+            record.assert_called_once_with(42, document, answers)
+            request = factory.get(handbook_url(file=99, media="open"))
+            request.user, request.session = user, {}
+            with self.assertRaises(Http404):
+                route.func(request)
+
     def test_mvv_read_and_accept_is_separate_from_location_quiz(self):
         user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
                                first_name="Tess", last_name="Lee", username="tess", mdone=0)

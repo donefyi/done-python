@@ -93,10 +93,9 @@ def manual_counts(user, brand_id, location_id):
             handbook_id=handbook["id"], type="handbook",
         ).order_by("pk").values_list("pk", flat=True))
         if files:
-            # MY_Controller supplies the acceptance count for the first file.
             acceptances = models.UsersHandbookStatus.objects.filter(
-                user_id=user.pk, handbook_file_id=files[0], status=1,
-            ).count()
+                user_id=user.pk, handbook_file_id__in=files, status=1,
+            ).values("handbook_file_id").distinct().count()
             completed = int(acceptances == len(files))
             counts["handbook"] = (1, completed, Decimal(completed * 100))
 

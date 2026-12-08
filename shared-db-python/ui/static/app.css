@@ -1265,77 +1265,77 @@ body{
 }
 
 /* ----- Employee Handbook (fifth tab inside Training) ----- */
-#train-handbook .main{ padding:26px 28px 0; max-width:1420px; display:flex; flex-direction:column; height:100%; }
-#train-handbook .layout{ display:grid; grid-template-columns:1fr 300px; gap:24px; align-items:start; flex:1; min-height:0; }
-#train-handbook .hb-crumb{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-600); font-weight:600; margin-bottom:6px; }
-#train-handbook .hb-welcome-desc{ font-size:13px; color:var(--ink-600); line-height:1.5; margin:2px 0 18px; max-width:640px; }
-#train-handbook .hb-fe-doc-row{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--cream-100); }
-#train-handbook .hb-fe-doc-row:last-child{ border-bottom:none; }
-#train-handbook .hb-fe-doc-row .hb-fe-doc-ic{ font-size:16px; flex:none; }
-#train-handbook .hb-fe-doc-row b{ display:block; font-size:12px; color:var(--navy-950); }
-#train-handbook .hb-fe-doc-row span{ font-size:10.5px; color:var(--ink-400); }
-#train-handbook .hb-fe-doc-empty{ font-size:11.5px; color:var(--ink-400); padding:6px 0; }
-#train-handbook .head-row{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; gap:16px; flex-wrap:wrap; }
-#train-handbook h1.gold-title{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:28px; margin:0; color:var(--navy-950); }
-#train-handbook .head-actions{ display:flex; gap:8px; }
-#train-handbook .head-btn{ display:flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line); color:var(--navy-950); font-weight:700; font-size:12px; padding:9px 15px; border-radius:9px; cursor:pointer; box-shadow:var(--shadow); }
-#train-handbook .viewer-col{ display:flex; flex-direction:column; min-height:0; }
-#train-handbook .viewer-frame{ flex:1; min-height:400px; overflow-y:auto; background:var(--cream-100); border-radius:var(--radius); border:1px solid var(--line); padding:36px 0; display:flex; flex-direction:column; align-items:center; }
-#train-handbook .a4-page{ width:520px; aspect-ratio:1/1.414; background:#fff; box-shadow:0 18px 46px -14px rgba(10,20,40,0.32); border-radius:3px; flex:none; padding:56px 48px; display:flex; flex-direction:column; }
-#train-handbook .a4-crest{ width:64px; height:64px; border-radius:50%; background:radial-gradient(circle at 35% 30%, var(--navy-800), var(--navy-950) 70%); position:relative; margin:0 auto 22px; display:flex; align-items:center; justify-content:center; }
-#train-handbook .a4-crest::before{ content:''; position:absolute; inset:5px; border:1px solid rgba(198,161,91,0.5); border-radius:50%; }
-#train-handbook .a4-crest .glyph{ font-family:var(--font-display, 'Fraunces', serif); font-weight:600; font-size:22px; color:var(--gold-300); }
-#train-handbook .a4-eyebrow{ text-align:center; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.16em; text-transform:uppercase; color:var(--gold-600); font-weight:700; margin-bottom:10px; }
-#train-handbook .a4-title{ text-align:center; font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:30px; color:var(--navy-950); margin:0 0 8px; }
-#train-handbook .a4-sub{ text-align:center; font-size:12.5px; color:var(--ink-600); margin-bottom:auto; }
-#train-handbook .a4-footer-meta{ text-align:center; font-size:10.5px; color:var(--ink-400); border-top:1px solid var(--line); padding-top:14px; }
-#train-handbook .thumb-strip{ display:flex; gap:10px; margin-top:22px; padding:0 4px; overflow-x:auto; max-width:100%; }
-#train-handbook .thumb{ flex:none; width:52px; aspect-ratio:1/1.414; background:#fff; border:2px solid var(--line); border-radius:3px; box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px; }
-#train-handbook .thumb.active{ border-color:var(--gold-500); }
-#train-handbook .thumb span{ font-family:'IBM Plex Mono',monospace; font-size:8px; color:var(--ink-400); }
-#train-handbook .toolbar{ display:flex; align-items:center; justify-content:center; gap:16px; background:var(--navy-950); border-radius:12px; padding:11px 18px; margin-top:16px; flex:none; }
-#train-handbook .tb-group{ display:flex; align-items:center; gap:8px; }
-#train-handbook .tb-btn{ width:30px; height:30px; border-radius:8px; background:rgba(255,255,255,0.08); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; cursor:pointer; }
-#train-handbook .tb-btn:hover{ background:rgba(255,255,255,0.16); }
-#train-handbook .tb-page{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:#fff; font-weight:600; white-space:nowrap; }
-#train-handbook .tb-divider{ width:1px; height:20px; background:rgba(255,255,255,0.15); }
-#train-handbook .tb-zoom{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:rgba(255,255,255,0.7); width:40px; text-align:center; }
-#train-handbook .accept-bar{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 20px; margin:16px 0; flex:none; }
-#train-handbook .accept-left{ display:flex; align-items:center; gap:12px; }
-#train-handbook .accept-left input{ width:19px; height:19px; accent-color:var(--gold-600); }
-#train-handbook .accept-left div b{ display:block; font-size:13px; color:var(--navy-950); }
-#train-handbook .accept-left div span{ font-size:11px; color:var(--ink-400); }
-#train-handbook .accept-btn{ background:linear-gradient(155deg,var(--gold-500),var(--gold-600)); color:var(--navy-950); font-weight:700; font-size:12.5px; padding:11px 22px; border-radius:9px; border:none; cursor:pointer; white-space:nowrap; }
-#train-handbook .side{ display:flex; flex-direction:column; gap:14px; overflow-y:auto; padding-bottom:20px; }
-#train-handbook .doc-info{ padding:16px 18px; }
-#train-handbook .doc-info .row{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
-#train-handbook .doc-icon{ width:38px; height:38px; border-radius:10px; background:var(--navy-950); color:var(--gold-300); display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:10px; flex:none; }
-#train-handbook .doc-info b{ display:block; font-size:12.5px; color:var(--navy-950); }
-#train-handbook .doc-info .meta{ font-size:10.5px; color:var(--ink-400); }
-#train-handbook .doc-facts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:11px; }
-#train-handbook .doc-facts div{ background:var(--cream-50); border-radius:8px; padding:8px 10px; }
-#train-handbook .doc-facts div b{ display:block; font-family:'IBM Plex Mono',monospace; color:var(--navy-950); font-size:12px; }
-#train-handbook .doc-facts div span{ color:var(--ink-400); font-size:9.5px; }
-#train-handbook .progress-card{ padding:16px 18px; }
-#train-handbook .progress-card h5{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:14px; margin:0 0 10px; color:var(--navy-950); }
-#train-handbook .progress-row{ display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; color:var(--ink-600); margin-bottom:6px; }
-#train-handbook .progress-row b{ color:var(--navy-950); font-family:'IBM Plex Mono',monospace; }
-#train-handbook .progress-track{ height:7px; border-radius:5px; background:var(--cream-100); overflow:hidden; }
-#train-handbook .progress-track i{ display:block; height:100%; background:linear-gradient(90deg,#3f9c76,var(--success-600)); border-radius:5px; }
-#train-handbook .toc-card{ padding:16px 18px; flex:1; min-height:0; }
-#train-handbook .toc-card h5{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:14px; margin:0 0 12px; color:var(--navy-950); }
-#train-handbook .toc-list{ display:flex; flex-direction:column; gap:2px; }
-#train-handbook .toc-row{ display:flex; justify-content:space-between; align-items:center; padding:9px 8px; border-radius:8px; font-size:12px; cursor:pointer; }
-#train-handbook .toc-row:hover{ background:var(--cream-50); }
-#train-handbook .toc-row.active{ background:var(--gold-100); }
-#train-handbook .toc-row a{ color:var(--navy-950); font-weight:600; }
-#train-handbook .toc-row.active a{ color:var(--gold-600); }
-#train-handbook .toc-row .pg{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-400); }
+:is(#train-handbook, .academy-handbook) .main{ padding:26px 28px 0; max-width:1420px; display:flex; flex-direction:column; height:100%; }
+:is(#train-handbook, .academy-handbook) .layout{ display:grid; grid-template-columns:1fr 300px; gap:24px; align-items:start; flex:1; min-height:0; }
+:is(#train-handbook, .academy-handbook) .hb-crumb{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-600); font-weight:600; margin-bottom:6px; }
+:is(#train-handbook, .academy-handbook) .hb-welcome-desc{ font-size:13px; color:var(--ink-600); line-height:1.5; margin:2px 0 18px; max-width:640px; }
+:is(#train-handbook, .academy-handbook) .hb-fe-doc-row{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--cream-100); }
+:is(#train-handbook, .academy-handbook) .hb-fe-doc-row:last-child{ border-bottom:none; }
+:is(#train-handbook, .academy-handbook) .hb-fe-doc-row .hb-fe-doc-ic{ font-size:16px; flex:none; }
+:is(#train-handbook, .academy-handbook) .hb-fe-doc-row b{ display:block; font-size:12px; color:var(--navy-950); }
+:is(#train-handbook, .academy-handbook) .hb-fe-doc-row span{ font-size:10.5px; color:var(--ink-400); }
+:is(#train-handbook, .academy-handbook) .hb-fe-doc-empty{ font-size:11.5px; color:var(--ink-400); padding:6px 0; }
+:is(#train-handbook, .academy-handbook) .head-row{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; gap:16px; flex-wrap:wrap; }
+:is(#train-handbook, .academy-handbook) h1.gold-title{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:28px; margin:0; color:var(--navy-950); }
+:is(#train-handbook, .academy-handbook) .head-actions{ display:flex; gap:8px; }
+:is(#train-handbook, .academy-handbook) .head-btn{ display:flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line); color:var(--navy-950); font-weight:700; font-size:12px; padding:9px 15px; border-radius:9px; cursor:pointer; box-shadow:var(--shadow); }
+:is(#train-handbook, .academy-handbook) .viewer-col{ display:flex; flex-direction:column; min-height:0; }
+:is(#train-handbook, .academy-handbook) .viewer-frame{ flex:1; min-height:400px; overflow-y:auto; background:var(--cream-100); border-radius:var(--radius); border:1px solid var(--line); padding:36px 0; display:flex; flex-direction:column; align-items:center; }
+:is(#train-handbook, .academy-handbook) .a4-page{ width:520px; aspect-ratio:1/1.414; background:#fff; box-shadow:0 18px 46px -14px rgba(10,20,40,0.32); border-radius:3px; flex:none; padding:56px 48px; display:flex; flex-direction:column; }
+:is(#train-handbook, .academy-handbook) .a4-crest{ width:64px; height:64px; border-radius:50%; background:radial-gradient(circle at 35% 30%, var(--navy-800), var(--navy-950) 70%); position:relative; margin:0 auto 22px; display:flex; align-items:center; justify-content:center; }
+:is(#train-handbook, .academy-handbook) .a4-crest::before{ content:''; position:absolute; inset:5px; border:1px solid rgba(198,161,91,0.5); border-radius:50%; }
+:is(#train-handbook, .academy-handbook) .a4-crest .glyph{ font-family:var(--font-display, 'Fraunces', serif); font-weight:600; font-size:22px; color:var(--gold-300); }
+:is(#train-handbook, .academy-handbook) .a4-eyebrow{ text-align:center; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.16em; text-transform:uppercase; color:var(--gold-600); font-weight:700; margin-bottom:10px; }
+:is(#train-handbook, .academy-handbook) .a4-title{ text-align:center; font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:30px; color:var(--navy-950); margin:0 0 8px; }
+:is(#train-handbook, .academy-handbook) .a4-sub{ text-align:center; font-size:12.5px; color:var(--ink-600); margin-bottom:auto; }
+:is(#train-handbook, .academy-handbook) .a4-footer-meta{ text-align:center; font-size:10.5px; color:var(--ink-400); border-top:1px solid var(--line); padding-top:14px; }
+:is(#train-handbook, .academy-handbook) .thumb-strip{ display:flex; gap:10px; margin-top:22px; padding:0 4px; overflow-x:auto; max-width:100%; }
+:is(#train-handbook, .academy-handbook) .thumb{ flex:none; width:52px; aspect-ratio:1/1.414; background:#fff; border:2px solid var(--line); border-radius:3px; box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px; }
+:is(#train-handbook, .academy-handbook) .thumb.active{ border-color:var(--gold-500); }
+:is(#train-handbook, .academy-handbook) .thumb span{ font-family:'IBM Plex Mono',monospace; font-size:8px; color:var(--ink-400); }
+:is(#train-handbook, .academy-handbook) .toolbar{ display:flex; align-items:center; justify-content:center; gap:16px; background:var(--navy-950); border-radius:12px; padding:11px 18px; margin-top:16px; flex:none; }
+:is(#train-handbook, .academy-handbook) .tb-group{ display:flex; align-items:center; gap:8px; }
+:is(#train-handbook, .academy-handbook) .tb-btn{ width:30px; height:30px; border-radius:8px; background:rgba(255,255,255,0.08); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; cursor:pointer; }
+:is(#train-handbook, .academy-handbook) .tb-btn:hover{ background:rgba(255,255,255,0.16); }
+:is(#train-handbook, .academy-handbook) .tb-page{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:#fff; font-weight:600; white-space:nowrap; }
+:is(#train-handbook, .academy-handbook) .tb-divider{ width:1px; height:20px; background:rgba(255,255,255,0.15); }
+:is(#train-handbook, .academy-handbook) .tb-zoom{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:rgba(255,255,255,0.7); width:40px; text-align:center; }
+:is(#train-handbook, .academy-handbook) .accept-bar{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 20px; margin:16px 0; flex:none; }
+:is(#train-handbook, .academy-handbook) .accept-left{ display:flex; align-items:center; gap:12px; }
+:is(#train-handbook, .academy-handbook) .accept-left input{ width:19px; height:19px; accent-color:var(--gold-600); }
+:is(#train-handbook, .academy-handbook) .accept-left div b{ display:block; font-size:13px; color:var(--navy-950); }
+:is(#train-handbook, .academy-handbook) .accept-left div span{ font-size:11px; color:var(--ink-400); }
+:is(#train-handbook, .academy-handbook) .accept-btn{ background:linear-gradient(155deg,var(--gold-500),var(--gold-600)); color:var(--navy-950); font-weight:700; font-size:12.5px; padding:11px 22px; border-radius:9px; border:none; cursor:pointer; white-space:nowrap; }
+:is(#train-handbook, .academy-handbook) .side{ display:flex; flex-direction:column; gap:14px; overflow-y:auto; padding-bottom:20px; }
+:is(#train-handbook, .academy-handbook) .doc-info{ padding:16px 18px; }
+:is(#train-handbook, .academy-handbook) .doc-info .row{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+:is(#train-handbook, .academy-handbook) .doc-icon{ width:38px; height:38px; border-radius:10px; background:var(--navy-950); color:var(--gold-300); display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:10px; flex:none; }
+:is(#train-handbook, .academy-handbook) .doc-info b{ display:block; font-size:12.5px; color:var(--navy-950); }
+:is(#train-handbook, .academy-handbook) .doc-info .meta{ font-size:10.5px; color:var(--ink-400); }
+:is(#train-handbook, .academy-handbook) .doc-facts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:11px; }
+:is(#train-handbook, .academy-handbook) .doc-facts div{ background:var(--cream-50); border-radius:8px; padding:8px 10px; }
+:is(#train-handbook, .academy-handbook) .doc-facts div b{ display:block; font-family:'IBM Plex Mono',monospace; color:var(--navy-950); font-size:12px; }
+:is(#train-handbook, .academy-handbook) .doc-facts div span{ color:var(--ink-400); font-size:9.5px; }
+:is(#train-handbook, .academy-handbook) .progress-card{ padding:16px 18px; }
+:is(#train-handbook, .academy-handbook) .progress-card h5{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:14px; margin:0 0 10px; color:var(--navy-950); }
+:is(#train-handbook, .academy-handbook) .progress-row{ display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; color:var(--ink-600); margin-bottom:6px; }
+:is(#train-handbook, .academy-handbook) .progress-row b{ color:var(--navy-950); font-family:'IBM Plex Mono',monospace; }
+:is(#train-handbook, .academy-handbook) .progress-track{ height:7px; border-radius:5px; background:var(--cream-100); overflow:hidden; }
+:is(#train-handbook, .academy-handbook) .progress-track i{ display:block; height:100%; background:linear-gradient(90deg,#3f9c76,var(--success-600)); border-radius:5px; }
+:is(#train-handbook, .academy-handbook) .toc-card{ padding:16px 18px; flex:1; min-height:0; }
+:is(#train-handbook, .academy-handbook) .toc-card h5{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:14px; margin:0 0 12px; color:var(--navy-950); }
+:is(#train-handbook, .academy-handbook) .toc-list{ display:flex; flex-direction:column; gap:2px; }
+:is(#train-handbook, .academy-handbook) .toc-row{ display:flex; justify-content:space-between; align-items:center; padding:9px 8px; border-radius:8px; font-size:12px; cursor:pointer; }
+:is(#train-handbook, .academy-handbook) .toc-row:hover{ background:var(--cream-50); }
+:is(#train-handbook, .academy-handbook) .toc-row.active{ background:var(--gold-100); }
+:is(#train-handbook, .academy-handbook) .toc-row a{ color:var(--navy-950); font-weight:600; }
+:is(#train-handbook, .academy-handbook) .toc-row.active a{ color:var(--gold-600); }
+:is(#train-handbook, .academy-handbook) .toc-row .pg{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-400); }
 @media (max-width:1120px){
-  #train-handbook .main{ height:auto; }
-  #train-handbook .layout{ grid-template-columns:1fr; }
-  #train-handbook .a4-page{ width:100%; max-width:420px; }
-  #train-handbook .side{ max-height:none; }
+  :is(#train-handbook, .academy-handbook) .main{ height:auto; }
+  :is(#train-handbook, .academy-handbook) .layout{ grid-template-columns:1fr; }
+  :is(#train-handbook, .academy-handbook) .a4-page{ width:100%; max-width:420px; }
+  :is(#train-handbook, .academy-handbook) .side{ max-height:none; }
 }
 
 /* =====================================================================
@@ -4072,6 +4072,26 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-advanced-preview summary span { float: right; color: var(--gold-600); }
 #advanced-notes textarea, #accreditation-notes textarea { resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .accreditation-session-cover { min-height: clamp(160px, 30vw, 420px); margin: 18px 0; }
+.academy-handbook .layout { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); }
+.academy-handbook .viewer-frame { padding: 0; min-height: 0; }
+.academy-handbook .head-btn { cursor: pointer; }
+.handbook-pdf { display: block; width: 100%; height: clamp(460px, 70vh, 1000px); border: 0; }
+.handbook-page-image { display: block; width: min(96%, 720px); height: auto; margin: 16px auto; background: #fff; box-shadow: var(--shadow); }
+#academy-handbook-reader:fullscreen { overflow: auto; }
+#academy-handbook-reader:fullscreen iframe { height: 100vh; }
+.academy-handbook .thumb-strip { overflow-x: auto; max-width: 100%; justify-content: flex-start; }
+.academy-handbook .progress-card progress { width: 100%; accent-color: var(--gold-500); }
+.handbook-acceptance { margin: 16px 0; }
+.handbook-acceptance summary { cursor: pointer; list-style: none; margin: 0 !important; }
+.handbook-acceptance summary::-webkit-details-marker { display: none; }
+.handbook-acceptance form { display: grid; gap: 12px; padding: 0 20px 16px; }
+.handbook-acceptance fieldset { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; min-width: 0; }
+.handbook-acceptance legend { padding: 0 5px; font-weight: 600; }
+.handbook-acceptance label + label { margin-inline-start: 12px; }
+.handbook-acceptance input { accent-color: var(--navy-950); }
+@media (max-width: 850px) {
+  .academy-handbook .layout { grid-template-columns: minmax(0, 1fr); }
+}
 .academy-mvv .value-grid { list-style: none; padding: 0; }
 .academy-mvv .mf-footer { gap: 10px; flex-wrap: wrap; align-items: center; }
 .academy-mvv .mf-footer .mvv-home { background: transparent; border: 1px solid var(--line); color: var(--ink-600); }

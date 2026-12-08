@@ -2,7 +2,7 @@
 
 import re
 from functools import wraps
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
@@ -16,12 +16,16 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from legacydb.models import Accounts, Files, MissionVisionQuestions, OnboardingQuestions, UserFranchiseFileStatus, Users, UsersMissionQuizState
+from legacydb.models import (
+    Accounts, CompanyHandbook, CompanyHandbookImages, Files, HandbookReadAcceptStatus,
+    MissionVisionQuestions, OnboardingQuestions, UserFranchiseFileStatus, Users,
+    UsersHandbookStatus, UsersMissionQuizState,
+)
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
-from . import academy_accreditation, academy_advanced, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
+from . import academy_accreditation, academy_advanced, academy_handbook, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
 from .legacy_password import verify_legacy_password
 
@@ -116,6 +120,104 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
             if result.get("passed") else "",
         })
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def employee_handbook(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    user = request.user
+    handbook = CompanyHandbook.objects.filter(
+        brand_id=brand["id"], location_id=location["id"],
+    ).order_by("pk").first()
+    documents = list(academy_handbook.assigned_files(
+        handbook, user, franchise_unlocked=(
+            request.session.get("academy_manuals_access") == [user.pk, selection, handbook.pk]
+            and academy_manuals.handbook_for(user.pk, brand["id"], location["id"]) is not None
+        ),
+    )) if handbook else []
+    scope = academy_handbook.SCOPE
+    requested = decode_id("file", request.GET.get("file"), scope)
+    document = (
+        next((entry for entry in documents if str(entry.pk) == requested), None) if requested is not None else
+        next((entry for entry in documents if entry.type == "handbook"), next(iter(documents), None))
+    )
+    if requested is not None and document is None:
+        raise Http404
+    context = {"handbook_page": True, "track_key": "handbook", "handbook": handbook, "document": document}
+    if document:
+        images = list(CompanyHandbookImages.objects.filter(file_id=document.pk).order_by("pk"))
+        scanned = (handbook.type == "image" if document.type == "handbook" else document.media_type == "image")
+        pages = images if scanned or not document.file_name else []
+        if "page" in request.GET:
+            requested_page = decode_id("page", request.GET["page"], scope)
+            current = next((entry for entry in pages if str(entry.pk) == requested_page), None)
+            if current is None:
+                raise Http404
+        else:
+            current = next(iter(pages), None)
+        if request.method != "POST" and request.GET.get("media") in {"open", "download"}:
+            key = PurePosixPath(current.image).name if current else document.file_name
+            if not key or key.startswith("/") or any(part in {"", ".", ".."} for part in key.split("/")) or re.search(r"[:\\\x00-\x1f\x7f]", key):
+                raise Http404
+            extension = PurePosixPath(key).suffix.lower()
+            formats = {".pdf": "application/pdf", ".png": "image/png", ".jpeg": "image/jpeg",
+                       ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
+            mime = formats.get(extension, "application/octet-stream")
+            try:
+                stream = default_storage.open(key, "rb")
+            except FileNotFoundError as error:
+                raise Http404("Document unavailable.") from error
+            response = FileResponse(stream, as_attachment=request.GET["media"] == "download" or extension not in formats,
+                                    filename=PurePosixPath(key).name, content_type=mime)
+            response["X-Frame-Options"] = "SAMEORIGIN"
+            response["X-Content-Type-Options"] = "nosniff"
+            return response
+        if request.method == "POST":
+            if requested is None or request.POST.get("action") != "accept":
+                return HttpResponseForbidden("Select a document to accept.")
+            if document.type == "document":
+                if request.POST.get("confirm") != "yes":
+                    return HttpResponseForbidden("Confirm that you have read the document.")
+                answers = dict.fromkeys(academy_handbook.ACCEPTANCE, 0)
+            else:
+                responses = {key: request.POST.get(key) for key in academy_handbook.ACCEPTANCE}
+                if any(value not in {"0", "1"} for value in responses.values()):
+                    return HttpResponseForbidden("Answer each confirmation before submitting.")
+                answers = {key: int(value) for key, value in responses.items()}
+            accepted = academy_handbook.record_acceptance(user.pk, document, answers)
+            return redirect(academy_handbook.handbook_url(file=document.pk, reviewed="accepted" if accepted else "incomplete"))
+        accepted_ids = set(UsersHandbookStatus.objects.filter(
+            user_id=user.pk, handbook_file_id__in=[entry.pk for entry in documents], status=1,
+        ).values_list("handbook_file_id", flat=True))
+        saved = HandbookReadAcceptStatus.objects.filter(user_id=user.pk, file_id=document.pk).order_by("-pk").first()
+        page_links = [{"page": entry, "url": academy_handbook.handbook_url(file=document.pk, page=entry.pk)}
+                      for entry in pages]
+        index = pages.index(current) if current else 0
+        media_params = {"file": document.pk, **({"page": current.pk} if current else {})}
+        context.update(
+            document_url=academy_handbook.handbook_url(file=document.pk),
+            media_url=academy_handbook.handbook_url(**media_params, media="open") if current or document.file_name else "",
+            download_url=academy_handbook.handbook_url(**media_params, media="download"),
+            scanned_page=current, page_links=page_links, page_number=index + 1,
+            previous_page=page_links[index - 1]["url"] if index else "",
+            next_page=page_links[index + 1]["url"] if index + 1 < len(page_links) else "",
+            accepted=document.pk in accepted_ids, accepted_count=len(accepted_ids), document_count=len(documents),
+            acceptance_questions=[(key, label, getattr(saved, key, None)) for key, label in academy_handbook.ACCEPTANCE.items()],
+            reviewed=request.GET.get("reviewed") == "incomplete",
+        )
+        for entry in documents:
+            entry.url = academy_handbook.handbook_url(file=entry.pk)
+            entry.accepted = entry.pk in accepted_ids
+        context["documents"] = documents
+    elif request.method == "POST" or "media" in request.GET:
+        raise Http404
+    return render_academy(request, brands, choices, selection, orientation_page=True, **context)
 
 
 @academy_access
