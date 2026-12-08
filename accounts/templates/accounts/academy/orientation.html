@@ -1,5 +1,5 @@
 {% if orientation_page %}
-<div class="app-view active academy-orientation{% if track_key == 'onboarding' %} academy-onboarding{% endif %}" id="view-orientation">
+<div class="app-view active academy-orientation{% if track_key == 'onboarding' %} academy-onboarding{% elif track_key == 'advance' %} academy-advanced{% endif %}" id="view-orientation">
   <nav class="train-tabs" aria-label="Training">
     <button type="button" class="ttab" onclick="Training.goHome('vision')">Mission, Vision &amp; Values</button>
     <button type="button" class="ttab" onclick="Training.goHome('handbook')">Employee Handbook</button>

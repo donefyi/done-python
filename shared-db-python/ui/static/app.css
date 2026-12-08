@@ -107,7 +107,8 @@ body{
 #view-home .main{ padding:26px 28px 60px; max-width:1360px; }
 #view-home .layout{ display:grid; grid-template-columns:1fr 300px; gap:24px; align-items:start; }
 #view-home .topline{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
-#view-home h1.page-title{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:32px; margin:0; color:var(--navy-950); }
+#view-home h1.page-title, .academy-orientation.academy-advanced h1.gold-title{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:32px; color:var(--navy-950); }
+#view-home h1.page-title{ margin:0; }
 #view-home .welcome{ color:var(--gold-600); font-weight:600; font-size:13.5px; margin-top:4px; }
 #view-home .admin-toggle{ display:flex; align-items:center; gap:9px; padding:8px 14px; border-radius:999px; background:#fff; border:1px solid var(--line); box-shadow:var(--shadow); }
 #view-home .admin-toggle span{ font-size:12px; font-weight:600; color:var(--ink-600); }
@@ -115,7 +116,8 @@ body{
 #view-home .hero::before{ content:''; position:absolute; inset:0; background: radial-gradient(500px 260px at 88% -10%, rgba(198,161,91,0.35), transparent 70%), repeating-linear-gradient(115deg, rgba(198,161,91,0.07) 0 2px, transparent 2px 34px); }
 #view-home .hero-text{ position:relative; z-index:1; max-width:460px; }
 #view-home .hero-eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--gold-300); margin-bottom:10px; font-weight:600; }
-#view-home .hero h2{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:30px; color:#fff; margin:0 0 10px; line-height:1.15; }
+#view-home .hero h2, .academy-advanced .academy-orient-hero h2{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:30px; color:#fff; line-height:1.15; }
+#view-home .hero h2{ margin:0 0 10px; }
 #view-home .hero p{ color:rgba(255,255,255,0.68); font-size:13.5px; line-height:1.6; margin:0 0 20px; }
 #view-home .hero-cta{ display:inline-flex; align-items:center; gap:8px; background:linear-gradient(155deg,var(--gold-500),var(--gold-600)); color:var(--navy-950); font-weight:700; font-size:13px; padding:11px 20px; border-radius:10px; cursor:pointer; box-shadow:0 8px 20px -8px rgba(198,161,91,0.6); border:none; }
 #view-home .hero-ring-wrap{ position:relative; z-index:1; flex:none; display:flex; align-items:center; gap:22px; }
@@ -135,7 +137,8 @@ body{
 #view-home .stat-card.ok .num{ color:var(--success-600); }
 #view-home .courses-card{ padding:22px 24px 10px; margin-bottom:22px; }
 #view-home .courses-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; }
-#view-home .courses-head h3{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:19px; margin:0; color:var(--navy-950); }
+#view-home .courses-head h3, .academy-advanced :is(.academy-orient-list, .academy-orient-resources) h2{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:19px; color:var(--navy-950); }
+#view-home .courses-head h3{ margin:0; }
 #view-home .filter-pills{ display:flex; flex-wrap:wrap; gap:6px; }
 #view-home .fpill{ font-size:11.5px; font-weight:600; padding:6px 12px; border-radius:999px; border:1px solid var(--line); color:var(--ink-600); cursor:pointer; background:#fff; transition:all .15s; }
 #view-home .fpill.active{ background:var(--navy-950); color:#fff; border-color:var(--navy-950); }
@@ -146,7 +149,7 @@ body{
 #view-home .c-icon{ width:42px; height:42px; border-radius:11px; background:var(--navy-950); color:var(--gold-300); display:flex; align-items:center; justify-content:center; font-size:17px; flex:none; }
 #view-home .c-icon.jd{ background:var(--gold-500); color:var(--navy-950); font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:13px; }
 #view-home .c-body{ flex:1; min-width:0; }
-#view-home .c-title{ font-weight:600; font-size:14px; color:var(--navy-950); }
+#view-home .c-title, .academy-advanced :is(.lr-title a, .lr-title strong){ font-weight:600; font-size:14px; color:var(--navy-950); }
 #view-home .c-sub{ font-size:11.5px; color:var(--ink-400); margin-top:1px; }
 #view-home .c-track{ width:200px; flex:none; }
 #view-home .c-track-top{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:11.5px; font-weight:600; color:var(--ink-600); margin-bottom:5px; }
@@ -4060,6 +4063,9 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-verification-qr { display: block; margin: 12px 0; max-width: 100%; height: auto; background: #fff; }
 .academy-advanced-row-label { display: grid; gap: 3px; }
 .academy-advanced-row-label small { color: var(--gold-600); }
+.academy-advanced .resume-card h4 { font-weight: 500; }
+.academy-advanced .lr-pct,
+.academy-advanced .academy-orient-progress strong { font: 600 11.5px 'IBM Plex Mono', monospace; }
 .academy-orientation .academy-advanced-current { background: var(--gold-100); border-radius: 8px; }
 .academy-advanced-preview + .academy-advanced-preview { margin-top: 12px; }
 .academy-advanced-preview summary { cursor: pointer; padding: 12px 0; border-bottom: 1px solid var(--line); }
