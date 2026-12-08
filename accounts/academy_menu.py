@@ -77,13 +77,23 @@ def menu_context(request, brand, location):
     page.update(items=listing, query=query, item=item, landing_url=section.url)
     if item:
         video = video_url(item.video)
+        steps = list(models.ItemSteps.objects.filter(item_id=item.pk).order_by("step_nb", "pk"))
+        for step in steps:
+            step.image_url = academy_quiz.question_media(step.photo, 1).get("image")
         page.update(
             item_photo=academy_quiz.question_media(item.photo, 1).get("image"),
             item_video=video, item_youtube=youtube_video_id(video), item_pdf=media_url(item.pdf_link),
+            section_products=[
+                {"item": product, "url": menu_url(menu=menu.pk, section=section.pk, item=product.pk),
+                 "photo": academy_quiz.question_media(product.photo, 1).get("image")}
+                for product in by_section[section.pk].values()
+            ],
             prices=models.RestMenuItemPrices.objects.filter(item_id=item.pk).order_by("pk") if item.iitem_price else [],
             ingredients=models.ItemIngredients.objects.filter(item_id=item.pk).order_by("step_nb", "pk"),
-            steps=models.ItemSteps.objects.filter(item_id=item.pk).order_by("step_nb", "pk"),
+            steps=steps,
         )
+        if request.method == "GET" and request.headers.get("X-Menu-Detail") == "1" and not request.GET.get("quiz"):
+            return page
 
     quiz_type = request.GET.get("quiz")
     quizzes = []

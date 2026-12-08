@@ -126,6 +126,8 @@ def menu(request):
     if any(course["key"] in REQUIRED and course["count_status"] != "done" for course in dashboard["courses"]):
         return redirect(reverse("done_ui") + "#home")
     page = academy_menu.menu_context(request, brand, location)
+    if request.method == "GET" and request.headers.get("X-Menu-Detail") == "1" and page.get("item"):
+        return render(request, "accounts/academy/menu_item.html", page)
     if request.method == "POST":
         if "quiz" not in page:
             return HttpResponseForbidden("Select a menu quiz before submitting.")

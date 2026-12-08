@@ -1,57 +1,59 @@
-<dialog class="drill-panel show academy-menu-drawer" id="academy-menu-item" aria-labelledby="academy-menu-item-title" open>
-  <header class="drill-head">
-    <a class="drill-close" href="{{ landing_url }}" aria-label="Back to product section" autofocus>×</a>
-    <h3 id="academy-menu-item-title">{{ item.item_name }}</h3>
-    {% if item.iitem_price and item.item_price %}<p class="mi-price">{{ item.item_price }}</p>{% endif %}
-  </header>
-  <div class="drill-body">
-    {% if item_photo %}<img class="academy-menu-detail-image" src="{{ item_photo }}" alt="{{ item.item_name }}">{% endif %}
-    {% if item.item_description %}<p>{{ item.item_description|striptags }}</p>{% endif %}
-    {% if item.ioverview and item.overview %}<p>{{ item.overview|striptags }}</p>{% endif %}
-    {% if prices %}<ul>{% for price in prices %}<li>{{ price.title }} <span class="mi-price">{{ price.price }}</span></li>{% endfor %}</ul>{% endif %}
-    {% if item.iallergens and item.allergens %}<h4>Allergens</h4><span class="mi-link-chip">{{ item.allergens|striptags }}</span>{% endif %}
-    {% if item.itimetop or item.iserverwith or item.itableware or item.ican_add or item.ican_remove %}
-      <h4>What the waiter should know</h4>
-      <dl class="academy-menu-facts">
-        {% if item.itimetop and item.timetop %}<div><dt>Preparation time</dt><dd>{{ item.timetop }}</dd></div>{% endif %}
-        {% if item.iserverwith and item.serverwith %}<div><dt>Serve with</dt><dd>{{ item.serverwith }}</dd></div>{% endif %}
-        {% if item.itableware and item.tableware %}<div><dt>Tableware</dt><dd>{{ item.tableware }}</dd></div>{% endif %}
-        {% if item.ican_add and item.can_add %}<div><dt>Can add</dt><dd>{{ item.can_add }}</dd></div>{% endif %}
-        {% if item.ican_remove and item.can_remove %}<div><dt>Can remove</dt><dd>{{ item.can_remove }}</dd></div>{% endif %}
-      </dl>
-    {% endif %}
-    {% if item_youtube %}
-      <div class="video-player">
-        <iframe src="https://www.youtube-nocookie.com/embed/{{ item_youtube }}" title="{{ item.item_name }} video" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<header class="product-modal-head">
+  <span class="product-modal-mark" aria-hidden="true">✓ done</span>
+  <div><h2 id="academy-menu-item-title">{{ menu.menu_name }}</h2><p>{{ section.section_name }}</p></div>
+  <a href="{{ landing_url }}" class="product-modal-close" data-menu-close aria-label="Close product">×</a>
+</header>
+<div class="product-modal-body">
+  {% if section_products %}
+    <nav class="product-modal-strip" aria-label="Products in {{ section.section_name }}">
+      {% for row in section_products %}
+        <a href="{{ row.url }}" data-menu-product{% if row.item.pk == item.pk %} aria-current="page"{% endif %}>
+          {% if row.photo %}<img src="{{ row.photo }}" alt="">{% else %}<span aria-hidden="true"></span>{% endif %}
+          <b title="{{ row.item.item_name }}">{{ row.item.item_name }}</b>
+        </a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+  <div class="product-modal-intro">
+    <div>
+      {% if section %}<span class="mi-link-chip">{{ section.section_name }}</span>{% endif %}
+      <h3>{{ item.item_name }}</h3>
+      {% if item.item_description %}<p>{{ item.item_description|striptags }}</p>{% endif %}
+    </div>
+    {% if item_photo or item_video or item_youtube %}
+      <div class="product-modal-media">
+        {% if item_photo %}<img src="{{ item_photo }}" alt="{{ item.item_name }}">{% endif %}
+        {% if item_youtube %}
+          <div class="video-player"><iframe src="https://www.youtube-nocookie.com/embed/{{ item_youtube }}" title="{{ item.item_name }} video" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+        {% elif item_video %}
+          <div class="video-player"><video controls playsinline preload="metadata" src="{{ item_video }}" aria-label="{{ item.item_name }} video"></video></div>
+        {% endif %}
       </div>
-    {% elif item_video %}
-      <div class="video-player">
-        <video controls playsinline preload="metadata" src="{{ item_video }}" aria-label="{{ item.item_name }} video"></video>
-      </div>
-    {% endif %}
-    {% if item_pdf %}<p><a class="mi-link-chip" href="{{ item_pdf }}" target="_blank" rel="noopener noreferrer">Open product document</a></p>{% endif %}
-    {% if ingredients and item.ising %}
-      <h4>Ingredients</h4>
-      <ul>{% for ingredient in ingredients %}<li>{{ ingredient.ingredient_name }} {{ ingredient.ingredient_quantity|default_if_none:"" }} {{ ingredient.unit|default_if_none:"" }}</li>{% endfor %}</ul>
-    {% endif %}
-    {% if steps %}
-      <h4>How to make it</h4>
-      <ol>{% for step in steps %}<li>{{ step.description|striptags }}</li>{% endfor %}</ol>
     {% endif %}
   </div>
-</dialog>
-<script>
-  (() => {
-    const panel = document.getElementById('academy-menu-item');
-    panel.removeAttribute('open');
-    panel.showModal();
-    const back = panel.querySelector('.drill-close');
-    panel.addEventListener('cancel', event => {
-      event.preventDefault();
-      back.click();
-    });
-    panel.addEventListener('click', event => {
-      if (event.target === panel && (event.clientX < panel.getBoundingClientRect().left)) back.click();
-    });
-  })();
-</script>
+  <dl class="product-modal-facts">
+    {% if item.yamount %}<div><dt>Number of servings</dt><dd>{{ item.yamount }} {{ item.yunit|default_if_none:"" }}</dd></div>{% endif %}
+    {% if item.iitem_price and item.item_price %}<div><dt>Price</dt><dd>{{ item.item_price }}</dd></div>{% endif %}
+    {% for price in prices %}<div><dt>{{ price.title|default:"Price" }}</dt><dd>{{ price.price }}</dd></div>{% endfor %}
+    {% if item.itimetop and item.timetop %}<div><dt>Preparation time</dt><dd>{{ item.timetop }}</dd></div>{% endif %}
+    {% if item.iserverwith and item.serverwith %}<div><dt>Serve with</dt><dd>{{ item.serverwith }}</dd></div>{% endif %}
+    {% if item.itableware and item.tableware %}<div><dt>Tableware</dt><dd>{{ item.tableware }}</dd></div>{% endif %}
+    {% if item.ican_add and item.can_add %}<div><dt>Can add</dt><dd>{{ item.can_add }}</dd></div>{% endif %}
+    {% if item.ican_remove and item.can_remove %}<div><dt>Can remove</dt><dd>{{ item.can_remove }}</dd></div>{% endif %}
+    {% if item.iallergens and item.allergens %}<div><dt>Allergens</dt><dd>{{ item.allergens|striptags }}</dd></div>{% endif %}
+  </dl>
+  {% if item.ioverview and item.overview %}<h4>How to create this item - overview</h4><p>{{ item.overview|striptags|linebreaksbr }}</p>{% endif %}
+  {% if item_pdf %}<p><a class="mi-link-chip" href="{{ item_pdf }}" target="_blank" rel="noopener noreferrer">Open product document</a></p>{% endif %}
+  {% if ingredients and item.ising %}
+    <h4>Ingredient Name</h4>
+    <table class="product-modal-ingredients">
+      <thead><tr><th scope="col">Ingredient name</th><th scope="col">Quantity</th><th scope="col">Unit</th></tr></thead>
+      <tbody>{% for ingredient in ingredients %}<tr><td>{{ ingredient.ingredient_name }}</td><td>{{ ingredient.ingredient_quantity|default_if_none:"" }}</td><td>{{ ingredient.unit|default_if_none:"" }}</td></tr>{% endfor %}</tbody>
+    </table>
+  {% endif %}
+  {% if steps %}
+    <h4>Step by Step</h4>
+    <ol class="product-modal-steps">{% for step in steps %}<li><b>Step {{ forloop.counter }}</b><span>{{ step.description|striptags|linebreaksbr }}</span>{% if step.image_url %}<img src="{{ step.image_url }}" alt="">{% endif %}</li>{% endfor %}</ol>
+  {% endif %}
+</div>
+<footer class="product-modal-footer"><button type="button" data-menu-print>Print</button></footer>

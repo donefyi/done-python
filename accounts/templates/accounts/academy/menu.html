@@ -67,7 +67,7 @@
             {% endif %}
             <div class="menu-items">
               {% for row in items %}
-                <a class="menu-item" href="{{ row.url }}" aria-label="View product: {{ row.item.item_name }}">
+                <a class="menu-item" href="{{ row.url }}" data-menu-product aria-label="View product: {{ row.item.item_name }}">
                   {% if row.photo %}<img class="mi-thumb" src="{{ row.photo }}" loading="lazy" alt="">
                   {% else %}<span class="mi-thumb" aria-hidden="true">🍽</span>{% endif %}
                   <div class="mi-body">
@@ -114,5 +114,7 @@
       </section>
     </aside>
   </div>
-  {% if item and not quiz %}{% include "accounts/academy/menu_item.html" %}{% endif %}
+  <dialog class="academy-product-dialog" id="academy-menu-item" aria-labelledby="academy-menu-item-title"{% if item and not quiz %} open{% endif %}>
+    {% if item and not quiz %}{% include "accounts/academy/menu_item.html" %}{% endif %}
+  </dialog>
 </div>
