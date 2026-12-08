@@ -4061,9 +4061,22 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-menu .mn-search-box { max-width: 100%; }
 .academy-menu .mn-search-box input[type="search"] { min-width: 0; }
 .academy-menu .mn-search-box button { border: 0; cursor: pointer; }
-.academy-menu .mi-thumb { object-fit: cover; background: var(--cream-100); }
-.academy-menu .academy-menu-detail { padding: clamp(16px, 4vw, 32px); overflow-wrap: anywhere; }
-.academy-menu-detail-image { display: block; width: min(100%, 440px); max-height: 320px; object-fit: contain; border-radius: 14px; }
+.academy-menu .mn-menu-chip .logo { background: linear-gradient(155deg,#15335C,#0A1F3A); }
+.academy-menu .tc-track { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; min-width: 0; }
+.academy-menu .resume-bar { width: 100%; display: block; accent-color: var(--warning-600); }
+.academy-menu .status-dot { flex: none; }
+.academy-menu .mi-thumb { object-fit: cover; background: linear-gradient(155deg,var(--gold-100),var(--gold-300)); }
+.academy-menu .menu-item:hover h4 { color: var(--gold-600); }
+.academy-menu .academy-menu-empty { font-size: 12.5px; color: var(--ink-600); }
+.academy-menu-drawer.drill-panel { inset: 0 0 0 auto; width: min(460px, 100%); max-width: none; max-height: none; padding: 0; margin: 0; border: 0; overflow-wrap: anywhere; }
+.academy-menu-drawer::backdrop { background: rgba(10,31,58,.35); }
+.academy-menu-drawer .drill-head { z-index: 1; }
+.academy-menu-drawer .drill-body { font-size: 12.5px; line-height: 1.6; color: var(--ink-600); }
+.academy-menu-drawer .drill-body h4 { font: 500 15px var(--font-display); color: var(--navy-950); margin: 20px 0 10px; }
+.academy-menu-facts { margin: 0; }
+.academy-menu-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+.academy-menu-facts dd { margin: 0; text-align: right; font-weight: 600; color: var(--navy-950); }
+.academy-menu-detail-image { display: block; width: 100%; height: 130px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
 .academy-menu .quiz-row { flex-wrap: wrap; }
 .academy-onboarding .onb-tabs { padding: 0; gap: 6px; margin-bottom: 18px; }
 .academy-onboarding .program-head { gap: 12px; }

@@ -4,48 +4,15 @@
       <div class="mn-crumb">Training / Menus &amp; Products</div>
       <h1 class="gold-title">Menu / Product</h1>
       {% if menu %}
+        <p class="mn-subtitle">Browse the menus at your location. Each menu has its own sections, items, and quizzes.</p>
         <nav class="mn-menu-select" aria-label="Menus">
           {% for catalog in catalogs %}
-            <a class="mn-menu-chip{% if catalog.pk == menu.pk %} active{% endif %}" href="{{ catalog.url }}"{% if catalog.pk == menu.pk %} aria-current="page"{% endif %}>{{ catalog.menu_name }}</a>
+            <a class="mn-menu-chip{% if catalog.pk == menu.pk %} active{% endif %}" href="{{ catalog.url }}"{% if catalog.pk == menu.pk %} aria-current="page"{% endif %}><span class="logo" aria-hidden="true">{{ catalog.menu_name|slice:":2"|upper }}</span>{{ catalog.menu_name }}</a>
           {% endfor %}
         </nav>
         {% if quiz %}
           {% include "accounts/academy/quiz_panel.html" %}
           {% if quiz.questions %}<p><a class="academy-orient-back" href="{{ landing_url }}">Back to section</a></p>{% endif %}
-        {% elif item %}
-          <p><a class="academy-orient-back" href="{{ landing_url }}">‹ Back to {{ section.section_name }}</a></p>
-          <section class="card academy-menu-detail">
-            <h2>{{ item.item_name }}</h2>
-            {% if item_photo %}<img class="academy-menu-detail-image" src="{{ item_photo }}" alt="{{ item.item_name }}">{% endif %}
-            {% if item.item_description %}<p>{{ item.item_description|striptags }}</p>{% endif %}
-            {% if item.ioverview and item.overview %}<p>{{ item.overview|striptags }}</p>{% endif %}
-            {% if item.iitem_price and item.item_price %}<p class="mi-price">{{ item.item_price }}</p>{% endif %}
-            {% if prices %}<ul>{% for price in prices %}<li>{{ price.title }} <span class="mi-price">{{ price.price }}</span></li>{% endfor %}</ul>{% endif %}
-            {% if item.iallergens and item.allergens %}<p><strong>Allergens</strong> {{ item.allergens|striptags }}</p>{% endif %}
-            {% if item.itimetop and item.timetop %}<p><strong>Preparation time</strong> {{ item.timetop }}</p>{% endif %}
-            {% if item.iserverwith and item.serverwith %}<p><strong>Serve with</strong> {{ item.serverwith }}</p>{% endif %}
-            {% if item.itableware and item.tableware %}<p><strong>Tableware</strong> {{ item.tableware }}</p>{% endif %}
-            {% if item.ican_add and item.can_add %}<p><strong>Can add</strong> {{ item.can_add }}</p>{% endif %}
-            {% if item.ican_remove and item.can_remove %}<p><strong>Can remove</strong> {{ item.can_remove }}</p>{% endif %}
-            {% if item_youtube %}
-              <div class="video-player">
-                <iframe src="https://www.youtube-nocookie.com/embed/{{ item_youtube }}" title="{{ item.item_name }} video" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-              </div>
-            {% elif item_video %}
-              <div class="video-player">
-                <video controls playsinline preload="metadata" src="{{ item_video }}" aria-label="{{ item.item_name }} video"></video>
-              </div>
-            {% endif %}
-            {% if item_pdf %}<p><a class="mi-link-chip" href="{{ item_pdf }}" target="_blank" rel="noopener noreferrer">Open product document</a></p>{% endif %}
-            {% if ingredients and item.ising %}
-              <h3>Ingredients</h3>
-              <ul>{% for ingredient in ingredients %}<li>{{ ingredient.ingredient_name }} {{ ingredient.ingredient_quantity|default_if_none:"" }} {{ ingredient.unit|default_if_none:"" }}</li>{% endfor %}</ul>
-            {% endif %}
-            {% if steps %}
-              <h3>Preparation</h3>
-              <ol>{% for step in steps %}<li>{{ step.description|striptags }}</li>{% endfor %}</ol>
-            {% endif %}
-          </section>
         {% else %}
           <div class="banner-row">
             <div class="cover-banner">
@@ -53,15 +20,19 @@
               <h3>{{ menu.menu_name }}</h3>
               <span>{{ item_count }} item{{ item_count|pluralize }} · {{ sections|length }} section{{ sections|pluralize }}</span>
             </div>
-            {% if quizzes %}
+            {% if section %}
               <div class="card resume-card">
-                <div class="rc-top">
-                  <div><div class="resume-eyebrow">Your training</div><h4>{{ section.section_name }}</h4></div>
-                  {% if next_quiz %}<a class="next-btn" href="{{ next_quiz.url }}">Take next quiz</a>{% endif %}
+                <div>
+                  <div class="rc-top">
+                    <div><div class="resume-eyebrow">Your training</div><h4>{{ section.section_name }}</h4></div>
+                    {% if next_item %}<a class="next-btn" href="{{ next_item.url }}">NEXT ITEM</a>{% endif %}
+                  </div>
+                  {% if section.section_description %}<div class="resume-sub">{{ section.section_description|striptags }}</div>{% endif %}
                 </div>
-                {% for entry in quizzes %}
-                  <div class="resume-status"><span>{{ entry.title }}</span><b>{% if entry.state %}{{ entry.state.score }}%{% else %}Not started{% endif %}</b></div>
-                {% endfor %}
+                <div>
+                  <div class="resume-status"><i class="status-dot" aria-hidden="true"></i><span>{{ section_status }}</span><b>{{ section_progress }}%</b></div>
+                  <progress class="resume-bar" value="{{ section_progress }}" max="100" aria-label="Section quiz completion"></progress>
+                </div>
               </div>
             {% endif %}
           </div>
@@ -71,48 +42,56 @@
               <form method="get" action="{% url 'done_ui_menu' %}" class="mn-search-box">
                 <input type="hidden" name="menu" value="{{ menu.pk }}">
                 <input type="hidden" name="section" value="{{ section.pk }}">
-                <input type="search" name="q" value="{{ query }}" placeholder="Search this menu" aria-label="Search this menu">
-                <button class="sbtn" type="submit" aria-label="Search">⌕</button>
+                <input type="search" name="q" value="{{ query }}" placeholder="Search for any item…" aria-label="Search this menu">
+                <button class="sbtn" type="submit" aria-label="Search">🔍</button>
               </form>
             </div>
             <nav class="tab-carousel" aria-label="Product sections">
-              <div class="tc-track">
+              <button type="button" class="tc-arrow" aria-label="Previous sections" onclick="this.nextElementSibling.scrollBy({left: -160, behavior: 'smooth'})">‹</button>
+              <div class="tc-track" id="academy-menu-sections">
                 {% for entry in sections %}
                   <a class="sect-pill{% if entry.pk == section.pk and not query %} active{% endif %}" href="{{ entry.url }}"{% if entry.pk == section.pk and not query %} aria-current="page"{% endif %}>{{ entry.section_name }}</a>
                 {% endfor %}
               </div>
+              <button type="button" class="tc-arrow" aria-label="Next sections" onclick="this.previousElementSibling.scrollBy({left: 160, behavior: 'smooth'})">›</button>
             </nav>
             {% if query %}
               <h3>Search results for “{{ query }}”</h3>
               <p><a class="academy-orient-back" href="{{ section.url }}">Clear search</a></p>
-            {% elif section.section_description %}
-              <p class="mn-subtitle">{{ section.section_description|striptags }}</p>
+            {% else %}
+              <section class="progress-panel">
+                <h5>{{ section.section_name }} — your progress</h5>
+                <div class="pp-row"><span class="lbl">Quiz</span><b>{{ question_count }} question{{ question_count|pluralize }}</b></div>
+                <div class="pp-row status"><span class="lbl">Status</span><b>{{ section_status }}</b></div>
+              </section>
             {% endif %}
             <div class="menu-items">
               {% for row in items %}
-                <article class="menu-item">
+                <a class="menu-item" href="{{ row.url }}" aria-label="View product: {{ row.item.item_name }}">
                   {% if row.photo %}<img class="mi-thumb" src="{{ row.photo }}" loading="lazy" alt="">
                   {% else %}<span class="mi-thumb" aria-hidden="true">🍽</span>{% endif %}
                   <div class="mi-body">
-                    <h4><a href="{{ row.url }}">{{ row.item.item_name }}</a></h4>
+                    <h4>{{ row.item.item_name }}</h4>
                     {% if query %}<p>{{ row.section }}</p>{% endif %}
-                    {% if row.item.item_description %}<p>{{ row.item.item_description|striptags|truncatewords:35 }}</p>{% endif %}
+                    {% if row.item.item_description %}<p>{{ row.item.item_description|striptags }}</p>{% endif %}
                     <div class="mi-price-row">
                       {% if row.item.iitem_price and row.item.item_price %}<span class="mi-price">{{ row.item.item_price }}</span>{% endif %}
-                      <a class="mi-link-chip" href="{{ row.url }}">View product</a>
                     </div>
                   </div>
-                </article>
+                </a>
               {% empty %}<p>{% if query %}No products match your search.{% else %}No products are available in this section.{% endif %}</p>{% endfor %}
             </div>
-            {% if quizzes and not query %}
-              <h3 class="mn-sect-title">Section quizzes</h3>
+            {% if not query %}
+              <h3 class="mn-sect-title">Section quiz</h3>
               {% for entry in quizzes %}
                 <div class="quiz-row">
-                  <div class="quiz-body"><b>{{ entry.title }}</b><span>{{ entry.count }} question{{ entry.count|pluralize }}</span></div>
+                  <div class="quiz-ico{% if not entry.passed %} pending{% endif %}" aria-hidden="true">{% if entry.passed %}✓{% else %}?{% endif %}</div>
+                  <div class="quiz-body"><b>{% if forloop.first and quizzes|length == 1 %}{{ section.section_name }}{% else %}{{ entry.title }}{% endif %}</b><span>{{ entry.count }} question{{ entry.count|pluralize }} from {{ items|length }} item{{ items|pluralize }}</span></div>
                   <span class="quiz-status{% if not entry.passed %} pending{% endif %}">{% if entry.state.flagit == 2 %}Flagged{% elif entry.passed %}Complete{% elif entry.state.attempts %}In progress{% else %}Not started{% endif %}</span>
-                  <a class="quiz-btn" href="{{ entry.url }}">{% if entry.passed %}Retake quiz{% else %}Take quiz{% endif %}</a>
+                  <a class="quiz-btn" href="{{ entry.url }}">{% if entry.passed %}Retake quiz{% else %}Start Quiz{% endif %}</a>
                 </div>
+              {% empty %}
+                <p class="academy-menu-empty">No quiz questions have been added to this section yet.</p>
               {% endfor %}
             {% endif %}
           {% else %}<p>No sections are available in this menu.</p>{% endif %}
@@ -122,6 +101,10 @@
     <aside class="side">
       <section class="profile-card">
         <div class="avatar">{{ profile_initials }}</div><div class="p-name">{{ profile_name }}</div>
+        {% if dashboard %}<div class="p-pills">
+          <button type="button" class="p-pill" onclick="App.switchView('messages')" aria-label="{{ dashboard.unread }} unread messages">✉ <b>{{ dashboard.unread }}</b></button>
+          <button type="button" class="p-pill" onclick="App.switchView('livetraining')" aria-label="{{ dashboard.upcoming }} upcoming live trainings">▦ <b>{{ dashboard.upcoming }}</b></button>
+        </div>{% endif %}
         <div class="lang-label">Location language</div>
         <div class="academy-profile-language">{{ selected.primary_language|default:"Unspecified" }}{% if selected.secondary_language %} · {{ selected.secondary_language }}{% endif %}</div>
       </section>
@@ -131,4 +114,5 @@
       </section>
     </aside>
   </div>
+  {% if item and not quiz %}{% include "accounts/academy/menu_item.html" %}{% endif %}
 </div>

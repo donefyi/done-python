@@ -71,7 +71,7 @@ def menu_context(request, brand, location):
         for product in by_section[entry.pk].values()
         if not query or query.casefold() in (product.item_name or "").casefold()
     ]
-    if not item and "quiz" not in request.GET:
+    if "quiz" not in request.GET:
         for row in listing:
             row["photo"] = academy_quiz.question_media(row["item"].photo, 1).get("image")
     page.update(items=listing, query=query, item=item, landing_url=section.url)
@@ -103,7 +103,16 @@ def menu_context(request, brand, location):
     if quiz_type and "quiz" not in page:
         raise Http404
     page["quizzes"] = quizzes
-    page["next_quiz"] = next((entry for entry in quizzes if not entry["passed"]), None)
+    page["question_count"] = sum(entry["count"] for entry in quizzes)
+    page["section_progress"] = round(100 * sum(entry["passed"] for entry in quizzes) / len(quizzes)) if quizzes else 0
+    page["section_status"] = (
+        "No quiz yet" if not quizzes else
+        "Flagged" if any(entry["state"] and entry["state"].flagit == 2 for entry in quizzes) else
+        "Complete" if page["section_progress"] == 100 else
+        "In progress" if any(entry["state"] and entry["state"].attempts for entry in quizzes) else
+        "Not started"
+    )
+    page["next_item"] = next(iter(listing), None) if not query else None
     return page
 
 
