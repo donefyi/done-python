@@ -31,10 +31,8 @@
     <div class="fm-layout">
       <nav class="card tree-card" aria-label="Manual folders">
         <h5>Folders</h5>
-        <a class="tree-row{% if not folder %} current{% endif %}" href="{% url 'done_ui_manuals' %}"><span class="fic" aria-hidden="true">📁</span> Franchise Manuals</a>
-        {% for node in folders %}
-          <a class="tree-row{% if node.pk == folder.pk %} current{% endif %}" style="--depth: {{ node.depth }}" href="{{ node.url }}"{% if node.pk == folder.pk %} aria-current="page"{% endif %}><span class="fic" aria-hidden="true">📁</span>{{ node.name }}</a>
-        {% endfor %}
+        <a class="manuals-tree-home" href="{% url 'done_ui_manuals' %}"{% if not folder %} aria-current="page"{% endif %}>All manuals</a>
+        {% include "accounts/academy/franchise_folder_tree.html" with nodes=folder_roots current=folder only %}
       </nav>
       <section class="card browse-card" aria-labelledby="manuals-folder-title">
         <header class="browse-head"><h3 id="manuals-folder-title">{{ folder.name|default:"Franchise Manuals" }}</h3></header>

@@ -1,0 +1,18 @@
+<ul class="manuals-folder-tree">
+  {% for node in nodes %}
+    <li class="manuals-folder-node">
+      {% if node.children %}
+        <details open>
+          <summary class="manuals-folder-row">
+            {% include "accounts/academy/franchise_folder_link.html" with node=node current=current only %}
+          </summary>
+          {% include "accounts/academy/franchise_folder_tree.html" with nodes=node.children current=current only %}
+        </details>
+      {% else %}
+        <div class="manuals-folder-row">
+          {% include "accounts/academy/franchise_folder_link.html" with node=node current=current only %}
+        </div>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

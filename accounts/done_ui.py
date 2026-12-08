@@ -186,7 +186,8 @@ def franchise_manuals(request):
             user_id=user_id, file_id__in=required.values("pk"), status=1,
         ).values("file_id").distinct().count()
         page.update(
-            folders=folders.values(), folder=folder, query=query,
+            folder_roots=[entry for entry in folders.values() if entry.parent_id is None],
+            folder=folder, query=query,
             children=[entry for entry in folders.values() if entry.parent_id == (folder.pk if folder else None)],
             folder_token=encode_id("folder", folder.pk, academy_manuals.SCOPE) if folder else "",
             files=academy_manuals.file_list(files, user_id, folder, query),

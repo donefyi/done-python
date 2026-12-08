@@ -4074,7 +4074,22 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .accreditation-session-cover { min-height: clamp(160px, 30vw, 420px); margin: 18px 0; }
 .academy-manuals .pass-row input, .academy-manuals .fm-search-box input { min-width: 0; }
 .academy-manuals .fm-search-box .sb { border: 0; cursor: pointer; }
-.academy-manuals .tree-row { padding-inline-start: calc(6px + min(var(--depth, 0) * 12px, 96px)); overflow-wrap: anywhere; }
+.academy-manuals .tree-card { overflow-x: auto; }
+.manuals-tree-home { color: var(--ink-600); font-size: 12px; }
+.manuals-folder-tree { list-style: none; padding: 0; margin: 8px 0 0; }
+.manuals-folder-tree .manuals-folder-tree { margin: 0; padding-inline-start: 23px; }
+.manuals-folder-tree > .manuals-folder-node + .manuals-folder-node { margin-top: 2px; }
+.tree-card > .manuals-folder-tree > .manuals-folder-node + .manuals-folder-node { margin-top: 9px; }
+.manuals-folder-row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; list-style: none; }
+.manuals-folder-row::-webkit-details-marker { display: none; }
+.manuals-folder-row::before { content: ""; width: 0; height: 0; flex: 0 0 auto; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-inline-start: 6px solid transparent; }
+summary.manuals-folder-row { cursor: pointer; }
+summary.manuals-folder-row::before { border-inline-start-color: var(--navy-950); }
+details[open] > summary.manuals-folder-row::before { transform: rotate(90deg); }
+.manuals-folder-link { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--gold-600); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.manuals-folder-link svg { width: 16px; height: 16px; flex: none; align-self: start; margin-top: 2px; color: var(--navy-950); }
+.manuals-folder-link:hover { text-decoration: underline; }
+.manuals-folder-link[aria-current="page"] { color: var(--navy-950); background: var(--gold-100); border-radius: 5px; }
 .academy-manuals .fm-layout { grid-template-columns: minmax(190px, 280px) minmax(0, 1fr) minmax(180px, 260px); }
 .academy-manuals .folder-grid, .academy-manuals .file-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 @media (max-width: 1150px) {

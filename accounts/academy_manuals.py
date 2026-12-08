@@ -41,13 +41,13 @@ def folders_for(user_id, location_id):
         if franchise_folder_visible(folder.users, user_id):
             by_parent[folder.parent_id].append(folder)
     folders = {}
-    pending = [(folder, 0) for folder in reversed(by_parent[None])]
+    pending = list(reversed(by_parent[None]))
     while pending:
-        folder, depth = pending.pop()
-        folder.depth = depth
+        folder = pending.pop()
+        folder.children = by_parent[folder.pk]
         folder.url = manuals_url(folder=folder.pk)
         folders[str(folder.pk)] = folder
-        pending.extend((child, depth + 1) for child in reversed(by_parent[folder.pk]))
+        pending.extend(reversed(folder.children))
     return folders
 
 

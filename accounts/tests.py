@@ -30,6 +30,23 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_manuals_folder_tree_nests_visible_children_and_excludes_private_branches(self):
+        from .academy_manuals import folders_for
+
+        root = SimpleNamespace(pk=1, parent_id=None, name="Master Franchise Manual", users=None)
+        child = SimpleNamespace(pk=2, parent_id=1, name="Accounting", users='["42"]')
+        hidden = SimpleNamespace(pk=3, parent_id=1, name="Restricted", users='["99"]')
+        hidden_child = SimpleNamespace(pk=4, parent_id=3, name="Private descendant", users=None)
+        with patch("accounts.academy_manuals.models.Folders.objects.filter") as folders:
+            folders.return_value.order_by.return_value = [root, child, hidden, hidden_child]
+            visible = folders_for(42, 11)
+        self.assertEqual(list(visible), ["1", "2"])
+        self.assertEqual(root.children, [child])
+        html = render_to_string("accounts/academy/franchise_folder_tree.html", {"nodes": [root], "current": child})
+        self.assertIn("<details open>", html)
+        self.assertIn('aria-current="page"', html)
+        self.assertNotIn("Private descendant", html)
+
     def test_franchise_manuals_require_password_before_loading_or_opening_files(self):
         from .academy_manuals import manuals_url
 
