@@ -122,6 +122,10 @@ def quiz_definition(brand_id, track, session_id, rows=None):
         passing = config.get(f"{prefix}_min")
     if not limit or not passing:
         return None
+    return question_pool(question_query, answers, limit, passing)
+
+
+def question_pool(question_query, answers, limit, passing):
     question_rows = list(question_query.order_by("pk"))
     if not question_rows or any(question.qtype not in (1, 2, 3, 4, 5) for question in question_rows):
         return None
@@ -322,8 +326,7 @@ def record_exam(user_id, track, session, bootcamp_id, program_id, passed, score,
     return None
 
 
-def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id, *, learner_id=None):
-    verification = learner_id is not None
+def score_quiz(request, definition, identity, *, show_correct=False):
     pool, limit, passing = definition
     try:
         signed_identity, ids, deadline = signing.loads(request.POST["token"], salt=QUIZ_SALT, max_age=86400)
@@ -339,7 +342,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
     points = 0
     wrong = []
     uploads = []
-    show_correct = bool(getattr(session.get("content"), "show_answers_on_fail", 0))
+    answers = {}
     for question_id in ids:
         question = pool[question_id]
         if question.get("video_response"):
@@ -350,6 +353,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
             answer = request.POST.get(f"question-{question_id}", "").strip()
             if not answer or len(answer) > 500:
                 return None
+            answers[question_id] = [answer]
             if written_answer_matches(question["expected"], answer):
                 points += 1
             else:
@@ -361,6 +365,7 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
         selected = set(request.POST.getlist(f"question-{question_id}"))
         if not selected or not selected <= {choice["id"] for choice in question["choices"]}:
             return None
+        answers[question_id] = sorted(selected)
         if selected == question["correct"]:
             points += 1
         else:
@@ -373,6 +378,18 @@ def grade_quiz(request, definition, identity, track, session, location_id, bootc
     scored_count = len(ids) - len(uploads)
     score = math.ceil(points * 100 / scored_count) if scored_count else 100
     passed = points * 100 >= passing * scored_count
+    return {"passed": passed, "score": score, "wrong": wrong}, uploads, answers
+
+
+def grade_quiz(request, definition, identity, track, session, location_id, bootcamp_id, program_id, *, learner_id=None):
+    verification = learner_id is not None
+    graded = score_quiz(request, definition, identity, show_correct=bool(
+        getattr(session.get("content"), "show_answers_on_fail", 0),
+    ))
+    if graded is None:
+        return None
+    result, uploads, _ = graded
+    passed, score, wrong = result["passed"], result["score"], result["wrong"]
     _, _, state_model, program_field, _ = TRACKS[track]
     user_id = learner_id if verification else request.user.pk
     now = timezone.now()

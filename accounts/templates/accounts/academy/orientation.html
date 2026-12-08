@@ -4,13 +4,16 @@
     <button type="button" class="ttab" onclick="Training.goHome('vision')">Mission, Vision &amp; Values</button>
     <button type="button" class="ttab" onclick="Training.goHome('handbook')">Employee Handbook</button>
     <a class="ttab{% if track_key == 'onboarding' %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=onboarding">Onboarding Checklist</a>
-    <a class="ttab{% if track_key != 'onboarding' %} active{% endif %}" href="{% url 'done_ui_orientation' %}">My Learning</a>
+    <a class="ttab{% if track_key == 'orientation' or track_key == 'program' %} active{% endif %}" href="{% url 'done_ui_orientation' %}">My Learning</a>
     <button type="button" class="ttab" onclick="Training.goHome('advanced')">Advanced Programs</button>
     <button type="button" class="ttab" onclick="Training.goHome('accreditation')">Accreditation</button>
     <button type="button" class="ttab" onclick="Training.goHome('howitworks')">How It Works</button>
-    <button type="button" class="ttab" onclick="Training.goHome('menu')">Menu / Product</button>
+    <a class="ttab{% if menu_page %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=menu">Menu / Product</a>
     <button type="button" class="ttab" onclick="Training.goHome('franchise')">Franchise Manuals</button>
   </nav>
+  {% if menu_page %}
+    {% include "accounts/academy/menu.html" %}
+  {% else %}
   <div class="main">
     {% if track_key != "onboarding" %}
     <nav class="train-tabs" aria-label="My Learning">
@@ -219,5 +222,6 @@
       </aside>
     </div>
   </div>
+  {% endif %}
 </div>
 {% endif %}

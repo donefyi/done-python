@@ -18,7 +18,7 @@ from legacydb.models import Accounts, OnboardingQuestions, Users
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
-from . import academy_quiz, academy_verification
+from . import academy_menu, academy_quiz, academy_verification
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -124,13 +124,22 @@ def orientation(request):
 
     brand, location = choices[selection]
     track_key = request.GET.get("track", "orientation")
-    if track_key not in {"orientation", "program", "onboarding"}:
+    if track_key not in {"orientation", "program", "onboarding", "menu"}:
         raise Http404
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     if any(course["key"] in REQUIRED and course["count_status"] != "done" for course in dashboard["courses"]):
         if "session" in request.GET:
             return HttpResponseForbidden("Complete the required courses before opening this session.")
         return redirect(reverse("done_ui") + "#home")
+    if track_key == "menu":
+        page = academy_menu.menu_context(request, brand, location)
+        if request.method == "POST":
+            if "quiz" not in page:
+                return HttpResponseForbidden("Select a menu quiz before submitting.")
+            if request.headers.get("Accept") == "application/json":
+                return academy_menu.quiz_response(request, page)
+        return render_academy(request, brands, choices, selection, dashboard=dashboard,
+                              orientation_page=True, **page)
     checklist_id = request.GET.get("checklist")
 
     def learning_page():

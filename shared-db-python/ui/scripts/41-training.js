@@ -1,5 +1,10 @@
 window.Training = (function(){
   function switchTop(el, name){
+    const session = document.getElementById('done-logout')?.dataset;
+    if(name === 'menu' && session?.locationKey && session.orientationUrl){
+      window.location.assign(session.orientationUrl + '?track=menu');
+      return;
+    }
     document.querySelectorAll('#view-training > .train-tabs .ttab').forEach(t=>t.classList.remove('active'));
     el.classList.add('active');
     document.querySelectorAll('#view-training > .train-view').forEach(v=>v.classList.remove('active'));

@@ -1,5 +1,5 @@
 <section class="qz-modal academy-session-quiz" id="academy-quiz-panel" aria-label="Session quiz">
-  <h2 tabindex="-1">{% if verification_quiz %}Verification quiz{% elif exam %}{{ session.title }}{% else %}Session quiz{% endif %}</h2>
+  <h2 tabindex="-1">{% if quiz.title %}{{ quiz.title }}{% elif verification_quiz %}Verification quiz{% elif exam %}{{ session.title }}{% else %}Session quiz{% endif %}</h2>
   {% if quiz.result %}<p role="status">Score: {{ quiz.result.score }}%. {% if quiz.result.passed %}You passed.{% else %}Try again to complete this session.{% endif %}</p>{% endif %}
   {% if quiz.result.wrong %}
     <div class="qz-review-body">
@@ -20,7 +20,7 @@
     <p role="status">Time is up. Start a new attempt to try again.</p>
     <a class="qz-next-btn" href="{{ quiz.url }}">Try again</a>
   {% elif quiz.unavailable %}
-    <p role="status">This verification quiz is unavailable. Ask your academy administrator to check its questions.</p>
+    <p role="status">This quiz is unavailable. Ask your academy administrator to check its questions.</p>
   {% elif quiz.legacy %}
     <p>This quiz is available in the legacy academy.</p>
     <a class="next-btn" href="{{ legacy_orientation_url }}">Open legacy academy ↗</a>
@@ -78,4 +78,5 @@
     {% if landing_url and not verification_quiz %}<a class="academy-orient-back" href="{{ landing_url }}">Back to sessions</a>{% endif %}
   {% endif %}
   {% if verification_quiz %}<p><a class="academy-orient-back" href="{{ landing_url }}">Back to onboarding sessions</a></p>{% endif %}
+  {% if menu_page and quiz.unavailable or menu_page and quiz.expired %}<p><a class="academy-orient-back" href="{{ landing_url }}">Back to section</a></p>{% endif %}
 </section>

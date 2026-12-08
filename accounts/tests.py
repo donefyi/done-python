@@ -14,6 +14,7 @@ from legacydb.models import UsersProgramsSessionsState
 
 from .create_views import ProvisionError, _validate_brands
 from .academy_dashboard import course_cards, snapshot_counts
+from .academy_menu import menu_context
 from .academy_orientation import sequence, video_url
 from .academy_quiz import (
     QuizExpired, QuizVideoError, grade_quiz, playback_token, question_seconds,
@@ -24,6 +25,37 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_menu_search_is_scoped_to_active_catalog_and_item_assignments(self):
+        menu = SimpleNamespace(pk=5, menu_name="Lunch")
+        section = SimpleNamespace(pk=7, section_name="Mains", section_description="")
+        another_section = SimpleNamespace(pk=8, section_name="Desserts", section_description="")
+        product = SimpleNamespace(pk=11, item_name="Apple tart", photo="")
+        request = RequestFactory().get("/app/orientation/?track=menu&q=tart")
+        request.user = SimpleNamespace(pk=42)
+        with (
+            patch("accounts.academy_menu.models.RestMenu.objects.filter") as menus,
+            patch("accounts.academy_menu.models.MenuSections.objects.filter") as sections,
+            patch("accounts.academy_menu.models.MenuItemAssign.objects.filter") as assignments,
+            patch("accounts.academy_menu.models.RestMenuItems.objects.filter") as products,
+            patch("accounts.academy_menu.models.SectionQuestions.objects.filter") as questions,
+        ):
+            menus.return_value.order_by.return_value = [menu]
+            sections.return_value.order_by.return_value = [section, another_section]
+            assignments.return_value.order_by.return_value.values_list.return_value = [(8, 11)]
+            products.return_value.in_bulk.return_value = {11: product}
+            questions.return_value.count.return_value = 0
+            page = menu_context(request, {"id": 10}, {"id": 12})
+            self.assertEqual([row["item"] for row in page["items"]], [product])
+            self.assertIn("section=8&item=11", page["items"][0]["url"])
+            html = render_to_string("accounts/academy/orientation.html", {**page, "orientation_page": True})
+            self.assertIn("Apple tart", html)
+            self.assertIn("Desserts", html)
+            menus.assert_called_once_with(brand_id=10, location_id=12, archived=0)
+            products.assert_called_once_with(archived=0)
+            request = RequestFactory().get("/app/orientation/?track=menu&menu=99")
+            with self.assertRaises(Http404):
+                menu_context(request, {"id": 10}, {"id": 12})
+
     def test_onboarding_overview_shows_assigned_cards_and_pending_item(self):
         learner = SimpleNamespace(pk=42, user_type=6, is_active=True, is_authenticated=True,
                                   account_id=5, dep_id=4, first_name="Tess", last_name="Lee", username="tess")
