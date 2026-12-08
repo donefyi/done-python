@@ -1,0 +1,8 @@
+<div class="handbook-sheet handbook-pdf-sheet" data-handbook-sheet data-pdf-source="{{ media_url }}"
+     data-pdf-library="{% url 'done_ui_handbook_pdf_asset' 'pdf.min.mjs' %}"
+     data-pdf-worker="{% url 'done_ui_handbook_pdf_asset' 'pdf.worker.min.mjs' %}">
+  <div class="handbook-pdf-page" data-pdf-page></div>
+  <p class="a4-footer-meta" data-pdf-footer aria-live="polite">Loading PDF…</p>
+</div>
+<nav class="thumb-strip" data-pdf-thumbs aria-label="Document pages" hidden></nav>
+<noscript><a href="{{ media_url }}">Open PDF</a></noscript>

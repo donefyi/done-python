@@ -45,7 +45,6 @@ def job_description(program):
         "summary": summary.strip() if isinstance(summary, str) else "",
         "description": "\n".join(content_lines(program.description) or (content_lines(program.msg_desc) if not data else [])),
         "image": media_url(program.image), "video": video, "youtube": youtube_video_id(video),
-        "pdf": media_url(program.pdf_file),
     }
 
 

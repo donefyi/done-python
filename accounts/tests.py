@@ -36,7 +36,7 @@ class AcademyRenderingTests(SimpleTestCase):
         program = SimpleNamespace(
             program_name="Concierge", description="<p>Welcome arriving guests.</p>",
             msg_desc='{"reports_to":"Front Office Manager","activities_of_this_job":{"daily_activities":["Review arrivals"]}}',
-            video_link="", image="", pdf_file="",
+            video_link="", image="", pdf_file="concierge.pdf",
         )
         location = {"id": 11, "key": "10:11", "name": "North"}
         brand = {"id": 10, "locations": [location]}
@@ -56,6 +56,9 @@ class AcademyRenderingTests(SimpleTestCase):
             self.assertContains(response, "Front Office Manager")
             self.assertContains(response, "Welcome arriving guests.")
             self.assertContains(response, "Review arrivals")
+            self.assertContains(response, f'data-pdf-source="{path}?pdf=open"')
+            self.assertContains(response, "data-pdf-next")
+            self.assertNotContains(response, 'class="jd-document"')
             latest.assert_called_once_with(user.pk)
             request = factory.post(path, {"action": "accept", "user_id": "999"})
             request.user, request.session = user, {}

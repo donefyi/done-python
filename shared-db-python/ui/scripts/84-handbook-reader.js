@@ -60,11 +60,13 @@ async function openHandbookPdf(handbook, sheet) {
       standardFontDataUrl: new URL('standard_fonts/', assets).href,
       wasmUrl: new URL('wasm/', assets).href,
     }).promise;
-    handbook.querySelector('[data-pdf-total]').textContent = pdf.numPages;
-    handbook.querySelector('[data-pdf-facts]').hidden = false;
-    handbook.querySelector('[data-pdf-progress-label]').textContent = 'Pages viewed this session';
-    progress.max = pdf.numPages;
-    progress.setAttribute('aria-label', 'Pages viewed this session');
+    if (progress) {
+      handbook.querySelector('[data-pdf-total]').textContent = pdf.numPages;
+      handbook.querySelector('[data-pdf-facts]').hidden = false;
+      handbook.querySelector('[data-pdf-progress-label]').textContent = 'Pages viewed this session';
+      progress.max = pdf.numPages;
+      progress.setAttribute('aria-label', 'Pages viewed this session');
+    }
 
     async function showPage(number, focusThumbnail = false) {
       if (number < 1 || number > pdf.numPages) return;
@@ -104,8 +106,10 @@ async function openHandbookPdf(handbook, sheet) {
         if (ticket !== requestId) return;
         container.replaceChildren(canvas);
         viewed.add(number);
-        progress.value = viewed.size;
-        progressText.textContent = viewed.size + ' / ' + pdf.numPages;
+        if (progress) {
+          progress.value = viewed.size;
+          progressText.textContent = viewed.size + ' / ' + pdf.numPages;
+        }
       } catch (error) {
         if (ticket === requestId && error.name !== 'RenderingCancelledException') showError();
       }

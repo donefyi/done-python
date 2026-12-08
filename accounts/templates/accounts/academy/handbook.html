@@ -22,14 +22,7 @@
               {% endfor %}
             </nav>
           {% elif pdf_reader %}
-            <div class="handbook-sheet handbook-pdf-sheet" data-handbook-sheet data-pdf-source="{{ media_url }}"
-                 data-pdf-library="{% url 'done_ui_handbook_pdf_asset' 'pdf.min.mjs' %}"
-                 data-pdf-worker="{% url 'done_ui_handbook_pdf_asset' 'pdf.worker.min.mjs' %}">
-              <div class="handbook-pdf-page" data-pdf-page></div>
-              <p class="a4-footer-meta" data-pdf-footer aria-live="polite">Loading PDF…</p>
-            </div>
-            <nav class="thumb-strip" data-pdf-thumbs aria-label="Handbook pages" hidden></nav>
-            <noscript><a href="{{ media_url }}">Open PDF</a></noscript>
+            {% include "accounts/academy/pdf_sheet.html" %}
           {% elif media_url %}
             <div class="handbook-sheet"><iframe class="handbook-pdf" src="{{ media_url }}" title="{{ document.title|default:'Handbook' }}"></iframe></div>
           {% else %}
@@ -39,18 +32,7 @@
         {% if media_url %}
           <nav class="toolbar" aria-label="Document controls">
             {% if pdf_reader %}
-              <div class="tb-group">
-                <button class="tb-btn" type="button" data-pdf-prev aria-label="Previous page" disabled>◀</button>
-                <span class="tb-page" data-pdf-counter aria-live="polite">Loading…</span>
-                <button class="tb-btn" type="button" data-pdf-next aria-label="Next page" disabled>▶</button>
-              </div>
-              <span class="tb-divider" aria-hidden="true"></span>
-              <div class="tb-group">
-                <button class="tb-btn" type="button" data-handbook-zoom="-10" aria-label="Zoom out">−</button>
-                <output class="tb-zoom" data-handbook-scale>100%</output>
-                <button class="tb-btn" type="button" data-handbook-zoom="10" aria-label="Zoom in">+</button>
-              </div>
-              <span class="tb-divider" aria-hidden="true"></span>
+              {% include "accounts/academy/pdf_controls.html" %}
             {% elif page_links %}
               <div class="tb-group">
                 {% if previous_page %}<a class="tb-btn" href="{{ previous_page }}" aria-label="Previous page">◀</a>{% else %}<button class="tb-btn" type="button" aria-label="Previous page" disabled>◀</button>{% endif %}

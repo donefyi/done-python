@@ -24,7 +24,7 @@ from legacydb.models import (
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
-from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
+from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
 from .legacy_password import verify_legacy_password
@@ -139,7 +139,26 @@ def job_description(request):
             return HttpResponseForbidden("There is no job description to accept.")
         academy_job_description.accept(request.user.pk)
         return redirect(reverse("done_ui") + "#home")
+    pdf = (program.pdf_file or "").strip() if program else ""
+    pdf_key = pdf if re.fullmatch(r"[\w .()/-]+", pdf) and all(
+        part not in {"", ".", ".."} for part in pdf.split("/")
+    ) else ""
+    if request.GET.get("pdf") in {"open", "download"}:
+        if not pdf_key:
+            raise Http404
+        try:
+            stream = default_storage.open(pdf_key, "rb")
+        except FileNotFoundError as error:
+            raise Http404("Document unavailable.") from error
+        response = FileResponse(stream, content_type="application/pdf", filename=PurePosixPath(pdf_key).name,
+                                as_attachment=request.GET["pdf"] == "download")
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
     job = academy_job_description.job_description(program) if program else None
+    if job is not None:
+        path = reverse("done_ui_job_description")
+        job["pdf"] = path + "?pdf=open" if pdf_key else media_url(pdf)
+        job["pdf_download"] = path + "?pdf=download" if pdf_key else job["pdf"]
     response = render_academy(request, brands, choices, selection, job_page=True, job=job)
     if job and job["youtube"]:
         response["Referrer-Policy"] = "strict-origin-when-cross-origin"

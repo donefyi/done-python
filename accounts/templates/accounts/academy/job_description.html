@@ -73,9 +73,18 @@
             </section>
           {% endif %}
           {% if job.pdf %}
-            <section class="card deck-card">
+            <section class="card deck-card academy-handbook">
               <div class="deck-head"><h2 class="jd-sect-title">Job description document</h2><a class="edit-pill" href="{{ job.pdf }}" target="_blank" rel="noopener noreferrer">Open PDF</a></div>
-              <iframe class="jd-document" src="{{ job.pdf }}" title="{{ job.title }} job description document"></iframe>
+              <div class="viewer-frame" id="academy-handbook-reader">
+                {% include "accounts/academy/pdf_sheet.html" with media_url=job.pdf %}
+              </div>
+              <nav class="toolbar" aria-label="Document controls">
+                {% include "accounts/academy/pdf_controls.html" %}
+                <div class="tb-group">
+                  <a class="tb-btn" href="{{ job.pdf_download }}" aria-label="Download PDF">↓</a>
+                  <button class="tb-btn" type="button" data-handbook-fullscreen aria-label="Fullscreen">⛶</button>
+                </div>
+              </nav>
             </section>
           {% endif %}
           <section class="card jd-acknowledgement">
