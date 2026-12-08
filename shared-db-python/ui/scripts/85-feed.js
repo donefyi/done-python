@@ -1,0 +1,87 @@
+(() => {
+  const feed = document.querySelector('#view-feed.academy-feed.active');
+  const rootUrl = document.getElementById('done-logout')?.dataset.feedUrl;
+  if (!feed || !rootUrl) return;
+  let busy = false;
+
+  async function refresh(url, { body, article, loadMore, addHistory, action } = {}) {
+    if (busy) return;
+    busy = true;
+    feed.setAttribute('aria-busy', 'true');
+    const error = feed.querySelector('[data-feed-error]');
+    error.hidden = true;
+    try {
+      const response = await fetch(url, {
+        method: body ? 'POST' : 'GET',
+        body,
+        headers: { 'X-Academy-Feed': '1' },
+        credentials: 'same-origin',
+      });
+      const html = await response.text();
+      if (!response.ok) {
+        throw new Error(response.headers.get('Content-Type')?.includes('text/plain')
+          ? html : 'This feed action could not be completed. Try again.');
+      }
+      const incoming = new DOMParser().parseFromString(html, 'text/html').querySelector('#view-feed.academy-feed');
+      if (!incoming || !incoming.querySelector('[data-feed-posts]')) {
+        throw new Error('The feed could not be updated. Try again.');
+      }
+      if (loadMore) {
+        const list = feed.querySelector('[data-feed-posts]');
+        for (const post of incoming.querySelectorAll('[data-feed-posts] article')) {
+          if (!document.getElementById(post.id)) list.append(post);
+        }
+        const next = incoming.querySelector('.load-more');
+        const current = feed.querySelector('.load-more');
+        if (next) current.replaceWith(next);
+        else current.remove();
+      } else if (article && action !== 'delete') {
+        const updated = incoming.querySelector('[data-feed-posts] article');
+        if (!updated || updated.id !== article.id) throw new Error('This post could not be updated. Try again.');
+        article.replaceWith(updated);
+      } else if (article && !new URL(location.href).searchParams.has('post') &&
+          feed.querySelectorAll('[data-feed-posts] article').length > 1) {
+        article.remove();
+      } else {
+        feed.replaceChildren(...incoming.childNodes);
+        if (addHistory || body) {
+          const destination = new URL(response.url);
+          const address = destination.pathname + destination.search;
+          if (location.pathname + location.search !== address) history.pushState(null, '', address);
+        }
+      }
+    } catch (problem) {
+      error.textContent = problem.message || 'The request failed. Try again.';
+      error.hidden = false;
+      error.scrollIntoView({ block: 'nearest' });
+    } finally {
+      busy = false;
+      feed.removeAttribute('aria-busy');
+    }
+  }
+
+  feed.addEventListener('submit', event => {
+    const form = event.target;
+    if (new URL(form.action).pathname !== rootUrl) return;
+    event.preventDefault();
+    const body = new FormData(form, event.submitter);
+    const article = form.closest('article.post');
+    if (article) body.set('detail', '1');
+    refresh(form.action, { body, article, action: body.get('action') });
+  });
+
+  feed.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || link.target || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.getAttribute('href').startsWith('#')) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || url.pathname !== rootUrl) return;
+    event.preventDefault();
+    const loadMore = link.hasAttribute('data-feed-more');
+    refresh(url, { loadMore, addHistory: !loadMore });
+  });
+
+  window.addEventListener('popstate', () => {
+    if (location.pathname === rootUrl && !location.hash) refresh(location.href);
+  });
+})();

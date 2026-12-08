@@ -4,6 +4,7 @@
     <div class="layout">
       <div class="feed-col">
         <h1 class="gold-title">My Feed</h1>
+        <p class="card feed-empty" data-feed-error role="alert" hidden></p>
         {% if can_post and not feed_detail %}
           <section class="card composer" aria-label="Share an update">
             <div class="composer-top">
@@ -46,12 +47,14 @@
           </nav>
           {% if dashboard.unread %}<button type="button" class="feed-bell" onclick="App.switchView('messages')" aria-label="{{ dashboard.unread }} unread messages">🔔<span class="dot">{{ dashboard.unread }}</span></button>{% endif %}
         </div>
+        <div data-feed-posts>
         {% for post in feed_posts %}
           {% include "accounts/academy/feed_post.html" %}
         {% empty %}
           <p class="card feed-empty">{% if feed_tab %}No celebrations to show.{% else %}No posts to show yet.{% endif %}</p>
         {% endfor %}
-        {% if more_posts %}<div class="load-more"><a class="feed-submit" href="{{ more_posts }}">Load more posts</a></div>{% endif %}
+        </div>
+        {% if more_posts %}<div class="load-more"><a class="feed-submit" href="{{ more_posts }}" data-feed-more>Load more posts</a></div>{% endif %}
       </div>
       <aside class="side">
         <section class="profile-card">

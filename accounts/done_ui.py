@@ -115,6 +115,8 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
         "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),
         **page,
     }
+    if page.get("feed_page") and request.headers.get("X-Academy-Feed") == "1":
+        return render(request, DYNAMIC_FRAGMENTS["views/feed.html"], context)
     if page.get("quiz_ajax"):
         result = page["quiz"].get("result", {})
         return JsonResponse({

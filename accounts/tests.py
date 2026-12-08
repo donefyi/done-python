@@ -30,6 +30,27 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_feed_ajax_request_renders_only_feed_fragment(self):
+        user = SimpleNamespace(pk=42, user_type=6, account_id=None, dep_id=3, is_active=True,
+                               is_authenticated=True, first_name="Tess", last_name="Lee", username="tess")
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        path = reverse("done_ui_feed")
+        request = RequestFactory().get(path, HTTP_X_ACADEMY_FEED="1")
+        request.user, request.session = user, {}
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.FeedSettings.objects.filter") as settings,
+            patch("accounts.done_ui.load_learning", return_value={}),
+            patch("accounts.done_ui.academy_feed.feed_page", return_value=([], "")),
+        ):
+            settings.return_value.order_by.return_value.first.return_value = None
+            response = resolve(path).func(request)
+        self.assertContains(response, "data-feed-posts")
+        self.assertNotContains(response, 'id="app-main"')
+
     def test_feed_audience_applies_to_direct_post_actions(self):
         from .academy_feed import interact, visible
 
