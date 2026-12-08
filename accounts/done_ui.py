@@ -311,8 +311,11 @@ def onboarding_verification_quiz(request, learner, session, learning, location, 
             quiz.setdefault("error", "Check your answers and try submitting again.")
     if definition and not quiz.get("result") and not quiz.get("expired") and not ajax:
         quiz["questions"], quiz["attempt"], quiz["seconds"] = academy_quiz.start_quiz(definition, identity)
-    context = {"learner": learner, "session": session, "location": location,
-               "quiz": quiz, "verification_quiz": True}
+    context = {
+        "learner": learner, "session": session, "location": location,
+        "quiz": quiz, "verification_quiz": True,
+        "landing_url": reverse("done_ui_orientation") + "?track=onboarding",
+    }
     if ajax:
         if not quiz.get("result") and not quiz.get("expired"):
             return JsonResponse({"error": quiz.get("error", "This verification quiz is unavailable.")}, status=400)

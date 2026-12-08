@@ -73,6 +73,7 @@ class AcademyRenderingTests(SimpleTestCase):
             find_questions.return_value.exists.return_value = True
             scan = verify_session(request, token)
             self.assertContains(scan, "Verification quiz")
+            self.assertContains(scan, f'href="{reverse("done_ui_orientation")}?track=onboarding">Back to onboarding sessions')
             self.assertContains(scan, 'action="' + request.path + '"')
             self.assertContains(scan, "Choose one")
             _, attempt, _ = start_quiz((pool, 7, 70), ["onboarding-verification", reviewer.pk, token])
@@ -83,6 +84,7 @@ class AcademyRenderingTests(SimpleTestCase):
             state.success, state.flagit, state.reviewd, state.attempts = 1, 0, 1, 1
             submit = verify_session(request, token)
             self.assertContains(submit, "You passed.")
+            self.assertIn("Back to onboarding sessions", submit.content.decode())
             states.assert_called_once_with(user_id=42, session_id="5", program_id=101)
             self.assertEqual((state.reviewd, state.verify_by), (2, reviewer.pk))
             self.assertEqual(history.call_args.kwargs["user_id"], learner.pk)
