@@ -164,7 +164,7 @@ def orientation(request):
         quiz_page = quiz_page or exam
         media = player_content(session)
         if track_key == "onboarding":
-            if session["content"].quiz == 1:
+            if session["content"].quiz == 1 or session["pending_verification"]:
                 media["live_verification"] = True
                 media["has_quiz"] = False
             elif not media["live_verification"]:
@@ -251,6 +251,13 @@ def orientation(request):
     ):
         return HttpResponseForbidden("This session does not accept that action.")
 
+    if track_key == "onboarding" and session is None:
+        for checklist in learning["onboarding"]:
+            for row in checklist["rows"]:
+                if row["pending_verification"] and not row["locked"] and not row["flagged"]:
+                    token = academy_verification.verification_token(request.user.pk, selection, track_key, row)
+                    row["qr_image"] = reverse("done_ui_verify_qr", args=[token])
+
     response = render_academy(
         request, brands, choices, selection, dashboard=dashboard, orientation_page=True, learning=learning,
         track=track, track_key=track_key, session=session, media=media, quiz=quiz, live=live,
@@ -308,11 +315,13 @@ def verify_session(request, token):
     if not session or not session["content"] or session["program_id"] != course_id:
         raise Http404
     content = session["content"]
-    if content.verification_type != 2 and not (track_key == "onboarding" and content.quiz == 1):
+    if content.verification_type != 2 and not (
+        track_key == "onboarding" and (content.quiz == 1 or session["pending_verification"])
+    ):
         raise Http404
     if not session["complete"] or session["flagged"]:
         return HttpResponseForbidden("The learner must complete the session first.")
-    if track_key == "onboarding" and OnboardingQuestions.objects.filter(session_id=session["key"]).exists():
+    if track_key == "onboarding" and session["reviewed"] == 1 and OnboardingQuestions.objects.filter(session_id=session["key"]).exists():
         return redirect(f"https://done.fyi/app/programs/verification/{learner.pk}/{int(session_key)}/{course_id}/onboarding")
     questions = academy_verification.verification_questions(track_key, session)
     for question in questions:

@@ -24,14 +24,45 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 class AcademyRenderingTests(SimpleTestCase):
     def test_onboarding_overview_shows_assigned_cards_and_pending_item(self):
+        learner = SimpleNamespace(pk=42, user_type=6, is_active=True, is_authenticated=True,
+                                  account_id=5, dep_id=4, first_name="Tess", last_name="Lee", username="tess")
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
         row = {"key": "5", "title": "Meet your manager", "program_id": 101,
-               "complete": True, "flagged": False, "pending_verification": True}
+               "complete": True, "flagged": False, "pending_verification": True, "reviewed": 1,
+               "content": SimpleNamespace(quiz=0, verification_type=1, video_link="lesson.mp4")}
         checklist = {**sequence([row], "onboarding"), "id": 101, "title": "First week",
                      "verified_count": 0}
-        page = render_to_string("accounts/academy/orientation.html", {
-            "orientation_page": True, "track_key": "onboarding",
-            "track": checklist, "learning": {"onboarding": [checklist]},
-        })
+        factory = RequestFactory()
+        request = factory.get(reverse("done_ui_orientation"), {"track": "onboarding"})
+        request.user, request.session = learner, {}
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.load_onboarding", return_value={"onboarding": [checklist]}),
+            patch("accounts.done_ui.player_content", return_value={"live_verification": False, "has_quiz": True}),
+            patch("accounts.done_ui.Accounts.objects.filter"),
+            patch("accounts.done_ui.Users.objects.filter") as find_learner,
+            patch("accounts.done_ui.OnboardingQuestions.objects.filter") as find_questions,
+        ):
+            page = orientation(request).content.decode()
+            self.assertTrue(row["qr_image"].endswith("/qr.svg"))
+            request = factory.get(row["url"] + "&show_qr=1")
+            request.user, request.session = learner, {}
+            detail = orientation(request)
+            self.assertContains(detail, '<details id="verification-qr" open>')
+            self.assertContains(detail, '/qr.svg"')
+            self.assertNotContains(detail, "Take quiz")
+            token = resolve(row["qr_image"]).kwargs["token"]
+            reviewer = SimpleNamespace(pk=43, user_type=13, is_active=True, is_authenticated=True, account_id=5)
+            request = factory.get(reverse("done_ui_verify", args=[token]))
+            request.user = reviewer
+            find_learner.return_value.first.return_value = learner
+            find_questions.return_value.exists.return_value = True
+            scan = verify_session(request, token)
+            self.assertEqual(scan.status_code, 302)
+            self.assertEqual(scan.url, "https://done.fyi/app/programs/verification/42/5/101/onboarding")
         self.assertIn("Training / Orientation", page)
         self.assertIn("card program-card", page)
         self.assertIn("First week", page)

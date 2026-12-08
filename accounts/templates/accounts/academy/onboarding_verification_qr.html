@@ -1,0 +1,8 @@
+<details id="verification-qr"{% if live.show_qr %} open{% endif %}>
+  <summary>Verify me</summary>
+  <div class="onb-verification-panel">
+    <p>Ask your manager, HR, or administrator to scan this QR code.</p>
+    <img class="academy-verification-qr" src="{{ live.qr_image }}" width="224" height="224" alt="Live verification QR code">
+    <a href="{{ live.verify_url }}">Open verification link</a>
+  </div>
+</details>

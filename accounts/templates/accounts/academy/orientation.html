@@ -95,17 +95,7 @@
                 {% endif %}
               {% elif live.verify_url %}
                 {% if track_key == "onboarding" %}
-                  <details id="verification-qr"{% if live.show_qr %} open{% endif %}>
-                    <summary>Verify me</summary>
-                    <div class="pending-row">
-                      <div class="pending-qr-wrap"><img class="academy-verification-qr" src="{{ live.qr_image }}" width="224" height="224" alt="Live verification QR code"></div>
-                      <div class="pending-info">
-                        <b><span class="pulse-dot" aria-hidden="true"></span> Pending verification</b>
-                        <p>Ask your manager, HR, or administrator to scan this QR code.</p>
-                        <a href="{{ live.verify_url }}">Open verification link</a>
-                      </div>
-                    </div>
-                  </details>
+                  {% include "accounts/academy/onboarding_verification_qr.html" %}
                 {% else %}
                 <p>Session complete. Live verification is pending.</p>
                 <details{% if live.show_qr %} open{% endif %}>

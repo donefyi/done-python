@@ -4049,6 +4049,11 @@ body{
 .academy-onboarding .cl-name a:hover, .academy-onboarding .mini-row a:hover,
 .academy-onboarding .onb-qr-link { color: var(--gold-600); }
 .academy-onboarding .onb-qr-link { font-size: 12px; font-weight: 700; }
+.academy-onboarding .onb-qr-link img { display: block; margin: 0 auto; }
+.academy-onboarding #verification-qr { scroll-margin-top: 20px; }
+.academy-onboarding #verification-qr summary { cursor: pointer; font-weight: 700; }
+.academy-onboarding .onb-verification-panel { text-align: center; padding: 12px 0; }
+.academy-onboarding .onb-verification-panel img { margin-inline: auto; }
 .academy-onboarding .item-head-row h1 { font-size: 26px; }
 .academy-onboarding .selfcheck-row { margin-bottom: 12px; }
 .academy-onboarding input.selfcheck-box { width: 24px; height: 24px; accent-color: var(--gold-600); }
