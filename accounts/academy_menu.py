@@ -22,7 +22,8 @@ QUIZ_TYPES = {
 
 
 def menu_url(**params):
-    return reverse("done_ui_orientation") + "?" + urlencode({"track": "menu", **params})
+    url = reverse("done_ui_menu")
+    return f"{url}?{urlencode(params)}" if params else url
 
 
 def choose(rows, requested):

@@ -21,9 +21,13 @@ window.Home = (function(){
 
   function openCourse(button){
     const {view, tab, courseKey} = button.dataset;
-    if(['orientation', 'program', 'onboarding', 'product'].includes(courseKey)){
+    if(courseKey === 'product'){
+      window.location.assign(document.getElementById('done-logout').dataset.menuUrl);
+      return;
+    }
+    if(['orientation', 'program', 'onboarding'].includes(courseKey)){
       const url = document.getElementById('done-logout').dataset.orientationUrl;
-      window.location.assign(url + '?track=' + (courseKey === 'product' ? 'menu' : courseKey));
+      window.location.assign(url + '?track=' + courseKey);
       return;
     }
     if(tab) Training.goHome(tab);

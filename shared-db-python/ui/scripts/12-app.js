@@ -7,6 +7,7 @@ window.App = (function(){
   const sessionForm = document.getElementById('done-logout');
   const hasLocation = Boolean(sessionForm?.dataset.locationKey);
   const startView = sessionForm?.dataset.startView;
+  const isMenuPage = Boolean(startView && location.pathname === sessionForm.dataset.menuUrl);
   if(startView) VALID_VIEWS.push(startView);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
@@ -50,9 +51,9 @@ window.App = (function(){
     // SecurityError on pushState — that's fine, it just means URL-sync is skipped
     // there; the actual view-switching above already happened regardless.
     if(!isRoutingFromHash && target){
-      const newHash = '#' + name;
+      const newHash = isMenuPage && name === startView ? '' : '#' + name;
       if(location.hash !== newHash){
-        try { history.pushState(null, '', newHash); }
+        try { history.pushState(null, '', newHash || location.pathname + location.search); }
         catch(e){ /* sandboxed context — no URL to sync, harmless */ }
       }
     }
@@ -68,7 +69,7 @@ window.App = (function(){
       return;
     }
     const raw = location.hash.replace('#', '');
-    const [name, ...rest] = raw.split('/');
+    const [name, ...rest] = (raw || (isMenuPage ? startView : '')).split('/');
     if(VALID_VIEWS.includes(name)){
       isRoutingFromHash = true;
       switchView(name);

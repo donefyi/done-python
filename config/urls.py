@@ -21,6 +21,7 @@ from accounts import done_ui
 urlpatterns = [
     path("app/", done_ui.home, name="done_ui"),
     path("app/orientation/", done_ui.orientation, name="done_ui_orientation"),
+    path("app/menu/", done_ui.menu, name="done_ui_menu"),
     path("app/orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),
     path("app/orientation/verify/<str:token>/qr.svg", done_ui.verify_qr, name="done_ui_verify_qr"),
     path("app/api/home/", done_ui.dashboard_data, name="done_ui_home_data"),

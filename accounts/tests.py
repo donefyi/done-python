@@ -45,7 +45,8 @@ class AcademyRenderingTests(SimpleTestCase):
         section = SimpleNamespace(pk=7, section_name="Mains", section_description="")
         another_section = SimpleNamespace(pk=8, section_name="Desserts", section_description="")
         product = SimpleNamespace(pk=11, item_name="Apple tart", photo="")
-        request = RequestFactory().get("/app/orientation/?track=menu&q=tart")
+        menu_path = reverse("done_ui_menu")
+        request = RequestFactory().get(menu_path, {"q": "tart"})
         request.user = SimpleNamespace(pk=42)
         with (
             patch("accounts.academy_menu.models.RestMenu.objects.filter") as menus,
@@ -62,14 +63,24 @@ class AcademyRenderingTests(SimpleTestCase):
             page = menu_context(request, {"id": 10}, {"id": 12})
             self.assertEqual([row["item"] for row in page["items"]], [product])
             self.assertIn("section=8&item=11", page["items"][0]["url"])
+            self.assertTrue(page["items"][0]["url"].startswith(menu_path + "?"))
+            self.assertNotIn("track=menu", page["items"][0]["url"])
             html = render_to_string("accounts/academy/orientation.html", {**page, "orientation_page": True})
             self.assertIn("Apple tart", html)
             self.assertIn("Desserts", html)
             menus.assert_called_once_with(brand_id=10, location_id=12, archived=0)
             products.assert_called_once_with(archived=0)
-            request = RequestFactory().get("/app/orientation/?track=menu&menu=99")
+            request = RequestFactory().get(menu_path, {"menu": 99})
             with self.assertRaises(Http404):
                 menu_context(request, {"id": 10}, {"id": 12})
+
+    def test_old_menu_url_preserves_selection_and_search(self):
+        request = RequestFactory().get(reverse("done_ui_orientation"), {
+            "track": "menu", "menu": "280", "section": "932", "q": "apple tart",
+        })
+        request.user = SimpleNamespace(is_authenticated=True, is_active=True, user_type=6)
+        response = orientation(request)
+        self.assertEqual(response.url, reverse("done_ui_menu") + "?menu=280&section=932&q=apple+tart")
 
     def test_onboarding_overview_shows_assigned_cards_and_pending_item(self):
         learner = SimpleNamespace(pk=42, user_type=6, is_active=True, is_authenticated=True,

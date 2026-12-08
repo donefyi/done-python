@@ -8,7 +8,7 @@
     <button type="button" class="ttab" onclick="Training.goHome('advanced')">Advanced Programs</button>
     <button type="button" class="ttab" onclick="Training.goHome('accreditation')">Accreditation</button>
     <button type="button" class="ttab" onclick="Training.goHome('howitworks')">How It Works</button>
-    <a class="ttab{% if menu_page %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=menu">Menu / Product</a>
+    <a class="ttab{% if menu_page %} active{% endif %}" href="{% url 'done_ui_menu' %}">Menu / Product</a>
     <button type="button" class="ttab" onclick="Training.goHome('franchise')">Franchise Manuals</button>
   </nav>
   {% if menu_page %}

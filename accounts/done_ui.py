@@ -115,7 +115,36 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
 
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
+def menu(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    dashboard = load_dashboard(request.user, brand["id"], location["id"])
+    if any(course["key"] in REQUIRED and course["count_status"] != "done" for course in dashboard["courses"]):
+        return redirect(reverse("done_ui") + "#home")
+    page = academy_menu.menu_context(request, brand, location)
+    if request.method == "POST":
+        if "quiz" not in page:
+            return HttpResponseForbidden("Select a menu quiz before submitting.")
+        if request.headers.get("Accept") == "application/json":
+            return academy_menu.quiz_response(request, page)
+    return render_academy(request, brands, choices, selection, dashboard=dashboard,
+                          orientation_page=True, **page)
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
 def orientation(request):
+    if request.GET.get("track") == "menu":
+        query = request.GET.copy()
+        del query["track"]
+        url = academy_menu.menu_url()
+        if query:
+            url += "?" + query.urlencode()
+        return redirect(url, preserve_request=request.method == "POST")
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
     selection = current_selection(request, choices)
@@ -124,22 +153,13 @@ def orientation(request):
 
     brand, location = choices[selection]
     track_key = request.GET.get("track", "orientation")
-    if track_key not in {"orientation", "program", "onboarding", "menu"}:
+    if track_key not in {"orientation", "program", "onboarding"}:
         raise Http404
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     if any(course["key"] in REQUIRED and course["count_status"] != "done" for course in dashboard["courses"]):
         if "session" in request.GET:
             return HttpResponseForbidden("Complete the required courses before opening this session.")
         return redirect(reverse("done_ui") + "#home")
-    if track_key == "menu":
-        page = academy_menu.menu_context(request, brand, location)
-        if request.method == "POST":
-            if "quiz" not in page:
-                return HttpResponseForbidden("Select a menu quiz before submitting.")
-            if request.headers.get("Accept") == "application/json":
-                return academy_menu.quiz_response(request, page)
-        return render_academy(request, brands, choices, selection, dashboard=dashboard,
-                              orientation_page=True, **page)
     checklist_id = request.GET.get("checklist")
 
     def learning_page():
