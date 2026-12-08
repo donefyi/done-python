@@ -17,6 +17,45 @@
       event.preventDefault();
       refresh(rootUrl, { addHistory: true });
     });
+    const pickers = dialog.querySelectorAll('[data-feed-audience-picker]');
+    for (const picker of pickers) {
+      const value = picker.querySelector('[data-feed-audience-value]');
+      const placeholder = value.textContent;
+      const options = [...picker.querySelectorAll('.feed-audience-options label')];
+      const filter = picker.querySelector('[data-feed-audience-search]');
+      const empty = picker.querySelector('[data-feed-audience-empty]');
+      function updateSelection() {
+        const names = options.filter(option => option.querySelector('input').checked)
+          .map(option => option.querySelector('span').textContent);
+        value.textContent = names.length > 1 ? `${names.length} selected` : names[0] || placeholder;
+        value.title = names.join(', ');
+      }
+      updateSelection();
+      picker.addEventListener('change', updateSelection);
+      picker.addEventListener('toggle', () => {
+        if (!picker.open) return;
+        for (const other of pickers) {
+          if (other !== picker) other.open = false;
+        }
+      });
+      filter?.addEventListener('input', () => {
+        const query = filter.value.trim().toLocaleLowerCase();
+        for (const option of options) option.hidden = !option.textContent.toLocaleLowerCase().includes(query);
+        empty.hidden = options.some(option => !option.hidden);
+      });
+    }
+    dialog.addEventListener('click', event => {
+      for (const picker of pickers) {
+        if (!picker.contains(event.target)) picker.open = false;
+      }
+    });
+    dialog.addEventListener('keydown', event => {
+      const picker = event.target.closest('[data-feed-audience-picker][open]');
+      if (event.key !== 'Escape' || !picker) return;
+      event.preventDefault();
+      picker.open = false;
+      picker.querySelector('summary').focus();
+    });
     const reference = dialog.querySelector('[data-feed-reference]');
     if (!reference) return;
     const search = dialog.querySelector('[data-feed-reference-search]');
@@ -109,6 +148,15 @@
     const url = new URL(form.getAttribute('action') || rootUrl, window.location.href);
     if (url.origin !== window.location.origin || url.pathname !== rootUrl) return;
     event.preventDefault();
+    const requiredPicker = form.querySelector('[data-feed-audience-required]');
+    if (requiredPicker && !requiredPicker.querySelector('input:checked')) {
+      const error = form.querySelector('[data-feed-compose-error]');
+      error.textContent = 'Select at least one user to send a direct message.';
+      error.hidden = false;
+      requiredPicker.open = true;
+      (requiredPicker.querySelector('[data-feed-audience-search]') || requiredPicker.querySelector('summary')).focus();
+      return;
+    }
     const body = new FormData(form);
     const button = event.submitter;
     if (button?.name) body.append(button.name, button.value);

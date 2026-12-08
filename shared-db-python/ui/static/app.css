@@ -4478,7 +4478,39 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .feed-compose-panel h3 { margin: 0; font-size: 16px; }
 .feed-compose-profile { display: flex; align-items: center; gap: 10px; }
 .feed-compose-audience { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.feed-compose-audience label:last-child { grid-column: 1 / -1; }
+.feed-audience-picker { min-width: 0; position: relative; }
+.feed-audience-picker:last-child { grid-column: 1 / -1; }
+.feed-audience-picker[open] { z-index: 2; }
+.feed-audience-picker summary { display: grid; gap: 6px; margin: 0; list-style: none; font-size: 13px; }
+.feed-audience-picker summary::-webkit-details-marker { display: none; }
+.feed-audience-picker summary strong span { font-weight: 400; }
+.feed-audience-value {
+  position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-height: 42px; padding: 11px 32px 11px 12px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--cream-50); font-size: 14px;
+}
+.feed-audience-value::after {
+  content: ""; position: absolute; right: 14px; top: 15px; width: 7px; height: 7px;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.feed-audience-picker[open] .feed-audience-value::after { transform: translateY(4px) rotate(225deg); }
+.feed-audience-menu {
+  position: absolute; top: calc(100% + 4px); inset-inline: 0; padding: 8px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 8px 24px #0d203926;
+}
+.feed-audience-picker:last-child .feed-audience-menu { top: auto; bottom: calc(100% + 4px); }
+.feed-audience-menu p { margin: 8px; font-size: 13px; }
+.feed-audience-options { max-height: 155px; margin-top: 6px; overflow-y: auto; }
+.feed-audience-options label {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px;
+  padding: 8px 6px; border-radius: 5px; font-weight: 400; cursor: pointer; overflow-wrap: anywhere;
+}
+.feed-audience-options label:hover, .feed-audience-options label:focus-within { background: var(--cream-50); }
+.feed-audience-options input { margin: 2px 0 0; accent-color: var(--navy-950); }
+@media (max-width: 480px) {
+  .feed-compose-audience { grid-template-columns: minmax(0, 1fr); }
+  .feed-audience-menu { position: static; margin-top: 4px; }
+}
 .feed-compose-panel .feed-compose-upload {
   min-height: 200px; padding: 24px; align-content: center; text-align: center;
   border: 2px dashed var(--line); border-radius: 12px; background: var(--cream-50);

@@ -38,13 +38,25 @@
         <h3>Who can see this post?</h3>
         <div class="feed-compose-audience">
           {% for field in audience_fields %}
-            <label>{{ field.label }}
-              <select name="{{ field.name }}" multiple size="3"{% if composer == "dm" and field.name == "users" %} required{% endif %}>
-                {% for option in field.options %}<option value="{{ option.token }}"{% if option.selected %} selected{% endif %}>{{ option.name }}</option>{% empty %}
-                  <option disabled>No options available</option>
-                {% endfor %}
-              </select>
-            </label>
+            <details class="feed-audience-picker" data-feed-audience-picker{% if composer == "dm" and field.name == "users" %} data-feed-audience-required{% endif %}>
+              <summary>
+                <strong>{{ field.label }}{% if composer == "dm" and field.name == "users" %} <span>(required)</span>{% endif %}</strong>
+                <span class="feed-audience-value" data-feed-audience-value>Select {{ field.label|lower }}</span>
+              </summary>
+              <div class="feed-audience-menu">
+                {% if field.options %}
+                  <input type="search" data-feed-audience-search aria-label="Search {{ field.label|lower }}" placeholder="Search {{ field.label|lower }}">
+                  <div class="feed-audience-options">
+                    {% for option in field.options %}
+                      <label><input type="checkbox" name="{{ field.name }}" value="{{ option.token }}"{% if option.selected %} checked{% endif %}><span>{{ option.name }}</span></label>
+                    {% endfor %}
+                  </div>
+                  <p data-feed-audience-empty hidden>No matching options.</p>
+                {% else %}
+                  <p>No options available.</p>
+                {% endif %}
+              </div>
+            </details>
           {% endfor %}
         </div>
         <details>
