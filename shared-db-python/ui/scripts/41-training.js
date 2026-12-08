@@ -1,6 +1,10 @@
 window.Training = (function(){
   function switchTop(el, name){
     const session = document.getElementById('done-logout')?.dataset;
+    if(name === 'franchise' && session?.locationKey && session.manualsUrl){
+      window.location.assign(session.manualsUrl);
+      return;
+    }
     if(name === 'accreditation' && session?.locationKey && session.accreditationUrl){
       window.location.assign(session.accreditationUrl);
       return;

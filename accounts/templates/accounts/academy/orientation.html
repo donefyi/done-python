@@ -9,10 +9,12 @@
     <a class="ttab{% if track_key == 'accreditation' %} active{% endif %}" href="{% url 'done_ui_accreditation' %}">Accreditation</a>
     <button type="button" class="ttab" onclick="Training.goHome('howitworks')">How It Works</button>
     <a class="ttab{% if menu_page %} active{% endif %}" href="{% url 'done_ui_menu' %}">Menu / Product</a>
-    <button type="button" class="ttab" onclick="Training.goHome('franchise')">Franchise Manuals</button>
+    <a class="ttab{% if manuals_page %} active{% endif %}" href="{% url 'done_ui_manuals' %}">Franchise Manuals</a>
   </nav>
   {% if menu_page %}
     {% include "accounts/academy/menu.html" %}
+  {% elif manuals_page %}
+    {% include "accounts/academy/franchise_manuals.html" %}
   {% else %}
   <div class="main">
     {% if track_key != "onboarding" and not program_catalog %}

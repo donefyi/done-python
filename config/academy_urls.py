@@ -10,6 +10,7 @@ urlpatterns = [
     path("orientation/", done_ui.orientation, name="done_ui_orientation"),
     path("advanced-programs/", done_ui.orientation, {"advanced": True}, name="done_ui_advanced"),
     path("accreditation/", done_ui.orientation, {"accreditation": True}, name="done_ui_accreditation"),
+    path("franchise-manuals/", done_ui.franchise_manuals, name="done_ui_manuals"),
     path("menu/", done_ui.menu, name="done_ui_menu"),
     path("orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),
     path("orientation/verify/<str:token>/qr.svg", done_ui.verify_qr, name="done_ui_verify_qr"),

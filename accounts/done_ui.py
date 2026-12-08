@@ -7,20 +7,23 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core import signing
-from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
+from django.core.cache import cache
+from django.core.files.storage import default_storage
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from legacydb.models import Accounts, OnboardingQuestions, Users
+from legacydb.models import Accounts, Files, OnboardingQuestions, UserFranchiseFileStatus, Users
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, player_content
-from . import academy_accreditation, academy_advanced, academy_menu, academy_quiz, academy_verification
+from . import academy_accreditation, academy_advanced, academy_manuals, academy_menu, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
+from .legacy_password import verify_legacy_password
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
@@ -113,6 +116,83 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
             if result.get("passed") else "",
         })
     return HttpResponse(render_template("index.html", context, request))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def franchise_manuals(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    user_id = request.user.pk
+    handbook = academy_manuals.handbook_for(user_id, brand["id"], location["id"])
+    if handbook is None:
+        return HttpResponseForbidden("Franchise Manuals are unavailable for your account at this location.")
+    grant = [user_id, selection, handbook.pk]
+    unlocked = request.session.get("academy_manuals_access") == grant
+    page = {"manuals_page": True, "track_key": "franchise", "manuals_unlocked": unlocked}
+    action = request.POST.get("action")
+    if request.method == "POST" and action == "unlock":
+        attempts_key = f"academy-manuals-attempts:{user_id}"
+        cache.add(attempts_key, 0, 300)
+        if cache.incr(attempts_key) > 5:
+            page["password_error"] = "Too many attempts. Try again in a few minutes."
+        elif verify_legacy_password(request.POST.get("password"), request.user.password):
+            cache.delete(attempts_key)
+            request.session.cycle_key()
+            request.session["academy_manuals_access"] = grant
+            return redirect(academy_manuals.manuals_url())
+        else:
+            page["password_error"] = "Incorrect password. Enter your academy sign-in password."
+    elif not unlocked:
+        if "file" in request.GET or request.method == "POST":
+            return HttpResponseForbidden("Unlock Franchise Manuals first.")
+    else:
+        folders = academy_manuals.folders_for(user_id, location["id"])
+        folder_id = decode_id("folder", request.GET.get("folder"), academy_manuals.SCOPE)
+        folder = folders.get(folder_id)
+        if folder_id is not None and folder is None:
+            raise Http404
+        files = Files.objects.filter(folder_id__in=folders.keys(), deleted=0)
+        if "file" in request.GET or request.method == "POST":
+            file_id = decode_id("file", request.GET.get("file") if request.method != "POST" else request.POST.get("file"),
+                                academy_manuals.SCOPE)
+            file = files.filter(pk=file_id).first()
+            if not file:
+                raise Http404
+            if request.method == "POST":
+                if action != "accept" or file.is_read_accept != 1:
+                    return HttpResponseForbidden("This document cannot be accepted.")
+                academy_manuals.accept_file(user_id, file)
+                return redirect(academy_manuals.manuals_url(folder=file.folder_id))
+            filename = file.original_name or file.name
+            extension = Path(filename).suffix.lower()
+            inline_types = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg",
+                            ".jpeg": "image/jpeg", ".webp": "image/webp"}
+            try:
+                stream = default_storage.open(academy_manuals.file_key(file.name), "rb")
+            except FileNotFoundError as error:
+                raise Http404("Document unavailable.") from error
+            response = FileResponse(stream, as_attachment=extension not in inline_types,
+                                    filename=filename, content_type=inline_types.get(extension, "application/octet-stream"))
+            response["X-Content-Type-Options"] = "nosniff"
+            return response
+        query = request.GET.get("q", "").strip()
+        required = files.filter(is_read_accept=1)
+        completed = UserFranchiseFileStatus.objects.filter(
+            user_id=user_id, file_id__in=required.values("pk"), status=1,
+        ).values("file_id").distinct().count()
+        page.update(
+            folders=folders.values(), folder=folder, query=query,
+            children=[entry for entry in folders.values() if entry.parent_id == (folder.pk if folder else None)],
+            folder_token=encode_id("folder", folder.pk, academy_manuals.SCOPE) if folder else "",
+            files=academy_manuals.file_list(files, user_id, folder, query),
+            total=required.count(), completed=completed,
+        )
+    return render_academy(request, brands, choices, selection, orientation_page=True, **page)
 
 
 @academy_access

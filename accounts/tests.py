@@ -6,6 +6,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.http import Http404
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
@@ -29,6 +30,42 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_franchise_manuals_require_password_before_loading_or_opening_files(self):
+        from .academy_manuals import manuals_url
+
+        path = reverse("done_ui_manuals")
+        factory = RequestFactory()
+        user = SimpleNamespace(pk=42, user_type=6, account_id=None, is_active=True, is_authenticated=True,
+                               first_name="Tess", last_name="Lee", username="tess", password="stored-hash")
+        location = {"id": 11, "key": "10:11", "name": "North"}
+        brand = {"id": 10, "locations": [location]}
+        route = resolve(path)
+        session = SessionStore()
+        with (
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_location", return_value={"brand": brand, "location": location}),
+            patch("accounts.done_ui.load_dashboard", return_value={"courses": []}),
+            patch("accounts.done_ui.academy_manuals.handbook_for", return_value=SimpleNamespace(pk=6)),
+            patch("accounts.done_ui.academy_manuals.folders_for") as folders,
+            patch("accounts.done_ui.cache") as cache,
+            patch("accounts.done_ui.verify_legacy_password", side_effect=[False, True]) as verify,
+        ):
+            cache.incr.return_value = 1
+            request = factory.get(manuals_url(file=7))
+            request.user, request.session = user, session
+            self.assertEqual(route.func(request).status_code, 403)
+            for password in ("incorrect", "my password"):
+                request = factory.post(path, {"action": "unlock", "password": password})
+                request.user, request.session = user, session
+                response = route.func(request)
+                if password == "incorrect":
+                    self.assertContains(response, "Incorrect password")
+                    self.assertNotIn("academy_manuals_access", session)
+            folders.assert_not_called()
+            self.assertEqual(response.url, path)
+            self.assertEqual(session["academy_manuals_access"], [42, "10:11", 6])
+            verify.assert_called_with("my password", "stored-hash")
+
     def test_accreditation_requires_enrollment_link_and_individual_assignment(self):
         user = SimpleNamespace(pk=42)
         accreditation = SimpleNamespace(pk=12, program_name="Service accreditation")

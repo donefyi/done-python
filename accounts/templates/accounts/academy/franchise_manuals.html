@@ -1,0 +1,89 @@
+<div class="main academy-manuals">
+  <div class="fm-crumb">Training / Franchise Manuals</div>
+  <h1 class="gold-title">Franchise Manuals</h1>
+  {% if not manuals_unlocked %}
+    <p class="fm-subtitle">Welcome to your Franchise Manuals.</p>
+    <div class="gate-wrap">
+      <section class="card gate-card" aria-labelledby="manuals-gate-title">
+        <header class="gate-head">
+          <div class="gate-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/></svg></div>
+          <h2 id="manuals-gate-title">This area is password protected</h2>
+          <p>Verify your academy sign-in password to view the documents assigned to you.</p>
+        </header>
+        <form class="gate-body" method="post" action="{% url 'done_ui_manuals' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="unlock">
+          {% if password_error %}<p class="gate-note" role="alert">{{ password_error }}</p>{% endif %}
+          <label class="fm-field-label" for="manuals-password">Password</label>
+          <div class="pass-row">
+            <input type="password" name="password" id="manuals-password" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="submit" class="verify-btn">Verify</button>
+          </div>
+          <p class="gate-foot">Forgot your password? Ask your academy administrator.</p>
+        </form>
+      </section>
+    </div>
+  {% else %}
+    <div class="fm-head-row">
+      <span class="session-badge">✓ Unlocked for this session</span>
+      <div class="progress-badge"><b>{{ completed }} / {{ total }}</b><span>reviewed</span></div>
+    </div>
+    <div class="fm-layout">
+      <nav class="card tree-card" aria-label="Manual folders">
+        <h5>Folders</h5>
+        <a class="tree-row{% if not folder %} current{% endif %}" href="{% url 'done_ui_manuals' %}"><span class="fic" aria-hidden="true">📁</span> Franchise Manuals</a>
+        {% for node in folders %}
+          <a class="tree-row{% if node.pk == folder.pk %} current{% endif %}" style="--depth: {{ node.depth }}" href="{{ node.url }}"{% if node.pk == folder.pk %} aria-current="page"{% endif %}><span class="fic" aria-hidden="true">📁</span>{{ node.name }}</a>
+        {% endfor %}
+      </nav>
+      <section class="card browse-card" aria-labelledby="manuals-folder-title">
+        <header class="browse-head"><h3 id="manuals-folder-title">{{ folder.name|default:"Franchise Manuals" }}</h3></header>
+        <form class="fm-search-box" method="get" action="{% url 'done_ui_manuals' %}">
+          {% if folder_token %}<input type="hidden" name="folder" value="{{ folder_token }}">{% endif %}
+          <input type="search" name="q" value="{{ query }}" placeholder="Search files…" aria-label="Search manuals">
+          <button type="submit" class="sb" aria-label="Search">⌕</button>
+        </form>
+        {% if children and not query %}
+          <div class="folder-grid">
+            {% for child in children %}<a class="folder-card" href="{{ child.url }}"><div class="fic" aria-hidden="true">📁</div><span>{{ child.name }}</span></a>{% endfor %}
+          </div>
+        {% endif %}
+        <div class="files-head"><h4>{% if query %}Search results{% else %}Files{% endif %}</h4></div>
+        <div class="file-grid">
+          {% for entry in files %}
+            <article class="file-card">
+              <a href="{{ entry.open_url }}" target="_blank" rel="noopener noreferrer">
+                <div class="file-thumb" aria-hidden="true"><span class="ftype">{{ entry.extension|default:"FILE" }}</span><span class="ic">📄</span></div>
+                <div class="file-name" title="{{ entry.title }}">{{ entry.title }}</div>
+              </a>
+              {% if entry.file.is_read_accept == 1 %}
+                <div class="file-foot">
+                  {% if entry.accepted %}
+                    <span class="file-status approved">Accepted</span>
+                  {% else %}
+                    <form method="post" action="{% url 'done_ui_manuals' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="accept"><input type="hidden" name="file" value="{{ entry.token }}">
+                      <button class="bulk-btn" type="submit">Read &amp; accept</button>
+                    </form>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </article>
+          {% empty %}<p>{% if query %}No files match your search.{% else %}No files in this folder.{% endif %}</p>{% endfor %}
+        </div>
+      </section>
+      <aside class="side">
+        <section class="profile-card">
+          <div class="avatar">{{ profile_initials }}</div><div class="p-name">{{ profile_name }}</div>
+          <div class="lang-label">Location language</div>
+          <div class="academy-profile-language">{{ selected.primary_language|default:"Unspecified" }}{% if selected.secondary_language %} · {{ selected.secondary_language }}{% endif %}</div>
+        </section>
+        <section class="support-card">
+          <h4>Feeling stuck?</h4><p>Get help with your academy.</p>
+          <button type="button" class="support-btn" onclick="SupportChat.open()">Chat with support</button>
+        </section>
+      </aside>
+    </div>
+  {% endif %}
+</div>

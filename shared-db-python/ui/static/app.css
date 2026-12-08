@@ -1475,79 +1475,79 @@ body{
 .nt-da-btn.danger:hover{ border-color:var(--danger-600); }
 
 /* ----- Franchise Manuals (sixth tab inside Training) ----- */
-#train-franchise .fm-crumb{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-600); font-weight:600; margin-bottom:6px; }
-#train-franchise .fm-subtitle{ color:var(--ink-600); font-size:13.5px; margin:0; }
-#train-franchise .fm-view{ display:none; } #train-franchise .fm-view.active{ display:block; animation:viewfade .3s ease; }
-#train-franchise .gate-wrap{ display:flex; justify-content:center; padding:60px 20px; }
-#train-franchise .gate-card{ max-width:480px; width:100%; border-radius:22px; overflow:hidden; }
-#train-franchise .gate-head{ background:var(--navy-950); padding:40px 36px 34px; text-align:center; position:relative; overflow:hidden; }
-#train-franchise .gate-head::before{ content:''; position:absolute; inset:0; background: radial-gradient(320px 180px at 85% -10%, rgba(198,161,91,0.32), transparent 70%), repeating-linear-gradient(115deg, rgba(198,161,91,0.06) 0 2px, transparent 2px 34px); }
-#train-franchise .gate-lock{ position:relative; z-index:1; width:64px; height:64px; border-radius:50%; background:rgba(198,161,91,0.18); border:1px solid rgba(198,161,91,0.4); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
-#train-franchise .gate-lock svg{ width:26px; height:26px; color:var(--gold-300); }
-#train-franchise .gate-head h2{ position:relative; z-index:1; font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:24px; color:#fff; margin:0 0 8px; }
-#train-franchise .gate-head p{ position:relative; z-index:1; font-size:12.5px; color:rgba(255,255,255,0.6); margin:0 auto; max-width:340px; line-height:1.6; }
-#train-franchise .gate-body{ background:#fff; padding:30px 36px 34px; }
-#train-franchise .gate-note{ display:flex; gap:10px; background:var(--danger-100); border:1px solid #f0c9c5; border-radius:12px; padding:12px 14px; margin-bottom:22px; font-size:12px; color:var(--danger-600); font-weight:600; line-height:1.5; }
-#train-franchise .gate-note .ic{ font-size:15px; flex:none; }
-#train-franchise .fm-field-label{ font-size:11.5px; font-weight:700; color:var(--navy-950); margin-bottom:8px; display:block; }
-#train-franchise .pass-row{ display:flex; gap:10px; margin-bottom:14px; }
-#train-franchise .pass-row input{ flex:1; padding:12px 14px; border-radius:10px; border:1px solid var(--line); font-size:13px; font-family:'IBM Plex Mono',monospace; letter-spacing:0.08em; color:var(--ink-900); background:var(--cream-50); outline:none; }
-#train-franchise .pass-row input:focus{ border-color:var(--gold-500); background:#fff; }
-#train-franchise .verify-btn{ background:var(--navy-950); color:#fff; font-weight:700; font-size:13px; padding:0 22px; border-radius:10px; border:none; cursor:pointer; white-space:nowrap; }
-#train-franchise .verify-btn:hover{ background:var(--navy-800); }
-#train-franchise .remember-row{ display:flex; align-items:center; gap:9px; margin-bottom:22px; }
-#train-franchise .remember-row input{ width:17px; height:17px; accent-color:var(--gold-600); }
-#train-franchise .remember-row label{ font-size:12px; color:var(--ink-600); }
-#train-franchise .remember-row label b{ color:var(--navy-950); }
-#train-franchise .gate-foot{ text-align:center; font-size:11.5px; color:var(--ink-400); padding-top:16px; border-top:1px dashed var(--line); }
-#train-franchise .gate-foot a{ color:var(--gold-600); font-weight:700; }
-#train-franchise .fm-head-row{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; gap:16px; flex-wrap:wrap; }
-#train-franchise .session-badge{ display:flex; align-items:center; gap:7px; background:var(--success-100); border:1px solid #bfe3cf; color:var(--success-600); font-weight:700; font-size:11.5px; padding:8px 14px; border-radius:999px; }
-#train-franchise .progress-badge{ display:flex; align-items:center; gap:10px; }
-#train-franchise .progress-badge .ring{ position:relative; width:38px; height:38px; }
-#train-franchise .progress-badge b{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--navy-950); }
-#train-franchise .progress-badge span{ font-size:11px; color:var(--ink-400); }
-#train-franchise .fm-layout{ display:grid; grid-template-columns:280px 1fr 260px; gap:20px; align-items:start; }
-#train-franchise .tree-card{ padding:18px 16px; }
-#train-franchise .tree-card h5{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:14px; margin:0 0 12px; color:var(--navy-950); }
-#train-franchise .tree{ font-size:12.5px; }
-#train-franchise .tree-node{ margin-bottom:1px; }
-#train-franchise .tree-row{ display:flex; align-items:center; gap:6px; padding:6px 6px; border-radius:7px; cursor:pointer; color:var(--gold-600); font-weight:600; }
-#train-franchise .tree-row:hover{ background:var(--cream-50); }
-#train-franchise .tree-row.current{ background:var(--gold-100); color:var(--navy-950); }
-#train-franchise .tree-row .chev{ font-size:9px; color:var(--ink-400); width:10px; flex:none; }
-#train-franchise .tree-row .fic{ font-size:13px; flex:none; }
-#train-franchise .tree-children{ margin-left:16px; border-left:1px dashed var(--line); padding-left:6px; }
-#train-franchise .browse-card{ padding:22px 24px; }
-#train-franchise .browse-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; }
-#train-franchise .browse-head h3{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:19px; margin:0; color:var(--navy-950); }
-#train-franchise .fm-search-box{ display:flex; align-items:center; gap:8px; background:var(--cream-50); border:1px solid var(--line); border-radius:999px; padding:9px 8px 9px 15px; margin-bottom:18px; }
-#train-franchise .fm-search-box input{ border:none; outline:none; flex:1; font-size:12.5px; background:none; }
-#train-franchise .fm-search-box .sb{ width:28px; height:28px; border-radius:50%; background:var(--navy-950); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; flex:none; }
-#train-franchise .folder-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:26px; }
-#train-franchise .folder-card{ background:var(--cream-50); border:1px solid var(--line); border-radius:13px; padding:16px 14px; text-align:center; cursor:pointer; transition:all .15s; }
-#train-franchise .folder-card:hover{ border-color:var(--gold-500); background:var(--gold-100); transform:translateY(-2px); }
-#train-franchise .folder-card .fic{ font-size:34px; margin-bottom:8px; }
-#train-franchise .folder-card span{ font-size:12px; font-weight:700; color:var(--navy-950); }
-#train-franchise .files-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-#train-franchise .files-head h4{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:16px; margin:0; color:var(--navy-950); }
-#train-franchise .bulk-actions{ display:flex; gap:8px; }
-#train-franchise .bulk-btn{ font-size:11px; font-weight:700; color:var(--ink-600); background:#fff; border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; }
-#train-franchise .bulk-btn:hover{ border-color:var(--gold-500); color:var(--navy-950); }
-#train-franchise .file-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-#train-franchise .file-card{ background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px; position:relative; }
-#train-franchise .file-thumb{ height:70px; border-radius:9px; background:linear-gradient(155deg,var(--gold-100),var(--gold-300)); display:flex; align-items:center; justify-content:center; margin-bottom:10px; position:relative; overflow:hidden; }
-#train-franchise .file-thumb .ftype{ position:absolute; top:6px; left:6px; background:var(--navy-950); color:var(--gold-300); font-family:'IBM Plex Mono',monospace; font-size:8.5px; font-weight:700; padding:2px 6px; border-radius:5px; }
-#train-franchise .file-thumb .ic{ font-size:24px; opacity:0.5; }
-#train-franchise .file-name{ font-size:11.5px; font-weight:600; color:var(--navy-950); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:6px; }
-#train-franchise .file-foot{ display:flex; justify-content:space-between; align-items:center; }
-#train-franchise .file-status{ font-size:10px; font-weight:700; padding:3px 9px; border-radius:999px; }
-#train-franchise .file-status.pending{ background:var(--warning-100); color:var(--warning-600); }
-#train-franchise .file-status.approved{ background:var(--success-100); color:var(--success-600); }
-#train-franchise .file-check{ width:16px; height:16px; accent-color:var(--gold-600); }
+:is(#train-franchise, .academy-manuals) .fm-crumb{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-600); font-weight:600; margin-bottom:6px; }
+:is(#train-franchise, .academy-manuals) .fm-subtitle{ color:var(--ink-600); font-size:13.5px; margin:0; }
+:is(#train-franchise, .academy-manuals) .fm-view{ display:none; } :is(#train-franchise, .academy-manuals) .fm-view.active{ display:block; animation:viewfade .3s ease; }
+:is(#train-franchise, .academy-manuals) .gate-wrap{ display:flex; justify-content:center; padding:60px 20px; }
+:is(#train-franchise, .academy-manuals) .gate-card{ max-width:480px; width:100%; border-radius:22px; overflow:hidden; }
+:is(#train-franchise, .academy-manuals) .gate-head{ background:var(--navy-950); padding:40px 36px 34px; text-align:center; position:relative; overflow:hidden; }
+:is(#train-franchise, .academy-manuals) .gate-head::before{ content:''; position:absolute; inset:0; background: radial-gradient(320px 180px at 85% -10%, rgba(198,161,91,0.32), transparent 70%), repeating-linear-gradient(115deg, rgba(198,161,91,0.06) 0 2px, transparent 2px 34px); }
+:is(#train-franchise, .academy-manuals) .gate-lock{ position:relative; z-index:1; width:64px; height:64px; border-radius:50%; background:rgba(198,161,91,0.18); border:1px solid rgba(198,161,91,0.4); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+:is(#train-franchise, .academy-manuals) .gate-lock svg{ width:26px; height:26px; color:var(--gold-300); }
+:is(#train-franchise, .academy-manuals) .gate-head h2{ position:relative; z-index:1; font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:24px; color:#fff; margin:0 0 8px; }
+:is(#train-franchise, .academy-manuals) .gate-head p{ position:relative; z-index:1; font-size:12.5px; color:rgba(255,255,255,0.6); margin:0 auto; max-width:340px; line-height:1.6; }
+:is(#train-franchise, .academy-manuals) .gate-body{ background:#fff; padding:30px 36px 34px; }
+:is(#train-franchise, .academy-manuals) .gate-note{ display:flex; gap:10px; background:var(--danger-100); border:1px solid #f0c9c5; border-radius:12px; padding:12px 14px; margin-bottom:22px; font-size:12px; color:var(--danger-600); font-weight:600; line-height:1.5; }
+:is(#train-franchise, .academy-manuals) .gate-note .ic{ font-size:15px; flex:none; }
+:is(#train-franchise, .academy-manuals) .fm-field-label{ font-size:11.5px; font-weight:700; color:var(--navy-950); margin-bottom:8px; display:block; }
+:is(#train-franchise, .academy-manuals) .pass-row{ display:flex; gap:10px; margin-bottom:14px; }
+:is(#train-franchise, .academy-manuals) .pass-row input{ flex:1; padding:12px 14px; border-radius:10px; border:1px solid var(--line); font-size:13px; font-family:'IBM Plex Mono',monospace; letter-spacing:0.08em; color:var(--ink-900); background:var(--cream-50); outline:none; }
+:is(#train-franchise, .academy-manuals) .pass-row input:focus{ border-color:var(--gold-500); background:#fff; }
+:is(#train-franchise, .academy-manuals) .verify-btn{ background:var(--navy-950); color:#fff; font-weight:700; font-size:13px; padding:0 22px; border-radius:10px; border:none; cursor:pointer; white-space:nowrap; }
+:is(#train-franchise, .academy-manuals) .verify-btn:hover{ background:var(--navy-800); }
+:is(#train-franchise, .academy-manuals) .remember-row{ display:flex; align-items:center; gap:9px; margin-bottom:22px; }
+:is(#train-franchise, .academy-manuals) .remember-row input{ width:17px; height:17px; accent-color:var(--gold-600); }
+:is(#train-franchise, .academy-manuals) .remember-row label{ font-size:12px; color:var(--ink-600); }
+:is(#train-franchise, .academy-manuals) .remember-row label b{ color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .gate-foot{ text-align:center; font-size:11.5px; color:var(--ink-400); padding-top:16px; border-top:1px dashed var(--line); }
+:is(#train-franchise, .academy-manuals) .gate-foot a{ color:var(--gold-600); font-weight:700; }
+:is(#train-franchise, .academy-manuals) .fm-head-row{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; gap:16px; flex-wrap:wrap; }
+:is(#train-franchise, .academy-manuals) .session-badge{ display:flex; align-items:center; gap:7px; background:var(--success-100); border:1px solid #bfe3cf; color:var(--success-600); font-weight:700; font-size:11.5px; padding:8px 14px; border-radius:999px; }
+:is(#train-franchise, .academy-manuals) .progress-badge{ display:flex; align-items:center; gap:10px; }
+:is(#train-franchise, .academy-manuals) .progress-badge .ring{ position:relative; width:38px; height:38px; }
+:is(#train-franchise, .academy-manuals) .progress-badge b{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .progress-badge span{ font-size:11px; color:var(--ink-400); }
+:is(#train-franchise, .academy-manuals) .fm-layout{ display:grid; grid-template-columns:280px 1fr 260px; gap:20px; align-items:start; }
+:is(#train-franchise, .academy-manuals) .tree-card{ padding:18px 16px; }
+:is(#train-franchise, .academy-manuals) .tree-card h5{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:14px; margin:0 0 12px; color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .tree{ font-size:12.5px; }
+:is(#train-franchise, .academy-manuals) .tree-node{ margin-bottom:1px; }
+:is(#train-franchise, .academy-manuals) .tree-row{ display:flex; align-items:center; gap:6px; padding:6px 6px; border-radius:7px; cursor:pointer; color:var(--gold-600); font-weight:600; }
+:is(#train-franchise, .academy-manuals) .tree-row:hover{ background:var(--cream-50); }
+:is(#train-franchise, .academy-manuals) .tree-row.current{ background:var(--gold-100); color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .tree-row .chev{ font-size:9px; color:var(--ink-400); width:10px; flex:none; }
+:is(#train-franchise, .academy-manuals) .tree-row .fic{ font-size:13px; flex:none; }
+:is(#train-franchise, .academy-manuals) .tree-children{ margin-left:16px; border-left:1px dashed var(--line); padding-left:6px; }
+:is(#train-franchise, .academy-manuals) .browse-card{ padding:22px 24px; }
+:is(#train-franchise, .academy-manuals) .browse-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; }
+:is(#train-franchise, .academy-manuals) .browse-head h3{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:19px; margin:0; color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .fm-search-box{ display:flex; align-items:center; gap:8px; background:var(--cream-50); border:1px solid var(--line); border-radius:999px; padding:9px 8px 9px 15px; margin-bottom:18px; }
+:is(#train-franchise, .academy-manuals) .fm-search-box input{ border:none; outline:none; flex:1; font-size:12.5px; background:none; }
+:is(#train-franchise, .academy-manuals) .fm-search-box .sb{ width:28px; height:28px; border-radius:50%; background:var(--navy-950); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; flex:none; }
+:is(#train-franchise, .academy-manuals) .folder-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:26px; }
+:is(#train-franchise, .academy-manuals) .folder-card{ background:var(--cream-50); border:1px solid var(--line); border-radius:13px; padding:16px 14px; text-align:center; cursor:pointer; transition:all .15s; }
+:is(#train-franchise, .academy-manuals) .folder-card:hover{ border-color:var(--gold-500); background:var(--gold-100); transform:translateY(-2px); }
+:is(#train-franchise, .academy-manuals) .folder-card .fic{ font-size:34px; margin-bottom:8px; }
+:is(#train-franchise, .academy-manuals) .folder-card span{ font-size:12px; font-weight:700; color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .files-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+:is(#train-franchise, .academy-manuals) .files-head h4{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:16px; margin:0; color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .bulk-actions{ display:flex; gap:8px; }
+:is(#train-franchise, .academy-manuals) .bulk-btn{ font-size:11px; font-weight:700; color:var(--ink-600); background:#fff; border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; }
+:is(#train-franchise, .academy-manuals) .bulk-btn:hover{ border-color:var(--gold-500); color:var(--navy-950); }
+:is(#train-franchise, .academy-manuals) .file-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+:is(#train-franchise, .academy-manuals) .file-card{ background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px; position:relative; }
+:is(#train-franchise, .academy-manuals) .file-thumb{ height:70px; border-radius:9px; background:linear-gradient(155deg,var(--gold-100),var(--gold-300)); display:flex; align-items:center; justify-content:center; margin-bottom:10px; position:relative; overflow:hidden; }
+:is(#train-franchise, .academy-manuals) .file-thumb .ftype{ position:absolute; top:6px; left:6px; background:var(--navy-950); color:var(--gold-300); font-family:'IBM Plex Mono',monospace; font-size:8.5px; font-weight:700; padding:2px 6px; border-radius:5px; }
+:is(#train-franchise, .academy-manuals) .file-thumb .ic{ font-size:24px; opacity:0.5; }
+:is(#train-franchise, .academy-manuals) .file-name{ font-size:11.5px; font-weight:600; color:var(--navy-950); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:6px; }
+:is(#train-franchise, .academy-manuals) .file-foot{ display:flex; justify-content:space-between; align-items:center; }
+:is(#train-franchise, .academy-manuals) .file-status{ font-size:10px; font-weight:700; padding:3px 9px; border-radius:999px; }
+:is(#train-franchise, .academy-manuals) .file-status.pending{ background:var(--warning-100); color:var(--warning-600); }
+:is(#train-franchise, .academy-manuals) .file-status.approved{ background:var(--success-100); color:var(--success-600); }
+:is(#train-franchise, .academy-manuals) .file-check{ width:16px; height:16px; accent-color:var(--gold-600); }
 @media (max-width:1220px){
-  #train-franchise .fm-layout{ grid-template-columns:1fr; }
-  #train-franchise .folder-grid, #train-franchise .file-grid{ grid-template-columns:repeat(2,1fr); }
+  :is(#train-franchise, .academy-manuals) .fm-layout{ grid-template-columns:1fr; }
+  :is(#train-franchise, .academy-manuals) .folder-grid, :is(#train-franchise, .academy-manuals) .file-grid{ grid-template-columns:repeat(2,1fr); }
 }
 
 /* ----- Cozy Cottage Menu (seventh tab inside Training) ----- */
@@ -4072,6 +4072,18 @@ body.academy-verification-page { height: auto; min-height: 100vh; overflow: visi
 .academy-advanced-preview summary span { float: right; color: var(--gold-600); }
 #advanced-notes textarea, #accreditation-notes textarea { resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .accreditation-session-cover { min-height: clamp(160px, 30vw, 420px); margin: 18px 0; }
+.academy-manuals .pass-row input, .academy-manuals .fm-search-box input { min-width: 0; }
+.academy-manuals .fm-search-box .sb { border: 0; cursor: pointer; }
+.academy-manuals .tree-row { padding-inline-start: calc(6px + min(var(--depth, 0) * 12px, 96px)); overflow-wrap: anywhere; }
+.academy-manuals .fm-layout { grid-template-columns: minmax(190px, 280px) minmax(0, 1fr) minmax(180px, 260px); }
+.academy-manuals .folder-grid, .academy-manuals .file-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+@media (max-width: 1150px) {
+  .academy-manuals .fm-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .academy-manuals .gate-wrap { padding: 24px 0; }
+  .academy-manuals .gate-body { padding: 20px; }
+}
 .academy-menu .mn-search-box { max-width: 100%; }
 .academy-menu .mn-search-box input[type="search"] { min-width: 0; }
 .academy-menu .mn-search-box button { border: 0; cursor: pointer; }
