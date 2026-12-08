@@ -22,7 +22,8 @@ ACCOUNT_ADMIN = 13
 
 def may_verify(reviewer, learner):
     if (
-        reviewer.user_type not in REVIEWERS or reviewer.pk == learner.pk
+        reviewer.user_type not in REVIEWERS
+        or (reviewer.pk == learner.pk and reviewer.user_type != ACCOUNT_ADMIN)
         or not reviewer.account_id or reviewer.account_id != learner.account_id
     ):
         return False

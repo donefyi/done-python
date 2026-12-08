@@ -3,6 +3,6 @@
   <div class="onb-verification-panel">
     <p>Ask your manager, HR, or administrator to scan this QR code.</p>
     <img class="academy-verification-qr" src="{{ live.qr_image }}" width="224" height="224" alt="Live verification QR code">
-    <a href="{{ live.verify_url }}">Open verification link</a>
+    <a href="{{ live.verify_url }}">{% if request.user.user_type == 13 %}Verify my session{% else %}Open verification link{% endif %}</a>
   </div>
 </details>

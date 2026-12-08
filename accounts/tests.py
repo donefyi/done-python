@@ -159,6 +159,30 @@ class AcademyRenderingTests(SimpleTestCase):
             request.user.account_id = 99
             self.assertEqual(verify_session(request, token).status_code, 403)
 
+    def test_type_13_can_submit_own_pending_verification(self):
+        admin = SimpleNamespace(pk=42, user_type=13, account_id=5, is_active=True, is_authenticated=True)
+        session = {"key": "1952", "title": "Live session", "program_id": 7, "complete": False, "flagged": False,
+                   "reviewed": 1, "content": SimpleNamespace(verification_type=2)}
+        learning = {"orientation": {"rows": [session]}}
+        token = verification_token(admin.pk, "10:11", "orientation", session)
+        request = RequestFactory().post(reverse("done_ui_verify", args=[token]), {"confirm": "yes", "rating-1": "5"})
+        request.user = admin
+        brand = {"id": 10, "locations": [{"id": 11, "key": "10:11", "name": "North"}]}
+        question = SimpleNamespace(pk=1, image="", rating=5)
+        with (
+            patch("accounts.done_ui.Users.objects.filter") as users,
+            patch("accounts.done_ui.assigned_brands", return_value=[brand]),
+            patch("accounts.done_ui.load_learning", return_value=learning),
+            patch("accounts.done_ui.academy_verification.verification_questions", return_value=[question]),
+            patch("accounts.done_ui.academy_verification.record_verification", return_value={"passed": True, "score": 100}) as record,
+        ):
+            users.return_value.first.return_value = admin
+            self.assertEqual(verify_session(request, token).status_code, 403)
+            record.assert_not_called()
+            session["complete"] = True
+            self.assertEqual(verify_session(request, token).status_code, 200)
+            record.assert_called_once_with(admin, admin, "orientation", session, learning, [question], [5], [""])
+
     def test_required_video_question_is_included_and_requires_a_video(self):
         pool = {
             1: {"id": 1, "text": "Pick one", "multiple": False, "choices": [{"id": "10", "text": "One"}],
