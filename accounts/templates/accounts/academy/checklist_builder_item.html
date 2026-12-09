@@ -1,0 +1,19 @@
+<fieldset class="card ritem checklist-builder-item">
+  <legend>Checklist item</legend>
+  <div class="checklist-builder-fields">
+    <label>Item name<input class="field-input" name="label" maxlength="500" value="{{ item.label }}" required></label>
+    <label>Response type<select class="field-input" name="item_type">
+      {% for kind in checklists.item_types %}<option value="{{ kind }}"{% if kind == item.type %} selected{% endif %}>{% if kind == "yesno" %}Yes / No{% elif kind == "qr" %}QR code{% else %}{{ kind|title }}{% endif %}</option>{% endfor %}
+    </select></label>
+    <label>Required<select class="field-input" name="required"><option value="1">Yes</option><option value="0"{% if item and not item.required %} selected{% endif %}>No</option></select></label>
+    <label>Instructions<input class="field-input" name="helper" maxlength="20000" value="{{ item.helper|default_if_none:'' }}"></label>
+    <label>Critical rule<select class="field-input" name="critical" data-checklist-critical>
+      {% for rule, label in checklists.critical_rules %}<option value="{{ rule }}"{% if rule == item.rule %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <div class="checklist-range"{% if item.rule != "range" %} hidden{% endif %}>
+      <label>Minimum<input class="field-input" type="number" step="any" name="range_min" value="{{ item.minimum|default_if_none:'' }}"></label>
+      <label>Maximum<input class="field-input" type="number" step="any" name="range_max" value="{{ item.maximum|default_if_none:'' }}"></label>
+    </div>
+  </div>
+  <button type="button" class="btn-dark" data-checklist-remove>Remove item</button>
+</fieldset>

@@ -15,6 +15,7 @@ urlpatterns = [
     path("handbook/", done_ui.employee_handbook, name="done_ui_handbook"),
     path("job-description/", done_ui.job_description, name="done_ui_job_description"),
     path("feed/", done_ui.feed, name="done_ui_feed"),
+    path("checklists/", done_ui.checklists, name="done_ui_checklists"),
     path("certification/status/", done_ui.certification, name="done_ui_certification"),
     path("menu/", done_ui.menu, name="done_ui_menu"),
     path("orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),

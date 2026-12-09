@@ -10,6 +10,7 @@ window.App = (function(){
   const isMenuPage = Boolean(startView && location.pathname === sessionForm.dataset.menuUrl);
   const isFeedPage = Boolean(startView && location.pathname === sessionForm.dataset.feedUrl);
   const isCertPage = Boolean(startView && location.pathname === sessionForm.dataset.certUrl);
+  const isChecklistPage = Boolean(startView && location.pathname === sessionForm.dataset.checklistsUrl);
   if(startView) VALID_VIEWS.push(startView);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
@@ -42,6 +43,10 @@ window.App = (function(){
       window.location.assign(sessionForm.dataset.certUrl);
       return;
     }
+    if(name === 'checklists' && sessionForm?.dataset.checklistsUrl && !isChecklistPage){
+      window.location.assign(sessionForm.dataset.checklistsUrl);
+      return;
+    }
     const target = document.getElementById('view-'+name);
     if(!target) return;
     document.querySelectorAll('.app-view').forEach(view=>{
@@ -64,7 +69,7 @@ window.App = (function(){
     // SecurityError on pushState — that's fine, it just means URL-sync is skipped
     // there; the actual view-switching above already happened regardless.
     if(!isRoutingFromHash && target){
-      const newHash = feedAnchor ? location.hash : (isMenuPage || isFeedPage || isCertPage) && name === startView ? '' : '#' + name;
+      const newHash = feedAnchor ? location.hash : (isMenuPage || isFeedPage || isCertPage || isChecklistPage) && name === startView ? '' : '#' + name;
       if(location.hash !== newHash){
         try { history.pushState(null, '', newHash || location.pathname + location.search); }
         catch(e){ /* sandboxed context — no URL to sync, harmless */ }
@@ -81,13 +86,17 @@ window.App = (function(){
       return;
     }
     const raw = location.hash.replace('#', '');
-    const [name, ...rest] = (raw || (isMenuPage || isFeedPage || isCertPage ? startView : '')).split('/');
+    const [name, ...rest] = (raw || (isMenuPage || isFeedPage || isCertPage || isChecklistPage ? startView : '')).split('/');
     if(name === 'feed' && sessionForm?.dataset.feedUrl && !isFeedPage){
       window.location.replace(sessionForm.dataset.feedUrl);
       return;
     }
     if(name === 'cert' && sessionForm?.dataset.certUrl && !isCertPage){
       window.location.replace(sessionForm.dataset.certUrl);
+      return;
+    }
+    if(name === 'checklists' && sessionForm?.dataset.checklistsUrl && !isChecklistPage){
+      window.location.replace(sessionForm.dataset.checklistsUrl);
       return;
     }
     if(name === 'jobdesc' && sessionForm?.dataset.jobUrl && location.pathname !== sessionForm.dataset.jobUrl){

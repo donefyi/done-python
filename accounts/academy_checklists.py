@@ -1,0 +1,335 @@
+"""Operational checklist runs shared with the CodeIgniter checklist runner."""
+
+import json
+from datetime import datetime, time, timedelta
+from math import isfinite
+from uuid import uuid4
+
+from django.core.files.storage import default_storage
+from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
+from django.http import Http404
+from django.utils import timezone
+from PIL import Image, UnidentifiedImageError
+
+from legacydb.models import (
+    BrandDepartments, CkAlert, CkInstance, CkItem, CkResponse, CkTemplate,
+    DepartmentPrograms, UserLocations, Users, UsersProgramsState,
+)
+
+from .academy_dashboard import read_json
+from .academy_job_description import latest_program
+from .academy_quiz import QuizVideoError, video_answer_extension
+from .academy_url_ids import decode_id, encode_id
+
+
+REVIEW_ROLES = {7, 13, 15}
+CLOSED = {"completed", "missed"}
+PERIODS = {"daily": 0, "weekly": 6, "monthly": 29}
+SCOPE = "checklists"
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+ITEM_TYPES = ("checkbox", "yesno", "text", "photo", "video", "qr")
+SHIFTS = ("opening", "interim", "closing")
+CRITICAL_RULES = (("", "None"), ("always", "Always flag"), ("yes", "Flag if not Yes"),
+                  ("no", "Flag if not No"), ("range", "Flag outside range"))
+
+
+def programs_at(user, location_id):
+    departments = BrandDepartments.objects.filter(
+        account_id=user.account_id, location_id=location_id, active=1, deleted=0,
+    )
+    return DepartmentPrograms.objects.filter(
+        dep_id__in=departments.values("pk"), active=1, deleted=0,
+    ).order_by("program_name", "pk")
+
+
+def owned_templates(user, location_id):
+    return CkTemplate.objects.filter(location_id=location_id, created_by=user.pk)
+
+
+@transaction.atomic
+def manage(request, location_id):
+    user = request.user
+    if user.user_type not in REVIEW_ROLES:
+        raise PermissionError("You cannot manage checklists.")
+    action = request.POST.get("action")
+    template = None
+    if action in {"toggle", "edit"}:
+        template = owned_templates(user, location_id).select_for_update().filter(
+            pk=decode_id("template", request.POST.get("template"), SCOPE),
+        ).first()
+        if not template:
+            raise Http404
+    if action == "toggle":
+        template.active = request.POST.get("active") == "1"
+        template.updated_at = timezone.now()
+        template.save(update_fields=["active", "updated_at"])
+        return
+    if template and CkInstance.objects.filter(template=template).exists():
+        raise ValueError("This template has runs. Duplicate it to preserve its history.")
+    name = request.POST.get("name", "").strip()
+    kind = request.POST.get("type")
+    days = set(request.POST.getlist("day"))
+    labels = request.POST.getlist("label")
+    types = request.POST.getlist("item_type")
+    required = request.POST.getlist("required")
+    helpers = request.POST.getlist("helper")
+    modes = request.POST.getlist("critical")
+    ranges_min = request.POST.getlist("range_min")
+    ranges_max = request.POST.getlist("range_max")
+    columns = (types, required, helpers, modes, ranges_min, ranges_max)
+    try:
+        due = time.fromisoformat(request.POST.get("due_time", ""))
+        reminder = int(request.POST.get("remind_mins", "0"))
+    except ValueError as error:
+        raise ValueError("Enter a valid due time and reminder.") from error
+    if (not name or len(name) > 255 or kind not in SHIFTS
+            or not days or not days.issubset(DAYS) or due.tzinfo is not None or not 0 <= reminder <= 1440
+            or not 1 <= len(labels) <= 200 or any(len(column) != len(labels) for column in columns)):
+        raise ValueError("Complete the checklist name, schedule, and at least one item.")
+    program = programs_at(user, location_id).filter(
+        pk=decode_id("program", request.POST.get("program"), SCOPE),
+    ).first()
+    if not program:
+        raise ValueError("Choose an available department program.")
+    items = []
+    for position, (label, item_type, needed, helper, mode, minimum, maximum) in enumerate(zip(labels, *columns)):
+        label = label.strip()
+        if not label or len(label) > 500 or item_type not in ITEM_TYPES:
+            raise ValueError("Enter a name and type for every checklist item.")
+        config = {}
+        if mode in {"yes", "no"} and item_type == "yesno":
+            config = {"mode": "yesno", "safe": mode}
+        elif mode == "range" and item_type == "text":
+            try:
+                low, high = float(minimum), float(maximum)
+                if not low <= high or not all(map(isfinite, (low, high))):
+                    raise ValueError
+            except ValueError as error:
+                raise ValueError(f"Enter a valid range for {label}.") from error
+            config = {"mode": "range", "min": low, "max": high}
+        elif mode not in {"", "always"}:
+            raise ValueError(f"Choose a compatible critical rule for {label}.")
+        items.append(CkItem(position=position, label=label, type=item_type, required=needed == "1",
+                            critical=bool(mode), helper=helper[:20000], config_json=json.dumps(config), attachments_json="[]"))
+    now = timezone.now()
+    fields = dict(
+        name=name, department=str(program.dep_id), type=kind, role_name=str(program.pk),
+        program_id=program.pk, location_id=location_id, due_time=due,
+        days_json=json.dumps([day for day in DAYS if day in days]), remind_mins=reminder,
+        updated_at=now,
+    )
+    if template:
+        CkTemplate.objects.filter(pk=template.pk).update(**fields)
+        CkItem.objects.filter(template=template).delete()
+    else:
+        template = CkTemplate.objects.create(**fields, active=True, created_by=user.pk, created_at=now)
+    for item in items:
+        item.template = template
+    CkItem.objects.bulk_create(items)
+    today = timezone.localdate()
+    if template.active and DAYS[today.weekday()] in days:
+        assignees = Users.objects.filter(
+            account_id=user.account_id, active=1,
+            pk__in=UsersProgramsState.objects.filter(program_id=program.pk).values("user_id"),
+        ).filter(pk__in=UserLocations.objects.filter(location_id=location_id).values("user_id"))
+        CkInstance.objects.bulk_create([
+            CkInstance(template=template, business_date=today, assigned_user_id=assignee.pk,
+                       **run_defaults(assignee, today, due, now))
+            for assignee in assignees.only("first_name", "last_name", "username")
+        ])
+
+
+def run_defaults(user, today, due_time, now):
+    return {
+        "status": "pending", "created_at": now,
+        "assigned_name": " ".join(filter(None, (user.first_name, user.last_name))) or user.username,
+        "due_at": timezone.make_aware(datetime.combine(today, due_time)),
+    }
+
+
+def generate_runs(user, location_id, today):
+    program = latest_program(user.pk)
+    if not program:
+        return
+    templates = CkTemplate.objects.filter(location_id=location_id, program_id=program.pk, active=True)
+    weekday = DAYS[today.weekday()]
+    with transaction.atomic():
+        Users.objects.select_for_update().only("pk").get(pk=user.pk)
+        for template in templates:
+            if not template.due_time or weekday not in read_json(template.days_json, list):
+                continue
+            CkInstance.objects.get_or_create(
+                assigned_user_id=user.pk, business_date=today, template_id=template.pk,
+                defaults=run_defaults(user, today, template.due_time, timezone.now()),
+            )
+
+
+def visible_runs(user, location_id):
+    audience = Q(assigned_user_id=user.pk)
+    if user.user_type in REVIEW_ROLES:
+        audience |= Q(template__created_by=user.pk)
+    return CkInstance.objects.filter(audience, template__location_id=location_id).select_related("template")
+
+
+def describe(run):
+    run.token = encode_id("run", run.pk, SCOPE)
+    run.display_status = "overdue" if run.status == "pending" and run.due_at < timezone.now() else run.status
+    return run
+
+
+def page(request, location_id):
+    today = timezone.localdate()
+    tab = request.GET.get("tab", "today")
+    if tab not in {"reports", "create"} or request.user.user_type not in REVIEW_ROLES:
+        tab = "today"
+    if tab == "create":
+        owned = owned_templates(request.user, location_id)
+        templates = list(owned.annotate(has_runs=Exists(CkInstance.objects.filter(template_id=OuterRef("pk")))).order_by("-pk"))
+        for template in templates:
+            template.token = encode_id("template", template.pk, SCOPE)
+        token = request.GET.get("edit") or request.GET.get("duplicate")
+        source = None
+        preset_items = []
+        editing = bool(request.GET.get("edit"))
+        if token:
+            source = owned.filter(pk=decode_id("template", token, SCOPE)).first()
+            if not source:
+                raise Http404
+            source.token = token
+            source.days = read_json(source.days_json, list)
+            for item in CkItem.objects.filter(template=source).order_by("position", "pk"):
+                config = read_json(item.config_json, dict)
+                item.rule = (config.get("safe", "yes") if config.get("mode") == "yesno"
+                             else config.get("mode", "always")) if item.critical else ""
+                item.minimum, item.maximum = config.get("min"), config.get("max")
+                preset_items.append(item)
+        programs = list(programs_at(request.user, location_id))
+        for program in programs:
+            program.token = encode_id("program", program.pk, SCOPE)
+        return {"tab": tab, "templates": templates, "programs": programs, "days": DAYS, "shifts": SHIFTS,
+                "item_types": ITEM_TYPES, "critical_rules": CRITICAL_RULES,
+                "source": source, "editing": editing, "preset_items": preset_items}
+    runs = visible_runs(request.user, location_id)
+    token = request.GET.get("run")
+    if token:
+        run = runs.filter(pk=decode_id("run", token, SCOPE)).first()
+        if not run:
+            raise Http404
+        answers = {answer.item_id: answer for answer in CkResponse.objects.filter(instance=run)}
+        items = list(CkItem.objects.filter(template_id=run.template_id).order_by("position", "pk"))
+        for item in items:
+            item.answer = answers.get(item.pk)
+            if item.answer:
+                try:
+                    item.value = json.loads(item.answer.value_json)
+                except (TypeError, ValueError):
+                    item.value = item.answer.value_json
+                if item.type in {"photo", "video"} and isinstance(item.value, str):
+                    if item.value.startswith("uploads/checklists/") and "/" not in item.value.removeprefix("uploads/checklists/"):
+                        item.media_url = "https://done.fyi/app/" + item.value
+                    elif item.value.startswith("checklists/") and "/" not in item.value.removeprefix("checklists/"):
+                        item.media_url = default_storage.url(item.value)
+        return {"run": describe(run), "items": items, "tab": tab,
+                "editable": run.assigned_user_id == request.user.pk and run.template.active and run.status not in CLOSED,
+                "reviewable": request.user.user_type in REVIEW_ROLES and
+                run.template.created_by == request.user.pk and run.status == "completed"}
+    period = request.GET.get("period", "daily")
+    if period not in PERIODS:
+        period = "daily"
+    if tab == "today":
+        runs = runs.filter(assigned_user_id=request.user.pk, business_date=today)
+    else:
+        runs = runs.filter(business_date__range=(today - timedelta(days=PERIODS[period]), today))
+    rows = [describe(run) for run in runs.order_by("-business_date", "due_at", "pk")]
+    summary = {
+        "runs": len(rows),
+        "completed": sum(run.status == "completed" for run in rows),
+        "missed": sum(run.status == "missed" for run in rows),
+        "flagged": sum(run.flag_count or 0 for run in rows),
+    }
+    return {"runs": rows, "summary": summary, "tab": tab, "period": period, "periods": PERIODS}
+
+
+def response_values(request, items):
+    for item in items:
+        field = f"item_{item.pk}"
+        value = request.POST.get(field, "").strip()
+        config = read_json(item.config_json, dict)
+        uploaded = request.FILES.get(field)
+        extension = ""
+        if item.type == "checkbox":
+            value = True if value == "yes" else None
+        elif item.type == "yesno" and value not in {"yes", "no"}:
+            value = None
+        elif item.type in {"photo", "video"}:
+            value = None
+            if uploaded:
+                try:
+                    if uploaded.size > 15 * 1024 * 1024:
+                        raise ValueError
+                    if item.type == "video":
+                        extension = video_answer_extension(uploaded)
+                    else:
+                        with Image.open(uploaded) as photo:
+                            extension = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}.get(photo.format)
+                            photo.verify()
+                        uploaded.seek(0)
+                        if not extension:
+                            raise ValueError
+                except (ValueError, QuizVideoError, OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
+                    raise ValueError(f"Choose a valid {item.type} up to 15 MB for {item.label}.") from error
+        if not value and not extension:
+            if item.required:
+                raise ValueError(f"Complete {item.label} before submitting.")
+            continue
+        flagged = bool(item.critical)
+        if flagged and config.get("mode") == "yesno":
+            flagged = value != config.get("safe", "yes")
+        elif flagged and config.get("mode") == "range":
+            try:
+                flagged = not float(config["min"]) <= float(value) <= float(config["max"])
+            except (ValueError, TypeError, KeyError):
+                flagged = True
+        yield item, value, flagged, uploaded if extension else None, extension, request.POST.get(f"comment_{item.pk}", "")[:20000]
+
+
+@transaction.atomic
+def act(request, location_id):
+    user = request.user
+    run_id = decode_id("run", request.POST.get("run"), SCOPE)
+    run = visible_runs(user, location_id).select_for_update().filter(pk=run_id).first()
+    if not run:
+        raise Http404
+    action = request.POST.get("action")
+    if action == "review" and user.user_type in REVIEW_ROLES and run.template.created_by == user.pk and run.status == "completed":
+        run.manager_comment = request.POST.get("comment", "")[:20000]
+        run.save(update_fields=["manager_comment"])
+        return run
+    if run.assigned_user_id != user.pk or not run.template.active or run.status in CLOSED:
+        raise PermissionError("This checklist is read-only.")
+    now = timezone.now()
+    if action == "start":
+        if run.status in {"pending", "overdue"}:
+            run.status, run.started_at = "progress", now
+            run.save(update_fields=["status", "started_at"])
+        return run
+    if action != "submit":
+        raise ValueError("Unknown checklist action.")
+    responses = list(response_values(request, CkItem.objects.filter(template_id=run.template_id)))
+    flags = 0
+    for item, value, flagged, upload, extension, comment in responses:
+        if upload:
+            value = default_storage.save(f"checklists/{uuid4().hex}{extension}", upload)
+        CkResponse.objects.create(instance=run, item=item, value_json=json.dumps(value),
+                                  comment=comment, media_json=json.dumps([value] if upload else []), flagged=flagged,
+                                  created_at=now, updated_at=now)
+        if flagged:
+            flags += 1
+            CkAlert.objects.create(instance=run, item=item, kind="critical",
+                                   message=f"{item.label} requires review", created_at=now)
+    run.status, run.completed_at, run.flag_count = "completed", now, flags
+    run.started_at = run.started_at or now
+    run.completed_by, run.completed_by_name = user.pk, run.assigned_name
+    run.save(update_fields=["status", "started_at", "completed_at", "flag_count", "completed_by", "completed_by_name"])
+    return run

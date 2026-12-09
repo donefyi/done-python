@@ -2,6 +2,7 @@
    MODULE: CHECKLISTS — integrated from the standalone build.
    ============================================================ */
 window.Checklists = (function(){
+  if (!document.getElementById('view-create')) return null;
 
   /* =========================================================
      DATA MODEL — mirrors the 5-table shape from the original

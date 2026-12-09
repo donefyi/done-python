@@ -1,0 +1,39 @@
+<form class="card runner-head checklist-builder" method="post" action="{{ checklist_url }}">
+  {% csrf_token %}
+  <h2>{% if checklists.editing %}Edit Checklist{% elif checklists.source %}Duplicate Checklist{% else %}Create Checklist{% endif %}</h2>
+  {% if checklists.editing %}<input type="hidden" name="template" value="{{ checklists.source.token }}">{% endif %}
+  <div class="checklist-builder-fields">
+    <label>Checklist name<input class="field-input" name="name" maxlength="255" value="{{ checklists.source.name }}{% if checklists.source and not checklists.editing %} (copy){% endif %}" required></label>
+    <label>Assigned program<select class="field-input" name="program" required><option value="">Choose a program</option>
+      {% for program in checklists.programs %}<option value="{{ program.token }}"{% if program.pk == checklists.source.program_id %} selected{% endif %}>{{ program.program_name }}</option>{% endfor %}
+    </select></label>
+    <label>Shift<select class="field-input" name="type">{% for shift in checklists.shifts %}<option value="{{ shift }}"{% if shift == checklists.source.type %} selected{% endif %}>{{ shift|title }}</option>{% endfor %}</select></label>
+    <label>Due time<input class="field-input" type="time" name="due_time" value="{{ checklists.source.due_time|time:'H:i' }}" required></label>
+    <label>Reminder (minutes before due)<input class="field-input" type="number" name="remind_mins" min="0" max="1440" value="{{ checklists.source.remind_mins|default:'0' }}"></label>
+  </div>
+  <fieldset class="checklist-days"><legend>Schedule</legend>
+    {% for day in checklists.days %}<label><input type="checkbox" name="day" value="{{ day }}"{% if day in checklists.source.days %} checked{% endif %}> {{ day }}</label>{% endfor %}
+  </fieldset>
+  <h3>Checklist items</h3>
+  <div data-checklist-builder-items>{% for item in checklists.preset_items %}{% include "accounts/academy/checklist_builder_item.html" %}{% empty %}{% include "accounts/academy/checklist_builder_item.html" %}{% endfor %}</div>
+  <template data-checklist-builder-template>{% include "accounts/academy/checklist_builder_item.html" %}</template>
+  <div class="runner-foot"><button type="button" class="btn-dark" data-checklist-add>Add item</button> <button class="btn-dark" name="action" value="{% if checklists.editing %}edit{% else %}create{% endif %}">Save checklist</button></div>
+</form>
+{% if checklists.templates %}
+  <div class="today-grid" aria-label="Your templates">
+    {% for template in checklists.templates %}
+      <div class="card run-card">
+        <div class="run-card-top"><span class="type-tag {{ template.type }}">{{ template.type|title }}</span><span>{% if template.active %}Active{% else %}Inactive{% endif %}</span></div>
+        <h4>{{ template.name }}</h4>
+        <div class="rc-due">Due <b>{{ template.due_time|time:"g:i a" }}</b></div>
+        {% if not template.has_runs %}<a href="{{ checklist_url }}?tab=create&amp;edit={{ template.token|urlencode }}">Edit</a>{% endif %}
+        <a href="{{ checklist_url }}?tab=create&amp;duplicate={{ template.token|urlencode }}">Duplicate</a>
+        <form method="post" action="{{ checklist_url }}">{% csrf_token %}
+          <input type="hidden" name="template" value="{{ template.token }}">
+          <input type="hidden" name="active" value="{% if template.active %}0{% else %}1{% endif %}">
+          <button class="btn-dark" name="action" value="toggle">{% if template.active %}Deactivate{% else %}Activate{% endif %}</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

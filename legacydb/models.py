@@ -6470,3 +6470,87 @@ class WikiType(models.Model):
     class Meta:
         managed = False
         db_table = 'wiki_type'
+
+# The operational checklist runner in CI uses ck_* tables.
+class CkTemplate(models.Model):
+    name = models.CharField(max_length=255)
+    department = models.CharField(max_length=255)
+    type = models.CharField(max_length=20)
+    program_id = models.IntegerField()
+    role_name = models.CharField(max_length=255)
+    location_id = models.IntegerField()
+    due_time = models.TimeField()
+    days_json = models.TextField()
+    remind_mins = models.IntegerField()
+    active = models.BooleanField()
+    created_by = models.IntegerField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "ck_templates"
+
+
+class CkItem(models.Model):
+    template = models.ForeignKey(CkTemplate, models.DO_NOTHING)
+    position = models.IntegerField()
+    label = models.CharField(max_length=500)
+    type = models.CharField(max_length=20)
+    required = models.BooleanField()
+    critical = models.BooleanField()
+    helper = models.TextField()
+    config_json = models.TextField()
+    attachments_json = models.TextField()
+
+    class Meta:
+        managed = False
+        db_table = "ck_items"
+
+
+class CkInstance(models.Model):
+    template = models.ForeignKey(CkTemplate, models.DO_NOTHING)
+    assigned_user_id = models.IntegerField()
+    assigned_name = models.CharField(max_length=255)
+    business_date = models.DateField()
+    status = models.CharField(max_length=20)
+    due_at = models.DateTimeField()
+    started_at = models.DateTimeField(null=True)
+    completed_at = models.DateTimeField(null=True)
+    completed_by = models.IntegerField(null=True)
+    completed_by_name = models.CharField(max_length=255, null=True)
+    flag_count = models.IntegerField(default=0)
+    manager_comment = models.TextField(null=True)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "ck_instances"
+
+
+class CkResponse(models.Model):
+    instance = models.ForeignKey(CkInstance, models.DO_NOTHING)
+    item = models.ForeignKey(CkItem, models.DO_NOTHING)
+    value_json = models.TextField()
+    comment = models.TextField()
+    media_json = models.TextField()
+    flagged = models.BooleanField()
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "ck_responses"
+
+
+class CkAlert(models.Model):
+    instance = models.ForeignKey(CkInstance, models.DO_NOTHING)
+    item = models.ForeignKey(CkItem, models.DO_NOTHING)
+    kind = models.CharField(max_length=20)
+    message = models.TextField()
+    created_at = models.DateTimeField()
+    read_at = models.DateTimeField(null=True)
+
+    class Meta:
+        managed = False
+        db_table = "ck_alerts"

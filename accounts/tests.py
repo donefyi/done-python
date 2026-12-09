@@ -30,6 +30,31 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_checklist_runner_renders_required_and_critical_items(self):
+        run = SimpleNamespace(
+            token=encode_id("run", 7, "checklists"), status="progress", display_status="progress",
+            template=SimpleNamespace(name="Opening checks", type="opening", department="Kitchen"),
+        )
+        item = SimpleNamespace(pk=3, label="Cold store temperature", type="text", required=True, critical=True)
+        html = render_to_string("accounts/academy/checklists.html", {
+            "checklists": {"tab": "today", "run": run, "items": [item], "editable": True},
+        })
+        self.assertIn("Opening checks", html)
+        self.assertIn("Cold store temperature", html)
+        self.assertIn("Submit Checklist", html)
+
+    def test_checklist_validates_required_answers_and_flags_out_of_range_values(self):
+        from .academy_checklists import response_values
+
+        item = SimpleNamespace(pk=3, label="Temperature", type="text", required=True, critical=True,
+                               config_json='{"mode":"range","min":0,"max":5}')
+        factory = RequestFactory()
+        with self.assertRaisesMessage(ValueError, "Complete Temperature"):
+            list(response_values(factory.post("/checklists/"), [item]))
+        for value, expected in (("4", False), ("8", True)):
+            request = factory.post("/checklists/", {"item_3": value})
+            self.assertEqual(next(response_values(request, [item]))[2], expected)
+
     def test_certification_unlocks_only_after_training_and_self_evaluation(self):
         from .academy_certification import journey
 

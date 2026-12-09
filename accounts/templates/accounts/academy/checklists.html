@@ -1,0 +1,114 @@
+<div id="view-checklists" class="app-view academy-checklists{% if checklists %} active{% endif %}">
+  {% if checklists %}
+    {% url 'done_ui_checklists' as checklist_url %}
+    <div class="nav-col">
+      <div class="nav-brand"><div class="mark">D</div><div class="nav-brand-txt"><b>Checklists</b><span>{{ selected.location.name }}</span></div></div>
+      <nav class="nav-list" aria-label="Checklists">
+        {% if checklists.can_manage %}<a class="nav-item{% if checklists.tab == 'create' %} active{% endif %}" href="{{ checklist_url }}?tab=create"><span aria-hidden="true">＋</span> Create Checklist</a>{% endif %}
+        <a class="nav-item{% if checklists.tab == 'today' %} active{% endif %}" href="{{ checklist_url }}"><span aria-hidden="true">✓</span> Fill In Checklist</a>
+        {% if checklists.can_manage %}<a class="nav-item{% if checklists.tab == 'reports' %} active{% endif %}" href="{{ checklist_url }}?tab=reports"><span aria-hidden="true">▤</span> Reports</a>{% endif %}
+      </nav>
+    </div>
+    <div class="main">
+      <div class="topbar"><div>
+        <div class="topbar-crumb">{% if checklists.tab == "create" %}Create Checklist{% elif checklists.tab == "reports" %}Reports{% else %}Fill In Checklist{% endif %}</div>
+        <h1>{% if checklists.tab == "create" %}Checklist Templates{% elif checklists.tab == "reports" %}Checklist Reports{% else %}My Checklists Today{% endif %}</h1>
+      </div></div>
+      <div class="content-wrap">
+        <p data-checklist-error role="alert" hidden></p>
+        {% if checklists.tab == "create" %}
+          {% include "accounts/academy/checklist_builder.html" %}
+        {% elif checklists.run %}
+          {% with run=checklists.run %}
+          <a class="runner-back" href="{{ checklist_url }}{% if checklists.tab == 'reports' %}?tab=reports{% endif %}">← {% if checklists.tab == "reports" %}Checklist reports{% else %}My checklists today{% endif %}</a>
+          <div class="card runner-head">
+            <div class="runner-head-top"><div><div class="tpl-dept">{{ run.template.department }}</div><h2>{{ run.template.name }}</h2>
+              <p>{{ run.business_date|date:"M j, Y" }} · Due {{ run.due_at|time:"g:i a" }} · {{ run.display_status|title }}</p></div>
+              <span class="type-tag {{ run.template.type }}">{{ run.template.type|title }}</span>
+            </div>
+            {% if checklists.editable and run.status == "progress" %}
+              <div class="runner-progress-track"><div class="runner-progress-fill" style="width:0" data-checklist-progress></div></div>
+              <div class="runner-progress-label" data-checklist-progress-label>0 of {{ checklists.items|length }} complete</div>
+            {% endif %}
+            {% if run.status == "completed" %}<p>Completed {{ run.completed_at|date:"M j, Y, g:i a" }} · {{ run.flag_count }} flagged</p>{% endif %}
+            {% if checklists.editable and run.status != "progress" %}
+              <form method="post" action="{{ checklist_url }}">{% csrf_token %}
+                <input type="hidden" name="run" value="{{ run.token }}">
+                <button class="btn-dark" name="action" value="start">Start checklist</button>
+              </form>
+            {% endif %}
+          </div>
+          {% if not checklists.editable or run.status == "progress" %}
+            <form method="post" enctype="multipart/form-data" action="{{ checklist_url }}" data-checklist-runner>
+              {% csrf_token %}<input type="hidden" name="run" value="{{ run.token }}">
+              {% for item in checklists.items %}
+                <section class="card ritem{% if item.answer.flagged %} flagged{% endif %}" data-checklist-item>
+                  <div class="ritem-top"><div><h3 class="ritem-label">{{ forloop.counter }}. {{ item.label }}</h3>
+                    {% if item.helper %}<p class="ritem-helper">{{ item.helper }}</p>{% endif %}</div>
+                    <div class="ritem-badges">{% if item.required %}<span class="ritem-badge required">Required</span>{% endif %}
+                    {% if item.critical %}<span class="ritem-badge critical">Critical</span>{% endif %}</div>
+                  </div>
+                  {% if checklists.editable %}
+                    {% if item.type == "checkbox" %}
+                      <label class="ri-checkbox-row"><input type="checkbox" name="item_{{ item.pk }}" value="yes"{% if item.required %} required{% endif %}><span>Mark complete</span></label>
+                    {% elif item.type == "yesno" %}
+                      <div class="ri-yn-row" role="group" aria-label="{{ item.label }}">
+                        <label class="ri-yn-btn"><input type="radio" name="item_{{ item.pk }}" value="yes"{% if item.required %} required{% endif %}> Yes</label>
+                        <label class="ri-yn-btn"><input type="radio" name="item_{{ item.pk }}" value="no"> No</label>
+                      </div>
+                    {% elif item.type == "photo" or item.type == "video" %}
+                      <input class="field-input" type="file" name="item_{{ item.pk }}" aria-label="{{ item.label }}" accept="{% if item.type == 'photo' %}image/jpeg,image/png,image/webp{% else %}video/mp4,video/quicktime,video/webm{% endif %}"{% if item.required %} required{% endif %}>
+                    {% elif item.type == "qr" %}
+                      <label>Scan QR code <input class="field-input" type="file" accept="image/*" capture="environment" data-checklist-qr></label>
+                      <input class="field-input" name="item_{{ item.pk }}" maxlength="10000" aria-label="{{ item.label }}" placeholder="Enter QR code value"{% if item.required %} required{% endif %}>
+                      <p data-checklist-qr-status role="status"></p>
+                    {% else %}
+                      <input class="field-input" name="item_{{ item.pk }}" maxlength="10000" aria-label="{{ item.label }}" placeholder="{% if item.type == 'qr' %}Enter QR code value{% else %}Enter response{% endif %}"{% if item.required %} required{% endif %}>
+                    {% endif %}
+                    <details class="checklist-note"><summary>Add a note</summary><textarea class="field-input" name="comment_{{ item.pk }}" maxlength="20000" aria-label="Note for {{ item.label }}"></textarea></details>
+                  {% elif item.answer %}
+                    {% if item.media_url %}<a href="{{ item.media_url }}">Open {{ item.type }}</a>
+                    {% elif item.type == "checkbox" %}<p>Complete</p>
+                    {% else %}<p>{{ item.value|default_if_none:"" }}</p>{% endif %}
+                    {% if item.answer.comment %}<p>{{ item.answer.comment }}</p>{% endif %}
+                  {% endif %}
+                </section>
+              {% endfor %}
+              {% if checklists.editable %}<div class="runner-foot"><button class="btn-dark" name="action" value="submit">Submit Checklist</button></div>{% endif %}
+            </form>
+          {% endif %}
+          {% if checklists.reviewable %}
+            <form class="card ritem" method="post" action="{{ checklist_url }}">{% csrf_token %}
+              <input type="hidden" name="run" value="{{ run.token }}">
+              <label>Manager comment<textarea class="field-input" name="comment" maxlength="20000">{{ run.manager_comment|default_if_none:"" }}</textarea></label>
+              <button class="btn-dark" name="action" value="review">Save comment</button>
+            </form>
+          {% elif run.manager_comment %}<div class="card ritem"><h3 class="ritem-label">Manager comment</h3><p>{{ run.manager_comment }}</p></div>{% endif %}
+          {% endwith %}
+        {% else %}
+          {% if checklists.tab == "reports" %}
+            <nav class="checklist-periods" aria-label="Report period">
+              {% for period in checklists.periods %}<a class="type-tag" href="{{ checklist_url }}?tab=reports&amp;period={{ period }}"{% if period == checklists.period %} aria-current="page"{% endif %}>{{ period|title }}</a>{% endfor %}
+            </nav>
+            <div class="results-stats">
+              {% for label, count in checklists.summary.items %}<div class="results-stat"><b>{{ count }}</b><span>{{ label|title }}</span></div>{% endfor %}
+            </div>
+          {% endif %}
+          <div class="today-grid">
+            {% for run in checklists.runs %}
+              <a class="card run-card" href="{{ checklist_url }}?run={{ run.token|urlencode }}{% if checklists.tab == 'reports' %}&amp;tab=reports{% endif %}">
+                <div class="run-card-top"><span class="type-tag {{ run.template.type }}">{{ run.template.type|title }}</span><span class="rc-progress-label">{{ run.display_status|title }}</span></div>
+                <h4>{{ run.template.name }}</h4><div class="rc-dept">{{ run.template.department }}</div>
+                <div class="rc-due">{% if checklists.tab == 'reports' %}{{ run.assigned_name }} · {{ run.business_date|date:"M j" }} · {% endif %}Due <b>{{ run.due_at|time:"g:i a" }}</b></div>
+                <div class="rc-progress-track"><div class="rc-progress-fill" style="width:{% if run.status == 'completed' %}100{% else %}0{% endif %}%"></div></div>
+                {% if run.flag_count %}<span class="ritem-badge critical">{{ run.flag_count }} flagged</span>{% endif %}
+              </a>
+            {% empty %}
+              <div class="today-empty">{% if checklists.tab == "reports" %}No checklist runs in this period.{% else %}No checklists assigned for today.{% endif %}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>

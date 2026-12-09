@@ -4,6 +4,7 @@ import re
 from functools import wraps
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -13,6 +14,7 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidd
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -24,6 +26,7 @@ from legacydb.models import (
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_certification import journey
+from . import academy_checklists
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
@@ -40,6 +43,7 @@ DYNAMIC_FRAGMENTS = {
     "views/jobdesc.html": "accounts/academy/job_description.html",
     "views/feed.html": "accounts/academy/feed.html",
     "views/cert.html": "accounts/academy/certification.html",
+    "views/checklists.html": "accounts/academy/checklists.html",
     "layout/session.html": "accounts/academy/session.html",
 }
 ASSETS = {
@@ -119,6 +123,8 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
     }
     if page.get("feed_page") and request.headers.get("X-Academy-Feed") == "1":
         return render(request, DYNAMIC_FRAGMENTS["views/feed.html"], context)
+    if page.get("checklists") and request.headers.get("X-Academy-Checklists") == "1":
+        return render(request, DYNAMIC_FRAGMENTS["views/checklists.html"], context)
     if page.get("quiz_ajax"):
         result = page["quiz"].get("result", {})
         return JsonResponse({
@@ -142,6 +148,41 @@ def certification(request):
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     return render_academy(request, brands, choices, selection, dashboard=dashboard,
                           certification=journey(request.user, dashboard))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def checklists(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    _, location = choices[selection]
+    try:
+        zone = ZoneInfo(location.get("timezone") or "UTC")
+    except (ValueError, ZoneInfoNotFoundError):
+        zone = timezone.get_default_timezone()
+    with timezone.override(zone):
+        if request.method == "POST":
+            try:
+                if request.POST.get("action") in {"create", "edit", "toggle"}:
+                    academy_checklists.manage(request, location["id"])
+                    return redirect(reverse("done_ui_checklists") + "?tab=create")
+                run = academy_checklists.act(request, location["id"])
+            except ValueError as error:
+                return HttpResponse(str(error), status=422, content_type="text/plain")
+            except PermissionError as error:
+                return HttpResponseForbidden(str(error), content_type="text/plain")
+            params = {"run": academy_checklists.describe(run).token}
+            if request.POST.get("action") == "review":
+                params["tab"] = "reports"
+            return redirect(f"{reverse('done_ui_checklists')}?{urlencode(params)}")
+        if request.method == "GET" and not request.GET:
+            academy_checklists.generate_runs(request.user, location["id"], timezone.localdate())
+        data = academy_checklists.page(request, location["id"])
+        data["can_manage"] = request.user.user_type in academy_checklists.REVIEW_ROLES
+        return render_academy(request, brands, choices, selection, checklists=data)
 
 
 @academy_access
