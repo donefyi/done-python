@@ -82,7 +82,14 @@ def page(request, location_id):
         my_ack = next((ack for ack in acks if ack.user_id == user.pk), None)
         notes = HadachatNotes.objects.filter(conversation=selected).order_by("created_at", "pk")
         extensions = HadachatExtensions.objects.filter(conversation=selected).order_by("created_at", "pk")
-    needs = request.GET.get("filter") == "needs"
+    chat_filter = request.GET.get("filter", "")
+    filtered_queue = {
+        "needs": lambda chat: chat.needs_action,
+        "sent": lambda chat: chat.is_giver,
+        "received": lambda chat: not chat.is_giver,
+    }
+    if chat_filter not in filtered_queue:
+        chat_filter = ""
     report = request.GET.get("tab") == "report"
     report_role = "recipient" if request.GET.get("role") == "recipient" else "giver"
     report_status = request.GET.get("status", "")
@@ -98,9 +105,9 @@ def page(request, location_id):
             and (not report_status or chat.status == report_status)
             and dates.get("date_from", date.min) <= chat.conversation_date <= dates.get("date_to", date.max)
         ]
-    compose = request.GET.get("compose") == "1"
-    activity = [(chat.created_at, chat, "Chat logged", chat.message) for chat in queue]
-    if not selected and not report:
+    compose = not selected and request.GET.get("compose") == "1"
+    activity = [(chat.created_at, chat, "System", "") for chat in queue]
+    if not report:
         by_id = {chat.pk: chat for chat in queue}
         for note in HadachatNotes.objects.filter(conversation_id__in=by_id).order_by("-created_at")[:40]:
             activity.append((note.created_at, by_id[note.conversation_id], "Update", note.note))
@@ -108,8 +115,9 @@ def page(request, location_id):
             activity.append((extension.created_at, by_id[extension.conversation_id], "Check-in moved", extension.note))
     activity.sort(key=lambda entry: entry[0], reverse=True)
     return {
-        "queue": [chat for chat in queue if not needs or chat.needs_action], "chat": selected,
-        "needs": needs, "need_count": sum(chat.needs_action for chat in queue), "report": report,
+        "queue": list(filter(filtered_queue[chat_filter], queue)) if chat_filter else queue, "chat": selected,
+        "filter": chat_filter, "need_count": sum(chat.needs_action for chat in queue), "report": report,
+        "other_ack": next((ack for ack in acks if ack.user_id != user.pk), None),
         "report_rows": report_rows, "report_role": report_role, "report_status": report_status,
         "report_statuses": REPORT_STATUSES, **{key: value.isoformat() for key, value in dates.items()},
         "activity": activity[:40], "acks": acks, "my_ack": my_ack, "notes": notes, "extensions": extensions,

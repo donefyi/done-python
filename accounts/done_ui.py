@@ -169,8 +169,11 @@ def hadachat(request):
             return HttpResponse(str(error), status=422, content_type="text/plain")
         except PermissionError as error:
             return HttpResponseForbidden(str(error), content_type="text/plain")
-        params = urlencode({"chat": encode_id("chat", chat.pk, academy_hadachat.SCOPE)})
-        return redirect(f"{reverse('done_ui_hadachat')}?{params}")
+        params = {"chat": encode_id("chat", chat.pk, academy_hadachat.SCOPE)}
+        chat_filter = request.POST.get("filter")
+        if chat_filter in {"needs", "sent", "received"}:
+            params["filter"] = chat_filter
+        return redirect(f"{reverse('done_ui_hadachat')}?{urlencode(params)}")
     try:
         data = academy_hadachat.page(request, location["id"])
     except ValueError as error:

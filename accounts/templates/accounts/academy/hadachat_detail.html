@@ -1,17 +1,19 @@
 {% with chat=hadachat.chat %}
-  <a class="runner-back" href="{{ chat_url }}{% if hadachat.needs %}?filter=needs{% endif %}">← All conversations</a>
   <div class="hcv-dh-row">
     <div class="hcv-dh-avatar">{{ chat.initials }}</div>
     <div class="hcv-dh-text"><h1 class="hcv-dh-name">{{ chat.other }}</h1>
       <div class="hcv-dh-meta"><b>{{ chat.topic }}</b> · {{ chat.conversation_date|date:"M j, Y" }} · {% if chat.is_giver %}Logged by you{% else %}Shared with you{% endif %}</div>
+      {% if hadachat.other_ack %}<div class="academy-chat-read">{% if hadachat.other_ack.status == "not_read" %}● {{ chat.other }} hasn’t seen this yet{% else %}● {{ chat.other }} has seen this{% endif %}</div>{% endif %}
     </div>
   </div>
   <div class="hcv-status-banner {{ chat.tone }}"><div class="txt"><b>{{ chat.label }}</b>{% if chat.followup_due_date %}<span>Follow-up {{ chat.followup_due_date|date:"M j, Y" }}</span>{% endif %}</div></div>
   <section class="card academy-chat-card"><h2 class="hcv-sect-title">Conversation notes</h2><p>{{ chat.message|linebreaksbr }}</p></section>
   <section class="card academy-chat-card">
-    <h2 class="hcv-sect-title">Acknowledgements</h2>
-    {% for ack in hadachat.acks %}<p>{{ ack.role|title }}{% if ack.user_id == request.user.pk %} (you){% endif %} · {% if ack.status == "not_read" %}Unread{% else %}{{ ack.status|title }}{% endif %}</p>{% endfor %}
-    {% if hadachat.my_ack and hadachat.my_ack.status != "accepted" %}
+    <h2 class="academy-chat-ack-title">You</h2>
+    {% if hadachat.my_ack.status == "accepted" %}
+      <p class="academy-chat-accepted">✓ Accepted</p>
+      {% if hadachat.my_ack.accepted_at %}<small>{{ hadachat.my_ack.accepted_at|date:"M j, Y, g:i a" }}</small>{% endif %}
+    {% elif hadachat.my_ack %}
       <form action="{{ chat_url }}" method="post">{% csrf_token %}<input type="hidden" name="chat" value="{{ chat.token }}"><button class="btn-dark" name="action" value="accept">Acknowledge</button></form>
     {% endif %}
   </section>
@@ -31,6 +33,8 @@
         <button class="btn-dark" name="action" value="extend">Save new date</button>
       </form>
     </section>
+  {% elif chat.status == "awaiting_followup" %}
+    <section class="card academy-chat-card"><h2 class="hcv-sect-title">Needs a follow-up</h2><p>Check in by {{ chat.followup_due_date|date:"M j, Y" }}. Waiting on {{ chat.other }} to close this out.</p></section>
   {% endif %}
   <section class="card academy-chat-card">
     <h2 class="hcv-sect-title">Updates</h2>
@@ -46,6 +50,7 @@
       {% for extension in hadachat.extensions %}
         <div class="hcv-note-row"><span class="hcv-note-dot system"></span><div class="hcv-note-body"><p>Follow-up moved from {{ extension.previous_due_date|date:"M j" }} to {{ extension.new_due_date|date:"M j" }}</p>{% if extension.note %}<p>{{ extension.note|linebreaksbr }}</p>{% endif %}<span>{{ extension.created_at|date:"M j, Y, g:i a" }}</span></div></div>
       {% endfor %}
+      {% if not hadachat.notes and not hadachat.extensions %}<p class="hcv-note-empty">Nothing logged yet.</p>{% endif %}
     </div>
   </section>
 {% endwith %}

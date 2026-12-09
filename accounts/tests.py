@@ -36,6 +36,9 @@ class AcademyRenderingTests(SimpleTestCase):
                                status="awaiting_followup", is_giver=True, message="Review the handover.")
         context = {"request": SimpleNamespace(user=user), "hadachat": {"chat": chat}}
         giver = render_to_string("accounts/academy/hadachat.html", context)
+        self.assertIn("data-chat-detail", giver)
+        self.assertIn("filter=received", giver)
+        self.assertIn("<h1>Activity</h1>", giver)
         self.assertIn("Review the handover.", giver)
         self.assertIn('value="not_yet_effective"', giver)
         chat.is_giver = False

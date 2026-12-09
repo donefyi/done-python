@@ -4,14 +4,14 @@
   if (!root || !endpoint) return;
   let busy = false;
 
-  function mountComposer() {
-    const dialog = root.querySelector('[data-chat-compose]');
+  function mountDialog() {
+    const dialog = root.querySelector('[data-chat-detail], [data-chat-compose]');
     if (!dialog) return;
     dialog.removeAttribute('open');
     dialog.showModal();
     dialog.addEventListener('cancel', event => {
       event.preventDefault();
-      update(endpoint);
+      update(dialog.querySelector('[data-chat-close]').href);
     });
   }
 
@@ -19,7 +19,7 @@
     if (busy) return;
     busy = true;
     root.setAttribute('aria-busy', 'true');
-    const error = root.querySelector('[data-chat-compose-error]') || root.querySelector('[data-chat-error]');
+    const error = root.querySelector('[data-chat-detail-error], [data-chat-compose-error]') || root.querySelector('[data-chat-error]');
     error.hidden = true;
     try {
       const response = await fetch(url, {
@@ -30,9 +30,12 @@
         ? html : 'Unable to update Had a Chat.');
       const next = new DOMParser().parseFromString(html, 'text/html').querySelector('.academy-hadachat.active');
       if (!next) throw new Error('Unable to load Had a Chat. Try again.');
+      const scroll = ['.hcv-main', '.hcv-list-items'].map(selector => [selector, root.querySelector(selector).scrollTop]);
+      const toggleDialog = root.querySelector('dialog') || next.querySelector('dialog');
       root.replaceChildren(...next.childNodes);
       if (addHistory && response.url !== location.href) history.pushState(null, '', response.url);
-      mountComposer();
+      if (toggleDialog) for (const [selector, top] of scroll) root.querySelector(selector).scrollTop = top;
+      mountDialog();
     } catch (problem) {
       error.textContent = problem.message;
       error.hidden = false;
@@ -66,11 +69,13 @@
     if (form.method === 'get') {
       update(endpoint + '?' + new URLSearchParams(data));
     } else {
+      const filter = new URL(location.href).searchParams.get('filter');
+      if (filter) data.set('filter', filter);
       update(endpoint, data);
     }
   });
   window.addEventListener('popstate', () => {
     if (location.pathname === endpoint && !location.hash) update(location.href, undefined, false);
   });
-  mountComposer();
+  mountDialog();
 })();

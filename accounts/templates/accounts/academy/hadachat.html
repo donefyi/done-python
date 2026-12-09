@@ -4,28 +4,27 @@
     <div class="academy-chat-layout">
       <aside class="hcv-list-panel">
         <div class="hcv-list-head">
-          <div><h1>Had a Chat</h1><div class="sub">{{ hadachat.need_count }} need you today</div></div>
-          <a class="hcv-new-btn" href="{{ chat_url }}?compose=1" aria-label="Log a chat">+</a>
+          <div><h1>Had a Chat</h1><div class="sub">{% if hadachat.need_count %}{{ hadachat.need_count }} need you today{% else %}All caught up{% endif %}</div></div>
+          <a class="hcv-new-btn" href="{{ chat_url }}?compose=1{% if hadachat.filter %}&amp;filter={{ hadachat.filter }}{% endif %}" aria-label="Log a chat">+</a>
         </div>
         <nav class="hcv-list-filter" aria-label="Chat filters">
-          <a class="hcv-lf-pill{% if not hadachat.needs and not hadachat.report %} active{% endif %}" href="{{ chat_url }}">All</a>
-          <a class="hcv-lf-pill{% if hadachat.needs %} active{% endif %}" href="{{ chat_url }}?filter=needs">Needs you</a>
-          <a class="hcv-lf-pill{% if hadachat.report %} active{% endif %}" href="{{ chat_url }}?tab=report">Report</a>
+          <a class="hcv-lf-pill{% if not hadachat.filter and not hadachat.report %} active{% endif %}" href="{{ chat_url }}">All</a>
+          <a class="hcv-lf-pill{% if hadachat.filter == 'needs' %} active{% endif %}" href="{{ chat_url }}?filter=needs">Needs you</a>
+          <a class="hcv-lf-pill{% if hadachat.filter == 'sent' %} active{% endif %}" href="{{ chat_url }}?filter=sent">Sent</a>
+          <a class="hcv-lf-pill{% if hadachat.filter == 'received' %} active{% endif %}" href="{{ chat_url }}?filter=received">Received</a>
         </nav>
         <div class="hcv-list-items">
           {% for entry in hadachat.queue %}
-            <a class="hcv-chat-item{% if entry.pk == hadachat.chat.pk %} active{% endif %}" href="{{ chat_url }}?chat={{ entry.token|urlencode }}{% if hadachat.needs %}&amp;filter=needs{% endif %}">
+            <a class="hcv-chat-item{% if entry.pk == hadachat.chat.pk %} active{% endif %}" href="{{ chat_url }}?chat={{ entry.token|urlencode }}{% if hadachat.filter %}&amp;filter={{ hadachat.filter }}{% endif %}">
               <span class="hcv-ci-dot {{ entry.tone }}" aria-hidden="true"></span>
-              <div class="hcv-ci-body"><div class="hcv-ci-name">{{ entry.other }}</div><div class="hcv-ci-meta">{{ entry.topic }} · {{ entry.conversation_date|date:"M j" }}</div></div>
+              <div class="hcv-ci-body"><div class="hcv-ci-name">{{ entry.other }}</div><div class="hcv-ci-meta">{{ entry.label }}</div></div>
             </a>
-          {% empty %}<p class="hcv-ci-meta">No chats to show.</p>{% endfor %}
+          {% empty %}<p class="hcv-queue-empty">{% if hadachat.filter == "needs" %}Nothing needs you right now.{% else %}No chats to show.{% endif %}</p>{% endfor %}
         </div>
       </aside>
       <main class="hcv-main">
         <p data-chat-error role="alert" hidden></p>
-        {% if hadachat.chat %}
-          {% include "accounts/academy/hadachat_detail.html" %}
-        {% elif hadachat.report %}
+        {% if hadachat.report %}
           <header class="hcv-main-head"><h1>Had a Chat report</h1><p>Your conversation history.</p></header>
           <form class="academy-chat-report-filters" action="{{ chat_url }}" method="get">
             <input type="hidden" name="tab" value="report">
@@ -39,12 +38,12 @@
             <a class="hcv-activity-row" href="{{ chat_url }}?chat={{ entry.token|urlencode }}"><div class="hcv-activity-avatar">{{ entry.initials }}</div><div class="hcv-activity-body"><div class="hcv-activity-top"><b>{{ entry.other }} · {{ entry.topic }}</b><span>{{ entry.conversation_date|date:"M j, Y" }}</span></div><span class="hcv-activity-status-chip {{ entry.tone }}">{{ entry.label }}</span></div></a>
           {% empty %}<p>No conversations match these filters.</p>{% endfor %}
         {% else %}
-          <header class="hcv-main-head"><h1>Recent activity</h1><p>Conversations and follow-ups you’re part of.</p></header>
+          <header class="hcv-main-head academy-chat-activity-head"><div><h1>Activity</h1><p>Recent notes and updates from your chats. Select an entry to open the full record.</p></div><a href="{{ chat_url }}?tab=report">Report</a></header>
           {% for stamp, entry, event, message in hadachat.activity %}
-            <a class="hcv-activity-row" href="{{ chat_url }}?chat={{ entry.token|urlencode }}">
+            <a class="hcv-activity-row" href="{{ chat_url }}?chat={{ entry.token|urlencode }}{% if hadachat.filter %}&amp;filter={{ hadachat.filter }}{% endif %}">
               <div class="hcv-activity-avatar">{{ entry.initials }}</div>
               <div class="hcv-activity-body"><div class="hcv-activity-top"><b>{{ entry.other }}</b><span>{{ stamp|date:"M j, Y" }}</span></div>
-                {% if message %}<p class="hcv-activity-text">{{ message }}</p>{% endif %}
+                <p class="hcv-activity-text">{% if event == "System" %}Had a Chat logged.{% if entry.followup_due_date %} Check-in set for {{ entry.followup_due_date|date:"M j" }}.{% endif %}{% elif message %}{{ message }}{% else %}{{ event }}{% endif %}</p>
                 <div class="hcv-activity-tags"><span class="hcv-activity-status-chip {{ entry.tone }}">{{ entry.label }}</span><span class="hcv-activity-note-type">{{ event }}</span></div>
               </div>
             </a>
@@ -52,10 +51,17 @@
         {% endif %}
       </main>
     </div>
+    {% if hadachat.chat %}
+      <dialog class="academy-chat-dialog academy-chat-detail" data-chat-detail open aria-label="Conversation with {{ hadachat.chat.other }}">
+        <a class="academy-chat-close" href="{{ chat_url }}{% if hadachat.filter %}?filter={{ hadachat.filter }}{% endif %}" data-chat-close aria-label="Close conversation">&times;</a>
+        <p data-chat-detail-error role="alert" hidden></p>
+        {% include "accounts/academy/hadachat_detail.html" %}
+      </dialog>
+    {% endif %}
     {% if hadachat.compose %}
       <dialog class="academy-chat-dialog" data-chat-compose open aria-labelledby="chat-compose-title">
         <form method="post" action="{{ chat_url }}">{% csrf_token %}
-          <header><h2 id="chat-compose-title">Log a chat</h2><a href="{{ chat_url }}" aria-label="Close">&times;</a></header>
+          <header><h2 id="chat-compose-title">Log a chat</h2><a href="{{ chat_url }}{% if hadachat.filter %}?filter={{ hadachat.filter }}{% endif %}" data-chat-close aria-label="Close">&times;</a></header>
           <p data-chat-compose-error role="alert" hidden></p>
           <label>Who was it with?<select class="field-select" name="recipient" required><option value="">Select a team member</option>{% for token, name in hadachat.recipients %}<option value="{{ token }}">{{ name }}</option>{% endfor %}</select></label>
           <fieldset><legend>Topic</legend><div class="academy-chat-topics">{% for topic in hadachat.topics %}<label><input type="radio" name="topic" value="{{ topic }}" required><span>{{ topic }}</span></label>{% endfor %}</div></fieldset>
@@ -63,7 +69,7 @@
           <label class="academy-chat-toggle"><input type="checkbox" name="requires_followup" data-chat-followup> This needs a follow-up</label>
           <label data-chat-due hidden>Follow up by<input class="field-input" type="date" name="followup_due_date"></label>
           <label>What did you talk about?<textarea class="field-input" name="message" rows="5" maxlength="20000" required placeholder="A quick note on how the conversation went…"></textarea></label>
-          <footer><a href="{{ chat_url }}">Cancel</a><button class="btn-dark" name="action" value="compose">Log this chat</button></footer>
+          <footer><a href="{{ chat_url }}{% if hadachat.filter %}?filter={{ hadachat.filter }}{% endif %}">Cancel</a><button class="btn-dark" name="action" value="compose">Log this chat</button></footer>
         </form>
       </dialog>
     {% endif %}
