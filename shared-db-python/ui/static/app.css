@@ -4818,3 +4818,25 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
   .academy-commendation-dialog .gm-head, .academy-commendation-dialog .gm-body, .academy-commendation-dialog .gm-log-section { padding-inline:16px; }
   .academy-commendation-dialog .cm-preview-strip { grid-template-columns:1fr; }
 }
+.academy-ideas-dialog { width:min(900px,calc(100% - 24px)); max-height:calc(100dvh - 20px); border:0; padding:0; border-radius:24px; color:var(--navy-950); }
+.academy-ideas-dialog::backdrop { background:#0d203988; }
+.academy-ideas-dialog > :is(h2,p) { margin:20px; }
+.academy-ideas-dialog .gm-head { padding:24px clamp(16px,4vw,32px); }
+.academy-ideas-dialog .gm-head-title { color:#fff; font:600 25px var(--font-display,Georgia,serif); margin:0; }
+.academy-ideas-dialog .gm-head-title .ic, .academy-ideas-dialog .gm-close { width:40px; height:40px; border:0; }
+.academy-ideas-dialog .gm-body, .academy-ideas-dialog .gm-log-section { padding:24px clamp(16px,4vw,32px); }
+.academy-ideas-dialog .mi-cat-row { border:0; padding:0; min-width:0; }
+.academy-ideas-dialog .mi-cat-row label { position:relative; }
+.academy-ideas-dialog .mi-cat-row input { position:absolute; opacity:0; }
+.academy-ideas-dialog .mi-cat-chip { display:block; padding:10px 17px; font-size:14px; }
+.academy-ideas-dialog .mi-cat-row input:checked + span { background:var(--navy-950); color:#fff; border-color:var(--navy-950); }
+.academy-ideas-dialog .mi-cat-row input:focus-visible + span { outline:2px solid var(--gold-600); outline-offset:2px; }
+.academy-ideas-dialog .mi-anon-row { cursor:pointer; }
+.academy-ideas-dialog .mi-anon-row > span:first-child > span { display:block; color:var(--ink-400); font-size:13px; margin-top:4px; }
+.academy-ideas-dialog .gm-msg-card textarea { min-height:124px; font-size:16px; }
+.academy-ideas-dialog .gm-send-btn { font-size:15px; padding:12px 26px; }
+.academy-ideas-dialog .gm-log-head { margin-top:4px; }
+.academy-ideas-dialog .gm-log-head h3 { font-size:22px; }
+.academy-ideas-dialog .mi-idea-text { font-size:15px; overflow-wrap:anywhere; }
+.academy-ideas-dialog [role="alert"] { color:#a92f28; }
+.academy-ideas-dialog .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

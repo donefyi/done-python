@@ -1,0 +1,31 @@
+<div class="gm-modal" data-ideas-content>
+  <header class="gm-head">
+    <h2 class="gm-head-title" id="academy-ideas-title"><span class="ic" aria-hidden="true">&#128161;</span> My Ideas</h2>
+    <button class="gm-close" type="button" data-ideas-close aria-label="Close">&times;</button>
+  </header>
+  <form class="gm-body" method="post" action="{% url 'done_ui_ideas' %}">
+    {% csrf_token %}
+    <p data-ideas-error role="alert" hidden></p>
+    {% if sent %}<p role="status">{% if delivery %}Idea sent to management.{% else %}Idea saved. Management email delivery could not be confirmed.{% endif %}</p>{% endif %}
+    <fieldset class="mi-cat-row"><legend class="sr-only">Idea category</legend>{% for category in categories %}
+      <label><input type="radio" name="category" value="{{ category }}"{% if forloop.first %} checked{% endif %}><span class="mi-cat-chip">{{ category }}</span></label>
+    {% endfor %}</fieldset>
+    <label class="mi-anon-row">
+      <span><b>Submit anonymously</b><span>Your name won’t be included in the email to management.</span></span>
+      <span class="switch"><input type="checkbox" name="anonymous" value="1"><span class="slider"></span></span>
+    </label>
+    <div class="gm-msg-card">
+      <textarea name="message" required maxlength="5000" rows="5" aria-label="Your idea" placeholder="Share your idea here!"></textarea>
+      <div class="gm-msg-foot"><button class="gm-send-btn">Send</button></div>
+    </div>
+  </form>
+  <section class="gm-log-section">
+    <div class="gm-log-head"><h3>Your ideas</h3><span>{{ ideas|length }} submitted</span></div>
+    <div class="mi-idea-list">{% for idea in ideas %}
+      <article class="mi-idea-row">
+        <div class="mi-idea-top"><div class="mi-idea-text">{{ idea.message|linebreaksbr }}</div><span class="mi-status-pill new"><span class="d"></span>Submitted</span></div>
+        <div class="mi-idea-meta"><span class="mi-idea-cat">{{ idea.category }}</span><time class="mi-idea-date" datetime="{{ idea.date|date:'c' }}">{{ idea.date|date:"Y-m-d" }}</time>{% if idea.anonymous %}<span>Anonymous</span>{% endif %}</div>
+      </article>
+    {% empty %}<p>You haven’t submitted any ideas yet.</p>{% endfor %}</div>
+  </section>
+</div>

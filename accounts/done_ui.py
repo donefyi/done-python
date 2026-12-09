@@ -27,7 +27,7 @@ from legacydb.models import (
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_certification import journey
-from . import academy_checklists, academy_commendations, academy_hadachat
+from . import academy_checklists, academy_commendations, academy_hadachat, academy_ideas
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
@@ -38,6 +38,7 @@ from .legacy_password import verify_legacy_password
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
+    "modals/ideas-scrim.html": "accounts/academy/ideas_mount.html",
     "modals/cm-scrim.html": "accounts/academy/commendation_mount.html",
     "views/brand.html": "accounts/academy/brand.html",
     "views/home.html": "accounts/academy/home.html",
@@ -54,6 +55,7 @@ ASSETS = {
     "cert-flag-style.css": "text/css",
     "browser-storage.js": "text/javascript",
 }
+MODAL_SCRIPTS = {"commendations.js": "89-commendations.js", "ideas.js": "90-ideas.js"}
 
 
 def academy_access(view):
@@ -77,10 +79,10 @@ def render_template(name, context, request):
     if name == "index.html":
         for asset_name in (*ASSETS, "app.js"):
             source = source.replace(f'"assets/{asset_name}"', f'"{reverse("done_ui_asset", args=[asset_name])}"')
-        commendation_script = (UI / "scripts" / "89-commendations.js").read_bytes()
-        version = sha256(commendation_script).hexdigest()[:12]
-        script_url = reverse("done_ui_asset", args=["commendations.js"])
-        source = source.replace("</body>", f'<script src="{script_url}?v={version}"></script>\n</body>')
+        for asset_name, filename in MODAL_SCRIPTS.items():
+            version = sha256((UI / "scripts" / filename).read_bytes()).hexdigest()[:12]
+            script_url = reverse("done_ui_asset", args=[asset_name])
+            source = source.replace("</body>", f'<script src="{script_url}?v={version}"></script>\n</body>')
     return INCLUDE.sub(lambda match: render_template(match[1], context, request), source)
 
 
@@ -176,6 +178,31 @@ def commendations(request):
     return render(request, "accounts/academy/commendation_popup.html", {
         **academy_commendations.popup(request.user, location_id),
         "sent": sent, "sender_name": academy_commendations.name(request.user),
+    })
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def ideas(request):
+    choices = location_choices(assigned_brands(request.user))
+    selection = current_selection(request, choices)
+    if selection is None:
+        return HttpResponseForbidden("Choose a location before submitting an idea.", content_type="text/plain")
+    sent = False
+    delivery = False
+    if request.method == "POST":
+        category = request.POST.get("category", "")
+        text = request.POST.get("message", "").strip()
+        if category not in academy_ideas.CATEGORIES or not text or len(text) > 5000:
+            return HttpResponse("Choose a category and enter an idea up to 5,000 characters.",
+                                status=422, content_type="text/plain")
+        anonymous = request.POST.get("anonymous") == "1"
+        academy_ideas.save_idea(request.user, category, text, anonymous)
+        sent = True
+        delivery = academy_ideas.notify_management(request.user, choices[selection][1]["id"], category, text, anonymous)
+    return render(request, "accounts/academy/ideas_popup.html", {
+        "categories": academy_ideas.CATEGORIES, "ideas": academy_ideas.submitted_ideas(request.user.pk),
+        "sent": sent, "delivery": delivery,
     })
 
 
@@ -965,11 +992,11 @@ def dashboard_data(request):
 @academy_access
 @require_safe
 def asset(request, name):
-    if name == "commendations.js":
-        return HttpResponse((UI / "scripts" / "89-commendations.js").read_bytes(), content_type="text/javascript; charset=utf-8")
+    if name in MODAL_SCRIPTS:
+        return HttpResponse((UI / "scripts" / MODAL_SCRIPTS[name]).read_bytes(), content_type="text/javascript; charset=utf-8")
     if name == "app.js":
         scripts = sorted((UI / "scripts").glob("*.js"))
-        content = "\n".join(script.read_text(encoding="utf-8") for script in scripts if script.name != "89-commendations.js")
+        content = "\n".join(script.read_text(encoding="utf-8") for script in scripts if script.name not in MODAL_SCRIPTS.values())
         return HttpResponse(content, content_type="text/javascript; charset=utf-8")
     if name == "session-quiz.js":
         content = (UI / "scripts" / "81-session-quiz.js").read_bytes()

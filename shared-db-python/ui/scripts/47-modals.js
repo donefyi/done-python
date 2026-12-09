@@ -7,6 +7,7 @@ window.Modals = (function(){
   function open(name){
     if(name === 'chat'){ App.switchView('hadachat'); return; }
     if(name === 'commend' && window.AcademyCommendations){ AcademyCommendations.open(); return; }
+    if(name === 'ideas' && window.AcademyIdeas){ AcademyIdeas.open(); return; }
     const id = SCRIM_IDS[name];
     if(id) document.getElementById(id).classList.add('open');
   }
@@ -88,7 +89,7 @@ window.Modals = (function(){
         body.insertAdjacentHTML('afterbegin', row);
       });
     }
-    const ideas = await Store.get('ideas');
+    const ideas = document.getElementById('ideas-scrim').dataset.ideasUrl ? [] : await Store.get('ideas');
     if(ideas && ideas.length){
       const list = document.getElementById('mi-idea-list');
       ideas.slice().reverse().forEach(e=>{
