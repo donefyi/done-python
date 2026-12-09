@@ -59,16 +59,19 @@
       </dialog>
     {% endif %}
     {% if hadachat.compose %}
-      <dialog class="academy-chat-dialog" data-chat-compose open aria-labelledby="chat-compose-title">
+      <dialog class="academy-chat-dialog academy-chat-compose" data-chat-compose open aria-labelledby="chat-compose-title">
         <form method="post" action="{{ chat_url }}">{% csrf_token %}
-          <header><h2 id="chat-compose-title">Log a chat</h2><a href="{{ chat_url }}{% if hadachat.filter %}?filter={{ hadachat.filter }}{% endif %}" data-chat-close aria-label="Close">&times;</a></header>
+          <header><h2 id="chat-compose-title">Log a Chat</h2><a href="{{ chat_url }}{% if hadachat.filter %}?filter={{ hadachat.filter }}{% endif %}" data-chat-close aria-label="Close">&times;</a></header>
           <p data-chat-compose-error role="alert" hidden></p>
-          <label>Who was it with?<select class="field-select" name="recipient" required><option value="">Select a team member</option>{% for token, name in hadachat.recipients %}<option value="{{ token }}">{{ name }}</option>{% endfor %}</select></label>
-          <fieldset><legend>Topic</legend><div class="academy-chat-topics">{% for topic in hadachat.topics %}<label><input type="radio" name="topic" value="{{ topic }}" required><span>{{ topic }}</span></label>{% endfor %}</div></fieldset>
-          <label>Date<input class="field-input" type="date" name="conversation_date" value="{{ hadachat.today|date:'Y-m-d' }}" required></label>
+          <p class="academy-chat-privacy"><span aria-hidden="true">🔒</span> Private conversation · visible to you and the person you select.</p>
+          <label><span>Who was it with? <b class="academy-chat-required" aria-hidden="true">*</b></span><select class="field-select" name="recipient" required><option value="">Select a team member...</option>{% for token, name in hadachat.recipients %}<option value="{{ token }}">{{ name }}</option>{% endfor %}</select></label>
+          <fieldset><legend>Topic <b class="academy-chat-required" aria-hidden="true">*</b></legend>
+            <div class="academy-chat-topics" data-chat-topics>{% for topic in hadachat.topics %}<label><input type="radio" name="topic" value="{{ topic }}" required><span>{{ topic }}</span></label>{% endfor %}</div>
+            <div class="academy-chat-custom"><input class="field-input" type="text" maxlength="40" aria-label="Custom topic" placeholder="Add your own topic..." data-chat-topic-input><button type="button" data-chat-topic-add>+ Add</button></div>
+          </fieldset>
           <label class="academy-chat-toggle"><input type="checkbox" name="requires_followup" data-chat-followup> This needs a follow-up</label>
           <label data-chat-due hidden>Follow up by<input class="field-input" type="date" name="followup_due_date"></label>
-          <label>What did you talk about?<textarea class="field-input" name="message" rows="5" maxlength="20000" required placeholder="A quick note on how the conversation went…"></textarea></label>
+          <label><span>What did you talk about? <b class="academy-chat-required" aria-hidden="true">*</b></span><textarea class="field-input" name="message" rows="3" maxlength="20000" required placeholder="A quick note on how the conversation went…"></textarea></label>
           <footer><a href="{{ chat_url }}{% if hadachat.filter %}?filter={{ hadachat.filter }}{% endif %}">Cancel</a><button class="btn-dark" name="action" value="compose">Log this chat</button></footer>
         </form>
       </dialog>

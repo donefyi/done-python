@@ -121,7 +121,8 @@ def page(request, location_id):
         "report_rows": report_rows, "report_role": report_role, "report_status": report_status,
         "report_statuses": REPORT_STATUSES, **{key: value.isoformat() for key, value in dates.items()},
         "activity": activity[:40], "acks": acks, "my_ack": my_ack, "notes": notes, "extensions": extensions,
-        "compose": compose, "topics": TOPICS, "today": today,
+        "compose": compose,
+        "topics": tuple(dict.fromkeys((*TOPICS, *(chat.topic for chat in queue if chat.is_giver and chat.topic)))),
         "min_extend": today + timedelta(days=15), "max_extend": today + timedelta(days=30),
         "recipients": [(encode_id("recipient", person.pk, SCOPE), person_name(person))
                        for person in recipients(user, location_id)] if compose else [],
@@ -145,11 +146,11 @@ def act(request, location_id):
         recipient = recipients(user, location_id).filter(
             pk=decode_id("recipient", request.POST.get("recipient"), SCOPE),
         ).first()
-        topic = request.POST.get("topic")
+        topic = request.POST.get("topic", "").strip()
         message = request.POST.get("message", "").strip()
-        if not recipient or topic not in TOPICS or not message or len(message) > 20000:
+        if not recipient or not topic or len(topic) > 40 or not message or len(message) > 20000:
             raise ValueError("Choose a team member and topic, then write a note.")
-        chat_date = parse_date(request.POST.get("conversation_date"), "Choose a valid conversation date.")
+        chat_date = today
         due = None
         if request.POST.get("requires_followup"):
             due = parse_date(request.POST.get("followup_due_date"), "Choose a follow-up date.")

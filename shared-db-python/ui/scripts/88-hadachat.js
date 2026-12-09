@@ -4,6 +4,33 @@
   if (!root || !endpoint) return;
   let busy = false;
 
+  function addTopic(dialog) {
+    const field = dialog.querySelector('[data-chat-topic-input]');
+    const topic = field.value.trim();
+    if (!topic) {
+      field.focus();
+      return;
+    }
+    const topics = dialog.querySelector('[data-chat-topics]');
+    let option = [...topics.querySelectorAll('input')].find(input =>
+      input.value.toLocaleLowerCase() === topic.toLocaleLowerCase());
+    if (!option) {
+      const label = document.createElement('label');
+      const text = document.createElement('span');
+      option = document.createElement('input');
+      option.type = 'radio';
+      option.name = 'topic';
+      option.value = topic;
+      option.required = true;
+      text.textContent = topic;
+      label.append(option, text);
+      topics.append(label);
+    }
+    option.checked = true;
+    field.value = '';
+    option.focus();
+  }
+
   function mountDialog() {
     const dialog = root.querySelector('[data-chat-detail], [data-chat-compose]');
     if (!dialog) return;
@@ -47,12 +74,23 @@
   }
 
   root.addEventListener('click', event => {
+    const add = event.target.closest('[data-chat-topic-add]');
+    if (add) {
+      addTopic(add.closest('dialog'));
+      return;
+    }
     const link = event.target.closest('a[href]');
     if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.pathname !== endpoint) return;
     event.preventDefault();
     update(url);
+  });
+
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || !event.target.matches('[data-chat-topic-input]')) return;
+    event.preventDefault();
+    addTopic(event.target.closest('dialog'));
   });
 
   root.addEventListener('change', event => {

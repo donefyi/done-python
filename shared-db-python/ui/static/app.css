@@ -4733,3 +4733,22 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .academy-chat-ack-title { font-size:11px; text-transform:uppercase; color:var(--gold-600); margin:0 0 6px; }
 .academy-chat-accepted { color:var(--success-600); font-weight:700; }
 @media (max-width:680px) { .academy-chat-layout { height:auto; } }
+.academy-chat-compose { width:min(600px, calc(100% - 20px)); padding:clamp(20px, 5.4vw, 33px); border:0; border-radius:25px; }
+.academy-chat-compose form { gap:20px; }
+.academy-chat-compose header h2 { font:600 26px var(--font-display, Georgia, serif); }
+.academy-chat-compose header a { color:#8692a3; text-decoration:none; padding:0 4px; }
+.academy-chat-compose .academy-chat-privacy { margin:0; padding:14px 17px; border-radius:14px; background:#e8eff9; color:#315c86; font-size:14px; font-weight:650; line-height:1.5; }
+.academy-chat-compose label:not(.academy-chat-toggle), .academy-chat-compose legend { font-size:15px; font-weight:700; }
+.academy-chat-compose label:not(.academy-chat-toggle) { gap:10px; }
+.academy-chat-required { color:#a62d27; }
+.academy-chat-compose select[name="recipient"] { background:#f5f6f7; min-height:46px; }
+.academy-chat-compose .academy-chat-topics { gap:9px; margin:7px 0 10px; }
+.academy-chat-compose .academy-chat-topics span { background:#f1ecdf; color:#566376; border:0; padding:11px 18px; overflow-wrap:anywhere; }
+.academy-chat-compose .academy-chat-topics input:checked + span { background:var(--navy-950); color:white; }
+.academy-chat-custom { display:flex; gap:8px; align-items:stretch; }
+.academy-chat-custom input { width:min(237px, 100%); min-width:0; }
+.academy-chat-custom button { border:0; border-radius:999px; background:#142d50; color:#fff; padding:10px 22px; font-family:inherit; font-size:16px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.academy-chat-compose .academy-chat-toggle { display:flex; gap:8px; align-items:center; font-size:14px; font-weight:650; }
+.academy-chat-compose footer { gap:26px; }
+.academy-chat-compose footer a { color:#576476; font-weight:700; text-decoration:none; }
+.academy-chat-compose footer button { background:linear-gradient(135deg,#c5a257,#ad8330); color:var(--navy-950); border-radius:13px; padding:15px 24px; font-size:15px; }
