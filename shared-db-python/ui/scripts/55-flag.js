@@ -1,38 +1,95 @@
-/* =====================================================================
-   FLAG SESSION module
-   ===================================================================== */
-window.Flag = (function(){
-  const root = () => document.getElementById('view-flag');
-  root().querySelectorAll('.flag-type-chip').forEach(chip=>{
-    chip.addEventListener('click', ()=>{
-      root().querySelectorAll('.flag-type-chip').forEach(c=>c.classList.remove('active'));
-      chip.classList.add('active');
-      root().querySelector('#pv-type').textContent = chip.dataset.type;
-    });
-  });
-  root().querySelector('#f-session').addEventListener('change', e=>{
-    if(e.target.value) root().querySelector('#pv-session').textContent = e.target.value;
-  });
-  root().querySelector('#f-message').addEventListener('input', e=>{
-    const el = root().querySelector('#pv-message');
-    const text = e.target.value || "Let's redo this together — I'll walk you through the steps you missed.";
-    el.innerHTML = text + '<span class="fb-from">— Mark Dickinson</span>';
-  });
-  root().querySelector('#f-remind').addEventListener('change', e=>{
-    root().querySelector('#pv-remind').textContent = e.target.value || '—';
-  });
+/* Flag Session */
+window.Flag = (() => {
+  const root = document.getElementById('view-flag');
+  const form = root?.querySelector('[data-flag-form]');
+  if (!form) return {};
+  const fields = form.elements;
+  const result = root.querySelector('[data-flag-result]');
+  const sessionStatus = root.querySelector('[data-flag-sessions-status]');
+  let sessions = [];
+  let requestId = 0;
 
-  async function raiseFlag(){
-    const user = root().querySelector('#f-user').value;
-    if(!user || user.startsWith('—')){ App.stub('Pick a user first'); return; }
-    const type = root().querySelector('.flag-type-chip.active')?.dataset.type || 'Missed steps';
-    const session = root().querySelector('#f-session').value;
-    const comment = root().querySelector('#f-comment').value.trim();
-    const entry = { user, type, session, comment, date: new Date().toISOString().slice(0,10) };
-    await Store.append('flags', entry);
-    App.stub('Flag raised for ' + user + ' — access paused until redo');
+  function preview() {
+    form.querySelector('[data-flag-additional]').hidden = !fields.session.value;
+    root.querySelector('[data-preview-session]').textContent = fields.session.value
+      ? fields.session.selectedOptions[0].textContent : 'Select a session';
+    root.querySelector('[data-preview-reason]').textContent = fields.reason.value;
+    root.querySelector('[data-preview-note]').textContent =
+      fields.message.value.trim() || fields.comment.value.trim() || 'Your comment will appear here.';
+    root.querySelector('[data-preview-reminder]').textContent = fields.remind_date.value || '\u2014';
   }
 
-  return { raiseFlag };
-})();
+  function renderSessions() {
+    const matching = sessions.filter(session => session.track === fields.track.value);
+    fields.session.replaceChildren(new Option('\u2014 Select session \u2014', ''));
+    for (const session of matching) fields.session.add(new Option(session.title, session.token));
+    fields.session.disabled = !matching.length;
+    for (const option of form.querySelectorAll('[name="additional"]')) {
+      option.checked = false;
+      option.disabled = option.value === fields.learner.value;
+      option.closest('label').hidden = option.disabled;
+    }
+    sessionStatus.textContent = !sessions.length ? 'No flaggable sessions for this user.' :
+      matching.length || !fields.track.value ? '' : 'No sessions for this training type.';
+    sessionStatus.hidden = !sessionStatus.textContent;
+    preview();
+  }
 
+  async function loadSessions() {
+    const current = ++requestId;
+    sessions = [];
+    fields.track.value = '';
+    fields.track.disabled = true;
+    renderSessions();
+    if (!fields.learner.value) {
+      sessionStatus.hidden = true;
+      return;
+    }
+    sessionStatus.textContent = 'Loading sessions...';
+    sessionStatus.hidden = false;
+    const url = new URL(form.action);
+    url.searchParams.set('learner', fields.learner.value);
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (current !== requestId) return;
+      sessions = data.sessions;
+      fields.track.disabled = !sessions.length;
+      for (const option of fields.track.options) {
+        option.disabled = Boolean(option.value) && !sessions.some(session => session.track === option.value);
+      }
+      renderSessions();
+    } catch {
+      if (current === requestId) sessionStatus.textContent = 'Could not load sessions. Select the user again.';
+    }
+  }
+
+  fields.learner.addEventListener('change', loadSessions);
+  fields.track.addEventListener('change', renderSessions);
+  form.addEventListener('input', preview);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!fields.session.value) {
+      result.textContent = 'Choose a session first.';
+      return;
+    }
+    const button = event.submitter;
+    if (button.disabled) return;
+    button.disabled = true;
+    result.textContent = 'Saving...';
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not save the flag.');
+      form.reset();
+      loadSessions();
+      result.textContent = data.count === 1 ? 'Session flagged.' : 'Session flagged for ' + data.count + ' users.';
+    } catch (error) {
+      result.textContent = error.message || 'Could not save the flag.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return {};
+})();

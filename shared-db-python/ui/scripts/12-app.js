@@ -36,6 +36,10 @@ window.App = (function(){
 
   function switchView(name){
     if(!hasLocation) name = 'brand';
+    if(name === 'flag' && sessionForm?.dataset.flagUrl && location.pathname !== sessionForm.dataset.flagUrl){
+      window.location.assign(sessionForm.dataset.flagUrl);
+      return;
+    }
     if(name === 'hadachat' && sessionForm?.dataset.hadachatUrl && !isHadachatPage){
       window.location.assign(sessionForm.dataset.hadachatUrl);
       return;

@@ -27,7 +27,7 @@ from legacydb.models import (
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_certification import journey
-from . import academy_checklists, academy_commendations, academy_hadachat, academy_ideas
+from . import academy_checklists, academy_commendations, academy_flags, academy_hadachat, academy_ideas
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
@@ -48,6 +48,7 @@ DYNAMIC_FRAGMENTS = {
     "views/cert.html": "accounts/academy/certification.html",
     "views/checklists.html": "accounts/academy/checklists.html",
     "views/hadachat.html": "accounts/academy/hadachat.html",
+    "views/flag.html": "accounts/academy/flag_session.html",
     "layout/session.html": "accounts/academy/session.html",
 }
 ASSETS = {
@@ -159,6 +160,40 @@ def certification(request):
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     return render_academy(request, brands, choices, selection, dashboard=dashboard,
                           certification=journey(request.user, dashboard))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def flag_session(request):
+    if request.user.user_type not in academy_flags.ROLES:
+        return HttpResponseForbidden("You do not have access to flag sessions.")
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    people = academy_flags.learners(request.user, location["id"])
+    if request.method == "POST":
+        try:
+            count = academy_flags.raise_flag(request, brand["id"], location["id"])
+        except ValueError as error:
+            return JsonResponse({"error": str(error)}, status=422)
+        return JsonResponse({"count": count})
+    if "learner" in request.GET:
+        learner_id = decode_id("learner", request.GET["learner"], academy_flags.SCOPE)
+        learner = people.filter(pk=learner_id).first()
+        if not learner:
+            raise Http404
+        options = academy_flags.session_options(learner, brand["id"], location["id"])
+        return JsonResponse({"sessions": [
+            {"token": token, "title": row["title"], "track": row["track"]} for token, row in options.items()
+        ]})
+    return render_academy(request, brands, choices, selection, flag_page=True,
+                          flag_people=[(encode_id("learner", person.pk, academy_flags.SCOPE), academy_flags.person_name(person))
+                                       for person in people], flag_reasons=academy_flags.REASONS,
+                          flag_tracks=[(key, value[0]) for key, value in academy_flags.TRACKS.items()],
+                          flag_today=timezone.localdate())
 
 
 @academy_access

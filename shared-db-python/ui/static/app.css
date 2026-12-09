@@ -4840,3 +4840,16 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .academy-ideas-dialog .mi-idea-text { font-size:15px; overflow-wrap:anywhere; }
 .academy-ideas-dialog [role="alert"] { color:#a92f28; }
 .academy-ideas-dialog .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.academy-flag .field-group { display:block; }
+.flag-reasons { border:0; margin-inline:0; padding:0; }
+.flag-reasons .flag-type-row label { position:relative; cursor:pointer; }
+.flag-reasons input { position:absolute; opacity:0; }
+.flag-reasons .flag-type-chip { display:block; }
+.flag-reasons input:checked + .flag-type-chip { background:#a73730; border-color:#a73730; color:#fff; }
+.flag-reasons input:focus-visible + .flag-type-chip { outline:2px solid #a73730; outline-offset:2px; }
+.academy-flag .flag-reminder-date { max-width:220px; }
+.academy-flag .dropzone { cursor:pointer; }
+.academy-flag .dropzone input { max-width:100%; }
+.academy-flag .redo-btn { text-align:center; }
+.academy-flag [data-flag-additional][hidden], .academy-flag .flag-additional-users label[hidden] { display:none; }
+.flag-additional-users { display:grid; gap:6px; max-height:140px; overflow:auto; padding:8px 0; }

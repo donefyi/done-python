@@ -1,0 +1,65 @@
+<div id="view-flag" class="app-view academy-flag{% if flag_page %} active{% endif %}">
+  {% if flag_page %}
+  <div class="main">
+    <div class="layout">
+      <div>
+        <div class="crumb">⚑ Supervisor action</div>
+        <h1 class="gold-title">Flag Session</h1>
+        <p class="page-sub">Ask a team member to redo a session or product quiz. <b>Be specific in your comment</b> so they know what to work on.</p>
+        <form data-flag-form method="post" enctype="multipart/form-data" action="{% url 'done_ui_flag_session' %}">
+          {% csrf_token %}
+          <div class="card section-card">
+            <div class="section-head"><div class="ic" aria-hidden="true">👤</div><div><h4>Who &amp; what</h4><span>Choose the user and the session to flag</span></div></div>
+            <label class="field-group"><span class="field-label">User</span><select class="field-input" name="learner" required>
+              <option value="">— Select user —</option>{% for token, name in flag_people %}<option value="{{ token }}">{{ name }}</option>{% endfor %}
+            </select></label>
+            <fieldset class="field-group flag-reasons"><legend class="field-label">Flag type</legend>
+              <div class="flag-type-row">{% for reason in flag_reasons %}<label><input type="radio" name="reason" value="{{ reason }}"{% if forloop.first %} checked{% endif %}><span class="flag-type-chip">{{ reason }}</span></label>{% endfor %}</div>
+            </fieldset>
+            <div class="grid2">
+              <label class="field-group"><span class="field-label">Training type</span><select class="field-input" name="track" disabled required>
+                <option value="">— Select training type —</option>{% for key, name in flag_tracks %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+              </select></label>
+              <label class="field-group"><span class="field-label">Session</span><select class="field-input" name="session" disabled required><option value="">— Select session —</option></select></label>
+            </div>
+            <p data-flag-sessions-status role="status" hidden></p>
+            <details class="field-group" data-flag-additional hidden>
+              <summary class="field-label">Also flag for other users</summary>
+              <div class="flag-additional-users">{% for token, name in flag_people %}
+                <label><input type="checkbox" name="additional" value="{{ token }}"> {{ name }}</label>
+              {% endfor %}</div>
+            </details>
+          </div>
+          <div class="card section-card">
+            <div class="section-head"><div class="ic" aria-hidden="true">📝</div><div><h4>What happened</h4><span>Describe what needs to improve</span></div></div>
+            <div class="grid2">
+              <label class="field-group"><span class="field-label">Comment</span><textarea class="field-input" name="comment" maxlength="800" required placeholder="What exactly needs to improve?"></textarea></label>
+              <label class="field-group"><span class="field-label">Attach a photo (optional)</span><span class="dropzone"><span class="ic" aria-hidden="true">📷</span><span>Choose an image</span><input type="file" name="photo" accept="image/*"></span></label>
+            </div>
+            <label class="field-group"><span class="field-label">Remind me on</span><input class="field-input flag-reminder-date" type="date" name="remind_date" min="{{ flag_today|date:'Y-m-d' }}"></label>
+          </div>
+          <div class="card section-card">
+            <div class="section-head"><div class="ic" aria-hidden="true">💬</div><div><h4>Message to the team member</h4><span>Shown with the flag</span></div></div>
+            <textarea class="field-input" name="message" maxlength="2000" aria-label="Message to the team member" placeholder="Let’s redo this together…"></textarea>
+          </div>
+          <div class="card save-row"><p data-flag-result role="status"></p><button type="submit" class="save-btn">⚑ Raise Flag</button></div>
+        </form>
+      </div>
+      <aside class="side">
+        <div class="preview-label">Preview — what they’ll see</div>
+        <div class="flag-card">
+          <div class="flag-head"><div class="flag-head-row"><div class="ic" aria-hidden="true">⚑</div><div><h2>Performance Flag</h2><div class="sub">Raised by {{ profile_name }} · Today</div></div></div></div>
+          <div class="flag-body">
+            <div class="fb-block"><div class="pt">Session to redo</div><div class="fb-session-chip">🎯 <span data-preview-session>Select a session</span></div></div>
+            <div class="fb-block"><div class="pt">Reason</div><div class="fb-type-chip" data-preview-reason>{{ flag_reasons.0 }}</div></div>
+            <div class="fb-block"><div class="pt">Note from your supervisor</div><div class="fb-note"><span data-preview-note>Your comment will appear here.</span><span class="fb-from"> — {{ profile_name }}</span></div></div>
+            <div class="flow-steps"><div class="flow-step done"><div class="fs-dot">⚑</div><span>Flagged</span></div><div class="flow-line"></div><div class="flow-step next"><div class="fs-dot">▶</div><span>Redo Session</span></div><div class="flow-line"></div><div class="flow-step locked"><div class="fs-dot">✓</div><span>Flag Cleared</span></div></div>
+            <div class="redo-btn">▶ Redo Session Now</div>
+          </div>
+          <div class="flag-foot"><span class="remind">Reminder <b data-preview-reminder>—</b></span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+  {% endif %}
+</div>

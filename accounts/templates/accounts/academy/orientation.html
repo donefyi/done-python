@@ -49,7 +49,8 @@
               <a class="academy-orient-back{% if track_key == 'onboarding' %} back-link{% endif %}" href="{{ landing_url }}">‹ Back to {% if track_key == 'onboarding' %}checklist{% else %}{{ track.name }}{% endif %}</a>
               <h1 class="gold-title">{{ session.title }}</h1>
             </div>
-            <span class="lr-status done" id="academy-session-completed"{% if not session.complete %} hidden{% endif %}>✓ Completed</span>
+            {% if session.flagged %}<span class="lr-status pending">⚑ Flagged for redo</span>{% endif %}
+            <span class="lr-status done" id="academy-session-completed"{% if not session.complete or session.flagged %} hidden{% endif %}>✓ Completed</span>
           </div>
           {% if quiz.questions or quiz.result or quiz.legacy or quiz.expired %}
             {% include "accounts/academy/quiz_panel.html" %}

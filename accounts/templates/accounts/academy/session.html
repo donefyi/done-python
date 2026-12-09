@@ -6,6 +6,7 @@
       data-job-url="{% url 'done_ui_job_description' %}" data-feed-url="{% url 'done_ui_feed' %}"
       data-cert-url="{% url 'done_ui_certification' %}"
       data-checklists-url="{% url 'done_ui_checklists' %}" data-hadachat-url="{% url 'done_ui_hadachat' %}"
-      data-start-view="{% if orientation_page %}orientation{% elif job_page %}jobdesc{% elif feed_page %}feed{% elif certification %}cert{% elif checklists %}checklists{% elif hadachat %}hadachat{% endif %}" hidden>
+      data-flag-url="{% url 'done_ui_flag_session' %}"
+      data-start-view="{% if orientation_page %}orientation{% elif job_page %}jobdesc{% elif feed_page %}feed{% elif certification %}cert{% elif checklists %}checklists{% elif hadachat %}hadachat{% elif flag_page %}flag{% endif %}" hidden>
   {% csrf_token %}
 </form>

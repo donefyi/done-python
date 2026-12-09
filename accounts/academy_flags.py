@@ -1,0 +1,163 @@
+"""Session flags backed by the CI progress, flag history and message tables."""
+
+from io import BytesIO
+from uuid import uuid4
+
+from django.core import signing
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.db import transaction
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.utils.html import escape
+from PIL import Image, UnidentifiedImageError
+
+from legacydb import models
+
+from .academy_advanced import load_advanced
+from .academy_menu import menu_url
+from .academy_orientation import load_learning
+from .academy_url_ids import decode_id, encode_id
+
+
+ROLES = {7, 9, 10, 13, 15}
+SCOPE = "session-flags"
+REASONS = ("Missed steps", "Below standard", "Needs coaching", "Safety concern")
+TRACKS = {
+    "orientation": ("Orientation", models.UsersBootcampsSessionsState, "bootcamp_id", "session_id", "ORIENTATION"),
+    "program": ("Program", models.UsersProgramsSessionsState, "program_id", "session_id", "PROGRAM"),
+    "advanced": ("Advanced", models.AdvanceProgress, "bootcamp_id", "session_id", "ADVANCE"),
+    "product": ("Product", models.UsersMenuSectionState, "menu_id", "section_id", "MENU_PRODUCT_SECTION"),
+    "product_detail": ("Product detail", models.UsersMenuSectionDetailState, "menu_id", "section_id", "MENU_PRODUCT_DETAIL_SECTION"),
+}
+
+
+def learners(actor, location_id):
+    members = models.UserLocations.objects.filter(location_id=location_id).values("user_id")
+    rows = models.Users.objects.filter(account_id=actor.account_id, active=1, pk__in=members)
+    if actor.user_type in {9, 10, 15}:
+        if not actor.dep_id:
+            return rows.none()
+        rows = rows.filter(dep_id=actor.dep_id)
+    return rows.exclude(pk=actor.pk).exclude(user_type=0).order_by("first_name", "last_name", "pk")
+
+
+def person_name(person):
+    return " ".join(filter(None, (person.first_name, person.last_name))) or person.username
+
+
+def session_options(learner, brand_id, location_id):
+    learning = load_learning(learner, brand_id, location_id)
+    advanced = load_advanced(learner, brand_id, location_id)
+    options = {}
+
+    def add(track, parent, session, title, url):
+        key = signing.Signer(salt=SCOPE).sign_object([track, int(parent), int(session)])
+        options[key] = {"track": track, "parent": int(parent), "id": int(session), "title": title, "url": url,
+                        "label": TRACKS[track][0]}
+
+    for track in ("orientation", "program", "advanced"):
+        groups = advanced["advanced"] if track == "advanced" else [learning.get(track, {})]
+        _, state, parent_field, _, _ = TRACKS[track]
+        for group in groups:
+            rows = [row for row in group.get("rows", []) if row["content"]]
+            if not rows:
+                continue
+            parent = rows[0]["program_id"]
+            existing = set(state.objects.filter(user_id=learner.pk, **{parent_field: parent}).values_list("session_id", flat=True))
+            for row in rows:
+                if int(row["key"]) in existing:
+                    add(track, parent, row["key"], row["title"], row["url"])
+    menus = models.RestMenu.objects.filter(brand_id=brand_id, location_id=location_id, archived=0)
+    sections = models.MenuSections.objects.filter(menu_id__in=menus.values("pk"), archived=0).in_bulk()
+    for track in ("product", "product_detail"):
+        _, state, _, _, _ = TRACKS[track]
+        for menu_id, section_id in state.objects.filter(
+            user_id=learner.pk, section_id__in=sections,
+        ).values_list("menu_id", "section_id").distinct():
+            section = sections[section_id]
+            if menu_id == section.menu_id:
+                add(track, menu_id, section_id, section.section_name,
+                    menu_url(menu=menu_id, section=section_id, quiz=1 if track == "product" else 2))
+    return options
+
+
+def photo_content(photo):
+    if not photo:
+        return None
+    try:
+        if photo.size > 10 * 1024 * 1024:
+            raise ValueError
+        with Image.open(photo) as image:
+            image.thumbnail((1800, 1800))
+            output = BytesIO()
+            image.convert("RGB").save(output, "JPEG", quality=85)
+        return ContentFile(output.getvalue())
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as error:
+        raise ValueError("Choose a valid image up to 10 MB.") from error
+
+
+@transaction.atomic
+def raise_flag(request, brand_id, location_id):
+    actor = request.user
+    token = request.POST.get("session", "")
+    learner_ids = {decode_id("learner", value, SCOPE) for value in
+                   [request.POST.get("learner"), *request.POST.getlist("additional")] if value}
+    people = list(learners(actor, location_id).filter(pk__in=learner_ids).order_by("pk").select_for_update())
+    if not people or len(people) != len(learner_ids):
+        raise ValueError("Select eligible learners at this location.")
+    options = [session_options(person, brand_id, location_id).get(token) for person in people]
+    if not all(options):
+        raise ValueError("Choose a session available to all selected learners.")
+    option = options[0]
+    reason = request.POST.get("reason")
+    comment = request.POST.get("comment", "").strip()
+    note = request.POST.get("message", "").strip()
+    if reason not in REASONS or not comment or len(comment) > 800 or len(note) > 2000:
+        raise ValueError("Choose a reason and enter a comment up to 800 characters.")
+    date_value = request.POST.get("remind_date", "")
+    reminder = parse_date(date_value) if date_value else None
+    if date_value and (not reminder or reminder < timezone.localdate()):
+        raise ValueError("Choose a reminder date on or after today.")
+    photo = photo_content(request.FILES.get("photo"))
+    track, parent, session_id = option["track"], option["parent"], option["id"]
+    _, model, parent_field, session_field, reminder_type = TRACKS[track]
+    states = list(model.objects.select_for_update().filter(
+        user_id__in=learner_ids, **{parent_field: parent, session_field: session_id},
+    ).order_by("user_id", "-pk"))
+    latest = {}
+    for state in states:
+        latest.setdefault(state.user_id, state)
+    if len(latest) != len(people) or any(state.flagit == 2 for state in latest.values()):
+        raise ValueError("A selected learner already has a flag or no longer has this session.")
+    now = timezone.now()
+    flagtime = int(now.timestamp())
+    stamp = f"{actor.pk}###{flagtime}"
+    values = {"flagit": 2, "flagtime": str(flagtime) if track == "advanced" else flagtime}
+    if track != "advanced":
+        values["userstamp"] = stamp
+    model.objects.filter(pk__in=[state.pk for state in latest.values()]).update(**values)
+    attachment = default_storage.save(f"flag_{uuid4().hex}.jpg", photo) if photo else ""
+    url = request.build_absolute_uri(option["url"])
+    description = f"{reason}: {comment}"
+    for person in people:
+        if track.startswith("product"):
+            models.ProductFlagRescind.objects.create(
+                users_id=person.pk, menu_id=parent, section_id=session_id, rescind="Flag marked",
+                stamp=stamp, ftype="Marked", type=1 if track == "product" else 2, created=now,
+            )
+        else:
+            models.FlagRescind.objects.create(session_id=session_id, users_id=person.pk, rescind="Flag marked",
+                                              stamp=stamp, ftype="Marked", created=now)
+        if reminder:
+            models.FlagReminder.objects.create(session_state_id=session_id, user_id=person.pk,
+                                               type=reminder_type, status=0, note=note or comment, date=reminder)
+        message = models.Messagess.objects.create(
+            sender=actor.pk, recivers=str(person.pk), subject="Session Flaged",
+            content=f'<p>{escape(option["title"])}</p><p>{escape(description)}</p><p>{escape(note)}</p>'
+                    f'<p><a href="{escape(url)}">Redo session</a></p>',
+            comment=description, isdraft=0, created=now, parent_id=0, attech=attachment,
+            trash=0, is_idea=0, is_done=0,
+        )
+        models.Mreciver.objects.create(messageid=message.pk, reciver=person.pk, isread=0, trash=0, archive=0)
+    return len(people)
