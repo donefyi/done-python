@@ -12,7 +12,7 @@
       option.disabled = Boolean(option.value) && option.dataset.department !== department.value;
       option.hidden = option.disabled;
     }
-    if (program.selectedOptions[0]?.disabled) program.value = '';
+    if (program.selectedOptions[0]?.disabled) program.selectedIndex = 0;
     const rows = [...form.querySelectorAll('.checklist-builder-item')];
     form.querySelector('[data-checklist-no-items]').hidden = rows.length > 0;
     const preview = root.querySelector('[data-checklist-preview]');

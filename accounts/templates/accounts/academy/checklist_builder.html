@@ -44,7 +44,7 @@
       <h2 class="sect-label checklist-schedule-heading">Schedule</h2>
       <div class="field-grid2">
         <label class="field-group"><span class="field-label">Assign to program *</span><select class="field-select" name="program" required><option value="">Select program</option>
-          {% for program in checklists.programs %}<option value="{{ program.token }}" data-department="{{ program.department_token }}"{% if program.pk == checklists.source.program_id %} selected{% endif %}>{{ program.program_name }}</option>{% endfor %}
+          {% for program in checklists.programs %}<option value="{{ program.token }}" data-department="{{ program.department_token }}"{% if program.selected %} selected{% endif %}>{{ program.program_name }}</option>{% endfor %}
         </select></label>
         <label class="field-group"><span class="field-label">Due time *</span><input class="field-input" type="time" name="due_time" value="{{ checklists.source.due_time|time:'H:i'|default:'07:00' }}" required></label>
       </div>

@@ -13,8 +13,8 @@ from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
 from legacydb.models import (
-    BrandDepartments, CkAlert, CkInstance, CkItem, CkResponse, CkTemplate,
-    DepartmentPrograms, UserLocations, Users, UsersProgramsState,
+    AssignByLocations, BrandDepartments, CkAlert, CkInstance, CkItem, CkResponse, CkTemplate,
+    DepartmentPrograms, LinkedProgram, UserLocations, Users, UsersProgramsState,
 )
 
 from .academy_dashboard import read_json
@@ -35,15 +35,11 @@ CRITICAL_RULES = (("", "None"), ("always", "Always flag"), ("yes", "Flag if not 
 
 
 def departments_at(user, location_id):
-    return BrandDepartments.objects.filter(
-        account_id=user.account_id, location_id=location_id, active=1, deleted=0,
-    ).order_by("dep_name", "pk")
-
-
-def programs_at(user, location_id):
-    return DepartmentPrograms.objects.filter(
-        dep_id__in=departments_at(user, location_id).values("pk"), active=1, deleted=0,
-    ).order_by("program_name", "pk")
+    assignments = AssignByLocations.objects.filter(location_id=location_id, type="departments")
+    departments = BrandDepartments.objects.filter(pk__in=assignments.values("program_id"), deleted=0)
+    if user.user_type in {9, 10}:
+        departments = departments.filter(pk=user.dep_id)
+    return departments.order_by("step_nb", "dep_name", "pk")
 
 
 def owned_templates(user, location_id):
@@ -90,12 +86,15 @@ def manage(request, location_id):
             or not days or not days.issubset(DAYS) or due.tzinfo is not None or not 0 <= reminder <= 1440
             or not 1 <= len(labels) <= 200 or any(len(column) != len(labels) for column in columns)):
         raise ValueError("Complete the checklist name, schedule, and at least one item.")
-    program = programs_at(user, location_id).filter(
+    department_id = decode_id("department", request.POST.get("department"), SCOPE)
+    if not departments_at(user, location_id).filter(pk=department_id).exists():
+        raise ValueError("Choose a department assigned to this location.")
+    links = LinkedProgram.objects.filter(dep_id=department_id)
+    program = DepartmentPrograms.objects.filter(
         pk=decode_id("program", request.POST.get("program"), SCOPE),
+        pk__in=links.values("program_id"), active=1, deleted=0,
     ).first()
     if not program:
-        raise ValueError("Choose an available department program.")
-    if decode_id("department", request.POST.get("department"), SCOPE) != str(program.dep_id):
         raise ValueError("Choose a program from the selected department.")
     items = []
     for position, (label, item_type, needed, helper, mode, minimum, maximum) in enumerate(zip(labels, *columns)):
@@ -122,7 +121,7 @@ def manage(request, location_id):
                             attachments_json=json.dumps(attachments)))
     now = timezone.now()
     fields = dict(
-        name=name, department=str(program.dep_id), type=kind, role_name=str(program.pk),
+        name=name, department=department_id, type=kind, role_name=str(program.pk),
         program_id=program.pk, location_id=location_id, due_time=due,
         days_json=json.dumps([day for day in DAYS if day in days]), remind_mins=reminder,
         updated_at=now,
@@ -231,13 +230,21 @@ def page(request, location_id):
                 item.minimum, item.maximum = config.get("min"), config.get("max")
                 item.attachments = read_json(item.attachments_json, list)
                 preset_items.append(item)
-        programs = list(programs_at(request.user, location_id))
-        program_names = {str(program.pk): program.program_name for program in programs}
+        program_links = list(LinkedProgram.objects.filter(dep_id__in=department_tokens)
+                             .values_list("dep_id", "program_id").distinct())
+        active_programs = DepartmentPrograms.objects.filter(active=1, deleted=0).in_bulk(
+            {program_id for _, program_id in program_links},
+        )
+        programs = [
+            {"pk": program_id, "program_name": active_programs[program_id].program_name,
+             "token": encode_id("program", program_id, SCOPE), "department_token": department_tokens[department_id],
+             "selected": bool(source and source.program_id == program_id and str(source.department) == str(department_id))}
+            for department_id, program_id in program_links if program_id in active_programs
+        ]
+        programs.sort(key=lambda program: (program["program_name"].casefold(), program["pk"]))
+        program_names = {str(program["pk"]): program["program_name"] for program in programs}
         for template in templates:
             template.program_name = program_names.get(str(template.program_id))
-        for program in programs:
-            program.token = encode_id("program", program.pk, SCOPE)
-            program.department_token = department_tokens[program.dep_id]
         reminders = {0: "No reminder", 10: "10 minutes", 15: "15 minutes", 30: "30 minutes", 60: "1 hour"}
         if source and source.remind_mins is not None:
             reminders.setdefault(source.remind_mins, f"{source.remind_mins} minutes")
