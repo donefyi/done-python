@@ -12,7 +12,7 @@
     <div class="main">
       <div class="topbar"><div>
         <div class="topbar-crumb">{% if checklists.tab == "create" %}Create Checklist{% elif checklists.tab == "reports" %}Reports{% else %}Fill In Checklist{% endif %}</div>
-        <h1>{% if checklists.tab == "create" %}Checklist Templates{% elif checklists.tab == "reports" %}Checklist Reports{% else %}My Checklists Today{% endif %}</h1>
+        <h1>{% if checklists.tab == "create" %}Build once, run every day{% elif checklists.tab == "reports" %}Checklist Reports{% else %}My Checklists Today{% endif %}</h1>
       </div></div>
       <div class="content-wrap">
         <p data-checklist-error role="alert" hidden></p>
@@ -65,12 +65,27 @@
                     {% else %}
                       <input class="field-input" name="item_{{ item.pk }}" maxlength="10000" aria-label="{{ item.label }}" placeholder="{% if item.type == 'qr' %}Enter QR code value{% else %}Enter response{% endif %}"{% if item.required %} required{% endif %}>
                     {% endif %}
+                    {% for attachment in item.attachments %}
+                      <div class="checklist-evidence">
+                        {% if attachment == "qr" %}
+                          <label>Scan QR attachment <input class="field-input" type="file" accept="image/*" capture="environment" data-checklist-qr></label>
+                          <input class="field-input" name="attachment_{{ item.pk }}_qr" aria-label="QR attachment" placeholder="Enter QR code value" data-checklist-qr-value{% if item.required %} required{% endif %}>
+                          <p data-checklist-qr-status role="status"></p>
+                        {% elif attachment == "photo" or attachment == "video" %}
+                          <label>Attach {{ attachment }} <input class="field-input" type="file" name="attachment_{{ item.pk }}_{{ attachment }}" accept="{% if attachment == 'photo' %}image/jpeg,image/png,image/webp{% else %}video/mp4,video/quicktime,video/webm{% endif %}"{% if item.required %} required{% endif %}></label>
+                        {% endif %}
+                      </div>
+                    {% endfor %}
                     <details class="checklist-note"><summary>Add a note</summary><textarea class="field-input" name="comment_{{ item.pk }}" maxlength="20000" aria-label="Note for {{ item.label }}"></textarea></details>
                   {% elif item.answer %}
                     {% if item.media_url %}<a href="{{ item.media_url }}">Open {{ item.type }}</a>
                     {% elif item.type == "checkbox" %}<p>Complete</p>
                     {% else %}<p>{{ item.value|default_if_none:"" }}</p>{% endif %}
                     {% if item.answer.comment %}<p>{{ item.answer.comment }}</p>{% endif %}
+                    {% for evidence in item.evidence %}
+                      {% if evidence.url %}<p><a href="{{ evidence.url }}">Open attached {{ evidence.kind }}</a></p>
+                      {% elif evidence.kind == "qr" %}<p>QR attachment · {{ evidence.value }}</p>{% endif %}
+                    {% endfor %}
                   {% endif %}
                 </section>
               {% endfor %}

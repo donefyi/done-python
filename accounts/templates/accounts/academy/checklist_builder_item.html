@@ -1,13 +1,19 @@
-<fieldset class="card ritem checklist-builder-item">
-  <legend>Checklist item</legend>
-  <div class="checklist-builder-fields">
-    <label>Item name<input class="field-input" name="label" maxlength="500" value="{{ item.label }}" required></label>
-    <label>Response type<select class="field-input" name="item_type">
+<div class="item-row checklist-builder-item">
+  <div class="item-row-top">
+    <span class="item-num" data-checklist-number></span>
+    <input class="field-input" name="label" maxlength="500" value="{{ item.label }}" aria-label="Item name" placeholder="What needs checking?" required>
+    <button type="button" class="item-del" aria-label="Remove item" data-checklist-remove>&times;</button>
+  </div>
+  <div class="item-row-opts">
+    <select class="field-select item-type-select" name="item_type" aria-label="Response type">
       {% for kind in checklists.item_types %}<option value="{{ kind }}"{% if kind == item.type %} selected{% endif %}>{% if kind == "yesno" %}Yes / No{% elif kind == "qr" %}QR code{% else %}{{ kind|title }}{% endif %}</option>{% endfor %}
-    </select></label>
-    <label>Required<select class="field-input" name="required"><option value="1">Yes</option><option value="0"{% if item and not item.required %} selected{% endif %}>No</option></select></label>
-    <label>Instructions<input class="field-input" name="helper" maxlength="20000" value="{{ item.helper|default_if_none:'' }}"></label>
-    <label>Critical rule<select class="field-input" name="critical" data-checklist-critical>
+    </select>
+    <input type="hidden" name="required" value="{% if item and not item.required %}0{% else %}1{% endif %}">
+    <label class="item-toggle"><input type="checkbox" data-checklist-required{% if not item or item.required %} checked{% endif %}> Required</label>
+    <label class="item-toggle"><input type="checkbox" data-checklist-critical-toggle{% if item.critical %} checked{% endif %}> Critical</label>
+  </div>
+  <div data-checklist-critical-fields{% if not item.critical %} hidden{% endif %}>
+    <label class="field-group">Critical rule<select class="field-select" name="critical" data-checklist-critical>
       {% for rule, label in checklists.critical_rules %}<option value="{{ rule }}"{% if rule == item.rule %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></label>
     <div class="checklist-range"{% if item.rule != "range" %} hidden{% endif %}>
@@ -15,5 +21,8 @@
       <label>Maximum<input class="field-input" type="number" step="any" name="range_max" value="{{ item.maximum|default_if_none:'' }}"></label>
     </div>
   </div>
-  <button type="button" class="btn-dark" data-checklist-remove>Remove item</button>
-</fieldset>
+  <div class="checklist-attachments"><span>Also attach</span>
+    {% for kind, title in checklists.attachment_types %}<label class="checklist-choice"><input type="checkbox" data-checklist-attachment value="{{ kind }}"{% if kind in item.attachments %} checked{% endif %}><span>{{ title }}</span></label>{% endfor %}
+  </div>
+  <input class="field-input" name="helper" maxlength="20000" value="{{ item.helper|default_if_none:'' }}" aria-label="Instructions" placeholder="Helper text (optional)">
+</div>

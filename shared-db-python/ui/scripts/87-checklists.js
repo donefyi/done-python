@@ -4,6 +4,50 @@
   if (!root || !endpoint) return;
   let busy = false;
 
+  function updateBuilder() {
+    const form = root.querySelector('[data-checklist-builder]');
+    if (!form) return;
+    const { department, program } = form.elements;
+    for (const option of program.options) {
+      option.disabled = Boolean(option.value) && option.dataset.department !== department.value;
+      option.hidden = option.disabled;
+    }
+    if (program.selectedOptions[0]?.disabled) program.value = '';
+    const rows = [...form.querySelectorAll('.checklist-builder-item')];
+    form.querySelector('[data-checklist-no-items]').hidden = rows.length > 0;
+    const preview = root.querySelector('[data-checklist-preview]');
+    preview.replaceChildren();
+    function append(tag, className, value) {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.textContent = value;
+      preview.append(element);
+    }
+    const title = form.elements.name.value.trim();
+    if (title || rows.length) {
+      const shift = form.elements.type.value;
+      append('span', 'type-tag ' + shift, shift);
+      append('h4', 'pv-title', title || 'Untitled checklist');
+    } else {
+      append('p', 'checklist-empty-items', 'Start typing to preview your checklist.');
+    }
+    rows.forEach((row, index) => {
+      row.querySelector('[data-checklist-number]').textContent = index + 1;
+      row.querySelector('[name="required"]').value = row.querySelector('[data-checklist-required]').checked ? '1' : '0';
+      const critical = row.querySelector('[data-checklist-critical-toggle]').checked;
+      const rule = row.querySelector('[data-checklist-critical]');
+      row.querySelector('[data-checklist-critical-fields]').hidden = !critical;
+      if (!critical) rule.value = '';
+      else if (!rule.value) rule.value = 'always';
+      row.querySelector('.checklist-range').hidden = rule.value !== 'range';
+      for (const attachment of row.querySelectorAll('[data-checklist-attachment]')) attachment.name = 'attachments_' + index;
+      const response = row.querySelector('[name="item_type"]').selectedOptions[0].textContent;
+      const label = row.querySelector('[name="label"]').value.trim();
+      append('div', 'pv-item', response + ' · ' + (label || 'Untitled item') + (critical ? ' · Critical' : ''));
+    });
+  }
+  updateBuilder();
+
   async function update(url, body, addHistory = true) {
     if (busy) return;
     busy = true;
@@ -19,6 +63,7 @@
       const next = new DOMParser().parseFromString(html, 'text/html').querySelector('.academy-checklists.active');
       if (!next) throw new Error('Unable to load the checklist. Try again.');
       root.replaceChildren(...next.childNodes);
+      updateBuilder();
       if (addHistory && response.url !== location.href) history.pushState(null, '', response.url);
       const heading = root.querySelector('.topbar h1');
       heading.tabIndex = -1;
@@ -41,14 +86,15 @@
       if (items.children.length >= 200) return;
       const template = root.querySelector('[data-checklist-builder-template]');
       items.append(template.content.cloneNode(true));
+      updateBuilder();
       items.lastElementChild.querySelector('input').focus();
       return;
     }
     const remove = event.target.closest('[data-checklist-remove]');
     if (remove) {
       const item = remove.closest('.checklist-builder-item');
-      if (item.parentElement.children.length > 1) item.remove();
-      else item.querySelector('[name="label"]').focus();
+      item.remove();
+      updateBuilder();
       return;
     }
     const link = event.target.closest('a[href]');
@@ -60,10 +106,7 @@
   });
 
   root.addEventListener('input', event => {
-    if (event.target.matches('[data-checklist-critical]')) {
-      event.target.closest('.checklist-builder-item').querySelector('.checklist-range').hidden =
-        event.target.value !== 'range';
-    }
+    if (event.target.closest('[data-checklist-builder]')) updateBuilder();
     const runner = event.target.closest('[data-checklist-runner]');
     if (!runner) return;
     const items = [...runner.querySelectorAll('[data-checklist-item]')];
@@ -77,9 +120,9 @@
 
   root.addEventListener('change', async event => {
     if (!event.target.matches('[data-checklist-qr]') || !event.target.files.length) return;
-    const item = event.target.closest('[data-checklist-item]');
+    const item = event.target.closest('.checklist-evidence') || event.target.closest('[data-checklist-item]');
     const status = item.querySelector('[data-checklist-qr-status]');
-    const field = item.querySelector('input[name^="item_"]');
+    const field = item.querySelector('[data-checklist-qr-value], input[name^="item_"]');
     try {
       const bitmap = await createImageBitmap(event.target.files[0]);
       const canvas = document.createElement('canvas');

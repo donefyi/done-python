@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import Http404
 from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
@@ -34,12 +34,15 @@ CRITICAL_RULES = (("", "None"), ("always", "Always flag"), ("yes", "Flag if not 
                   ("no", "Flag if not No"), ("range", "Flag outside range"))
 
 
-def programs_at(user, location_id):
-    departments = BrandDepartments.objects.filter(
+def departments_at(user, location_id):
+    return BrandDepartments.objects.filter(
         account_id=user.account_id, location_id=location_id, active=1, deleted=0,
-    )
+    ).order_by("dep_name", "pk")
+
+
+def programs_at(user, location_id):
     return DepartmentPrograms.objects.filter(
-        dep_id__in=departments.values("pk"), active=1, deleted=0,
+        dep_id__in=departments_at(user, location_id).values("pk"), active=1, deleted=0,
     ).order_by("program_name", "pk")
 
 
@@ -92,6 +95,8 @@ def manage(request, location_id):
     ).first()
     if not program:
         raise ValueError("Choose an available department program.")
+    if decode_id("department", request.POST.get("department"), SCOPE) != str(program.dep_id):
+        raise ValueError("Choose a program from the selected department.")
     items = []
     for position, (label, item_type, needed, helper, mode, minimum, maximum) in enumerate(zip(labels, *columns)):
         label = label.strip()
@@ -110,8 +115,11 @@ def manage(request, location_id):
             config = {"mode": "range", "min": low, "max": high}
         elif mode not in {"", "always"}:
             raise ValueError(f"Choose a compatible critical rule for {label}.")
+        attachments = [kind for kind in ("photo", "video", "qr")
+                       if kind in request.POST.getlist(f"attachments_{position}")]
         items.append(CkItem(position=position, label=label, type=item_type, required=needed == "1",
-                            critical=bool(mode), helper=helper[:20000], config_json=json.dumps(config), attachments_json="[]"))
+                            critical=bool(mode), helper=helper[:20000], config_json=json.dumps(config),
+                            attachments_json=json.dumps(attachments)))
     now = timezone.now()
     fields = dict(
         name=name, department=str(program.dep_id), type=kind, role_name=str(program.pk),
@@ -178,6 +186,14 @@ def describe(run):
     return run
 
 
+def evidence_url(value):
+    if isinstance(value, str) and value.startswith("uploads/checklists/") and "/" not in value.removeprefix("uploads/checklists/"):
+        return "https://done.fyi/app/" + value
+    if isinstance(value, str) and value.startswith("checklists/") and "/" not in value.removeprefix("checklists/"):
+        return default_storage.url(value)
+    return ""
+
+
 def page(request, location_id):
     today = timezone.localdate()
     tab = request.GET.get("tab", "today")
@@ -186,8 +202,18 @@ def page(request, location_id):
     if tab == "create":
         owned = owned_templates(request.user, location_id)
         templates = list(owned.annotate(has_runs=Exists(CkInstance.objects.filter(template_id=OuterRef("pk")))).order_by("-pk"))
+        counts = {row["template_id"]: row for row in CkItem.objects.filter(template__in=owned).values("template_id")
+                  .annotate(total=Count("pk"), critical=Count("pk", filter=Q(critical=True)))}
+        departments = list(departments_at(request.user, location_id))
+        department_tokens = {department.pk: encode_id("department", department.pk, SCOPE) for department in departments}
+        department_names = {str(department.pk): department.dep_name for department in departments}
+        for department in departments:
+            department.token = department_tokens[department.pk]
         for template in templates:
             template.token = encode_id("template", template.pk, SCOPE)
+            template.department_name = department_names.get(str(template.department), template.department)
+            template.days = read_json(template.days_json, list)
+            template.counts = counts.get(template.pk, {"total": 0, "critical": 0})
         token = request.GET.get("edit") or request.GET.get("duplicate")
         source = None
         preset_items = []
@@ -203,12 +229,23 @@ def page(request, location_id):
                 item.rule = (config.get("safe", "yes") if config.get("mode") == "yesno"
                              else config.get("mode", "always")) if item.critical else ""
                 item.minimum, item.maximum = config.get("min"), config.get("max")
+                item.attachments = read_json(item.attachments_json, list)
                 preset_items.append(item)
         programs = list(programs_at(request.user, location_id))
+        program_names = {str(program.pk): program.program_name for program in programs}
+        for template in templates:
+            template.program_name = program_names.get(str(template.program_id))
         for program in programs:
             program.token = encode_id("program", program.pk, SCOPE)
+            program.department_token = department_tokens[program.dep_id]
+        reminders = {0: "No reminder", 10: "10 minutes", 15: "15 minutes", 30: "30 minutes", 60: "1 hour"}
+        if source and source.remind_mins is not None:
+            reminders.setdefault(source.remind_mins, f"{source.remind_mins} minutes")
         return {"tab": tab, "templates": templates, "programs": programs, "days": DAYS, "shifts": SHIFTS,
                 "item_types": ITEM_TYPES, "critical_rules": CRITICAL_RULES,
+                "building": bool(source or "new" in request.GET), "departments": departments,
+                "reminders": sorted(reminders.items()),
+                "attachment_types": (("photo", "Photo"), ("video", "Micro-video"), ("qr", "QR")),
                 "source": source, "editing": editing, "preset_items": preset_items}
     runs = visible_runs(request.user, location_id)
     token = request.GET.get("run")
@@ -219,6 +256,7 @@ def page(request, location_id):
         answers = {answer.item_id: answer for answer in CkResponse.objects.filter(instance=run)}
         items = list(CkItem.objects.filter(template_id=run.template_id).order_by("position", "pk"))
         for item in items:
+            item.attachments = read_json(item.attachments_json, list)
             item.answer = answers.get(item.pk)
             if item.answer:
                 try:
@@ -226,10 +264,12 @@ def page(request, location_id):
                 except (TypeError, ValueError):
                     item.value = item.answer.value_json
                 if item.type in {"photo", "video"} and isinstance(item.value, str):
-                    if item.value.startswith("uploads/checklists/") and "/" not in item.value.removeprefix("uploads/checklists/"):
-                        item.media_url = "https://done.fyi/app/" + item.value
-                    elif item.value.startswith("checklists/") and "/" not in item.value.removeprefix("checklists/"):
-                        item.media_url = default_storage.url(item.value)
+                    item.media_url = evidence_url(item.value)
+                item.evidence = [
+                    {"kind": kind, "url": evidence_url(value) if kind in {"photo", "video"} else "", "value": value}
+                    for kind, value in read_json(item.answer.media_json, dict).items()
+                    if kind in {"photo", "video", "qr"} and isinstance(value, str)
+                ]
         return {"run": describe(run), "items": items, "tab": tab,
                 "editable": run.assigned_user_id == request.user.pk and run.template.active and run.status not in CLOSED,
                 "reviewable": request.user.user_type in REVIEW_ROLES and
@@ -251,6 +291,23 @@ def page(request, location_id):
     return {"runs": rows, "summary": summary, "tab": tab, "period": period, "periods": PERIODS}
 
 
+def upload_extension(upload, kind, label):
+    try:
+        if upload.size > 15 * 1024 * 1024:
+            raise ValueError
+        if kind == "video":
+            return video_answer_extension(upload)
+        with Image.open(upload) as photo:
+            extension = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}.get(photo.format)
+            photo.verify()
+        upload.seek(0)
+        if not extension:
+            raise ValueError
+        return extension
+    except (ValueError, QuizVideoError, OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
+        raise ValueError(f"Choose a valid {kind} up to 15 MB for {label}.") from error
+
+
 def response_values(request, items):
     for item in items:
         field = f"item_{item.pk}"
@@ -265,20 +322,7 @@ def response_values(request, items):
         elif item.type in {"photo", "video"}:
             value = None
             if uploaded:
-                try:
-                    if uploaded.size > 15 * 1024 * 1024:
-                        raise ValueError
-                    if item.type == "video":
-                        extension = video_answer_extension(uploaded)
-                    else:
-                        with Image.open(uploaded) as photo:
-                            extension = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}.get(photo.format)
-                            photo.verify()
-                        uploaded.seek(0)
-                        if not extension:
-                            raise ValueError
-                except (ValueError, QuizVideoError, OSError, UnidentifiedImageError, Image.DecompressionBombError) as error:
-                    raise ValueError(f"Choose a valid {item.type} up to 15 MB for {item.label}.") from error
+                extension = upload_extension(uploaded, item.type, item.label)
         if not value and not extension:
             if item.required:
                 raise ValueError(f"Complete {item.label} before submitting.")
@@ -291,7 +335,20 @@ def response_values(request, items):
                 flagged = not float(config["min"]) <= float(value) <= float(config["max"])
             except (ValueError, TypeError, KeyError):
                 flagged = True
-        yield item, value, flagged, uploaded if extension else None, extension, request.POST.get(f"comment_{item.pk}", "")[:20000]
+        media = {}
+        for kind in read_json(getattr(item, "attachments_json", ""), list):
+            attachment_field = f"attachment_{item.pk}_{kind}"
+            if kind == "qr":
+                qr = request.POST.get(attachment_field, "").strip()
+                if not qr:
+                    raise ValueError(f"Scan or enter the QR code for {item.label}.")
+                media[kind] = qr
+            elif kind in {"photo", "video"}:
+                file = request.FILES.get(attachment_field)
+                if not file:
+                    raise ValueError(f"Attach a {kind} for {item.label}.")
+                media[kind] = (file, upload_extension(file, kind, item.label))
+        yield item, value, flagged, uploaded if extension else None, extension, request.POST.get(f"comment_{item.pk}", "")[:20000], media
 
 
 @transaction.atomic
@@ -318,11 +375,15 @@ def act(request, location_id):
         raise ValueError("Unknown checklist action.")
     responses = list(response_values(request, CkItem.objects.filter(template_id=run.template_id)))
     flags = 0
-    for item, value, flagged, upload, extension, comment in responses:
+    for item, value, flagged, upload, extension, comment, media in responses:
         if upload:
             value = default_storage.save(f"checklists/{uuid4().hex}{extension}", upload)
+        for kind, attachment in media.items():
+            if kind != "qr":
+                file, suffix = attachment
+                media[kind] = default_storage.save(f"checklists/{uuid4().hex}{suffix}", file)
         CkResponse.objects.create(instance=run, item=item, value_json=json.dumps(value),
-                                  comment=comment, media_json=json.dumps([value] if upload else []), flagged=flagged,
+                                  comment=comment, media_json=json.dumps(media or ([value] if upload else [])), flagged=flagged,
                                   created_at=now, updated_at=now)
         if flagged:
             flags += 1
