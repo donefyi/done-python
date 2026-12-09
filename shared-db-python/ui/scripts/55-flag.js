@@ -30,8 +30,8 @@ window.Flag = (() => {
       option.disabled = option.value === fields.learner.value;
       option.closest('label').hidden = option.disabled;
     }
-    sessionStatus.textContent = !sessions.length ? 'No flaggable sessions for this user.' :
-      matching.length || !fields.track.value ? '' : 'No sessions for this training type.';
+    sessionStatus.textContent = !sessions.length ? 'This user has no assigned sessions available to flag.' :
+      matching.length || !fields.track.value ? '' : 'This user has no assigned sessions for this training type.';
     sessionStatus.hidden = !sessionStatus.textContent;
     preview();
   }
@@ -56,7 +56,12 @@ window.Flag = (() => {
       const data = await response.json();
       if (current !== requestId) return;
       sessions = data.sessions;
-      fields.track.disabled = false;
+      const available = new Set(sessions.map(session => session.track));
+      fields.track.disabled = !available.size;
+      for (const option of fields.track.options) {
+        option.disabled = Boolean(option.value) && !available.has(option.value);
+      }
+      if (available.size) fields.track.value = available.has('program') ? 'program' : available.values().next().value;
       renderSessions();
     } catch {
       if (current === requestId) sessionStatus.textContent = 'Could not load sessions. Select the user again.';
