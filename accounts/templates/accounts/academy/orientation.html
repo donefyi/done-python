@@ -49,7 +49,7 @@
               <a class="academy-orient-back{% if track_key == 'onboarding' %} back-link{% endif %}" href="{{ landing_url }}">‹ Back to {% if track_key == 'onboarding' %}checklist{% else %}{{ track.name }}{% endif %}</a>
               <h1 class="gold-title">{{ session.title }}</h1>
             </div>
-            {% if session.flagged %}<span class="lr-status pending">⚑ Flagged for redo</span>{% endif %}
+            {% if session.flagged %}<span class="lr-status academy-red-flag">⚑ Flagged for redo</span>{% endif %}
             <span class="lr-status done" id="academy-session-completed"{% if not session.complete or session.flagged %} hidden{% endif %}>✓ Completed</span>
           </div>
           {% if quiz.questions or quiz.result or quiz.legacy or quiz.expired %}
@@ -220,7 +220,7 @@
             {% for row in track.rows %}
               <div class="list-row{% if row.locked %} course-locked{% endif %}{% if program_catalog and row.key == session.key %} academy-advanced-current{% endif %}">
                 <div class="lr-title">
-                  <span class="academy-orient-row-icon" aria-hidden="true">{% if row.flagged %}⚑{% elif row.complete %}✓{% else %}▶{% endif %}</span>
+                  <span class="academy-orient-row-icon{% if row.flagged %} academy-red-flag{% endif %}" aria-hidden="true">{% if row.flagged %}⚑{% elif row.complete %}✓{% else %}▶{% endif %}</span>
                   <span{% if program_catalog %} class="academy-advanced-row-label"{% endif %}>
                     {% if row.locked %}<strong>{{ row.title }}</strong>
                     {% else %}<a href="{{ row.url }}"{% if row.key == session.key %} aria-current="page"{% endif %}>{% if program_catalog %}{{ forloop.counter }}. {% endif %}{{ row.title }}</a>{% endif %}
@@ -229,7 +229,7 @@
                 </div>
                 <span class="lr-pct">{% if row.complete %}100%{% else %}0%{% endif %}</span>
                 <span class="lr-date">{{ row.date|date:"M j, Y" }}</span>
-                <span class="lr-status {% if row.pending_verification %}pending{% elif row.complete %}done{% else %}start{% endif %}">{% if row.locked %}Locked{% elif row.flagged %}Flagged{% elif row.pending_verification %}Pending verification{% elif row.complete %}Completed{% else %}Start session{% endif %}</span>
+                <span class="lr-status {% if row.flagged %}academy-red-flag{% elif row.pending_verification %}pending{% elif row.complete %}done{% else %}start{% endif %}">{% if row.locked %}Locked{% elif row.flagged %}Flagged{% elif row.pending_verification %}Pending verification{% elif row.complete %}Completed{% else %}Start session{% endif %}</span>
               </div>
             {% endfor %}
           </section>

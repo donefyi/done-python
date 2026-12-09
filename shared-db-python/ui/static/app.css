@@ -4853,3 +4853,6 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .academy-flag .redo-btn { text-align:center; }
 .academy-flag [data-flag-additional][hidden], .academy-flag .flag-additional-users label[hidden] { display:none; }
 .flag-additional-users { display:grid; gap:6px; max-height:140px; overflow:auto; padding:8px 0; }
+.academy-red-flag { color:#b1332d !important; }
+.c-title .academy-red-flag { display:inline-flex; align-items:center; gap:4px; margin-inline-start:6px; font-size:.76em; }
+.academy-flag-label { font-weight:700; }

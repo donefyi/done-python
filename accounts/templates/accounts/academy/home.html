@@ -58,9 +58,9 @@
             {% for course in dashboard.courses %}
                 <button type="button" class="course-row{% if course.locked %} course-locked{% endif %}"
                       data-status="{{ course.count_status }}" data-view="{{ course.view }}"
-                      data-tab="{{ course.tab }}" data-course-key="{{ course.key }}" onclick="Home.openCourse(this)"{% if course.locked %} disabled{% endif %}>
+                      data-tab="{{ course.tab }}" data-course-key="{{ course.key }}"{% if course.flagged %} data-flag-url="{{ course.flag_url }}"{% endif %} onclick="Home.openCourse(this)"{% if course.locked %} disabled{% endif %}>
                 <span class="c-icon" aria-hidden="true">{{ course.icon }}</span>
-                <span class="c-body"><strong class="c-title">{{ course.title }}</strong><span class="c-sub">{{ course.description }}</span></span>
+                <span class="c-body"><strong class="c-title">{{ course.title }}{% if course.flagged %} <span class="academy-red-flag" title="{{ course.flag_title }}"><span aria-hidden="true">⚑</span><span class="academy-flag-label">Flagged session</span></span>{% endif %}</strong><span class="c-sub">{{ course.description }}</span></span>
                 <span class="c-track">
                   <span class="c-track-top"><span>Progress</span><span>{{ course.percentage }}%</span></span>
                   <progress class="academy-course-progress" value="{{ course.percentage }}" max="100" aria-label="Course progress"></progress>

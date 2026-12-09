@@ -86,7 +86,7 @@
               {% for entry in quizzes %}
                 <div class="quiz-row">
                   <div class="quiz-ico{% if not entry.passed %} pending{% endif %}" aria-hidden="true">{% if entry.passed %}✓{% else %}?{% endif %}</div>
-                  <div class="quiz-body"><b>{% if forloop.first and quizzes|length == 1 %}{{ section.section_name }}{% else %}{{ entry.title }}{% endif %}</b><span>{{ entry.count }} question{{ entry.count|pluralize }} from {{ items|length }} item{{ items|pluralize }}</span></div>
+                  <div class="quiz-body"><b>{% if forloop.first and quizzes|length == 1 %}{{ section.section_name }}{% else %}{{ entry.title }}{% endif %}{% if entry.state.flagit == 2 %} <span class="academy-red-flag">⚑ Flagged</span>{% endif %}</b><span>{{ entry.count }} question{{ entry.count|pluralize }} from {{ items|length }} item{{ items|pluralize }}</span></div>
                   <span class="quiz-status{% if not entry.passed %} pending{% endif %}">{% if entry.state.flagit == 2 %}Flagged{% elif entry.passed %}Complete{% elif entry.state.attempts %}In progress{% else %}Not started{% endif %}</span>
                   <a class="quiz-btn" href="{{ entry.url }}">{% if entry.passed %}Retake quiz{% else %}Start Quiz{% endif %}</a>
                 </div>

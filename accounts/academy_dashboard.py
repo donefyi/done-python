@@ -171,14 +171,24 @@ def current_streak(user_id):
 
 
 def load_dashboard(user, brand_id, location_id):
+    from .academy_flags import flagged_courses
+
     snapshot = models.UsersProgress.objects.filter(user_id=user.pk).order_by("pk").values_list(
         "progress_detail", flat=True,
     ).first()
     counts = snapshot_counts(read_json(snapshot, dict))
     counts.update(manual_counts(user, brand_id, location_id))
+    flags = flagged_courses(user, brand_id, location_id)
+    for key in flags:
+        if counts.get(key, (0,))[0] <= 0:
+            counts[key] = (1, 0, Decimal(0))
     settings = models.TemplateSettings.objects.filter(brand_id=brand_id).order_by("pk").values()
     labels = settings.filter(location_id=location_id).first() or settings.filter(is_master=1).first() or {}
     courses = course_cards(labels, counts)
+    for course in courses:
+        flag = flags.get(course["key"])
+        if flag:
+            course.update(flagged=True, flag_url=flag["url"], flag_title=flag["title"])
 
     overall_units = [(total, done) for key, (total, done, _) in counts.items() if key != "franchise" and total > 0]
     overall = progress_percent(sum(done for _, done in overall_units), sum(total for total, _ in overall_units))

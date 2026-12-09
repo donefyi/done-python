@@ -18,6 +18,7 @@ from .academy_advanced import load_advanced
 from .academy_certification import LEGACY_APP, legacy_id
 from .academy_menu import menu_url
 from .academy_orientation import load_learning
+from .academy_quiz import new_session_state
 from .academy_url_ids import decode_id, encode_id
 
 
@@ -69,12 +70,9 @@ def session_options(learner, brand_id, location_id):
         ):
             if not parent:
                 continue
-            _, state, parent_field, _, _ = TRACKS[track]
+            _, _, parent_field, _, _ = TRACKS[track]
             scope = {parent_field: parent}
-            existing = state.objects.filter(user_id=learner.pk, **scope).values("session_id")
-            linked_ids = dict.fromkeys(links.objects.filter(
-                sess_id__in=existing, **scope,
-            ).order_by("rank", "pk").values_list("sess_id", flat=True))
+            linked_ids = dict.fromkeys(links.objects.filter(**scope).order_by("rank", "pk").values_list("sess_id", flat=True))
             sessions = content.objects.filter(deleted=0).in_bulk(linked_ids)
             native_urls = {int(row["key"]): row["url"] for row in learning.get(track, {}).get("rows", [])
                            if row["content"] and row["program_id"] == parent}
@@ -83,24 +81,34 @@ def session_options(learner, brand_id, location_id):
                     fallback = f"{LEGACY_APP}programs/{legacy_route}/{legacy_id(session_id)}/{legacy_id(parent)}"
                     add(track, parent, session_id, sessions[session_id].title, native_urls.get(session_id, fallback))
     for group in advanced["advanced"]:
-        existing = set(models.AdvanceProgress.objects.filter(
-            user_id=learner.pk, bootcamp_id=group["id"],
-        ).values_list("session_id", flat=True))
         for row in group["rows"]:
-            if int(row["key"]) in existing:
-                add("advanced", group["id"], row["key"], row["title"], row["url"])
+            add("advanced", group["id"], row["key"], row["title"], row["url"])
     menus = models.RestMenu.objects.filter(brand_id=brand_id, location_id=location_id, archived=0)
     sections = models.MenuSections.objects.filter(menu_id__in=menus.values("pk"), archived=0).in_bulk()
-    for track in ("product", "product_detail"):
-        _, state, _, _, _ = TRACKS[track]
-        for menu_id, section_id in state.objects.filter(
-            user_id=learner.pk, section_id__in=sections,
-        ).values_list("menu_id", "section_id").distinct():
-            section = sections[section_id]
-            if menu_id == section.menu_id:
-                add(track, menu_id, section_id, section.section_name,
-                    menu_url(menu=menu_id, section=section_id, quiz=1 if track == "product" else 2))
+    for section_id, kind in models.SectionQuestions.objects.filter(
+        section_id__in=sections, section_type__in=(1, 2),
+    ).values_list("section_id", "section_type").distinct():
+        section = sections[section_id]
+        track = "product" if kind == 1 else "product_detail"
+        add(track, section.menu_id, section_id, section.section_name,
+            menu_url(menu=section.menu_id, section=section_id, quiz=kind))
     return options
+
+
+def flagged_courses(user, brand_id, location_id):
+    flagged = {
+        track: set(model.objects.filter(user_id=user.pk, flagit=2).values_list(parent, session))
+        for track, (_, model, parent, session, _) in TRACKS.items()
+    }
+    if not any(flagged.values()):
+        return {}
+    courses = {}
+    for option in session_options(user, brand_id, location_id).values():
+        track = option["track"]
+        if (option["parent"], option["id"]) in flagged[track]:
+            course = {"advanced": "advance", "product_detail": "product"}.get(track, track)
+            courses.setdefault(course, option)
+    return courses
 
 
 def photo_content(photo):
@@ -149,8 +157,8 @@ def raise_flag(request, brand_id, location_id):
     latest = {}
     for state in states:
         latest.setdefault(state.user_id, state)
-    if len(latest) != len(people) or any(state.flagit == 2 for state in latest.values()):
-        raise ValueError("A selected learner already has a flag or no longer has this session.")
+    if any(state.flagit == 2 for state in latest.values()):
+        raise ValueError("A selected learner already has a flag for this session.")
     now = timezone.now()
     flagtime = int(now.timestamp())
     stamp = f"{actor.pk}###{flagtime}"
@@ -158,6 +166,19 @@ def raise_flag(request, brand_id, location_id):
     if track != "advanced":
         values["userstamp"] = stamp
     model.objects.filter(pk__in=[state.pk for state in latest.values()]).update(**values)
+    for person in people:
+        if person.pk in latest:
+            continue
+        if track.startswith("product"):
+            state = model(user_id=person.pk, menu_id=parent, section_id=session_id, start_date=flagtime,
+                          attempts=0, by_app=0, userstampr="0")
+        else:
+            state = new_session_state("advance" if track == "advanced" else track, person.pk,
+                                      {"key": session_id, "program_id": parent}, now)
+        state.success = state.score = state.pending = state.reviewd = state.retake = 0
+        for field, value in values.items():
+            setattr(state, field, value)
+        state.save()
     attachment = default_storage.save(f"flag_{uuid4().hex}.jpg", photo) if photo else ""
     url = request.build_absolute_uri(option["url"])
     description = f"{reason}: {comment}"
