@@ -3,6 +3,7 @@
 import json
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.html import escape, strip_tags
 from html import unescape
@@ -33,6 +34,7 @@ def popup(user, location_id):
     account_users = Users.objects.filter(account_id=user.account_id)
     members = UserLocations.objects.filter(location_id=location_id).values("user_id")
     history = list(ConCom.objects.filter(
+        Q(sender=user.pk) | Q(user_id=user.pk),
         ctype="cm", rescind=0, sender__in=account_users.filter(active=1).values("pk"),
         user_id__in=account_users.filter(pk__in=members).values("pk"),
     ).order_by("-pk")[:50])
@@ -81,9 +83,12 @@ def send(request, location_id):
         ConCom(user_id=pk, status=1, subject="Commendation", sdate=now, content=content, ctype="cm",
                sender=user.pk, rescind=0, rescind_desc="", rsender=0, rdone=0, image="") for pk in ids
     ])
+    feed_audience = {"users": ids}
+    if department_ids and not recipient_ids:
+        feed_audience.update(department=sorted(map(int, department_ids)), location=[location_id])
     Posts.objects.create(
         user_id=user.pk, account_id=user.account_id, type="post", content_id=0, deleted=0, created_at=now,
         meta=json.dumps({"type": "dm", "text": text, "caption": "Commendation", "like": 0, "comment": 0}),
-        assign_detail=json.dumps({"users": ids}),
+        assign_detail=json.dumps(feed_audience),
     )
     return len(ids)

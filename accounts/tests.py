@@ -30,6 +30,35 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_department_commendation_creates_a_scoped_feed_post(self):
+        import json
+
+        from .academy_commendations import send
+        from .academy_feed import post_kind, visible
+
+        request = RequestFactory().post("/commendations/", {
+            "department": encode_id("department", 4, "commendations"), "message": "Great work on the handover.",
+        })
+        request.user = SimpleNamespace(pk=7, account_id=3)
+        departments = SimpleNamespace(filter=lambda **kwargs: SimpleNamespace(count=lambda: 1))
+        recipients = SimpleNamespace(filter=lambda **kwargs: SimpleNamespace(values_list=lambda *args, **kw: [9]))
+        with (
+            patch("accounts.academy_commendations.audience", return_value=(departments, recipients)),
+            patch("accounts.academy_commendations.Messages.objects.create", return_value=SimpleNamespace(pk=8)),
+            patch("accounts.academy_commendations.UsersMessageMapped.objects.bulk_create"),
+            patch("accounts.academy_commendations.ConCom.objects.bulk_create"),
+            patch("accounts.academy_commendations.Posts.objects.create") as create_post,
+        ):
+            self.assertEqual(send.__wrapped__(request, 10), 1)
+        post = SimpleNamespace(**create_post.call_args.kwargs)
+        metadata = json.loads(post.meta)
+        self.assertEqual(metadata["text"], "Great work on the handover.")
+        self.assertEqual(post_kind(post, metadata), "commendation")
+        scope = {"users": 9, "department": 4, "location": 10}
+        self.assertTrue(visible(post, scope))
+        self.assertFalse(visible(post, {**scope, "users": 12}))
+        self.assertFalse(visible(post, {**scope, "location": 22}))
+
     def test_hadachat_detail_shows_followup_actions_only_to_giver(self):
         user = SimpleNamespace(pk=7)
         chat = SimpleNamespace(pk=1, token="signed", other="Sam", topic="Feedback",
