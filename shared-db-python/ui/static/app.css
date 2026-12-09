@@ -4647,3 +4647,32 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 @media (max-width: 680px) {
   .academy-checklists .tpl-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.academy-checklists .checklist-today-intro, .checklist-report-toolbar p { color: var(--ink-400); margin: 0; }
+.academy-checklists .checklist-today-intro { margin-bottom: 22px; }
+.academy-checklists .today-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.academy-checklists .run-card { padding: 24px; }
+.checklist-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--cream-100); color: var(--ink-600); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.checklist-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .65; }
+.checklist-status.overdue, .checklist-status.missed { background: #f6e1df; color: #a92f28; }
+.checklist-status.completed { background: #e0efe6; color: #22694e; }
+.checklist-status.progress { background: #f5ead1; color: #89610e; }
+.checklist-report-toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:24px; }
+.academy-checklists .checklist-periods { margin:0; gap: 3px; background:#fff; border:1px solid var(--line); padding:5px; border-radius:999px; }
+.checklist-periods a { padding:10px 18px; border-radius:999px; text-decoration:none; color:var(--ink-600); font-weight:700; }
+.checklist-report-metrics { display:grid; grid-template-columns: repeat(auto-fit,minmax(122px,1fr)); gap:14px; margin:0 0 26px; }
+.checklist-report-metrics .card { display:flex; flex-direction:column-reverse; align-items:center; text-align:center; gap:6px; padding:20px 8px; }
+.checklist-report-metrics dt { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--ink-400); }
+.checklist-report-metrics dd { margin:0; font:700 27px 'IBM Plex Mono',monospace; color:var(--navy-950); }
+.checklist-report-metrics .completion dd { color:#26795c; }
+.checklist-report-metrics .critical dd { color:#ad352d; }
+.checklist-report-metrics .missed dd { color:#ab790c; }
+.checklist-report-table { overflow:hidden; }
+.checklist-report-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:24px; }
+.checklist-report-heading h2 { margin:0; color:var(--navy-950); }
+.checklist-report-heading input { width:min(100%, 330px); }
+.checklist-report-scroll { overflow:auto; }
+.checklist-report-table .rp-table thead { background:#94720e; }
+.checklist-report-table .rp-table th { color:#fff; }
+.checklist-report-table .rp-table td { cursor:default; }
+.checklist-report-table td a { color:var(--navy-950); font-weight:700; }
+.checklist-report-table td small { display:block; color:var(--ink-400); }

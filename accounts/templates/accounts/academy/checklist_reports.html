@@ -1,0 +1,39 @@
+<div class="checklist-report-toolbar">
+  <nav class="checklist-periods" aria-label="Report period">
+    {% for period in checklists.periods %}<a href="{{ checklist_url }}?tab=reports&amp;period={{ period }}"{% if period == checklists.period %} aria-current="page"{% endif %}>{{ period|title }}</a>{% endfor %}
+  </nav>
+  <p>Your assigned runs and checklists you created</p>
+</div>
+<dl class="checklist-report-metrics">
+  <div class="card completion"><dt>Completion rate</dt><dd>{{ checklists.summary.rate }}%</dd></div>
+  <div class="card"><dt>Checklists run</dt><dd>{{ checklists.summary.runs }}</dd></div>
+  <div class="card critical"><dt>Critical flags</dt><dd>{{ checklists.summary.flagged }}</dd></div>
+  <div class="card missed"><dt>Missed / overdue</dt><dd>{{ checklists.summary.missed }}</dd></div>
+  <div class="card"><dt>Avg. minutes</dt><dd>{{ checklists.summary.minutes|floatformat:1 }}m</dd></div>
+</dl>
+<section class="card checklist-report-table">
+  <div class="checklist-report-heading">
+    <h2>Every run in this period</h2>
+    <input class="field-input" type="search" placeholder="Search checklist or employee..." aria-label="Search checklist or employee" data-checklist-report-search>
+  </div>
+  <div class="checklist-report-scroll">
+    <table class="rp-table">
+      <thead><tr><th scope="col">Checklist</th><th scope="col">Type</th><th scope="col">Assigned to</th><th scope="col">Status</th><th scope="col">Completed</th><th scope="col">Flags</th></tr></thead>
+      <tbody>
+        {% for run in checklists.runs %}
+          <tr data-checklist-report-row data-search="{{ run.template.name }} {{ run.assigned_name }}">
+            <td><a href="{{ checklist_url }}?tab=reports&amp;period={{ checklists.period }}&amp;run={{ run.token|urlencode }}">{{ run.template.name }}</a><small>{{ run.template.department }}</small></td>
+            <td><span class="type-tag {{ run.template.type }}">{{ run.template.type|title }}</span></td>
+            <td>{{ run.assigned_name }}</td>
+            <td>{% include "accounts/academy/checklist_status.html" %}</td>
+            <td>{{ run.completed_at|date:"M j, Y, H:i"|default:"&mdash;" }}</td>
+            <td>{% if run.flag_count %}{{ run.flag_count }}{% else %}&mdash;{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">No checklist runs in this period.</td></tr>
+        {% endfor %}
+        <tr hidden data-checklist-report-empty><td colspan="6">No runs match your search.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>

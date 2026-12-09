@@ -1,0 +1,1 @@
+<span class="checklist-status {{ run.display_status }}">{% if run.display_status == "pending" %}Not started{% elif run.display_status == "progress" %}In progress{% else %}{{ run.display_status|title }}{% endif %}</span>

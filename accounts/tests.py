@@ -30,6 +30,20 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_checklist_reports_render_pending_badge_and_searchable_runs(self):
+        run = SimpleNamespace(
+            token=encode_id("run", 7, "checklists"), display_status="overdue", assigned_name="Alex",
+            template=SimpleNamespace(name="Opening checks", type="opening", department="Kitchen"),
+        )
+        html = render_to_string("accounts/academy/checklists.html", {"checklists": {
+            "tab": "reports", "period": "weekly", "periods": ("daily", "weekly", "monthly"),
+            "pending_count": 2, "runs": [run], "can_manage": True,
+            "summary": {"rate": 0, "runs": 1, "flagged": 0, "missed": 1, "minutes": 0},
+        }})
+        self.assertIn('aria-label="2 pending"', html)
+        self.assertIn('data-search="Opening checks Alex"', html)
+        self.assertIn("period=weekly&amp;run=", html)
+
     def test_checklist_runner_renders_required_and_critical_items(self):
         run = SimpleNamespace(
             token=encode_id("run", 7, "checklists"), status="progress", display_status="progress",

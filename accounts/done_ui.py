@@ -177,10 +177,17 @@ def checklists(request):
             params = {"run": academy_checklists.describe(run).token}
             if request.POST.get("action") == "review":
                 params["tab"] = "reports"
+                period = request.POST.get("period")
+                if period in academy_checklists.PERIODS:
+                    params["period"] = period
             return redirect(f"{reverse('done_ui_checklists')}?{urlencode(params)}")
         if request.method == "GET" and not request.GET:
             academy_checklists.generate_runs(request.user, location["id"], timezone.localdate())
         data = academy_checklists.page(request, location["id"])
+        data["pending_count"] = academy_checklists.visible_runs(request.user, location["id"]).filter(
+            assigned_user_id=request.user.pk, business_date=timezone.localdate(), template__active=True,
+            status__in=["pending", "progress", "overdue"],
+        ).count()
         data["can_manage"] = request.user.user_type in academy_checklists.REVIEW_ROLES
         return render_academy(request, brands, choices, selection, checklists=data)
 

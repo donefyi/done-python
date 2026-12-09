@@ -106,6 +106,12 @@
   });
 
   root.addEventListener('input', event => {
+    if (event.target.matches('[data-checklist-report-search]')) {
+      const query = event.target.value.trim().toLocaleLowerCase();
+      const rows = [...root.querySelectorAll('[data-checklist-report-row]')];
+      for (const row of rows) row.hidden = !row.dataset.search.toLocaleLowerCase().includes(query);
+      root.querySelector('[data-checklist-report-empty]').hidden = !rows.length || rows.some(row => !row.hidden);
+    }
     if (event.target.closest('[data-checklist-builder]')) updateBuilder();
     const runner = event.target.closest('[data-checklist-runner]');
     if (!runner) return;

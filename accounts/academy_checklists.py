@@ -195,6 +195,9 @@ def evidence_url(value):
 
 def page(request, location_id):
     today = timezone.localdate()
+    period = request.GET.get("period", "daily")
+    if period not in PERIODS:
+        period = "daily"
     tab = request.GET.get("tab", "today")
     if tab not in {"reports", "create"} or request.user.user_type not in REVIEW_ROLES:
         tab = "today"
@@ -277,22 +280,30 @@ def page(request, location_id):
                     for kind, value in read_json(item.answer.media_json, dict).items()
                     if kind in {"photo", "video", "qr"} and isinstance(value, str)
                 ]
-        return {"run": describe(run), "items": items, "tab": tab,
+        return {"run": describe(run), "items": items, "tab": tab, "period": period,
                 "editable": run.assigned_user_id == request.user.pk and run.template.active and run.status not in CLOSED,
                 "reviewable": request.user.user_type in REVIEW_ROLES and
                 run.template.created_by == request.user.pk and run.status == "completed"}
-    period = request.GET.get("period", "daily")
-    if period not in PERIODS:
-        period = "daily"
     if tab == "today":
         runs = runs.filter(assigned_user_id=request.user.pk, business_date=today)
     else:
         runs = runs.filter(business_date__range=(today - timedelta(days=PERIODS[period]), today))
     rows = [describe(run) for run in runs.order_by("-business_date", "due_at", "pk")]
+    if tab == "today":
+        counts = {row["template_id"]: row["total"] for row in CkItem.objects.filter(
+            template_id__in={run.template_id for run in rows},
+        ).values("template_id").annotate(total=Count("pk"))}
+        for run in rows:
+            run.item_count = counts.get(run.template_id, 0)
+    completed = sum(run.status == "completed" for run in rows)
+    durations = [(run.completed_at - run.started_at).total_seconds() for run in rows
+                 if run.status == "completed" and run.started_at and run.completed_at
+                 and run.completed_at >= run.started_at]
     summary = {
         "runs": len(rows),
-        "completed": sum(run.status == "completed" for run in rows),
-        "missed": sum(run.status == "missed" for run in rows),
+        "rate": round(100 * completed / len(rows)) if rows else 0,
+        "minutes": sum(durations) / (60 * len(durations)) if durations else 0,
+        "missed": sum(run.display_status in {"missed", "overdue"} for run in rows),
         "flagged": sum(run.flag_count or 0 for run in rows),
     }
     return {"runs": rows, "summary": summary, "tab": tab, "period": period, "periods": PERIODS}
