@@ -2,6 +2,7 @@
 
 import re
 from functools import wraps
+from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -76,6 +77,10 @@ def render_template(name, context, request):
     if name == "index.html":
         for asset_name in (*ASSETS, "app.js"):
             source = source.replace(f'"assets/{asset_name}"', f'"{reverse("done_ui_asset", args=[asset_name])}"')
+        commendation_script = (UI / "scripts" / "89-commendations.js").read_bytes()
+        version = sha256(commendation_script).hexdigest()[:12]
+        script_url = reverse("done_ui_asset", args=["commendations.js"])
+        source = source.replace("</body>", f'<script src="{script_url}?v={version}"></script>\n</body>')
     return INCLUDE.sub(lambda match: render_template(match[1], context, request), source)
 
 
@@ -960,9 +965,11 @@ def dashboard_data(request):
 @academy_access
 @require_safe
 def asset(request, name):
+    if name == "commendations.js":
+        return HttpResponse((UI / "scripts" / "89-commendations.js").read_bytes(), content_type="text/javascript; charset=utf-8")
     if name == "app.js":
         scripts = sorted((UI / "scripts").glob("*.js"))
-        content = "".join(script.read_text(encoding="utf-8") for script in scripts)
+        content = "\n".join(script.read_text(encoding="utf-8") for script in scripts if script.name != "89-commendations.js")
         return HttpResponse(content, content_type="text/javascript; charset=utf-8")
     if name == "session-quiz.js":
         content = (UI / "scripts" / "81-session-quiz.js").read_bytes()

@@ -90,6 +90,9 @@
       update();
     },
   };
+  document.querySelectorAll('[data-open-commendation]').forEach(button => {
+    button.addEventListener('click', () => window.AcademyCommendations.open());
+  });
 
   dialog.addEventListener('click', event => {
     if (event.target === dialog || event.target.closest('[data-commendation-close]')) dialog.close();
