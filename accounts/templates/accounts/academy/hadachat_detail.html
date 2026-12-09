@@ -1,0 +1,51 @@
+{% with chat=hadachat.chat %}
+  <a class="runner-back" href="{{ chat_url }}{% if hadachat.needs %}?filter=needs{% endif %}">← All conversations</a>
+  <div class="hcv-dh-row">
+    <div class="hcv-dh-avatar">{{ chat.initials }}</div>
+    <div class="hcv-dh-text"><h1 class="hcv-dh-name">{{ chat.other }}</h1>
+      <div class="hcv-dh-meta"><b>{{ chat.topic }}</b> · {{ chat.conversation_date|date:"M j, Y" }} · {% if chat.is_giver %}Logged by you{% else %}Shared with you{% endif %}</div>
+    </div>
+  </div>
+  <div class="hcv-status-banner {{ chat.tone }}"><div class="txt"><b>{{ chat.label }}</b>{% if chat.followup_due_date %}<span>Follow-up {{ chat.followup_due_date|date:"M j, Y" }}</span>{% endif %}</div></div>
+  <section class="card academy-chat-card"><h2 class="hcv-sect-title">Conversation notes</h2><p>{{ chat.message|linebreaksbr }}</p></section>
+  <section class="card academy-chat-card">
+    <h2 class="hcv-sect-title">Acknowledgements</h2>
+    {% for ack in hadachat.acks %}<p>{{ ack.role|title }}{% if ack.user_id == request.user.pk %} (you){% endif %} · {% if ack.status == "not_read" %}Unread{% else %}{{ ack.status|title }}{% endif %}</p>{% endfor %}
+    {% if hadachat.my_ack and hadachat.my_ack.status != "accepted" %}
+      <form action="{{ chat_url }}" method="post">{% csrf_token %}<input type="hidden" name="chat" value="{{ chat.token }}"><button class="btn-dark" name="action" value="accept">Acknowledge</button></form>
+    {% endif %}
+  </section>
+  {% if chat.is_giver and chat.status == "awaiting_followup" %}
+    <section class="card academy-chat-card"><h2 class="hcv-sect-title">Follow-up outcome</h2>
+      <form class="academy-chat-outcome" action="{{ chat_url }}" method="post">{% csrf_token %}
+        <input type="hidden" name="chat" value="{{ chat.token }}"><input type="hidden" name="action" value="resolve">
+        <button class="hcv-btn-verify" name="resolution" value="verified">✓ Yes — Verified</button>
+        <button class="hcv-btn-noteffective" name="resolution" value="not_yet_effective">Not yet — needs more time</button>
+      </form>
+    </section>
+  {% elif chat.is_giver and chat.status == "not_yet_effective" %}
+    <section class="card academy-chat-card"><h2 class="hcv-sect-title">Set a new follow-up</h2>
+      <form class="academy-chat-fields" action="{{ chat_url }}" method="post">{% csrf_token %}<input type="hidden" name="chat" value="{{ chat.token }}">
+        <label>New follow-up date<input class="field-input" type="date" name="followup_due_date" min="{{ hadachat.min_extend|date:'Y-m-d' }}" max="{{ hadachat.max_extend|date:'Y-m-d' }}" required></label>
+        <label>Reason <input class="field-input" name="note" maxlength="20000" placeholder="Optional"></label>
+        <button class="btn-dark" name="action" value="extend">Save new date</button>
+      </form>
+    </section>
+  {% endif %}
+  <section class="card academy-chat-card">
+    <h2 class="hcv-sect-title">Updates</h2>
+    {% if chat.is_giver %}
+      <form class="hcv-note-input-row" action="{{ chat_url }}" method="post">{% csrf_token %}<input type="hidden" name="chat" value="{{ chat.token }}">
+        <input name="note" maxlength="20000" aria-label="Add an update" placeholder="Add an update…" required><button name="action" value="note">Add</button>
+      </form>
+    {% endif %}
+    <div class="hcv-note-list">
+      {% for entry in hadachat.notes %}
+        <div class="hcv-note-row"><span class="hcv-note-dot note"></span><div class="hcv-note-body"><p>{{ entry.note|linebreaksbr }}</p><span>{{ entry.created_at|date:"M j, Y, g:i a" }}</span></div></div>
+      {% endfor %}
+      {% for extension in hadachat.extensions %}
+        <div class="hcv-note-row"><span class="hcv-note-dot system"></span><div class="hcv-note-body"><p>Follow-up moved from {{ extension.previous_due_date|date:"M j" }} to {{ extension.new_due_date|date:"M j" }}</p>{% if extension.note %}<p>{{ extension.note|linebreaksbr }}</p>{% endif %}<span>{{ extension.created_at|date:"M j, Y, g:i a" }}</span></div></div>
+      {% endfor %}
+    </div>
+  </section>
+{% endwith %}

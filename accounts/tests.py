@@ -30,6 +30,19 @@ from .done_ui import DYNAMIC_FRAGMENTS, UI, dashboard_data, home, orientation, v
 
 
 class AcademyRenderingTests(SimpleTestCase):
+    def test_hadachat_detail_shows_followup_actions_only_to_giver(self):
+        user = SimpleNamespace(pk=7)
+        chat = SimpleNamespace(pk=1, token="signed", other="Sam", topic="Feedback",
+                               status="awaiting_followup", is_giver=True, message="Review the handover.")
+        context = {"request": SimpleNamespace(user=user), "hadachat": {"chat": chat}}
+        giver = render_to_string("accounts/academy/hadachat.html", context)
+        self.assertIn("Review the handover.", giver)
+        self.assertIn('value="not_yet_effective"', giver)
+        chat.is_giver = False
+        recipient = render_to_string("accounts/academy/hadachat.html", context)
+        self.assertNotIn('value="not_yet_effective"', recipient)
+        self.assertNotIn('value="note"', recipient)
+
     def test_checklist_reports_render_pending_badge_and_searchable_runs(self):
         run = SimpleNamespace(
             token=encode_id("run", 7, "checklists"), display_status="overdue", assigned_name="Alex",

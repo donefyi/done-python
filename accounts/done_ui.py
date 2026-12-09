@@ -26,7 +26,7 @@ from legacydb.models import (
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_certification import journey
-from . import academy_checklists
+from . import academy_checklists, academy_hadachat
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
@@ -44,6 +44,7 @@ DYNAMIC_FRAGMENTS = {
     "views/feed.html": "accounts/academy/feed.html",
     "views/cert.html": "accounts/academy/certification.html",
     "views/checklists.html": "accounts/academy/checklists.html",
+    "views/hadachat.html": "accounts/academy/hadachat.html",
     "layout/session.html": "accounts/academy/session.html",
 }
 ASSETS = {
@@ -125,6 +126,8 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
         return render(request, DYNAMIC_FRAGMENTS["views/feed.html"], context)
     if page.get("checklists") and request.headers.get("X-Academy-Checklists") == "1":
         return render(request, DYNAMIC_FRAGMENTS["views/checklists.html"], context)
+    if page.get("hadachat") and request.headers.get("X-Academy-Hadachat") == "1":
+        return render(request, DYNAMIC_FRAGMENTS["views/hadachat.html"], context)
     if page.get("quiz_ajax"):
         result = page["quiz"].get("result", {})
         return JsonResponse({
@@ -148,6 +151,31 @@ def certification(request):
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     return render_academy(request, brands, choices, selection, dashboard=dashboard,
                           certification=journey(request.user, dashboard))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def hadachat(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    _, location = choices[selection]
+    if request.method == "POST":
+        try:
+            chat = academy_hadachat.act(request, location["id"])
+        except ValueError as error:
+            return HttpResponse(str(error), status=422, content_type="text/plain")
+        except PermissionError as error:
+            return HttpResponseForbidden(str(error), content_type="text/plain")
+        params = urlencode({"chat": encode_id("chat", chat.pk, academy_hadachat.SCOPE)})
+        return redirect(f"{reverse('done_ui_hadachat')}?{params}")
+    try:
+        data = academy_hadachat.page(request, location["id"])
+    except ValueError as error:
+        return HttpResponse(str(error), status=422, content_type="text/plain")
+    return render_academy(request, brands, choices, selection, hadachat=data)
 
 
 @academy_access

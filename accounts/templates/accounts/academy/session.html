@@ -5,7 +5,7 @@
       data-mvv-accepted="{% if request.user.mdone == 1 %}1{% else %}0{% endif %}" data-handbook-url="{% url 'done_ui_handbook' %}"
       data-job-url="{% url 'done_ui_job_description' %}" data-feed-url="{% url 'done_ui_feed' %}"
       data-cert-url="{% url 'done_ui_certification' %}"
-      data-checklists-url="{% url 'done_ui_checklists' %}"
-      data-start-view="{% if orientation_page %}orientation{% elif job_page %}jobdesc{% elif feed_page %}feed{% elif certification %}cert{% elif checklists %}checklists{% endif %}" hidden>
+      data-checklists-url="{% url 'done_ui_checklists' %}" data-hadachat-url="{% url 'done_ui_hadachat' %}"
+      data-start-view="{% if orientation_page %}orientation{% elif job_page %}jobdesc{% elif feed_page %}feed{% elif certification %}cert{% elif checklists %}checklists{% elif hadachat %}hadachat{% endif %}" hidden>
   {% csrf_token %}
 </form>

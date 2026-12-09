@@ -11,6 +11,7 @@ window.App = (function(){
   const isFeedPage = Boolean(startView && location.pathname === sessionForm.dataset.feedUrl);
   const isCertPage = Boolean(startView && location.pathname === sessionForm.dataset.certUrl);
   const isChecklistPage = Boolean(startView && location.pathname === sessionForm.dataset.checklistsUrl);
+  const isHadachatPage = Boolean(startView && location.pathname === sessionForm.dataset.hadachatUrl);
   if(startView) VALID_VIEWS.push(startView);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
@@ -35,6 +36,10 @@ window.App = (function(){
 
   function switchView(name){
     if(!hasLocation) name = 'brand';
+    if(name === 'hadachat' && sessionForm?.dataset.hadachatUrl && !isHadachatPage){
+      window.location.assign(sessionForm.dataset.hadachatUrl);
+      return;
+    }
     if(name === 'feed' && sessionForm?.dataset.feedUrl && !isFeedPage){
       window.location.assign(sessionForm.dataset.feedUrl);
       return;
@@ -69,7 +74,7 @@ window.App = (function(){
     // SecurityError on pushState — that's fine, it just means URL-sync is skipped
     // there; the actual view-switching above already happened regardless.
     if(!isRoutingFromHash && target){
-      const newHash = feedAnchor ? location.hash : (isMenuPage || isFeedPage || isCertPage || isChecklistPage) && name === startView ? '' : '#' + name;
+      const newHash = feedAnchor ? location.hash : (isMenuPage || isFeedPage || isCertPage || isChecklistPage || isHadachatPage) && name === startView ? '' : '#' + name;
       if(location.hash !== newHash){
         try { history.pushState(null, '', newHash || location.pathname + location.search); }
         catch(e){ /* sandboxed context — no URL to sync, harmless */ }
@@ -86,7 +91,11 @@ window.App = (function(){
       return;
     }
     const raw = location.hash.replace('#', '');
-    const [name, ...rest] = (raw || (isMenuPage || isFeedPage || isCertPage || isChecklistPage ? startView : '')).split('/');
+    const [name, ...rest] = (raw || (isMenuPage || isFeedPage || isCertPage || isChecklistPage || isHadachatPage ? startView : '')).split('/');
+    if(name === 'hadachat' && sessionForm?.dataset.hadachatUrl && !isHadachatPage){
+      window.location.replace(sessionForm.dataset.hadachatUrl);
+      return;
+    }
     if(name === 'feed' && sessionForm?.dataset.feedUrl && !isFeedPage){
       window.location.replace(sessionForm.dataset.feedUrl);
       return;

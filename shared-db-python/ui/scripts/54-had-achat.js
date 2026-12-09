@@ -1,4 +1,10 @@
 window.HadAChat = (function(){
+  const endpoint = document.getElementById('done-logout')?.dataset.hadachatUrl;
+  if (endpoint) return {
+    openNewModal: () => location.assign(endpoint + '?compose=1'),
+    openDetailPopup: () => location.assign(endpoint),
+    getChats: () => [],
+  };
   const DIRECTORY = [
     { name:'Sally Rowe',      location:'Dubai',  department:'Front of House' },
     { name:'Peter Cowan',     location:'Dubai',  department:'Front of House' },
