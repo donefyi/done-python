@@ -1,0 +1,55 @@
+<div class="gm-modal" data-commendation-content>
+  <header class="gm-head">
+    <h2 class="gm-head-title" id="commendation-title"><span class="ic" aria-hidden="true">🎉</span> Send a Commendation</h2>
+    <button type="button" class="gm-close" data-commendation-close aria-label="Close">&times;</button>
+  </header>
+  <form class="gm-body" method="post" action="{% url 'done_ui_commendations' %}">
+    {% csrf_token %}
+    {% if sent %}<p role="status" class="commendation-success">Commendation sent to {{ sent }} team member{{ sent|pluralize }}.</p>{% endif %}
+    <p data-commendation-error role="alert" hidden></p>
+    <div class="cm-field-grid">
+      <div><div class="gm-field-label" id="commendation-departments">Departments</div>
+      <details class="commendation-picker"><summary aria-labelledby="commendation-departments">Select options <span aria-hidden="true">▾</span></summary>
+        <div class="cm-multiselect"><div class="commendation-options">
+          {% for token, name in departments %}<label><input type="checkbox" name="department" value="{{ token }}"> {{ name }}</label>{% empty %}<p>No departments assigned.</p>{% endfor %}
+        </div></div>
+      </details><div class="cm-chip-row" data-commendation-chips="department"></div></div>
+      <div><div class="gm-field-label" id="commendation-users">Users</div>
+      <details class="commendation-picker"><summary aria-labelledby="commendation-users">Select options <span aria-hidden="true">▾</span></summary>
+        <div class="cm-multiselect">
+          <input type="search" aria-label="Find a user" placeholder="Find a user" data-commendation-user-search>
+          <div class="commendation-options">
+            {% for token, name, department in recipients %}<label data-recipient-department="{{ department }}"><input type="checkbox" name="recipient" value="{{ token }}"> {{ name }}</label>{% empty %}<p>No eligible users.</p>{% endfor %}
+          </div>
+          <p data-commendation-users-empty hidden>No matching users.</p>
+        </div>
+      </details><div class="cm-chip-row" data-commendation-chips="recipient"></div></div>
+    </div>
+    <div class="gm-msg-card">
+      <label class="gm-field-label" for="cm-msg">Message</label>
+      <textarea id="cm-msg" name="message" rows="5" maxlength="5000" required placeholder="Share great news…"></textarea>
+      <div class="gm-msg-foot"><div class="commendation-emoji" aria-label="Insert emoji">{% for emoji in "😊🎉👏" %}<button type="button" data-commendation-emoji="{{ emoji }}">{{ emoji }}</button>{% endfor %}</div><button class="gm-send-btn">Send Commendation</button></div>
+    </div>
+    <p class="cm-surface-note"><span class="ic" aria-hidden="true">🔔</span><span>Recipients get a commendation in <b>Messages</b> and a post on <b>My Feed</b>.</span></p>
+    <div class="cm-preview-strip">
+      <div class="cm-preview-card"><div class="cm-preview-label">In Messages</div><div class="cm-pv-msg-row"><div class="a" aria-hidden="true"></div><div><b>{{ sender_name }}</b><span data-commendation-preview>Commendation</span></div></div></div>
+      <div class="cm-preview-card"><div class="cm-preview-label">Notification preview</div><div class="cm-pv-notif"><span class="ic" aria-hidden="true">🎉</span><span>You’ve received a Commendation</span></div></div>
+      <div class="cm-preview-card"><div class="cm-preview-label">On My Feed</div><div class="cm-pv-feed"><div class="a" aria-hidden="true"></div><span class="badge">🎉 Commendation</span></div></div>
+    </div>
+  </form>
+  <section class="gm-log-section">
+    <div class="gm-log-head"><h3>Recent Commendations</h3><div class="commendation-history-controls"><label class="cm-show-entries">Show <select data-commendation-page-size aria-label="Rows per page"><option>10</option><option>25</option><option>50</option></select> entries</label><div class="cm-log-search"><span aria-hidden="true">🔍</span><input type="search" placeholder="Search…" aria-label="Search commendations" data-commendation-history-search></div></div></div>
+    <div class="commendation-history">
+      <table class="cm-log-table">
+        <thead><tr><th scope="col">#</th><th scope="col"><button class="commendation-sort" type="button" data-commendation-sort>Sent to <span aria-hidden="true">▴▾</span></button></th><th scope="col">Sent by</th><th scope="col">Subject</th><th scope="col">Content</th><th scope="col">Date</th></tr></thead>
+        <tbody>
+          {% for entry in history %}
+            <tr data-commendation-row data-recipient="{{ entry.recipient }}"><td data-row-number>{{ forloop.counter }}</td><td><div class="cm-log-person"><span class="a" aria-hidden="true">{{ entry.initials }}</span>{{ entry.recipient }}</div></td><td>{{ entry.sender }}</td><td><span class="cm-log-subject">Commendation</span></td>
+              <td class="cm-log-content"><details><summary>{{ entry.message|truncatechars:34 }} <span>Read More</span></summary><p>{{ entry.message|linebreaksbr }}</p></details></td><td class="cm-log-date">{{ entry.date|date:"Y-m-d H:i:s" }}</td></tr>
+          {% endfor %}<tr data-commendation-empty hidden><td colspan="6">No matching commendations.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cm-log-foot"><span data-commendation-range></span><nav class="cm-pager" data-commendation-pages aria-label="Commendation pages"></nav></div>
+  </section>
+</div>

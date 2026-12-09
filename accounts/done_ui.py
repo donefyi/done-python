@@ -26,7 +26,7 @@ from legacydb.models import (
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_certification import journey
-from . import academy_checklists, academy_hadachat
+from . import academy_checklists, academy_commendations, academy_hadachat
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
@@ -37,6 +37,7 @@ from .legacy_password import verify_legacy_password
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
+    "modals/cm-scrim.html": "accounts/academy/commendation_mount.html",
     "views/brand.html": "accounts/academy/brand.html",
     "views/home.html": "accounts/academy/home.html",
     "views/orientation.html": "accounts/academy/orientation.html",
@@ -151,6 +152,26 @@ def certification(request):
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     return render_academy(request, brands, choices, selection, dashboard=dashboard,
                           certification=journey(request.user, dashboard))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def commendations(request):
+    choices = location_choices(assigned_brands(request.user))
+    selection = current_selection(request, choices)
+    if selection is None:
+        return HttpResponseForbidden("Choose a location before sending a commendation.", content_type="text/plain")
+    location_id = choices[selection][1]["id"]
+    sent = 0
+    if request.method == "POST":
+        try:
+            sent = academy_commendations.send(request, location_id)
+        except ValueError as error:
+            return HttpResponse(str(error), status=422, content_type="text/plain")
+    return render(request, "accounts/academy/commendation_popup.html", {
+        **academy_commendations.popup(request.user, location_id),
+        "sent": sent, "sender_name": academy_commendations.name(request.user),
+    })
 
 
 @academy_access

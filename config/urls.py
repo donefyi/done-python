@@ -30,6 +30,7 @@ urlpatterns = [
     path("app/feed/", done_ui.feed, name="done_ui_feed"),
     path("app/checklists/", done_ui.checklists, name="done_ui_checklists"),
     path("app/hadachat/", done_ui.hadachat, name="done_ui_hadachat"),
+    path("app/commendations/", done_ui.commendations, name="done_ui_commendations"),
     path("app/certification/status/", done_ui.certification, name="done_ui_certification"),
     path("app/menu/", done_ui.menu, name="done_ui_menu"),
     path("app/orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),

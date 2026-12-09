@@ -60,6 +60,8 @@ def visible(post, scope):
 
 def post_kind(post, meta):
     kind = post.type if post.type != "post" else meta.get("type")
+    if kind == "dm" and meta.get("caption") == "Commendation":
+        return "commendation"
     return kind if isinstance(kind, str) and kind in LABELS else "post"
 
 
@@ -264,7 +266,7 @@ def feed_page(account_id, scope, before, post_id, tab, sessions, products=None):
         posts.append({
             "id": post.pk, "token": encode_id("post", post.pk, SCOPE), "url": feed_url(post=post.pk),
             "author": author, "initials": "".join(word[0] for word in author.split()[:2]).upper(),
-            "date": post.created_at, "kind": kind, "label": LABELS.get(kind, "Update"),
+            "date": post.created_at, "kind": kind, "label": "Commendation" if kind == "commendation" else LABELS.get(kind, "Update"),
             "text": strip_tags(unescape(text)) if isinstance(text, str) else "",
             "image": image, "video": video, "youtube": youtube_video_id(video),
             "can_like": str(meta.get("like", 1)) == "1", "can_comment": str(meta.get("comment", 1)) == "1",

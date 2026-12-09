@@ -4752,3 +4752,69 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .academy-chat-compose footer { gap:26px; }
 .academy-chat-compose footer a { color:#576476; font-weight:700; text-decoration:none; }
 .academy-chat-compose footer button { background:linear-gradient(135deg,#c5a257,#ad8330); color:var(--navy-950); border-radius:13px; padding:15px 24px; font-size:15px; }
+.academy-commendation-dialog { width:min(800px, calc(100% - 24px)); max-height:calc(100dvh - 28px); border:0; border-radius:18px; padding:0; color:var(--navy-950); }
+.academy-commendation-dialog::backdrop { background:#0d203978; }
+.academy-commendation-dialog > :is(h2,p) { margin:20px; }
+.academy-commendation-dialog .gm-modal { width:100%; max-height:none; overflow:visible; }
+.academy-commendation-dialog .gm-head-title { margin:0; }
+.academy-commendation-dialog .gm-close { border:0; }
+.academy-commendation-dialog .gm-body { display:block; }
+.academy-commendation-dialog .gm-msg-foot { justify-content:flex-end; }
+.academy-commendation-dialog .cm-preview-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.academy-commendation-dialog [data-commendation-error] { color:#a92f28; }
+.academy-commendation-dialog .commendation-success { color:#22694e; font-weight:700; }
+.commendation-picker { min-width:0; }
+.commendation-picker summary { cursor:pointer; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--cream-50); }
+.commendation-picker .cm-multiselect { display:block; padding:8px; }
+.commendation-picker input[type="search"] { width:100%; }
+.commendation-options { max-height:160px; overflow:auto; }
+.commendation-options label { display:block; padding:5px 4px; cursor:pointer; }
+.commendation-options label[hidden] { display:none; }
+.commendation-history { overflow:auto; }
+.commendation-history .cm-log-content { white-space:normal; overflow-wrap:anywhere; }
+.type-tag.commendation { background:#f4e8cb; color:#825a10; }
+@media(max-width:540px) { .academy-commendation-dialog .cm-field-grid { grid-template-columns:1fr; } }
+.academy-commendation-dialog { width:min(1000px, calc(100% - 28px)); border-radius:25px; }
+.academy-commendation-dialog .gm-head { padding:24px 32px; }
+.academy-commendation-dialog .gm-head-title { color:#fff; font:600 clamp(19px, 3vw, 26px) var(--font-display, Georgia, serif); gap:12px; }
+.academy-commendation-dialog .gm-head-title .ic,
+.academy-commendation-dialog .gm-close { width:40px; height:40px; flex:none; }
+.academy-commendation-dialog .gm-body { padding:30px 32px 24px; }
+.academy-commendation-dialog .cm-field-grid { gap:23px; margin-bottom:26px; }
+.academy-commendation-dialog .gm-field-label { font-size:14px; }
+.commendation-picker summary { display:flex; justify-content:space-between; align-items:center; list-style:none; padding:12px 17px; background:#fff; color:var(--ink-400); border-radius:12px; }
+.commendation-picker summary::-webkit-details-marker { display:none; }
+.commendation-picker[open] summary span { transform:rotate(180deg); }
+.academy-commendation-dialog .cm-chip-row { min-height:32px; }
+.academy-commendation-dialog .cm-ms-chip { font-size:13px; cursor:pointer; padding:5px 12px; }
+.academy-commendation-dialog .gm-msg-card { padding:22px 25px; border-radius:17px; margin-bottom:20px; }
+.academy-commendation-dialog .gm-msg-card textarea { font-size:16px; min-height:120px; }
+.academy-commendation-dialog .gm-send-btn { font-size:15px; padding:12px 24px; border-radius:11px; }
+.commendation-emoji { display:flex; gap:4px; }
+.commendation-emoji button { background:none; border:0; padding:4px; font-size:17px; cursor:pointer; }
+.academy-commendation-dialog .cm-surface-note { font-size:14px; padding:14px 20px; margin-bottom:28px; }
+.academy-commendation-dialog .cm-preview-strip { grid-template-columns:repeat(3,minmax(0,1fr)); gap:17px; }
+.academy-commendation-dialog .cm-preview-card { padding:16px; border-radius:15px; }
+.academy-commendation-dialog .cm-preview-label { font-size:11px; }
+.academy-commendation-dialog .cm-pv-feed .a { width:28px; height:28px; border-radius:50%; background:linear-gradient(155deg,var(--gold-300),var(--gold-600)); flex:none; }
+.academy-commendation-dialog .cm-pv-msg-row div b, .academy-commendation-dialog .cm-pv-notif span { font-size:12px; }
+.academy-commendation-dialog .gm-log-section { padding:10px 32px 30px; }
+.academy-commendation-dialog .gm-log-head h3 { font-size:21px; }
+.commendation-history-controls { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
+.commendation-history-controls .cm-show-entries select { padding:6px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+.academy-commendation-dialog .cm-log-search { border-radius:999px; padding:10px 15px; }
+.academy-commendation-dialog .cm-log-table { min-width:620px; }
+.academy-commendation-dialog .cm-log-table td { font-size:13px; }
+.academy-commendation-dialog .cm-log-table td.cm-log-date { font-size:12px; }
+.academy-commendation-dialog .cm-log-table tr[hidden] { display:none; }
+.commendation-sort { border:0; background:none; color:inherit; padding:0; text-transform:inherit; font:inherit; cursor:pointer; }
+.academy-commendation-dialog .cm-log-content summary { cursor:pointer; list-style:none; }
+.academy-commendation-dialog .cm-log-content summary::-webkit-details-marker { display:none; }
+.academy-commendation-dialog .cm-log-content summary span { color:var(--gold-600); font-weight:700; }
+.academy-commendation-dialog .cm-pager button { min-width:32px; height:32px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink-600); cursor:pointer; }
+.academy-commendation-dialog .cm-pager button[aria-current] { background:var(--navy-950); color:#fff; }
+.academy-commendation-dialog .cm-pager button:disabled { opacity:.5; cursor:default; }
+@media(max-width:620px) {
+  .academy-commendation-dialog .gm-head, .academy-commendation-dialog .gm-body, .academy-commendation-dialog .gm-log-section { padding-inline:16px; }
+  .academy-commendation-dialog .cm-preview-strip { grid-template-columns:1fr; }
+}

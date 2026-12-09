@@ -6,6 +6,7 @@ window.Modals = (function(){
   const SCRIM_IDS = { commend:'cm-scrim', ideas:'ideas-scrim', notes:'notes-scrim', handbookaccept:'hb-accept-scrim', loggate:'lg-gate-scrim', franchisegate:'fg-gate-scrim', edituser:'eu-scrim', mergedept:'mergedept-scrim', moveprogram:'moveprogram-scrim' };
   function open(name){
     if(name === 'chat'){ App.switchView('hadachat'); return; }
+    if(name === 'commend' && window.AcademyCommendations){ AcademyCommendations.open(); return; }
     const id = SCRIM_IDS[name];
     if(id) document.getElementById(id).classList.add('open');
   }
@@ -79,7 +80,7 @@ window.Modals = (function(){
   }
 
   async function loadPersisted(){
-    const commends = await Store.get('commendations');
+    const commends = document.getElementById('cm-scrim').dataset.commendationUrl ? [] : await Store.get('commendations');
     if(commends && commends.length){
       const body = document.getElementById('cm-log-body');
       commends.slice().reverse().forEach(e=>{
