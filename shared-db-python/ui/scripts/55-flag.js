@@ -21,9 +21,10 @@ window.Flag = (() => {
 
   function renderSessions() {
     const matching = sessions.filter(session => session.track === fields.track.value);
-    fields.session.replaceChildren(new Option('\u2014 Select session \u2014', ''));
+    fields.session.replaceChildren(new Option(fields.track.value && !matching.length
+      ? 'No sessions for this training type' : '\u2014 Select session \u2014', ''));
     for (const session of matching) fields.session.add(new Option(session.title, session.token));
-    fields.session.disabled = !matching.length;
+    fields.session.disabled = !fields.track.value;
     for (const option of form.querySelectorAll('[name="additional"]')) {
       option.checked = false;
       option.disabled = option.value === fields.learner.value;
@@ -55,10 +56,7 @@ window.Flag = (() => {
       const data = await response.json();
       if (current !== requestId) return;
       sessions = data.sessions;
-      fields.track.disabled = !sessions.length;
-      for (const option of fields.track.options) {
-        option.disabled = Boolean(option.value) && !sessions.some(session => session.track === option.value);
-      }
+      fields.track.disabled = false;
       renderSessions();
     } catch {
       if (current === requestId) sessionStatus.textContent = 'Could not load sessions. Select the user again.';

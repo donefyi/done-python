@@ -15,6 +15,7 @@ from PIL import Image, UnidentifiedImageError
 from legacydb import models
 
 from .academy_advanced import load_advanced
+from .academy_certification import LEGACY_APP, legacy_id
 from .academy_menu import menu_url
 from .academy_orientation import load_learning
 from .academy_url_ids import decode_id, encode_id
@@ -56,18 +57,38 @@ def session_options(learner, brand_id, location_id):
         options[key] = {"track": track, "parent": int(parent), "id": int(session), "title": title, "url": url,
                         "label": TRACKS[track][0]}
 
-    for track in ("orientation", "program", "advanced"):
-        groups = advanced["advanced"] if track == "advanced" else [learning.get(track, {})]
-        _, state, parent_field, _, _ = TRACKS[track]
-        for group in groups:
-            rows = [row for row in group.get("rows", []) if row["content"]]
-            if not rows:
+    program = models.DepartmentPrograms.objects.filter(active=1)
+    enrollment = models.UsersProgramsState.objects.filter(
+        user_id=learner.pk, program_id__in=program.values("pk"),
+    ).order_by("-start_date", "-pk").first()
+    if enrollment:
+        program = program.get(pk=enrollment.program_id)
+        for track, parent, links, content, legacy_route in (
+            ("orientation", program.bootcamp_id, models.BootcampLinkedSessions, models.BootcampSessions, "bootcamp_session"),
+            ("program", program.pk, models.LinkedSessions, models.ProgramSessions, "program_session"),
+        ):
+            if not parent:
                 continue
-            parent = rows[0]["program_id"]
-            existing = set(state.objects.filter(user_id=learner.pk, **{parent_field: parent}).values_list("session_id", flat=True))
-            for row in rows:
-                if int(row["key"]) in existing:
-                    add(track, parent, row["key"], row["title"], row["url"])
+            _, state, parent_field, _, _ = TRACKS[track]
+            scope = {parent_field: parent}
+            existing = state.objects.filter(user_id=learner.pk, **scope).values("session_id")
+            linked_ids = dict.fromkeys(links.objects.filter(
+                sess_id__in=existing, **scope,
+            ).order_by("rank", "pk").values_list("sess_id", flat=True))
+            sessions = content.objects.filter(deleted=0).in_bulk(linked_ids)
+            native_urls = {int(row["key"]): row["url"] for row in learning.get(track, {}).get("rows", [])
+                           if row["content"] and row["program_id"] == parent}
+            for session_id in linked_ids:
+                if session_id in sessions:
+                    fallback = f"{LEGACY_APP}programs/{legacy_route}/{legacy_id(session_id)}/{legacy_id(parent)}"
+                    add(track, parent, session_id, sessions[session_id].title, native_urls.get(session_id, fallback))
+    for group in advanced["advanced"]:
+        existing = set(models.AdvanceProgress.objects.filter(
+            user_id=learner.pk, bootcamp_id=group["id"],
+        ).values_list("session_id", flat=True))
+        for row in group["rows"]:
+            if int(row["key"]) in existing:
+                add("advanced", group["id"], row["key"], row["title"], row["url"])
     menus = models.RestMenu.objects.filter(brand_id=brand_id, location_id=location_id, archived=0)
     sections = models.MenuSections.objects.filter(menu_id__in=menus.values("pk"), archived=0).in_bulk()
     for track in ("product", "product_detail"):
