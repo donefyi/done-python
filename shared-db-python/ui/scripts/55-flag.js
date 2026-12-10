@@ -6,6 +6,7 @@ window.Flag = (() => {
   const fields = form.elements;
   const result = root.querySelector('[data-flag-result]');
   const sessionStatus = root.querySelector('[data-flag-sessions-status]');
+  const groupField = root.querySelector('[data-flag-group]');
   let sessions = [];
   let requestId = 0;
 
@@ -19,19 +20,34 @@ window.Flag = (() => {
     root.querySelector('[data-preview-reminder]').textContent = fields.remind_date.value || '\u2014';
   }
 
+  function renderGroups() {
+    const track = fields.track.value;
+    const groups = new Map(sessions.filter(session => session.track === track && session.group)
+      .map(session => [session.group_token, session.group]));
+    const label = track === 'advanced' ? 'Program' : 'Menu';
+    groupField.querySelector('[data-flag-group-label]').textContent = label;
+    groupField.hidden = !groups.size;
+    fields.session_group.disabled = !groups.size;
+    fields.session_group.replaceChildren(new Option('Select ' + label.toLowerCase(), ''));
+    for (const [token, title] of groups) fields.session_group.add(new Option(title, token));
+    renderSessions();
+  }
+
   function renderSessions() {
-    const matching = sessions.filter(session => session.track === fields.track.value);
-    fields.session.replaceChildren(new Option(fields.track.value && !matching.length
+    const matching = sessions.filter(session => session.track === fields.track.value &&
+      (fields.session_group.disabled || session.group_token === fields.session_group.value));
+    const waitingForGroup = !fields.session_group.disabled && !fields.session_group.value;
+    fields.session.replaceChildren(new Option(fields.track.value && !matching.length && !waitingForGroup
       ? 'No sessions for this training type' : '\u2014 Select session \u2014', ''));
     for (const session of matching) fields.session.add(new Option(session.title, session.token));
-    fields.session.disabled = !fields.track.value;
+    fields.session.disabled = !fields.track.value || waitingForGroup;
     for (const option of form.querySelectorAll('[name="additional"]')) {
       option.checked = false;
       option.disabled = option.value === fields.learner.value;
       option.closest('label').hidden = option.disabled;
     }
     sessionStatus.textContent = !sessions.length ? 'This user has no assigned sessions available to flag.' :
-      matching.length || !fields.track.value ? '' : 'This user has no assigned sessions for this training type.';
+      matching.length || !fields.track.value || waitingForGroup ? '' : 'This user has no available sessions for this training type.';
     sessionStatus.hidden = !sessionStatus.textContent;
     preview();
   }
@@ -41,7 +57,7 @@ window.Flag = (() => {
     sessions = [];
     fields.track.value = '';
     fields.track.disabled = true;
-    renderSessions();
+    renderGroups();
     if (!fields.learner.value) {
       sessionStatus.hidden = true;
       return;
@@ -61,15 +77,15 @@ window.Flag = (() => {
       for (const option of fields.track.options) {
         option.disabled = Boolean(option.value) && !available.has(option.value);
       }
-      if (available.size) fields.track.value = available.has('program') ? 'program' : available.values().next().value;
-      renderSessions();
+      renderGroups();
     } catch {
       if (current === requestId) sessionStatus.textContent = 'Could not load sessions. Select the user again.';
     }
   }
 
   fields.learner.addEventListener('change', loadSessions);
-  fields.track.addEventListener('change', renderSessions);
+  fields.track.addEventListener('change', renderGroups);
+  fields.session_group.addEventListener('change', renderSessions);
   form.addEventListener('input', preview);
   form.addEventListener('submit', async event => {
     event.preventDefault();

@@ -9,7 +9,7 @@ from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.utils.html import escape
+from django.utils.html import escape, strip_tags
 from PIL import Image, UnidentifiedImageError
 
 from legacydb import models
@@ -48,14 +48,15 @@ def person_name(person):
     return " ".join(filter(None, (person.first_name, person.last_name))) or person.username
 
 
-def session_options(learner, brand_id, location_id):
+def session_options(learner, brand_id, location_id, *, for_redo=False):
     learning = load_learning(learner, brand_id, location_id)
     advanced = load_advanced(learner, brand_id, location_id)
     options = {}
 
-    def add(track, parent, session, title, url):
+    def add(track, parent, session, title, url, group=""):
         key = signing.Signer(salt=SCOPE).sign_object([track, int(parent), int(session)])
-        options[key] = {"track": track, "parent": int(parent), "id": int(session), "title": title, "url": url,
+        options[key] = {"track": track, "parent": int(parent), "id": int(session), "title": strip_tags(title), "url": url,
+                        "group": strip_tags(group), "group_token": encode_id(track, parent, SCOPE),
                         "label": TRACKS[track][0]}
 
     program = models.DepartmentPrograms.objects.filter(active=1)
@@ -70,9 +71,12 @@ def session_options(learner, brand_id, location_id):
         ):
             if not parent:
                 continue
-            _, _, parent_field, _, _ = TRACKS[track]
+            _, state_model, parent_field, _, _ = TRACKS[track]
             scope = {parent_field: parent}
-            linked_ids = dict.fromkeys(links.objects.filter(**scope).order_by("rank", "pk").values_list("sess_id", flat=True))
+            progress = state_model.objects.filter(user_id=learner.pk, **scope).values("session_id")
+            linked_ids = dict.fromkeys(links.objects.filter(
+                sess_id__in=progress, **scope,
+            ).order_by("rank", "pk").values_list("sess_id", flat=True))
             sessions = content.objects.filter(deleted=0).in_bulk(linked_ids)
             native_urls = {int(row["key"]): row["url"] for row in learning.get(track, {}).get("rows", [])
                            if row["content"] and row["program_id"] == parent}
@@ -82,16 +86,21 @@ def session_options(learner, brand_id, location_id):
                     add(track, parent, session_id, sessions[session_id].title, native_urls.get(session_id, fallback))
     for group in advanced["advanced"]:
         for row in group["rows"]:
-            add("advanced", group["id"], row["key"], row["title"], row["url"])
+            add("advanced", group["id"], row["key"], row["title"], row["url"], group["title"])
     menus = models.RestMenu.objects.filter(brand_id=brand_id, location_id=location_id, archived=0)
-    sections = models.MenuSections.objects.filter(menu_id__in=menus.values("pk"), archived=0).in_bulk()
-    for section_id, kind in models.SectionQuestions.objects.filter(
-        section_id__in=sections, section_type__in=(1, 2),
-    ).values_list("section_id", "section_type").distinct():
-        section = sections[section_id]
-        track = "product" if kind == 1 else "product_detail"
-        add(track, section.menu_id, section_id, section.section_name,
-            menu_url(menu=section.menu_id, section=section_id, quiz=kind))
+    for kind, track in enumerate(("product", "product_detail"), start=1):
+        state_model = TRACKS[track][1]
+        progress = state_model.objects.filter(user_id=learner.pk, menu_id__in=menus.values("pk"))
+        eligible = progress.filter(success=1) if not for_redo else progress.filter(flagit=2)
+        menu_names = dict(menus.filter(pk__in=eligible.values("menu_id")).values_list("pk", "menu_name"))
+        sections = models.MenuSections.objects.filter(menu_id__in=menu_names, archived=0).in_bulk()
+        for menu_id, section_id in progress.filter(
+            menu_id__in=menu_names, section_id__in=sections,
+        ).order_by("menu_id", "section_id").values_list("menu_id", "section_id").distinct():
+            section = sections[section_id]
+            if section.menu_id == menu_id:
+                add(track, menu_id, section_id, section.section_name,
+                    menu_url(menu=menu_id, section=section_id, quiz=kind), menu_names[menu_id])
     return options
 
 
@@ -103,7 +112,7 @@ def flagged_courses(user, brand_id, location_id):
     if not any(flagged.values()):
         return {}
     courses = {}
-    for option in session_options(user, brand_id, location_id).values():
+    for option in session_options(user, brand_id, location_id, for_redo=True).values():
         track = option["track"]
         if (option["parent"], option["id"]) in flagged[track]:
             course = {"advanced": "advance", "product_detail": "product"}.get(track, track)

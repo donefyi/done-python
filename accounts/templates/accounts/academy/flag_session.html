@@ -20,6 +20,7 @@
               <label class="field-group"><span class="field-label">Training type</span><select class="field-input" name="track" disabled required>
                 <option value="">— Select training type —</option>{% for key, name in flag_tracks %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
               </select></label>
+              <label class="field-group" data-flag-group hidden><span class="field-label" data-flag-group-label>Program or menu</span><select class="field-input" name="session_group" disabled required></select></label>
               <label class="field-group"><span class="field-label">Session</span><select class="field-input" name="session" disabled required><option value="">— Select session —</option></select></label>
             </div>
             <p data-flag-sessions-status role="status" hidden></p>

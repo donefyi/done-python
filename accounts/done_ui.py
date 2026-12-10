@@ -187,7 +187,8 @@ def flag_session(request):
             raise Http404
         options = academy_flags.session_options(learner, brand["id"], location["id"])
         return JsonResponse({"sessions": [
-            {"token": token, "title": row["title"], "track": row["track"]} for token, row in options.items()
+            {**{key: row[key] for key in ("title", "track", "group", "group_token")}, "token": token}
+            for token, row in options.items()
         ]})
     return render_academy(request, brands, choices, selection, flag_page=True,
                           flag_people=[(encode_id("learner", person.pk, academy_flags.SCOPE), academy_flags.person_name(person))

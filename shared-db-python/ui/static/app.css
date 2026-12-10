@@ -4841,6 +4841,7 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .academy-ideas-dialog [role="alert"] { color:#a92f28; }
 .academy-ideas-dialog .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .academy-flag .field-group { display:block; }
+.academy-flag .field-group[hidden] { display:none; }
 .flag-reasons { border:0; margin-inline:0; padding:0; }
 .flag-reasons .flag-type-row label { position:relative; cursor:pointer; }
 .flag-reasons input { position:absolute; opacity:0; }
