@@ -10,15 +10,16 @@
           {% csrf_token %}
           <div class="card section-card">
             <div class="section-head"><div class="ic" aria-hidden="true">👤</div><div><h4>Who &amp; what</h4><span>Choose the user and the session to flag</span></div></div>
+            <label class="field-group"><span class="field-label">Find a user</span><input class="field-input" type="search" data-flag-user-search placeholder="Search by name"></label>
             <label class="field-group"><span class="field-label">User</span><select class="field-input" name="learner" required>
               <option value="">— Select user —</option>{% for token, name in flag_people %}<option value="{{ token }}">{{ name }}</option>{% endfor %}
             </select></label>
-            <fieldset class="field-group flag-reasons"><legend class="field-label">Flag type</legend>
+            <fieldset class="field-group flag-reasons"><legend class="field-label">Reason</legend>
               <div class="flag-type-row">{% for reason in flag_reasons %}<label><input type="radio" name="reason" value="{{ reason }}"{% if forloop.first %} checked{% endif %}><span class="flag-type-chip">{{ reason }}</span></label>{% endfor %}</div>
             </fieldset>
             <div class="grid2">
-              <label class="field-group"><span class="field-label">Training type</span><select class="field-input" name="track" disabled required>
-                <option value="">— Select training type —</option>{% for key, name in flag_tracks %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+              <label class="field-group"><span class="field-label">Flag type</span><select class="field-input" name="track" disabled required>
+                <option value="">— Select flag type —</option>{% for key, name in flag_tracks %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
               </select></label>
               <label class="field-group" data-flag-group hidden><span class="field-label" data-flag-group-label>Program or menu</span><select class="field-input" name="session_group" disabled required></select></label>
               <label class="field-group"><span class="field-label">Session</span><select class="field-input" name="session" disabled required><option value="">— Select session —</option></select></label>

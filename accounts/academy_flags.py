@@ -48,9 +48,8 @@ def person_name(person):
     return " ".join(filter(None, (person.first_name, person.last_name))) or person.username
 
 
-def session_options(learner, brand_id, location_id, *, for_redo=False):
-    learning = load_learning(learner, brand_id, location_id)
-    advanced = load_advanced(learner, brand_id, location_id)
+def session_options(learner, brand_id, location_id, *, for_redo=False, selected_track=None):
+    learning = load_learning(learner, brand_id, location_id) if selected_track in (None, "orientation", "program") else {}
     options = {}
 
     def add(track, parent, session, title, url, group=""):
@@ -62,14 +61,14 @@ def session_options(learner, brand_id, location_id, *, for_redo=False):
     program = models.DepartmentPrograms.objects.filter(active=1)
     enrollment = models.UsersProgramsState.objects.filter(
         user_id=learner.pk, program_id__in=program.values("pk"),
-    ).order_by("-start_date", "-pk").first()
+    ).order_by("-start_date", "-pk").first() if selected_track in (None, "orientation", "program") else None
     if enrollment:
         program = program.get(pk=enrollment.program_id)
         for track, parent, links, content, legacy_route in (
             ("orientation", program.bootcamp_id, models.BootcampLinkedSessions, models.BootcampSessions, "bootcamp_session"),
             ("program", program.pk, models.LinkedSessions, models.ProgramSessions, "program_session"),
         ):
-            if not parent:
+            if not parent or selected_track not in (None, track):
                 continue
             _, state_model, parent_field, _, _ = TRACKS[track]
             scope = {parent_field: parent}
@@ -84,11 +83,14 @@ def session_options(learner, brand_id, location_id, *, for_redo=False):
                 if session_id in sessions:
                     fallback = f"{LEGACY_APP}programs/{legacy_route}/{legacy_id(session_id)}/{legacy_id(parent)}"
                     add(track, parent, session_id, sessions[session_id].title, native_urls.get(session_id, fallback))
-    for group in advanced["advanced"]:
+    groups = load_advanced(learner, brand_id, location_id)["advanced"] if selected_track in (None, "advanced") else []
+    for group in groups:
         for row in group["rows"]:
             add("advanced", group["id"], row["key"], row["title"], row["url"], group["title"])
     menus = models.RestMenu.objects.filter(brand_id=brand_id, location_id=location_id, archived=0)
     for kind, track in enumerate(("product", "product_detail"), start=1):
+        if selected_track not in (None, track):
+            continue
         state_model = TRACKS[track][1]
         progress = state_model.objects.filter(user_id=learner.pk, menu_id__in=menus.values("pk"))
         eligible = progress.filter(success=1) if not for_redo else progress.filter(flagit=2)

@@ -185,7 +185,10 @@ def flag_session(request):
         learner = people.filter(pk=learner_id).first()
         if not learner:
             raise Http404
-        options = academy_flags.session_options(learner, brand["id"], location["id"])
+        track = request.GET.get("track")
+        if track is not None and track not in academy_flags.TRACKS:
+            return JsonResponse({"error": "Select a valid flag type."}, status=400)
+        options = academy_flags.session_options(learner, brand["id"], location["id"], selected_track=track)
         return JsonResponse({"sessions": [
             {**{key: row[key] for key in ("title", "track", "group", "group_token")}, "token": token}
             for token, row in options.items()
