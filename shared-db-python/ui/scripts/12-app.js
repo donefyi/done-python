@@ -3,7 +3,7 @@
    ===================================================================== */
 window.App = (function(){
   let toastTimer = null;
-  const VALID_VIEWS = ['brand','briefing','cert','checklists','evaluation','feed','flag','hadachat','home','jobdesc','livetraining','masterdash','messages','settings','training','verification','wiki'];
+  const VALID_VIEWS = [...window.AcademyViews];
   const sessionForm = document.getElementById('done-logout');
   const hasLocation = Boolean(sessionForm?.dataset.locationKey);
   const startView = sessionForm?.dataset.startView;
@@ -13,7 +13,7 @@ window.App = (function(){
   const isChecklistPage = Boolean(startView && location.pathname === sessionForm.dataset.checklistsUrl);
   const isHadachatPage = Boolean(startView && location.pathname === sessionForm.dataset.hadachatUrl);
   const isWikiPage = Boolean(startView && location.pathname === sessionForm.dataset.wikiUrl);
-  if(startView) VALID_VIEWS.push(startView);
+  if(startView && !VALID_VIEWS.includes(startView)) VALID_VIEWS.push(startView);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
   // Tiny build stamp in the rail footer — Version, then a real HH/MM DD.MM.YY
@@ -67,6 +67,7 @@ window.App = (function(){
       view.classList.toggle('active', view === target);
       view.hidden = view !== target;
     });
+    document.documentElement.removeAttribute('data-academy-routing');
     document.querySelectorAll('.rail-btn').forEach(b=>b.classList.remove('active'));
     const railView = name === 'orientation' ? 'training' : name;
     const railBtn = document.querySelector('.rail-btn[data-rail="'+railView+'"]');

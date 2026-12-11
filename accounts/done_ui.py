@@ -39,6 +39,7 @@ from .legacy_password import verify_legacy_password
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
+    "layout/initial-view.html": "accounts/academy/initial_view.html",
     "views/wiki.html": "accounts/academy/wiki.html",
     "modals/notes-scrim.html": "accounts/academy/notes_mount.html",
     "modals/ideas-scrim.html": "accounts/academy/ideas_mount.html",
@@ -130,6 +131,14 @@ def notes(request):
 
 def render_academy(request, brands, choices, selection, dashboard=None, **page):
     selected = load_location(*choices[selection]) if selection else None
+    start_view = next(
+        (view for key, view in (
+            ("orientation_page", "orientation"), ("job_page", "jobdesc"),
+            ("feed_page", "feed"), ("certification", "cert"), ("checklists", "checklists"),
+            ("hadachat", "hadachat"), ("flag_page", "flag"), ("wiki_page", "wiki"),
+        ) if page.get(key)),
+        "home" if selected else "brand",
+    )
     if selected and dashboard is None:
         dashboard = load_dashboard(request.user, selected["brand"]["id"], selected["location"]["id"])
     account_name = ""
@@ -139,6 +148,7 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
     profile_name = name or request.user.username or "Your profile"
     context = {
         "brands": brands, "selection": selection, "selected": selected,
+        "start_view": start_view,
         "dashboard": dashboard, "can_change_location": len(choices) > 1,
         "account_name": account_name, "profile_name": profile_name,
         "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),

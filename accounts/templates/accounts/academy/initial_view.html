@@ -1,0 +1,12 @@
+<style>
+  html[data-academy-routing] .app-view { display: none !important; }
+</style>
+<script data-start-view="{{ start_view }}">
+  window.AcademyViews = ['brand', 'briefing', 'cert', 'checklists', 'evaluation', 'feed', 'flag', 'hadachat', 'home', 'jobdesc', 'livetraining', 'masterdash', 'messages', 'settings', 'training', 'verification', 'wiki'];
+  const initialAcademyView = document.currentScript.dataset.startView;
+  const requestedAcademyView = location.hash.slice(1).split('/')[0];
+  if(initialAcademyView !== 'brand' && requestedAcademyView !== initialAcademyView
+    && window.AcademyViews.includes(requestedAcademyView)){
+    document.documentElement.setAttribute('data-academy-routing', '');
+  }
+</script>

@@ -1,4 +1,4 @@
-<div class="app-view" id="view-wiki">
+<div class="app-view{% if start_view == 'wiki' %} active{% endif %}" id="view-wiki">
   {% if wiki_page %}
     <div class="main" data-wiki-content>
       <p data-wiki-status role="status" hidden></p>
