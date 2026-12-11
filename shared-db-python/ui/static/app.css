@@ -4975,23 +4975,24 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .academy-mvv-value-row :is(input, textarea){ flex:3 1 180px; min-width:0; }
 #view-settings .academy-mvv-value-row input[name="value_title"]{ flex:1 1 120px; }
 #view-settings .academy-mvv-value-row{ flex-wrap:wrap; }
-.academy-mvv .value-chip div{ margin-top:6px; }
-.academy-mvv .value-grid .value-chip-long{
-  display:block;
-  width:100%;
-  min-width:0;
-  padding:clamp(16px,3vw,28px);
-  border-radius:16px;
+.academy-mvv .value-grid{
+  display:grid;
+  gap:0;
   text-align:left;
+}
+.academy-mvv .mvv-value-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,3fr);
+  align-items:start;
+  gap:18px;
+  padding:16px 0;
   overflow-wrap:anywhere;
+  color:var(--navy-950);
 }
-.academy-mvv .value-grid .value-chip-long:hover{
-  background:var(--cream-50);
-  border-color:var(--line);
-  transform:none;
-}
-.academy-mvv .value-chip-long div{
-  margin-top:10px;
-  font-weight:400;
-  line-height:1.65;
+.academy-mvv .mvv-value-row + .mvv-value-row{ border-top:1px solid var(--line); }
+.academy-mvv .mvv-value-row div{ line-height:1.65; }
+.academy-mvv .mvv-value-row[data-untitled] strong{ display:none; }
+.academy-mvv .mvv-value-row[data-untitled] div{ grid-column:1 / -1; }
+@media (max-width:600px){
+  .academy-mvv .mvv-value-row{ grid-template-columns:minmax(0,1fr); gap:6px; }
 }

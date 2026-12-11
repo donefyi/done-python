@@ -19,7 +19,7 @@
                 <h2 class="mf-label">{{ section.label }}</h2>
                 <ul class="value-grid">
                   {% for value in section.values %}
-                    <li class="value-chip{% if value.description|length > 240 %} value-chip-long{% endif %}"><strong>{{ value.title }}</strong>
+                    <li class="mvv-value-row"{% if not value.title %} data-untitled{% endif %}><strong>{{ value.title }}</strong>
                       {% if value.description %}<div>{{ value.description|linebreaksbr }}</div>{% endif %}
                     </li>
                   {% endfor %}
