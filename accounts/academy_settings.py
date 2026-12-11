@@ -20,9 +20,7 @@ def can_list_users(user):
 
 
 def user_list(actor, brand, location, params):
-    roles = list(UsersTypes.objects.order_by("ord", "pk").values("id", "type_name", "is_admin", "is_god"))
-    labels = {role["id"]: role["type_name"] for role in roles}
-    admin_ids = {13, *(role["id"] for role in roles if role["is_admin"] or role["is_god"])}
+    labels = dict(UsersTypes.objects.values_list("pk", "type_name"))
     location_users = UserLocations.objects.filter(location_id=location["id"]).values("user_id")
     brand_users = UsersBrands.objects.filter(brand_id=brand["id"]).values("user_id")
     users = Users.objects.filter(
@@ -30,8 +28,8 @@ def user_list(actor, brand, location, params):
     ).filter(pk__in=brand_users).exclude(user_type=0)
 
     tabs = (
-        ("admin", "Admin", Q(active=1, user_type__in=admin_ids)),
-        ("active", "Active", Q(active=1)),
+        ("admin", "Admin", Q(active=1, user_type=13)),
+        ("active", "Active", Q(active=1) & ~Q(user_type=13)),
         ("deactivated", "Deactivated", Q(active=0)),
     )
     tab = params.get("status", "admin")
