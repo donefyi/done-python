@@ -1,5 +1,6 @@
 """Serve the DONE academy prototype to authenticated academy users."""
 
+import logging
 import re
 from functools import wraps
 from hashlib import sha256
@@ -7,12 +8,13 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from botocore.exceptions import BotoCoreError, ClientError
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core import signing
 from django.core.cache import cache
 from django.core.files.storage import default_storage
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -34,12 +36,13 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
-from . import academy_employee, academy_permissions, academy_settings, academy_wiki
+from . import academy_employee, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
 from .legacy_password import verify_legacy_password
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
+logger = logging.getLogger(__name__)
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
     "layout/initial-view.html": "accounts/academy/initial_view.html",
@@ -308,7 +311,38 @@ def settings_panel(request, panel):
         if not academy_settings.can_list_users(request.user):
             return HttpResponseForbidden("You do not have permission to view user types and permissions.")
         return render(request, "accounts/academy/settings_permissions.html", academy_permissions.permission_matrix())
+    if panel == "template" and not academy_settings.can_list_users(request.user):
+        return HttpResponseForbidden("You do not have permission to change Template Settings.")
     return HttpResponse(render_template(f"views/settings/{panel}.html", {}, request))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def location_theme(request):
+    choices = location_choices(assigned_brands(request.user))
+    selection = current_selection(request, choices)
+    if selection is None or request.GET.get("selection") != selection:
+        return JsonResponse({"error": "The selected location changed. Reload the Academy and try again."}, status=409)
+    location_id = choices[selection][1]["id"]
+    try:
+        if request.method != "POST":
+            return JsonResponse({"theme": academy_template_settings.load_theme(location_id)})
+        if not academy_settings.can_list_users(request.user):
+            return JsonResponse({"error": "You do not have permission to change Template Settings."}, status=403)
+        action = request.POST.get("action")
+        if action == "reset":
+            theme = academy_template_settings.save_theme(location_id, request.user.pk)
+        elif action == "save":
+            form = academy_template_settings.TemplateSettingsForm(request.POST, request.FILES)
+            if not form.is_valid():
+                return JsonResponse({"error": next(iter(form.errors.values()))[0]}, status=422)
+            theme = academy_template_settings.save_theme(location_id, request.user.pk, form.cleaned_data)
+        else:
+            return JsonResponse({"error": "Unknown theme action."}, status=422)
+    except (DatabaseError, BotoCoreError, ClientError, OSError):
+        logger.exception("Unable to access Academy Template Settings for location %s", location_id)
+        return JsonResponse({"error": "Template Settings could not be loaded or saved. Try again."}, status=503)
+    return JsonResponse({"theme": theme})
 
 
 @academy_access

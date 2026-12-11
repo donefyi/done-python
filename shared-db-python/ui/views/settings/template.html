@@ -4,7 +4,7 @@
               <div class="tp-intro-inner">
                 <div>
                   <h2>Make it theirs</h2>
-                  <p>Every color and the logo across the whole platform pulls from what's set here. Change something below and watch it update everywhere — the rail, buttons, cards, everything — instantly.</p>
+                  <p>Preview colors, typography, and branding across the Academy. Save the theme to apply it for this location.</p>
                 </div>
                 <div class="tp-live-chip"><span class="tp-live-dot"></span>Changes apply live</div>
               </div>
@@ -21,8 +21,8 @@
                     </div>
                     <div class="tp-logo-meta">
                       <div class="lbl">Logo</div>
-                      <p>PNG or SVG with a transparent background works best. This replaces the ✓ mark in the rail, on session players, and across branded headers.</p>
-                      <input type="file" id="tp-logo-file" accept="image/*" style="display:none;" onchange="ThemeEngine.handleLogoUpload(event)">
+                      <p>Choose a PNG, JPEG, or WebP under 900 KB. A transparent image works well in the rail and preview.</p>
+                      <input type="file" id="tp-logo-file" accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="ThemeEngine.handleLogoUpload(event)">
                       <div class="tp-logo-actions">
                         <button class="tp-mini-btn" onclick="document.getElementById('tp-logo-file').click()">Upload logo</button>
                         <button class="tp-mini-btn danger" onclick="ThemeEngine.removeLogo()">Remove</button>
@@ -31,24 +31,24 @@
                   </div>
                   <div class="tp-field-group">
                     <span class="tp-field-label">Company / brand name</span>
-                    <input class="tp-field-input" type="text" id="tp-brand-name" placeholder="e.g. Cozy Cottage Group" oninput="ThemeEngine.setBrandName(this.value)">
+                    <input class="tp-field-input" type="text" id="tp-brand-name" maxlength="150" placeholder="e.g. Cozy Cottage Group" oninput="ThemeEngine.setBrandName(this.value)">
                   </div>
                   <div class="tp-field-group">
                     <span class="tp-field-label">Company description</span>
-                    <textarea class="tp-field-input" id="tp-brand-desc" rows="3" placeholder="A line or two shown on your login screen and welcome emails." oninput="ThemeEngine.setBrandDesc(this.value)" style="resize:vertical; font-family:inherit;"></textarea>
+                    <textarea class="tp-field-input" id="tp-brand-desc" maxlength="3000" rows="3" placeholder="A short description of this company or brand." oninput="ThemeEngine.setBrandDesc(this.value)" style="resize:vertical; font-family:inherit;"></textarea>
                   </div>
                 </div>
 
                 <div class="card tp-section">
-                  <div class="tp-section-head"><div class="ic">🎬</div><div><h4>Intro / outro video</h4><span>Plays before and after live orientation sessions and AI-built courses</span></div></div>
+                  <div class="tp-section-head"><div class="ic">🎬</div><div><h4>Intro / outro video</h4><span>Save this location’s intro and outro videos</span></div></div>
                   <div class="tp-brand-row">
                     <div class="tp-logo-drop" id="tp-intro-drop" onclick="document.getElementById('tp-intro-file').click()">
                       <span class="ph" id="tp-intro-placeholder">🎬</span>
                     </div>
                     <div class="tp-logo-meta">
                       <div class="lbl">Intro video</div>
-                      <p>MP4, under 60 seconds recommended. Plays automatically at the start of each session.</p>
-                      <input type="file" id="tp-intro-file" accept="video/*" style="display:none;" onchange="ThemeEngine.handleIntroUpload(event)">
+                      <p>MP4 or WebM, up to 40 MB.</p>
+                      <input type="file" id="tp-intro-file" accept="video/mp4,video/webm" style="display:none;" onchange="ThemeEngine.handleIntroUpload(event)">
                       <div class="tp-logo-actions">
                         <button class="tp-mini-btn" onclick="document.getElementById('tp-intro-file').click()">Upload intro</button>
                         <button class="tp-mini-btn danger" onclick="ThemeEngine.removeIntro()">Remove</button>
@@ -61,8 +61,8 @@
                     </div>
                     <div class="tp-logo-meta">
                       <div class="lbl">Outro video</div>
-                      <p>Plays at the end of each session — thank-you message, CTA, or next-steps.</p>
-                      <input type="file" id="tp-outro-file" accept="video/*" style="display:none;" onchange="ThemeEngine.handleOutroUpload(event)">
+                      <p>MP4 or WebM, up to 40 MB.</p>
+                      <input type="file" id="tp-outro-file" accept="video/mp4,video/webm" style="display:none;" onchange="ThemeEngine.handleOutroUpload(event)">
                       <div class="tp-logo-actions">
                         <button class="tp-mini-btn" onclick="document.getElementById('tp-outro-file').click()">Upload outro</button>
                         <button class="tp-mini-btn danger" onclick="ThemeEngine.removeOutro()">Remove</button>
@@ -144,7 +144,7 @@
                 <div class="card tp-actions-card" style="margin-top:16px;">
                   <button class="tp-save-btn" onclick="ThemeEngine.save()">💾 Save as default theme</button>
                   <button class="tp-reset-btn" onclick="ThemeEngine.reset()">↺ Reset to Done defaults</button>
-                  <div class="tp-saved-note" id="tp-saved-note"></div>
+                  <div class="tp-saved-note" id="tp-saved-note" role="status"></div>
                 </div>
               </div>
             </div>

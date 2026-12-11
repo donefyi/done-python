@@ -80,7 +80,20 @@ window.ThemeEngine = (function(){
     slate:   { primary:'#20242C', accent:'#8C93A6', background:'#F5F6F8' }
   };
 
-  let current = { ...PRESETS.default, brandName:'', logo:null, font:'fraunces' };
+  const session = document.getElementById('done-logout');
+  const locationKey = session?.dataset.locationKey;
+  const endpoint = locationKey && session.dataset.locationThemeUrl
+    ? new URL(session.dataset.locationThemeUrl, location.href) : null;
+  if(endpoint) endpoint.searchParams.set('selection', locationKey);
+  const originalMarks = new Map();
+  const uploads = {};
+  const removed = new Set();
+  let current = { ...PRESETS.default, brandName:'', brandDesc:'', logo:null, font:'fraunces', intro_video:null, outro_video:null };
+  let logoPreview;
+  let loading;
+  let loaded = false;
+  let saving = false;
+  let loadError = '';
 
   function applyColors(){
     const p = current.primary, a = current.accent, bg = current.background;
@@ -114,6 +127,7 @@ window.ThemeEngine = (function(){
 
   function setFromHex(kind, hex){
     if(!isValidHex(hex)) return;
+    if(hex.length === 4) hex = '#' + hex.slice(1).split('').map(char=>char + char).join('');
     current[kind === 'background' ? 'background' : kind] = hex;
     applyColors();
   }
@@ -137,8 +151,7 @@ window.ThemeEngine = (function(){
     current.font = fontKey;
     const map = { fraunces:"'Fraunces', serif", inter:"'Inter', sans-serif" };
     root.style.setProperty('--font-display', map[fontKey] || map.fraunces);
-    document.querySelectorAll('#tp-font-row .tp-font-opt').forEach(o=>o.classList.remove('active'));
-    el.classList.add('active');
+    document.querySelectorAll('#tp-font-row .tp-font-opt').forEach(o=>o.classList.toggle('active', o.dataset.font === fontKey));
   }
 
   function setBrandName(name){
@@ -155,145 +168,176 @@ window.ThemeEngine = (function(){
     current.brandDesc = desc;
   }
 
-  function applyIntro(dataUrl){
-    current.introVideo = dataUrl;
-    const drop = document.getElementById('tp-intro-drop');
-    if(dataUrl){
-      if(drop) drop.innerHTML = `<span class="ph">🎬 ✓</span>`;
-    } else if(drop){
-      drop.innerHTML = '<span class="ph" id="tp-intro-placeholder">🎬</span>';
+  function showLogo(element, url, fallback, alt){
+    if(!element) return;
+    if(url){
+      const image = document.createElement('img');
+      image.src = url;
+      image.alt = alt;
+      element.replaceChildren(image);
+    } else {
+      element.replaceChildren(...fallback.map(node=>node.cloneNode(true)));
     }
   }
-  function handleIntroUpload(evt){
-    const file = evt.target.files && evt.target.files[0];
-    if(!file) return;
-    applyIntro(file.name);
-    App.stub('Intro video "'+file.name+'" queued — will play before every live orientation session');
-  }
-  function removeIntro(){
-    const prev = current.introVideo;
-    applyIntro(null);
-    document.getElementById('tp-intro-file').value = '';
-    if(prev) DeleteLog.softDelete('Template Settings — intro video', prev, '', ()=>{ applyIntro(prev); Store.set('theme', current); });
-  }
 
-  function applyOutro(dataUrl){
-    current.outroVideo = dataUrl;
-    const drop = document.getElementById('tp-outro-drop');
-    if(dataUrl){
-      if(drop) drop.innerHTML = `<span class="ph">🎬 ✓</span>`;
-    } else if(drop){
-      drop.innerHTML = '<span class="ph" id="tp-outro-placeholder">🎬</span>';
-    }
-  }
-  function handleOutroUpload(evt){
-    const file = evt.target.files && evt.target.files[0];
-    if(!file) return;
-    applyOutro(file.name);
-    App.stub('Outro video "'+file.name+'" queued — will play at the end of every live orientation session');
-  }
-  function removeOutro(){
-    const prev = current.outroVideo;
-    applyOutro(null);
-    document.getElementById('tp-outro-file').value = '';
-    if(prev) DeleteLog.softDelete('Template Settings — outro video', prev, '', ()=>{ applyOutro(prev); Store.set('theme', current); });
-  }
-
-  function applyLogo(dataUrl){
-    current.logo = dataUrl;
+  function applyMedia(){
+    const logo = removed.has('logo') ? null : (logoPreview || current.logo);
     document.querySelectorAll('[data-brand-mark="icon"]').forEach(el=>{
-      el.innerHTML = dataUrl ? `<img src="${dataUrl}" alt="Brand logo">` : '✓';
+      if(!originalMarks.has(el)) originalMarks.set(el, [...el.childNodes].map(node=>node.cloneNode(true)));
+      showLogo(el, logo, originalMarks.get(el), 'Brand logo');
     });
     const drop = document.getElementById('tp-logo-drop');
-    const placeholder = document.getElementById('tp-logo-placeholder');
-    const previewMark = document.getElementById('tp-preview-mark');
-    if(dataUrl){
-      if(placeholder) placeholder.outerHTML = `<img src="${dataUrl}" alt="Logo preview">`;
-      if(previewMark) previewMark.innerHTML = `<img src="${dataUrl}" alt="">`;
-    } else {
-      if(drop) drop.innerHTML = '<span class="ph" id="tp-logo-placeholder">🖼️</span>';
-      if(previewMark) previewMark.textContent = '✓';
+    const placeholder = document.createElement('span');
+    placeholder.className = 'ph';
+    placeholder.textContent = '🖼️';
+    showLogo(drop, logo, [placeholder], 'Logo preview');
+    showLogo(document.getElementById('tp-preview-mark'), logo, [document.createTextNode('✓')], '');
+    window.CertSettings?.syncLogo(logo);
+    for(const key of ['intro', 'outro']){
+      const status = document.getElementById('tp-'+key+'-placeholder');
+      if(status){
+        const input = key+'_video';
+        status.textContent = !removed.has(input) && (uploads[input] || current[input]) ? '🎬 ✓' : '🎬';
+      }
     }
-    if(window.CertSettings) CertSettings.syncLogo(dataUrl);
   }
 
-  function handleLogoUpload(evt){
+  function chooseUpload(key, evt){
     const file = evt.target.files && evt.target.files[0];
     if(!file) return;
-    if(file.size > 900000){
-      App.stub('Please choose an image under ~900KB');
+    const isLogo = key === 'logo';
+    if(file.size > (isLogo ? 900000 : 40 * 1024 * 1024)){
+      showStatus(isLogo ? 'Choose a logo under 900 KB.' : 'Choose a video under 40 MB.');
+      evt.target.value = '';
       return;
     }
-    const reader = new FileReader();
-    reader.onload = ()=> applyLogo(reader.result);
-    reader.readAsDataURL(file);
-  }
-  function removeLogo(){
-    const prev = current.logo;
-    applyLogo(null);
-    document.getElementById('tp-logo-file').value = '';
-    if(prev) DeleteLog.softDelete('Template Settings — brand logo', 'Brand logo', '', ()=>{ applyLogo(prev); Store.set('theme', current); });
+    uploads[key] = file;
+    removed.delete(key);
+    if(isLogo){
+      if(logoPreview) URL.revokeObjectURL(logoPreview);
+      logoPreview = URL.createObjectURL(file);
+    }
+    applyMedia();
+    showStatus('Save the theme to upload '+file.name+'.');
   }
 
-  async function save(){
-    await Store.set('theme', current);
+  function removeMedia(key){
+    delete uploads[key];
+    removed.add(key);
+    if(key === 'logo' && logoPreview){
+      URL.revokeObjectURL(logoPreview);
+      logoPreview = null;
+    }
+    const input = document.getElementById('tp-'+key.replace('_video','')+'-file');
+    if(input) input.value = '';
+    applyMedia();
+    showStatus('Save the theme to remove this file.');
+  }
+
+  function showStatus(message){
     const note = document.getElementById('tp-saved-note');
-    if(note){
-      note.textContent = '✓ Saved — this theme will load automatically next time';
-      setTimeout(()=>{ if(note) note.textContent = ''; }, 3500);
-    }
-    App.stub('Theme saved as the default look for this platform');
+    if(note) note.textContent = message;
   }
 
-  async function reset(){
-    current = { ...PRESETS.default, brandName:'', logo:null, font:'fraunces', brandDesc:'', introVideo:null, outroVideo:null };
+  function renderTheme(){
     applyColors();
-    applyPreset('default');
-    setBrandName('');
-    applyLogo(null);
-    applyIntro(null);
-    applyOutro(null);
+    setBrandName(current.brandName);
+    setFont(null, current.font);
+    applyMedia();
     const brandInput = document.getElementById('tp-brand-name');
-    if(brandInput) brandInput.value = '';
+    if(brandInput) brandInput.value = current.brandName;
     const descInput = document.getElementById('tp-brand-desc');
-    if(descInput) descInput.value = '';
-    root.style.setProperty('--font-display', "'Fraunces', serif");
-    document.querySelectorAll('#tp-font-row .tp-font-opt').forEach((o,i)=>o.classList.toggle('active', i===0));
-    await Store.set('theme', current);
-    App.stub('Reset to the default Done look');
+    if(descInput) descInput.value = current.brandDesc;
+    const preset = Object.entries(PRESETS).find(([, colors])=>
+      ['primary','accent','background'].every(key=>colors[key].toLowerCase() === current[key].toLowerCase())
+    );
+    document.querySelectorAll('#tp-preset-grid .tp-preset').forEach(el=>el.classList.toggle('active', preset?.[0] === el.dataset.preset));
   }
 
-  async function loadSaved(){
-    const saved = await Store.get('theme');
-    if(!saved) return;
-    current = { ...current, ...saved };
-    applyColors();
-    if(current.brandName){
-      const brandInput = document.getElementById('tp-brand-name');
-      if(brandInput) brandInput.value = current.brandName;
-      setBrandName(current.brandName);
+  function applySaved(theme){
+    current = { ...theme, brandName:theme.brand_name, brandDesc:theme.brand_description };
+    if(logoPreview) URL.revokeObjectURL(logoPreview);
+    logoPreview = null;
+    for(const key of Object.keys(uploads)) delete uploads[key];
+    removed.clear();
+    for(const key of ['logo', 'intro', 'outro']){
+      const input = document.getElementById('tp-'+key+'-file');
+      if(input) input.value = '';
     }
-    if(current.logo) applyLogo(current.logo);
-    if(current.brandDesc){
-      const descInput = document.getElementById('tp-brand-desc');
-      if(descInput) descInput.value = current.brandDesc;
+    renderTheme();
+  }
+
+  async function requestTheme(body){
+    const response = await fetch(endpoint, {
+      method: body ? 'POST' : 'GET',
+      body,
+      headers: body ? {'X-CSRFToken': session.querySelector('[name="csrfmiddlewaretoken"]').value} : {},
+    });
+    const result = await response.json();
+    if(!response.ok) throw new Error(result.error || 'Unable to save Template Settings.');
+    return result.theme;
+  }
+
+  function loadSaved(){
+    if(!endpoint || loaded) return Promise.resolve();
+    if(!loading){
+      loading = requestTheme().then(theme=>{
+        loaded = true;
+        loadError = '';
+        applySaved(theme);
+      }).catch(error=>{
+        loadError = error instanceof SyntaxError ? 'Unable to load the location theme.' : error.message;
+      }).finally(()=>{ loading = null; });
     }
-    if(current.introVideo) applyIntro(current.introVideo);
-    if(current.outroVideo) applyOutro(current.outroVideo);
-    if(current.font && current.font !== 'fraunces'){
-      const el = document.querySelector('#tp-font-row .tp-font-opt[data-font="'+current.font+'"]');
-      if(el) setFont(el, current.font);
+    return loading;
+  }
+
+  async function refreshSettings(){
+    await loadSaved();
+    renderTheme();
+    if(loadError) showStatus(loadError);
+  }
+
+  async function persist(action){
+    if(!endpoint || saving) return;
+    if(!loaded){
+      showStatus(loadError || 'The location theme is still loading. Try again in a moment.');
+      loadSaved();
+      return;
     }
-    const matchedPreset = Object.entries(PRESETS).find(([k,v])=> v.primary===current.primary && v.accent===current.accent && v.background===current.background);
-    if(matchedPreset){
-      document.querySelectorAll('#tp-preset-grid .tp-preset').forEach(el=>{
-        el.classList.toggle('active', el.dataset.preset === matchedPreset[0]);
-      });
+    saving = true;
+    const buttons = document.querySelectorAll('#set-view-template .tp-actions-card button');
+    buttons.forEach(button=>{ button.disabled = true; });
+    showStatus('Saving location theme…');
+    const body = new FormData();
+    body.set('action', action);
+    if(action === 'save'){
+      for(const key of ['primary','accent','background','font']) body.set(key, current[key]);
+      body.set('brand_name', current.brandName);
+      body.set('brand_description', current.brandDesc);
+      for(const key of Object.keys(uploads)) body.set(key, uploads[key]);
+      for(const key of removed) body.set('remove_'+key, '1');
+    }
+    try {
+      applySaved(await requestTheme(body));
+      showStatus(action === 'reset' ? 'Location theme reset to Done defaults.' : 'Theme saved for this location.');
+    } catch(error){
+      showStatus(error instanceof SyntaxError ? 'Unable to save the location theme.' : error.message);
+    } finally {
+      saving = false;
+      buttons.forEach(button=>{ button.disabled = false; });
     }
   }
+
   loadSaved();
 
-  return { setFromHex, setFromPicker, applyPreset, setFont, setBrandName, setBrandDesc, handleLogoUpload, removeLogo, handleIntroUpload, removeIntro, handleOutroUpload, removeOutro, save, reset, refreshSettings: loadSaved };
+  return {
+    setFromHex, setFromPicker, applyPreset, setFont, setBrandName, setBrandDesc, refreshSettings,
+    handleLogoUpload: event=>chooseUpload('logo', event), removeLogo: ()=>removeMedia('logo'),
+    handleIntroUpload: event=>chooseUpload('intro_video', event), removeIntro: ()=>removeMedia('intro_video'),
+    handleOutroUpload: event=>chooseUpload('outro_video', event), removeOutro: ()=>removeMedia('outro_video'),
+    save: ()=>persist('save'), reset: ()=>persist('reset'),
+  };
 })();
 
 /* =====================================================================

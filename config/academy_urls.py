@@ -22,6 +22,7 @@ urlpatterns = [
     path("notes/", done_ui.notes, name="done_ui_notes"),
     path("wiki/", done_ui.wiki, name="done_ui_wiki"),
     path("settings/<slug:panel>/", done_ui.settings_panel, name="done_ui_settings_panel"),
+    path("api/location-theme/", done_ui.location_theme, name="done_ui_location_theme"),
     path("flag-session/", done_ui.flag_session, name="done_ui_flag_session"),
     path("certification/status/", done_ui.certification, name="done_ui_certification"),
     path("menu/", done_ui.menu, name="done_ui_menu"),

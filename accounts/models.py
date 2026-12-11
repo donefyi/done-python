@@ -2,6 +2,24 @@
 from django.db import models
 
 
+class LocationTemplateSettings(models.Model):
+    location_id = models.PositiveBigIntegerField(primary_key=True)
+    brand_name = models.CharField(max_length=150, blank=True)
+    brand_description = models.TextField(blank=True)
+    primary = models.CharField(max_length=7, default="#0A1F3A")
+    accent = models.CharField(max_length=7, default="#C6A15B")
+    background = models.CharField(max_length=7, default="#FAF7F1")
+    font = models.CharField(max_length=10, default="fraunces")
+    logo = models.FileField(blank=True, max_length=255)
+    intro_video = models.FileField(blank=True, max_length=255)
+    outro_video = models.FileField(blank=True, max_length=255)
+    updated_by = models.PositiveBigIntegerField(null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "location_template_settings"
+
+
 class UserLoginLog(models.Model):
 
     STATUS_CHOICES = [

@@ -23,16 +23,15 @@ window.CertSettings = (function(){
     const wrap = document.getElementById('cert-demo-logo');
     if(!wrap) return;
     if(dataUrl){
-      wrap.innerHTML = `<img src="${dataUrl}" alt="Brand logo" style="width:40px; height:40px; object-fit:contain;">`;
+      const image = document.createElement('img');
+      image.src = dataUrl;
+      image.alt = 'Brand logo';
+      image.style.cssText = 'width:40px; height:40px; object-fit:contain;';
+      wrap.replaceChildren(image);
     } else {
       wrap.innerHTML = `<svg width="40" height="46" viewBox="0 0 88 96"><circle cx="44" cy="40" r="34" fill="#15335C" stroke="#E3CFA0" stroke-width="4"/><path d="M30 40l9 9 20-20" stroke="#E3CFA0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M28 66 L20 92 L44 82 L68 92 L60 66 Z" fill="#0A1F3A"/></svg>`;
     }
   }
-  async function loadLogo(){
-    const theme = await Store.get('theme');
-    if(theme && theme.logo) syncLogo(theme.logo);
-  }
-
   /* ---------- Signatories ---------- */
   function renderSignaturePreview(){
     const el = document.getElementById('cert-demo-signatures');
@@ -195,7 +194,6 @@ window.CertSettings = (function(){
     renderTemplates();
   }
 
-  loadLogo();
   loadSignatories();
   loadTemplates();
 
