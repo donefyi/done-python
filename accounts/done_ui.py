@@ -839,6 +839,10 @@ def mission_vision(request):
     if preview and (request.method == "POST" or not academy_settings.can_list_users(request.user)):
         return HttpResponseForbidden("The employee preview is read-only and restricted to managers.")
     template, sections = academy_mvv.load_content(brand["id"], location_id)
+    section_order = {"mission": 0, "vision": 1, "values": 2}
+    sections.sort(key=lambda section: section_order.get(
+        section.get("editor_key") or academy_mvv.section_kind(section["label"]), 3,
+    ))
     if preview:
         return render_academy(request, brands, choices, selection, orientation_page=True,
                               mvv_page=True, track_key="mvv", mvv_sections=sections, mvv_preview=True)
