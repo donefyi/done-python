@@ -1,0 +1,35 @@
+﻿<div class="set-view" id="set-view-visionsettings">
+  <div class="page-crumb">Settings / General Settings</div>
+  <div class="page-title-row">
+    <div><h1>Mission, Vision &amp; Values</h1><p>Manage what employees see on the “Who we are” page in Training.</p></div>
+    <a class="op-btn-primary academy-mvv-preview" href="{% url 'done_ui_mvv' %}?preview=yes">Preview as employee →</a>
+  </div>
+  <form method="post" action="{% url 'done_ui_settings_panel' 'visionsettings' %}" data-mvv-settings>
+    {% csrf_token %}
+    <input type="hidden" name="selection" value="{{ selection }}">
+    <section class="card academy-mvv-settings-card">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">🎯</div><div><h4><label for="mvv-mission">Mission</label></h4><span>Why the company exists</span></div></div>
+      <textarea class="tp-field-input" name="mission" id="mvv-mission" rows="3" maxlength="10000">{{ content.mission }}</textarea>
+    </section>
+    <section class="card academy-mvv-settings-card">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">🔭</div><div><h4><label for="mvv-vision">Vision</label></h4><span>Where the company is headed</span></div></div>
+      <textarea class="tp-field-input" name="vision" id="mvv-vision" rows="3" maxlength="10000">{{ content.vision }}</textarea>
+    </section>
+    <section class="card academy-mvv-settings-card">
+      <div class="academy-mvv-values-head">
+        <div class="tp-section-head"><div class="ic" aria-hidden="true">💎</div><div><h4>Core values</h4><span>Shown as cards on the “Who we are” page</span></div></div>
+        <button class="tp-mini-btn" type="button" data-mvv-add>+ Add value</button>
+      </div>
+      <div data-mvv-values>
+        {% for value in content.values %}
+          {% include "accounts/academy/settings_mvv_value.html" %}
+        {% endfor %}
+      </div>
+      <template data-mvv-template>{% include "accounts/academy/settings_mvv_value.html" with value=None %}</template>
+    </section>
+    <div class="cd-save-bar">
+      <button class="tp-save-btn" type="submit">💾 Save all</button>
+      <span class="tp-saved-note" data-mvv-status role="status"></span>
+    </div>
+  </form>
+</div>

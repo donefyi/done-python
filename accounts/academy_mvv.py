@@ -1,7 +1,7 @@
 """Location-specific Mission, Vision & Values content and learner records."""
 
 import re
-from html import unescape
+from html import escape, unescape
 
 from django.db import transaction
 from django.db.models import Q
@@ -18,24 +18,42 @@ def content_lines(value):
     return [line.strip() for line in unescape(strip_tags(markup)).splitlines() if line.strip()]
 
 
+VALUES_LABELS = {"values", "core values"}
+VALUE_ROW = re.compile(r"<p>\s*<strong>(.*?)</strong>\s*<br\s*/?>\s*(.*?)</p>", re.I | re.S)
+
+
+def value_cards(description):
+    matches = list(VALUE_ROW.finditer(description or ""))
+    if matches and not VALUE_ROW.sub("", description).strip():
+        return [{"title": " ".join(content_lines(row[1])), "description": "\n".join(content_lines(row[2]))}
+                for row in matches]
+    return [{"title": line, "description": ""} for line in content_lines(description)]
+
+
+def local_templates(location_id):
+    return models.Visions.objects.filter(location_id=location_id).order_by("pk")
+
+
 def load_content(brand_id, location_id):
     assignments = models.HandbookAssignments.objects.filter(type="mvv").filter(
         Q(assign_type="location", type_id=location_id) | Q(assign_type="brand", type_id=brand_id),
     )
     templates = models.Visions.objects.all()
     template = (
-        templates.filter(pk__in=assignments.filter(assign_type="location").values("handbook_id")).order_by("pk").first()
+        local_templates(location_id).first()
+        or templates.filter(pk__in=assignments.filter(assign_type="location").values("handbook_id")).order_by("pk").first()
         or templates.filter(pk__in=assignments.filter(assign_type="brand").values("handbook_id")).order_by("pk").first()
-        or templates.filter(location_id=location_id).order_by("pk").first()
     )
     if template:
         sections = []
+        has_content = False
         for entry in models.VisionContent.objects.filter(vision_id=template.pk).order_by("pk"):
+            has_content = True
             lines = content_lines(entry.description)
             if lines:
                 sections.append({"label": entry.title, "text": "\n".join(lines),
-                                 "values": lines if entry.title.strip().casefold() == "values" else []})
-        if sections:
+                                 "values": value_cards(entry.description) if entry.title.strip().casefold() in VALUES_LABELS else []})
+        if has_content:
             return template, sections
     sections = []
     for model, label in ((models.BrandVision, "Vision"), (models.BrandMission, "Mission"), (models.BrandValues, "Values")):
@@ -44,10 +62,81 @@ def load_content(brand_id, location_id):
             if lines:
                 sections.append({
                     "label": entry.title or label,
-                    "values": lines if model is models.BrandValues else [],
+                    "editor_key": label.casefold(),
+                    "values": value_cards(entry.content) if model is models.BrandValues else [],
                     "text": "\n".join(lines),
                 })
     return template, sections
+
+
+def editor_content(sections):
+    return {
+        "mission": "\n\n".join(section["text"] for section in sections
+                              if section.get("editor_key", section["label"].strip().casefold()) == "mission"),
+        "vision": "\n\n".join(section["text"] for section in sections
+                             if section.get("editor_key", section["label"].strip().casefold()) == "vision"),
+        "values": [value for section in sections for value in section["values"]],
+    }
+
+
+@transaction.atomic
+def save_content(brand_id, location_id, data):
+    titles = data.getlist("value_title")
+    descriptions = data.getlist("value_description")
+    if len(titles) != len(descriptions):
+        raise ValueError("Each value must have a title field and a description field.")
+    values = []
+    for title, description in zip(titles, descriptions):
+        title, description = title.strip(), description.strip()
+        if not title and not description:
+            continue
+        if not title or len(title) > 250 or len(description) > 2000:
+            raise ValueError("Enter a title of up to 250 characters and a description of up to 2,000 characters for each value.")
+        values.append({"title": title, "description": description})
+    text = {key: data.get(key, "").strip() for key in ("mission", "vision")}
+    if any(len(value) > 10000 for value in text.values()):
+        raise ValueError("Mission and vision must each be 10,000 characters or fewer.")
+
+    def markup(value):
+        return escape(value).replace("\r\n", "\n").replace("\n", "<br>")
+
+    edits = {
+        "mission": ({"mission"}, "Mission", text["mission"], markup(text["mission"])),
+        "vision": ({"vision"}, "Vision", text["vision"], markup(text["vision"])),
+        "values": (VALUES_LABELS, "Values", values, "".join(
+            f'<p><strong>{markup(value["title"])}</strong><br>{markup(value["description"])}</p>'
+            for value in values
+        )),
+    }
+    if any(len(description.encode("utf-8")) > 65535 for _, _, _, description in edits.values()):
+        raise ValueError("One section exceeds the storage limit. Shorten its text and try again.")
+    models.Locations.objects.select_for_update().only("pk").get(pk=location_id)
+    template, current_sections = load_content(brand_id, location_id)
+    current = editor_content(current_sections)
+    local = local_templates(location_id).select_for_update().first()
+    if local is None:
+        local = models.Visions.objects.create(
+            brand_id=brand_id, location_id=location_id,
+            heading=template.heading if template else "Mission, Vision & Values",
+            image=template.image if template else "", font_color=template.font_color if template else "",
+            background_color=template.background_color if template else "",
+            show_answers_on_fail=template.show_answers_on_fail if template else 0,
+        )
+        if template:
+            models.VisionContent.objects.bulk_create([
+                models.VisionContent(vision_id=local.pk, title=row.title, description=row.description)
+                for row in models.VisionContent.objects.filter(vision_id=template.pk).order_by("pk")
+            ])
+
+    content = models.VisionContent.objects.filter(vision_id=local.pk)
+    rows = list(content.order_by("pk"))
+    for key, (labels, title, value, description) in edits.items():
+        matches = [row.pk for row in rows if row.title.strip().casefold() in labels]
+        if not matches:
+            content.create(vision_id=local.pk, title=title, description=description)
+        elif value != current[key]:
+            content.filter(pk=matches[0]).update(description=description)
+            content.filter(pk__in=matches[1:]).delete()
 
 
 @transaction.atomic

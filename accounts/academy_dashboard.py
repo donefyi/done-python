@@ -86,9 +86,10 @@ def manual_counts(user, brand_id, location_id):
         brand_id=brand_id, location_id=location_id,
     ).order_by("pk").values("id", "status", "users").first()
     if not handbook:
-        return counts
+        return counts, False
 
-    if handbook["status"] == "YES":
+    handbook_menu_visible = handbook["status"] == "YES"
+    if handbook_menu_visible:
         files = list(models.CompanyHandbookFiles.objects.filter(
             handbook_id=handbook["id"], type="handbook",
         ).order_by("pk").values_list("pk", flat=True))
@@ -113,7 +114,7 @@ def manual_counts(user, brand_id, location_id):
         total = files.exclude(pk__in=statuses.values("file_id")).count() + statuses.count()
         completed = statuses.filter(status=1).count()
         counts["franchise"] = (total, completed, progress_percent(completed, total))
-    return counts
+    return counts, handbook_menu_visible
 
 
 def course_cards(labels, counts):
@@ -178,7 +179,8 @@ def load_dashboard(user, brand_id, location_id):
         "progress_detail", flat=True,
     ).first()
     counts = snapshot_counts(read_json(snapshot, dict))
-    counts.update(manual_counts(user, brand_id, location_id))
+    manual_progress, handbook_menu_visible = manual_counts(user, brand_id, location_id)
+    counts.update(manual_progress)
     flags = flagged_courses(user, brand_id, location_id)
     for key in flags:
         if counts.get(key, (0,))[0] <= 0:
@@ -202,6 +204,7 @@ def load_dashboard(user, brand_id, location_id):
     ).count()
     return {
         "courses": courses,
+        "handbook_menu_visible": handbook_menu_visible,
         "total": len(courses),
         "completed": sum(item["count_status"] == "done" for item in courses),
         "overdue": 0,  # The CI Home summary has no overdue status and displays zero.

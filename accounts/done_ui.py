@@ -162,12 +162,8 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
         "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),
         **page,
     }
-    if selected and page.get("orientation_page"):
-        context["handbook_menu_visible"] = (
-            CompanyHandbook.objects.filter(
-                brand_id=selected["brand"]["id"], location_id=selected["location"]["id"],
-            ).order_by("pk").values_list("status", flat=True).first() == "YES"
-        )
+    if dashboard:
+        context["handbook_menu_visible"] = dashboard.get("handbook_menu_visible", False)
     if page.get("feed_page") and request.headers.get("X-Academy-Feed") == "1":
         return render(request, DYNAMIC_FRAGMENTS["views/feed.html"], context)
     if page.get("checklists") and request.headers.get("X-Academy-Checklists") == "1":
@@ -374,6 +370,25 @@ def settings_panel(request, panel):
             return JsonResponse({"error": "Notification preferences could not be loaded or saved."}, status=503)
     if panel == "description":
         return customize_description(request, *choices[selection], selection)
+    if panel == "visionsettings":
+        if not academy_settings.can_list_users(request.user):
+            return HttpResponseForbidden("You do not have permission to manage Mission, Vision & Values.")
+        brand, location = choices[selection]
+        try:
+            if request.method == "POST":
+                if request.POST.get("selection") != selection:
+                    return JsonResponse({"error": "The selected location changed. Reopen Settings and try again."}, status=409)
+                academy_mvv.save_content(brand["id"], location["id"], request.POST)
+                return JsonResponse({"saved": True})
+            _, sections = academy_mvv.load_content(brand["id"], location["id"])
+        except ValueError as error:
+            return JsonResponse({"error": str(error)}, status=422)
+        except DatabaseError:
+            logger.exception("Unable to manage Mission, Vision & Values for location %s", location["id"])
+            return JsonResponse({"error": "Mission, Vision & Values could not be loaded or saved."}, status=503)
+        return render(request, "accounts/academy/settings_mvv.html", {
+            "content": academy_mvv.editor_content(sections), "selection": selection,
+        })
     if panel == "handbooksettings":
         if not academy_settings.can_list_users(request.user):
             return HttpResponseForbidden("You do not have permission to manage the handbook.")
@@ -820,7 +835,13 @@ def mission_vision(request):
     brand, location = choices[selection]
     user_id, location_id = request.user.pk, location["id"]
     landing = reverse("done_ui_mvv")
+    preview = request.GET.get("preview") == "yes"
+    if preview and (request.method == "POST" or not academy_settings.can_list_users(request.user)):
+        return HttpResponseForbidden("The employee preview is read-only and restricted to managers.")
     template, sections = academy_mvv.load_content(brand["id"], location_id)
+    if preview:
+        return render_academy(request, brands, choices, selection, orientation_page=True,
+                              mvv_page=True, track_key="mvv", mvv_sections=sections, mvv_preview=True)
     if request.method == "POST" and request.POST.get("action") == "accept":
         if not sections:
             return HttpResponseForbidden("There is no content to accept at this location.")

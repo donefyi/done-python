@@ -18,7 +18,11 @@
               <section class="mf-values">
                 <h2 class="mf-label">{{ section.label }}</h2>
                 <ul class="value-grid">
-                  {% for value in section.values %}<li class="value-chip">{{ value }}</li>{% endfor %}
+                  {% for value in section.values %}
+                    <li class="value-chip"><strong>{{ value.title }}</strong>
+                      {% if value.description %}<div>{{ value.description|linebreaksbr }}</div>{% endif %}
+                    </li>
+                  {% endfor %}
                 </ul>
               </section>
             {% else %}
@@ -31,7 +35,9 @@
             <p class="mf-section">Mission, Vision &amp; Values content is unavailable at this location.</p>
           {% endfor %}
           <footer class="mf-footer">
-            {% if mvv_sections and not mvv_accepted %}
+            {% if mvv_preview %}
+              <span class="mvv-status">Employee preview</span>
+            {% elif mvv_sections and not mvv_accepted %}
               <form method="post" action="{{ landing_url }}">
                 {% csrf_token %}
                 <button class="home-btn mvv-accept" type="submit" name="action" value="accept">✓ Read &amp; accept</button>

@@ -4968,3 +4968,11 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .handbook-target-options input{ accent-color:var(--gold-600); }
 #view-settings .handbook-target-options .handbook-select-all{ position:sticky; top:0; background:var(--cream-50); border-bottom:1px solid var(--line-200); font-weight:700; }
 #view-settings .handbook-target-group [data-handbook-target-error]{ color:var(--danger-600,#b42318); margin:6px 0 0; }
+#view-settings .academy-mvv-settings-card{ padding:24px; margin-bottom:16px; }
+#view-settings .academy-mvv-settings-card textarea{ resize:vertical; font:inherit; }
+#view-settings .academy-mvv-preview{ background:var(--navy-950); }
+#view-settings .academy-mvv-values-head{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+#view-settings .academy-mvv-value-row input{ flex:3 1 180px; min-width:0; }
+#view-settings .academy-mvv-value-row input[name="value_title"]{ flex:1 1 120px; }
+#view-settings .academy-mvv-value-row{ flex-wrap:wrap; }
+.academy-mvv .value-chip div{ margin-top:6px; }
