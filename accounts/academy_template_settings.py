@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from django import forms
 from django.core.files.storage import default_storage
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from legacydb.models import IntroOutroVideo, Locations
@@ -78,6 +78,19 @@ def theme_payload(theme, videos):
 def load_theme(location_id):
     theme = LocationTemplateSettings.objects.filter(pk=location_id).first()
     return theme_payload(theme or LocationTemplateSettings(location_id=location_id), location_videos(location_id))
+
+
+def initial_palette(location_id):
+    keys = (*COLORS, "font")
+    try:
+        palette = LocationTemplateSettings.objects.filter(pk=location_id).values(*keys).first()
+    except DatabaseError:
+        logger.warning("Could not load the initial palette for location %s", location_id, exc_info=True)
+        return None
+    if palette:
+        return palette
+    defaults = LocationTemplateSettings()
+    return {key: getattr(defaults, key) for key in keys}
 
 
 def delete_assets(names):

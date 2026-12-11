@@ -45,6 +45,7 @@ UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
 logger = logging.getLogger(__name__)
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
+    "layout/initial-theme.html": "accounts/academy/initial_theme.html",
     "layout/initial-view.html": "accounts/academy/initial_view.html",
     "views/wiki.html": "accounts/academy/wiki.html",
     "modals/notes-scrim.html": "accounts/academy/notes_mount.html",
@@ -174,6 +175,8 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
             "home": render_to_string(DYNAMIC_FRAGMENTS["views/home.html"], context, request=request)
             if result.get("passed") else "",
         })
+    if selected:
+        context["initial_palette"] = academy_template_settings.initial_palette(selected["location"]["id"])
     return HttpResponse(render_template("index.html", context, request))
 
 

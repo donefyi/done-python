@@ -6,71 +6,9 @@
    existing CSS custom properties.
    ===================================================================== */
 window.ThemeEngine = (function(){
-  const root = document.documentElement;
+  const palette = window.AcademyPalette;
 
-  function hexToRgb(hex){
-    hex = hex.replace('#','');
-    if(hex.length === 3) hex = hex.split('').map(c=>c+c).join('');
-    const num = parseInt(hex, 16);
-    return { r:(num>>16)&255, g:(num>>8)&255, b:num&255 };
-  }
-  function rgbToHex(r,g,b){
-    return '#' + [r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
-  }
-  function rgbToHsl(r,g,b){
-    r/=255; g/=255; b/=255;
-    const max=Math.max(r,g,b), min=Math.min(r,g,b);
-    let h,s,l=(max+min)/2;
-    if(max===min){ h=s=0; }
-    else{
-      const d = max-min;
-      s = l>0.5 ? d/(2-max-min) : d/(max+min);
-      switch(max){
-        case r: h=(g-b)/d+(g<b?6:0); break;
-        case g: h=(b-r)/d+2; break;
-        case b: h=(r-g)/d+4; break;
-      }
-      h/=6;
-    }
-    return { h:h*360, s:s*100, l:l*100 };
-  }
-  function hslToRgb(h,s,l){
-    h/=360; s/=100; l/=100;
-    if(s===0){ const v=l*255; return {r:v,g:v,b:v}; }
-    const q = l<0.5 ? l*(1+s) : l+s-l*s;
-    const p = 2*l-q;
-    function hue2rgb(t){
-      if(t<0) t+=1; if(t>1) t-=1;
-      if(t<1/6) return p+(q-p)*6*t;
-      if(t<1/2) return q;
-      if(t<2/3) return p+(q-p)*(2/3-t)*6;
-      return p;
-    }
-    return { r:hue2rgb(h+1/3)*255, g:hue2rgb(h)*255, b:hue2rgb(h-1/3)*255 };
-  }
   function isValidHex(hex){ return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex); }
-
-  function lighten(hex, amt){
-    const {r,g,b} = hexToRgb(hex);
-    const hsl = rgbToHsl(r,g,b);
-    hsl.l = Math.min(97, hsl.l + amt);
-    const rgb = hslToRgb(hsl.h, hsl.s, hsl.l);
-    return rgbToHex(rgb.r, rgb.g, rgb.b);
-  }
-  function darken(hex, amt){
-    const {r,g,b} = hexToRgb(hex);
-    const hsl = rgbToHsl(r,g,b);
-    hsl.l = Math.max(3, hsl.l - amt);
-    const rgb = hslToRgb(hsl.h, hsl.s, hsl.l);
-    return rgbToHex(rgb.r, rgb.g, rgb.b);
-  }
-  function desaturate(hex, amt){
-    const {r,g,b} = hexToRgb(hex);
-    const hsl = rgbToHsl(r,g,b);
-    hsl.s = Math.max(0, hsl.s - amt);
-    const rgb = hslToRgb(hsl.h, hsl.s, hsl.l);
-    return rgbToHex(rgb.r, rgb.g, rgb.b);
-  }
 
   const PRESETS = {
     default: { primary:'#0A1F3A', accent:'#C6A15B', background:'#FAF7F1' },
@@ -89,29 +27,14 @@ window.ThemeEngine = (function(){
   const uploads = {};
   const previews = {};
   const removed = new Set();
-  let current = { ...PRESETS.default, brandName:'', brandDesc:'', logo:null, font:'fraunces', intro_video:null, outro_video:null };
+  let current = { ...PRESETS.default, ...palette.initial, brandName:'', brandDesc:'', logo:null, font:palette.initial?.font || 'fraunces', intro_video:null, outro_video:null };
   let loading;
   let loaded = false;
   let saving = false;
   let loadError = '';
 
   function applyColors(){
-    const p = current.primary, a = current.accent, bg = current.background;
-
-    root.style.setProperty('--navy-950', p);
-    root.style.setProperty('--navy-900', lighten(p, 3));
-    root.style.setProperty('--navy-800', lighten(p, 10));
-    root.style.setProperty('--navy-700', lighten(p, 16));
-    root.style.setProperty('--navy-600', lighten(p, 21));
-
-    root.style.setProperty('--gold-600', darken(a, 10));
-    root.style.setProperty('--gold-500', a);
-    root.style.setProperty('--gold-300', lighten(a, 20));
-    root.style.setProperty('--gold-100', lighten(a, 34));
-
-    root.style.setProperty('--cream-50', bg);
-    root.style.setProperty('--cream-100', darken(bg, 3));
-    root.style.setProperty('--line', desaturate(darken(bg, 10), 20));
+    palette.apply(current);
 
     // sync UI controls
     ['primary','accent','background'].forEach(key=>{
@@ -149,8 +72,7 @@ window.ThemeEngine = (function(){
 
   function setFont(el, fontKey){
     current.font = fontKey;
-    const map = { fraunces:"'Fraunces', serif", inter:"'Inter', sans-serif" };
-    root.style.setProperty('--font-display', map[fontKey] || map.fraunces);
+    palette.applyFont(fontKey);
     document.querySelectorAll('#tp-font-row .tp-font-opt').forEach(o=>o.classList.toggle('active', o.dataset.font === fontKey));
   }
 
