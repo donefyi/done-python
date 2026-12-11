@@ -8,6 +8,7 @@ window.Modals = (function(){
     if(name === 'chat'){ App.switchView('hadachat'); return; }
     if(name === 'commend' && window.AcademyCommendations){ AcademyCommendations.open(); return; }
     if(name === 'ideas' && window.AcademyIdeas){ AcademyIdeas.open(); return; }
+    if(name === 'notes' && window.AcademyNotes){ AcademyNotes.open(); return; }
     const id = SCRIM_IDS[name];
     if(id) document.getElementById(id).classList.add('open');
   }

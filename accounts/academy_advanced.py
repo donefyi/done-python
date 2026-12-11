@@ -88,7 +88,7 @@ def load_advanced(user, brand_id, location_id):
 def notes_for(user_id, session, note_type="Advance"):
     return models.MyNotes.objects.filter(
         users_id=user_id, session_id=session["key"], session_type=note_type, program_id=session["program_id"],
-    ).order_by("-pk")
+    ).exclude(status=0).order_by("-pk")
 
 
 @transaction.atomic

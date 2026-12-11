@@ -19,6 +19,7 @@ urlpatterns = [
     path("hadachat/", done_ui.hadachat, name="done_ui_hadachat"),
     path("commendations/", done_ui.commendations, name="done_ui_commendations"),
     path("ideas/", done_ui.ideas, name="done_ui_ideas"),
+    path("notes/", done_ui.notes, name="done_ui_notes"),
     path("flag-session/", done_ui.flag_session, name="done_ui_flag_session"),
     path("certification/status/", done_ui.certification, name="done_ui_certification"),
     path("menu/", done_ui.menu, name="done_ui_menu"),

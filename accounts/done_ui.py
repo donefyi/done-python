@@ -27,7 +27,7 @@ from legacydb.models import (
 
 from .academy_dashboard import REQUIRED, load_dashboard
 from .academy_certification import journey
-from . import academy_checklists, academy_commendations, academy_flags, academy_hadachat, academy_ideas
+from . import academy_checklists, academy_commendations, academy_flags, academy_hadachat, academy_ideas, academy_notes
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
@@ -38,6 +38,7 @@ from .legacy_password import verify_legacy_password
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
+    "modals/notes-scrim.html": "accounts/academy/notes_mount.html",
     "modals/ideas-scrim.html": "accounts/academy/ideas_mount.html",
     "modals/cm-scrim.html": "accounts/academy/commendation_mount.html",
     "views/brand.html": "accounts/academy/brand.html",
@@ -56,7 +57,7 @@ ASSETS = {
     "cert-flag-style.css": "text/css",
     "browser-storage.js": "text/javascript",
 }
-MODAL_SCRIPTS = {"commendations.js": "89-commendations.js", "ideas.js": "90-ideas.js"}
+MODAL_SCRIPTS = {"commendations.js": "89-commendations.js", "ideas.js": "90-ideas.js", "notes.js": "56-notes.js"}
 
 
 def academy_access(view):
@@ -113,6 +114,16 @@ def home(request):
         return redirect(reverse("done_ui") + "#home")
 
     return render_academy(request, brands, choices, current_selection(request, choices))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def notes(request):
+    try:
+        context = academy_notes.load(request)
+    except ValueError as error:
+        return HttpResponse(str(error), status=400, content_type="text/plain")
+    return render(request, "accounts/academy/notes_panel.html", context)
 
 
 def render_academy(request, brands, choices, selection, dashboard=None, **page):

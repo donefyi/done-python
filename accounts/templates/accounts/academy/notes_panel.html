@@ -1,0 +1,103 @@
+<section data-notes-panel>
+  <header class="notes-header">
+    <span class="notes-header-icon" aria-hidden="true">✎</span>
+    <div><h2>My Notes</h2><p>Here's a collection of all your notes</p></div>
+    <button type="button" class="notes-close" data-notes-close aria-label="Close My Notes">×</button>
+  </header>
+  <div class="notes-body">
+    <p data-notes-error role="alert" hidden></p>
+    {% if note %}
+      <a class="nt-back-link" data-notes-link href="?tab={{ tab }}">‹ Back to all notes</a>
+      <div class="nt-detail-head">
+        <div>
+          <h2>{{ note.title }}</h2>
+          <div class="nt-detail-meta">
+            {% if note.category %}<span class="nt-note-tag">{{ note.category }}</span>{% endif %}
+            <time class="nt-note-date" datetime="{{ note.created|date:'c' }}">{{ note.created|date:"Y-m-d · H:i" }}</time>
+            {% if note.sender %}<span class="nt-note-shared-by">Shared by <b>{{ note.sender }}</b></span>{% endif %}
+          </div>
+        </div>
+        {% if tab == 'mine' %}
+          <form method="post">
+            {% csrf_token %}<input type="hidden" name="note" value="{{ note.id }}">
+            <button class="nt-act nt-detail-star" name="action" value="star" aria-label="Star note" aria-pressed="{{ note.starred|yesno:'true,false' }}">{% if note.starred %}★{% else %}☆{% endif %}</button>
+          </form>
+        {% endif %}
+      </div>
+      {% if session_url %}<a class="nt-session-link" href="{{ session_url }}">▶ Jump back to this session</a>{% endif %}
+      {% if mode == 'edit' %}
+        <form method="post" class="nt-share-card">
+          {% csrf_token %}<input type="hidden" name="note" value="{{ note.id }}">
+          <label for="notes-description">Note</label>
+          <textarea id="notes-description" name="description" rows="7" maxlength="10000">{{ note.description }}</textarea>
+          <button class="nt-share-btn" name="action" value="edit">Save note</button>
+          <a class="nt-back-link" data-notes-link href="?note={{ note.id }}">Cancel</a>
+        </form>
+      {% else %}
+        <div class="nt-detail-text">{{ note.description|striptags }}</div>
+        {% if tab == 'mine' %}
+          <div class="nt-share-card" id="notes-sharing">
+            <h5>Share this note</h5>
+            {% if recipients %}
+              <form class="nt-share-row" method="post">
+                {% csrf_token %}<input type="hidden" name="note" value="{{ note.id }}">
+                <select name="recipient" aria-label="Team member" required>
+                  <option value="">Select a team member…</option>
+                  {% for id, name in recipients %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+                </select>
+                <button class="nt-share-btn" name="action" value="share">Share</button>
+              </form>
+            {% else %}<p>No additional team members available.</p>{% endif %}
+            {% if shared_with %}
+              <div class="nt-shared-with-list">{% for name in shared_with %}<span class="nt-shared-chip">{{ name }}</span>{% endfor %}</div>
+            {% endif %}
+          </div>
+          <form method="post" class="nt-detail-actions">
+            {% csrf_token %}<input type="hidden" name="note" value="{{ note.id }}">
+            <a class="nt-da-btn" data-notes-link href="?note={{ note.id }}&amp;mode=edit">✎ Edit note</a>
+            <button class="nt-da-btn danger" name="action" value="delete">Delete</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    {% else %}
+      <nav class="nt-tabs" aria-label="Note collections">
+        <a class="nt-tab{% if tab == 'mine' %} active{% endif %}" data-notes-link href="?tab=mine"{% if tab == 'mine' %} aria-current="page"{% endif %}>My Notes <span class="badge">{{ mine_count }}</span></a>
+        <a class="nt-tab{% if tab == 'shared' %} active{% endif %}" data-notes-link href="?tab=shared"{% if tab == 'shared' %} aria-current="page"{% endif %}>Shared with Me <span class="badge">{{ shared_count }}</span></a>
+      </nav>
+      <div class="nt-toolbar-row">
+        <label class="nt-search-box"><input type="search" data-notes-search aria-label="Search notes" placeholder="Search your notes…"><span class="sb" aria-hidden="true">🔍</span></label>
+      </div>
+      <div class="nt-tag-row" aria-label="Filter notes">
+        <button type="button" class="nt-tag-chip active" data-category="" aria-pressed="true">All</button>
+        {% for category in categories %}<button type="button" class="nt-tag-chip" data-category="{{ category }}" aria-pressed="false">{{ category }}</button>{% endfor %}
+        {% if tab == 'mine' %}<button type="button" class="nt-tag-chip" data-starred aria-pressed="false">⭐ Starred</button>{% endif %}
+      </div>
+      {% for row in rows %}
+        <article class="nt-note-card" data-note-category="{{ row.category }}" data-note-starred="{{ row.starred|yesno:'true,false' }}">
+          <span class="nt-note-ico" aria-hidden="true">✎</span>
+          <div class="nt-note-body">
+            <div class="nt-note-top">
+              <a data-notes-link href="?tab={{ tab }}&amp;note={{ row.id }}">{{ row.title }}</a>
+              {% if row.starred %}<span class="nt-note-star" aria-label="Starred">★</span>{% endif %}
+            </div>
+            <div class="nt-note-snippet">{{ row.preview }}</div>
+            <div class="nt-note-meta">
+              {% if row.category %}<span class="nt-note-tag">{{ row.category }}</span>{% endif %}
+              {% if row.sender %}<span class="nt-note-shared-by">Shared by <b>{{ row.sender }}</b></span>{% endif %}
+              <time class="nt-note-date" datetime="{{ row.created|date:'c' }}">{{ row.created|date:"Y-m-d · H:i" }}</time>
+            </div>
+          </div>
+          {% if tab == 'mine' %}
+            <form method="post" class="nt-note-actions">
+              {% csrf_token %}<input type="hidden" name="note" value="{{ row.id }}">
+              <a class="nt-act" data-notes-link href="?note={{ row.id }}&amp;mode=edit" aria-label="Edit {{ row.title }}" title="Edit">✎</a>
+              <a class="nt-act" data-notes-link href="?note={{ row.id }}#notes-sharing" aria-label="Share {{ row.title }}" title="Share">⇱</a>
+              <button class="nt-act danger" name="action" value="delete" aria-label="Delete {{ row.title }}" title="Delete">🗑︎</button>
+            </form>
+          {% endif %}
+        </article>
+      {% endfor %}
+      <p data-notes-empty {% if rows %}hidden{% endif %} role="status">{% if rows %}No notes match your search.{% elif tab == 'shared' %}No notes have been shared with you yet.{% else %}You have no notes yet.{% endif %}</p>
+    {% endif %}
+  </div>
+</section>

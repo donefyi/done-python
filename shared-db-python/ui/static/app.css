@@ -1474,6 +1474,48 @@ body{
 .nt-da-btn.danger{ color:var(--danger-600); }
 .nt-da-btn.danger:hover{ border-color:var(--danger-600); }
 
+.academy-notes-dialog{ width:min(1100px, calc(100vw - 40px)); max-width:none; max-height:94dvh; margin:auto; padding:0; border:0; border-radius:26px; background:#f8f5ef; color:var(--navy-950); box-shadow:0 24px 72px #07142740; overflow:hidden; }
+.academy-notes-dialog::backdrop{ background:#16243c94; backdrop-filter:blur(3px); }
+.academy-notes-dialog [data-notes-panel]{ display:flex; flex-direction:column; max-height:94dvh; }
+.academy-notes-dialog .notes-header{ display:flex; align-items:center; gap:12px; padding:25px 33px 22px; border-bottom:4px solid transparent; border-image:linear-gradient(90deg,#ad812c,#e8d6ad) 1; background:#0b1f37; color:white; }
+.academy-notes-dialog .notes-header h2{ font-family:var(--font-display,Georgia,serif); margin:0 0 4px; font-size:25px; }
+.academy-notes-dialog .notes-header p{ margin:0; color:#a8b6c9; font-size:14px; }
+.academy-notes-dialog .notes-header-icon,.academy-notes-dialog .notes-close{ display:grid; flex:none; place-items:center; width:40px; height:40px; border:0; }
+.academy-notes-dialog .notes-header-icon{ border-radius:12px; background:#c69e4e; color:#0b1f37; }
+.academy-notes-dialog .notes-close{ margin-left:auto; border-radius:50%; background:#1e324a; color:white; font-size:25px; cursor:pointer; }
+.academy-notes-dialog .notes-body{ min-height:0; overflow:auto; padding:30px 33px 24px; }
+.academy-notes-dialog a{ text-decoration:none; }
+.academy-notes-dialog .nt-tab{ font-size:16px; padding:11px 4px 13px; color:#647187; }
+.academy-notes-dialog .nt-tab.active{ color:#0b1f37; }
+.academy-notes-dialog .nt-tab .badge,.academy-notes-dialog .nt-note-tag,.academy-notes-dialog .nt-note-date{ font-size:13px; }
+.academy-notes-dialog .nt-tabs,.academy-notes-dialog .nt-tag-row{ margin-bottom:20px; }
+.academy-notes-dialog .nt-toolbar-row{ margin-bottom:18px; }
+.academy-notes-dialog .nt-search-box{ padding:9px 10px 9px 20px; min-width:0; }
+.academy-notes-dialog .nt-search-box:focus-within{ outline:2px solid #ad812c; }
+.academy-notes-dialog .nt-search-box input{ min-width:0; font-size:16px; }
+.academy-notes-dialog .nt-search-box .sb{ width:33px; height:33px; font-size:14px; }
+.academy-notes-dialog .nt-tag-chip{ padding:8px 16px; font-size:14px; }
+.academy-notes-dialog .nt-note-card{ gap:16px; padding:18px 20px; margin-bottom:12px; border-radius:18px; cursor:default; }
+.academy-notes-dialog [hidden]{ display:none; }
+.academy-notes-dialog .nt-note-ico{ width:47px; height:47px; border-radius:13px; font-size:20px; }
+.academy-notes-dialog .nt-note-ico,.academy-notes-dialog .nt-note-body{ cursor:pointer; }
+.academy-notes-dialog .nt-note-top a{ color:var(--navy-950); font-size:17px; font-weight:700; overflow-wrap:anywhere; }
+.academy-notes-dialog .nt-note-star{ font-size:18px; }
+.academy-notes-dialog .nt-note-snippet{ font-size:15px; margin-bottom:10px; }
+.academy-notes-dialog .nt-act{ width:35px; height:35px; cursor:pointer; }
+.academy-notes-dialog .nt-detail-text{ white-space:pre-wrap; overflow-wrap:anywhere; }
+.academy-notes-dialog textarea{ display:block; width:100%; padding:10px; margin:8px 0 12px; border:1px solid var(--line); border-radius:8px; font:inherit; resize:vertical; }
+.academy-notes-dialog .nt-share-btn{ cursor:pointer; }
+.academy-notes-dialog [data-notes-error]{ color:#9d2424; }
+@media (max-width:600px){
+  .academy-notes-dialog{ width:calc(100vw - 20px); border-radius:18px; }
+  .academy-notes-dialog .notes-header,.academy-notes-dialog .notes-body{ padding:16px; }
+  .academy-notes-dialog .nt-tab{ font-size:14px; margin-right:5px; }
+  .academy-notes-dialog .nt-note-card{ flex-wrap:wrap; gap:10px; padding:12px; }
+  .academy-notes-dialog .nt-note-actions{ margin-left:auto; }
+  .academy-notes-dialog .nt-note-ico{ width:34px; height:34px; }
+}
+
 /* ----- Franchise Manuals (sixth tab inside Training) ----- */
 :is(#train-franchise, .academy-manuals) .fm-crumb{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-600); font-weight:600; margin-bottom:6px; }
 :is(#train-franchise, .academy-manuals) .fm-subtitle{ color:var(--ink-600); font-size:13.5px; margin:0; }
