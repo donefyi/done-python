@@ -238,7 +238,8 @@ window.Settings = (function(){
       if(action === 'delete' && !window.confirm('Delete this user from the directory and disable their account?')) return;
       if(action === 'deactivate' && !window.confirm('Deactivate this user across the Academy?')) return;
       data.set('action', action);
-      loadPanel('userslist', new URL(event.target.action).search, data, event.target);
+      const endpoint = new URL(event.target.getAttribute('action'), document.baseURI);
+      loadPanel('userslist', endpoint.search, data, event.target);
       return;
     }
     if(!event.target.matches('[data-settings-user-search]')) return;
