@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.cache import cache
 from django.core.files.storage import default_storage
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -226,7 +226,7 @@ GENERAL_SETTINGS_PANELS = {
 
 
 @academy_access
-@require_safe
+@require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
     if panel != "userslist" and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
@@ -239,8 +239,29 @@ def settings_panel(request, panel):
         if not academy_settings.can_list_users(request.user):
             return HttpResponseForbidden("You do not have permission to view the Users List.")
         brand, location = choices[selection]
-        return render(request, "accounts/academy/settings_users.html",
-                      academy_settings.user_list(request.user, brand, location, request.GET))
+        users = academy_settings.scoped_users(request.user, brand, location)
+        notice = ""
+        if request.method == "POST":
+            try:
+                notice = academy_settings.update_user(users, request.user, request.POST)
+            except ValueError as error:
+                return HttpResponse(str(error), status=422, content_type="text/plain")
+        context = academy_settings.user_list(request.user, brand, location, request.GET, users=users)
+        query = urlencode({
+            "status": context["user_status"], "q": context["user_query"], "page": context["user_page"].number,
+        })
+        context.update(return_query=query, notice=notice)
+        if request.method != "POST" and request.GET.get("edit"):
+            user = academy_settings.action_user(users, request.user, request.GET["edit"])
+            context.update(
+                edit_id=request.GET["edit"],
+                edit_form=academy_settings.UserDetailsForm(initial={
+                    key: getattr(user, key) for key in ("first_name", "last_name", "email", "phone")
+                }),
+            )
+        return render(request, "accounts/academy/settings_users.html", context)
+    if request.method == "POST":
+        return HttpResponseNotAllowed(["GET", "HEAD"])
     return HttpResponse(render_template(f"views/settings/{panel}.html", {}, request))
 
 

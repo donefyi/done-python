@@ -1,6 +1,20 @@
 <div class="set-view" id="set-view-userslist">
   <div class="page-crumb">Settings / General Settings</div>
   <div class="page-title-row"><div><h1>Users List</h1><p>{{ location }}</p></div></div>
+  {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+  {% url 'done_ui_settings_panel' 'userslist' as users_url %}
+  {% if edit_form %}
+    <form class="card academy-user-edit" method="post" action="{{ users_url }}?{{ return_query }}" data-settings-user-action>
+      <h2>Edit user</h2>
+      {% csrf_token %}
+      <input type="hidden" name="user" value="{{ edit_id }}">
+      {{ edit_form.as_p }}
+      <div class="academy-user-actions">
+        <button class="stab active" name="action" value="edit">Save changes</button>
+        <a class="stab" data-settings-users-link href="{{ users_url }}?{{ return_query }}">Cancel</a>
+      </div>
+    </form>
+  {% endif %}
   <div class="toolbar">
     <form class="search-box" method="get" action="{% url 'done_ui_settings_panel' 'userslist' %}" data-settings-user-search>
       <input type="hidden" name="status" value="{{ user_status }}">
@@ -17,7 +31,7 @@
   <div class="card" style="padding:20px 22px">
     <div class="rtable-wrap">
       <table class="rtable">
-        <thead><tr><th>Employee</th><th>Email</th><th>Location</th><th>Type</th><th>Department</th><th>Program</th><th>Last Login</th></tr></thead>
+        <thead><tr><th>Employee</th><th>Email</th><th>Location</th><th>Type</th><th>Department</th><th>Program</th><th>Last Login</th><th>Actions</th></tr></thead>
         <tbody>
           {% for user in users %}
             <tr>
@@ -28,9 +42,26 @@
               <td>{{ user.department|default:"—" }}</td>
               <td>{{ user.program|default:"—" }}</td>
               <td>{% if user.last_seen %}<time datetime="{{ user.last_seen|date:'c' }}">{{ user.last_seen|date:"Y/m/d H:i" }}</time>{% else %}—{% endif %}</td>
+              <td>
+                {% if user.action_id %}
+                  <form class="academy-user-actions" method="post" action="{{ users_url }}?{{ return_query }}" data-settings-user-action>
+                    {% csrf_token %}
+                    <input type="hidden" name="user" value="{{ user.action_id }}">
+                    <a class="stab" data-settings-users-link href="{{ users_url }}?{{ return_query }}&amp;edit={{ user.action_id|urlencode }}">Edit</a>
+                    {% if user.can_change_status %}
+                      {% if user.active %}
+                        <button class="stab" name="action" value="deactivate">Deactivate</button>
+                      {% else %}
+                        <button class="stab" name="action" value="activate">Activate</button>
+                      {% endif %}
+                      <button class="stab academy-user-delete" name="action" value="delete">Delete</button>
+                    {% endif %}
+                  </form>
+                {% endif %}
+              </td>
             </tr>
           {% empty %}
-            <tr><td colspan="7">No users match this view.</td></tr>
+            <tr><td colspan="8">No users match this view.</td></tr>
           {% endfor %}
         </tbody>
       </table>

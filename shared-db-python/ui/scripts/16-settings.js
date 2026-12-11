@@ -29,6 +29,7 @@ window.Settings = (function(){
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;
+  let savingUser = false;
 
   function toggleCatCol(){ document.querySelector('#view-settings .cat-col').classList.toggle('collapsed'); }
   function toggleSubCol(){ document.querySelector('#view-settings .sub-col').classList.toggle('collapsed'); }
@@ -158,7 +159,9 @@ window.Settings = (function(){
     if(name === 'productcentral' && window.MenuBuilder) MenuBuilder.renderProductsOverview();
   }
 
-  async function loadPanel(name, query = ''){
+  async function loadPanel(name, query = '', body = null){
+    if(body && savingUser) return;
+    if(body) savingUser = true;
     pending?.abort();
     const request = new AbortController();
     pending = request;
@@ -168,11 +171,11 @@ window.Settings = (function(){
     if(name !== 'userslist' || !current.classList.contains('active')){
       settings.querySelectorAll('.set-view.active').forEach(view=>view.classList.remove('active'));
     }
-    status.textContent = name === 'userslist' ? 'Loading users…' : 'Loading Settings…';
+    status.textContent = body ? 'Saving user…' : name === 'userslist' ? 'Loading users…' : 'Loading Settings…';
     status.hidden = false;
     try {
-      const response = await fetch(url, {signal: request.signal});
-      if(response.status === 403) throw new Error(await response.text());
+      const response = await fetch(url, {method: body ? 'POST' : 'GET', body, signal: request.signal});
+      if(response.status === 403 || response.status === 422) throw new Error(await response.text());
       if(response.redirected) throw new Error('Your Academy session has expired. Refresh the page to sign in again.');
       if(!response.ok) throw new Error('Unable to load Settings (HTTP '+response.status+'). Select the page again to retry.');
       const html = await response.text();
@@ -192,6 +195,7 @@ window.Settings = (function(){
     } catch(error){
       if(pending === request) status.textContent = error.message;
     } finally {
+      if(body) savingUser = false;
       if(pending === request) pending = null;
     }
   }
@@ -203,6 +207,15 @@ window.Settings = (function(){
     loadPanel('userslist', new URL(link.getAttribute('href'), new URL(usersEndpoint, location.href)).search);
   });
   settings.addEventListener('submit', event=>{
+    if(event.target.matches('[data-settings-user-action]')){
+      event.preventDefault();
+      const action = event.submitter?.value;
+      if(!action) return;
+      if(action === 'delete' && !window.confirm('Delete this user from the directory and disable their account?')) return;
+      if(action === 'deactivate' && !window.confirm('Deactivate this user across the Academy?')) return;
+      loadPanel('userslist', new URL(event.target.action).search, new FormData(event.target, event.submitter));
+      return;
+    }
     if(!event.target.matches('[data-settings-user-search]')) return;
     event.preventDefault();
     loadPanel('userslist', new URLSearchParams(new FormData(event.target)).toString());
