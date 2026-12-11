@@ -266,6 +266,6 @@ window.FranchiseSettings = (function(){
   }
   load();
 
-  return { openFolder, startNewFolder, addFile, toggleStatus, guardedRemove, removeFolder, removeFile, setAccessMode, filterAccessTarget, pickPerson, grantAccess, revokeAccess, hasAccess, render };
+  return { openFolder, startNewFolder, addFile, toggleStatus, guardedRemove, removeFolder, removeFile, setAccessMode, filterAccessTarget, pickPerson, grantAccess, revokeAccess, hasAccess, render, refreshSettings: load };
 })();
 

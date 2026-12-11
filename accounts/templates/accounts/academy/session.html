@@ -8,6 +8,7 @@
       data-checklists-url="{% url 'done_ui_checklists' %}" data-hadachat-url="{% url 'done_ui_hadachat' %}"
       data-flag-url="{% url 'done_ui_flag_session' %}"
       data-wiki-url="{% url 'done_ui_wiki' %}"
+      data-settings-users-url="{% url 'done_ui_settings_panel' 'userslist' %}"
       data-start-view="{{ start_view }}" hidden>
   {% csrf_token %}
 </form>

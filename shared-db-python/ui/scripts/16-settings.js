@@ -23,6 +23,13 @@ window.Settings = (function(){
   };
   const ALL_AREAS = ['Training Home','Certification','Mission & Vision','Reports','Evaluation','HR','Logs','Settings','Customize App','Upload Central','Orientations — List'];
 
+  const settings = document.getElementById('view-settings');
+  const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
+  const generalPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings']);
+  const loadedPanels = new Set();
+  const status = settings.querySelector('[data-settings-status]');
+  let pending;
+
   function toggleCatCol(){ document.querySelector('#view-settings .cat-col').classList.toggle('collapsed'); }
   function toggleSubCol(){ document.querySelector('#view-settings .sub-col').classList.toggle('collapsed'); }
 
@@ -130,6 +137,17 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
+    if(usersEndpoint && generalPanels.has(name) && (name === 'userslist' || !loadedPanels.has(name))){
+      loadPanel(name);
+      return;
+    }
+    pending?.abort();
+    pending = null;
+    if(status) status.hidden = true;
+    activatePanel(name);
+  }
+
+  function activatePanel(name){
     document.querySelectorAll('#view-settings .set-view').forEach(v=>v.classList.remove('active'));
     document.getElementById('set-view-'+name).classList.add('active');
     if(window.WikiHelp) WikiHelp.onSettingsSubChange(name);
@@ -139,6 +157,55 @@ window.Settings = (function(){
     if(name === 'menustorage' && window.MenuBuilder) MenuBuilder.renderStorageOverview();
     if(name === 'productcentral' && window.MenuBuilder) MenuBuilder.renderProductsOverview();
   }
+
+  async function loadPanel(name, query = ''){
+    pending?.abort();
+    const request = new AbortController();
+    pending = request;
+    const current = document.getElementById('set-view-'+name);
+    const url = new URL('../'+name+'/', new URL(usersEndpoint, location.href));
+    url.search = query;
+    if(name !== 'userslist' || !current.classList.contains('active')){
+      settings.querySelectorAll('.set-view.active').forEach(view=>view.classList.remove('active'));
+    }
+    status.textContent = name === 'userslist' ? 'Loading users…' : 'Loading Settings…';
+    status.hidden = false;
+    try {
+      const response = await fetch(url, {signal: request.signal});
+      if(response.status === 403) throw new Error(await response.text());
+      if(!response.ok || response.redirected) throw new Error('Unable to load Settings. Select the page again to retry.');
+      const html = await response.text();
+      const panel = new DOMParser().parseFromString(html, 'text/html').getElementById('set-view-'+name);
+      if(!panel) throw new Error('Unable to load Settings. Select the page again to retry.');
+      if(pending !== request) return;
+      current.replaceWith(panel);
+      loadedPanels.add(name);
+      activatePanel(name);
+      if(name === 'usertypes') initMatrix();
+      if(name === 'template') ThemeEngine.refreshSettings();
+      if(name === 'description') HomeLabels.refreshSettings();
+      if(name === 'handbooksettings') HandbookSettings.refreshSettings();
+      if(name === 'visionsettings') VisionSettings.refreshSettings();
+      if(name === 'franchisesettings') FranchiseSettings.refreshSettings();
+      status.hidden = true;
+    } catch(error){
+      if(pending === request) status.textContent = error.message;
+    } finally {
+      if(pending === request) pending = null;
+    }
+  }
+
+  settings.addEventListener('click', event=>{
+    const link = event.target.closest('[data-settings-users-link]');
+    if(!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    loadPanel('userslist', new URL(link.getAttribute('href'), new URL(usersEndpoint, location.href)).search);
+  });
+  settings.addEventListener('submit', event=>{
+    if(!event.target.matches('[data-settings-user-search]')) return;
+    event.preventDefault();
+    loadPanel('userslist', new URLSearchParams(new FormData(event.target)).toString());
+  });
 
   function fillDeptOptions(){
     const sel = document.getElementById('set-dept');
@@ -400,7 +467,7 @@ window.Settings = (function(){
     };
     await Store.append('users', user);
     if(deptId && progId && window.Departments) Departments.assignUserToProgram(deptId, progId, user.name);
-    document.getElementById('usertab-active-body').insertAdjacentHTML('afterbegin', renderUserRow(user));
+    document.getElementById('usertab-active-body')?.insertAdjacentHTML('afterbegin', renderUserRow(user));
     document.getElementById('set-fn').value = '';
     document.getElementById('set-ln').value = '';
     document.getElementById('set-email').value = '';
@@ -411,8 +478,14 @@ window.Settings = (function(){
     const finishNav = ()=>{
       document.getElementById('set-temppass').checked = false;
       toggleTempPassFields('set');
-      selectSub(document.querySelectorAll('#view-settings .sub-item')[0], 'userslist');
-      showUserTab(document.querySelectorAll('#view-settings .stab')[1], 'active');
+      const listItem = document.querySelector('#view-settings .sub-item');
+      if(usersEndpoint){
+        document.querySelectorAll('#view-settings .sub-item').forEach(item=>item.classList.toggle('active', item === listItem));
+        loadPanel('userslist', 'status=active');
+      } else {
+        selectSub(listItem, 'userslist');
+        showUserTab(document.querySelectorAll('#view-settings .stab')[1], 'active');
+      }
     };
     if(tp.password){
       announceCredentialsSent('set', user.email);
@@ -425,8 +498,8 @@ window.Settings = (function(){
 
   async function loadPersistedUsers(){
     const users = await Store.get('users');
-    if(!users || !users.length) return;
     const body = document.getElementById('usertab-active-body');
+    if(!body || !users || !users.length) return;
     users.slice().reverse().forEach(u=> body.insertAdjacentHTML('afterbegin', renderUserRow(u)));
   }
   loadPersistedUsers();
@@ -455,6 +528,10 @@ window.Settings = (function(){
   function openCategory(key){
     const el = document.querySelector('#view-settings .cat-item[data-cat="'+key+'"]');
     if(el) selectCategory(el, key);
+  }
+  function open(){
+    if(settings.classList.contains('active')) openCategory('general');
+    else App.switchView('settings');
   }
   function openReports(){
     App.switchView('settings');
@@ -616,6 +693,6 @@ window.Settings = (function(){
     `).join('') + '</div>';
   }
 
-  return { toggleCatCol, toggleSubCol, selectCategory, selectSub, switchSub, showUserTab, updatePreview, highlightCol, openCategory, openReports, openBuilder, openGeneralSub, submitAddUser, deleteSelectedUsers, openEditUser, saveEditUser, toggleTempPassFields, clearTempPassError, fillDeptOptions, fillProgramOptions, updateBdayPreview, saveBdayCard, cancelBdayEdit, editBdayCard, setCurrentBdayCard, deleteBdayCard, renderBdayCards };
+  return { open, toggleCatCol, toggleSubCol, selectCategory, selectSub, switchSub, showUserTab, updatePreview, highlightCol, openCategory, openReports, openBuilder, openGeneralSub, submitAddUser, deleteSelectedUsers, openEditUser, saveEditUser, toggleTempPassFields, clearTempPassError, fillDeptOptions, fillProgramOptions, updateBdayPreview, saveBdayCard, cancelBdayEdit, editBdayCard, setCurrentBdayCard, deleteBdayCard, renderBdayCards };
 })();
 

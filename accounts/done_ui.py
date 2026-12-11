@@ -32,7 +32,7 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
-from . import academy_wiki
+from . import academy_settings, academy_wiki
 from .legacy_password import verify_legacy_password
 
 
@@ -217,6 +217,31 @@ def wiki(request):
     if request.headers.get("X-Academy-Wiki") == "content":
         return render(request, DYNAMIC_FRAGMENTS["views/wiki.html"], {"wiki_page": context})
     return render_academy(request, brands, choices, selection, wiki_page=context)
+
+
+GENERAL_SETTINGS_PANELS = {
+    "adduser", "usertypes", "template", "notifications", "description", "handbooksettings",
+    "visionsettings", "franchisesettings",
+}
+
+
+@academy_access
+@require_safe
+def settings_panel(request, panel):
+    if panel != "userslist" and panel not in GENERAL_SETTINGS_PANELS:
+        raise Http404
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return HttpResponseForbidden("Choose an Academy location to open Settings.")
+    if panel == "userslist":
+        if not academy_settings.can_list_users(request.user):
+            return HttpResponseForbidden("You do not have permission to view the Users List.")
+        brand, location = choices[selection]
+        return render(request, "accounts/academy/settings_users.html",
+                      academy_settings.user_list(request.user, brand, location, request.GET))
+    return HttpResponse(render_template(f"views/settings/{panel}.html", {}, request))
 
 
 @academy_access

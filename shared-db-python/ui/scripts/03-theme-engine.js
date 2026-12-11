@@ -293,7 +293,7 @@ window.ThemeEngine = (function(){
   }
   loadSaved();
 
-  return { setFromHex, setFromPicker, applyPreset, setFont, setBrandName, setBrandDesc, handleLogoUpload, removeLogo, handleIntroUpload, removeIntro, handleOutroUpload, removeOutro, save, reset };
+  return { setFromHex, setFromPicker, applyPreset, setFont, setBrandName, setBrandDesc, handleLogoUpload, removeLogo, handleIntroUpload, removeIntro, handleOutroUpload, removeOutro, save, reset, refreshSettings: loadSaved };
 })();
 
 /* =====================================================================

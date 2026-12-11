@@ -63,6 +63,9 @@ window.App = (function(){
     }
     const target = document.getElementById('view-'+name);
     if(!target) return;
+    if(name === 'settings' && !target.classList.contains('active') && window.Settings){
+      Settings.openCategory('general');
+    }
     document.querySelectorAll('.app-view').forEach(view=>{
       view.classList.toggle('active', view === target);
       view.hidden = view !== target;

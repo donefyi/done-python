@@ -1,0 +1,48 @@
+<div class="set-view" id="set-view-userslist">
+  <div class="page-crumb">Settings / General Settings</div>
+  <div class="page-title-row"><div><h1>Users List</h1><p>{{ location }}</p></div></div>
+  <div class="toolbar">
+    <form class="search-box" method="get" action="{% url 'done_ui_settings_panel' 'userslist' %}" data-settings-user-search>
+      <input type="hidden" name="status" value="{{ user_status }}">
+      <input type="search" name="q" value="{{ user_query }}" placeholder="Search users…" aria-label="Search users" maxlength="150">
+      <button class="cat-chip" type="submit">Search</button>
+    </form>
+    <button class="new-user-btn" type="button" onclick="Settings.selectSub(document.querySelectorAll('#view-settings .sub-item')[1], 'adduser')">+ New User</button>
+  </div>
+  <nav class="status-tabs" aria-label="User status">
+    {% for tab in user_tabs %}
+      <a class="stab{% if user_status == tab.key %} active{% endif %}" data-settings-users-link href="{% url 'done_ui_settings_panel' 'userslist' %}?status={{ tab.key }}{% if user_query %}&amp;q={{ user_query|urlencode }}{% endif %}"{% if user_status == tab.key %} aria-current="page"{% endif %}>{{ tab.label }} <span class="n">{{ tab.count }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="card" style="padding:20px 22px">
+    <div class="rtable-wrap">
+      <table class="rtable">
+        <thead><tr><th>Employee</th><th>Email</th><th>Location</th><th>Type</th><th>Department</th><th>Program</th><th>Last Login</th></tr></thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td><div class="name-chip"><span class="a" aria-hidden="true">{{ user.initials }}</span>{{ user.name }}</div></td>
+              <td>{{ user.email|default:"—" }}</td>
+              <td>{{ location }}</td>
+              <td>{{ user.role|default:"—" }}</td>
+              <td>{{ user.department|default:"—" }}</td>
+              <td>{{ user.program|default:"—" }}</td>
+              <td>{% if user.last_seen %}<time datetime="{{ user.last_seen|date:'c' }}">{{ user.last_seen|date:"Y/m/d H:i" }}</time>{% else %}—{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">No users match this view.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if users %}
+      <div class="table-foot">
+        <span>Showing {{ user_page.start_index }} to {{ user_page.end_index }} of {{ user_page.paginator.count }} entries</span>
+        <nav aria-label="Users List pages">
+          {% if user_page.has_previous %}<a class="stab" data-settings-users-link href="{% url 'done_ui_settings_panel' 'userslist' %}?status={{ user_status }}&amp;q={{ user_query|urlencode }}&amp;page={{ user_page.previous_page_number }}">Previous</a>{% endif %}
+          {% if user_page.has_next %}<a class="stab" data-settings-users-link href="{% url 'done_ui_settings_panel' 'userslist' %}?status={{ user_status }}&amp;q={{ user_query|urlencode }}&amp;page={{ user_page.next_page_number }}">Next</a>{% endif %}
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+</div>

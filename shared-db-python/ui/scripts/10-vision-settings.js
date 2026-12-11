@@ -63,6 +63,6 @@ window.VisionSettings = (function(){
   }
   load();
 
-  return { setField, addValue, setValueField, removeValue, save };
+  return { setField, addValue, setValueField, removeValue, save, refreshSettings: load };
 })();
 

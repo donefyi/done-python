@@ -165,6 +165,6 @@ window.HandbookSettings = (function(){
   }
   load();
 
-  return { setFile, saveFile, saveAccessCard, stageDocFile, addDoc, removeDoc, applyToFrontend };
+  return { setFile, saveFile, saveAccessCard, stageDocFile, addDoc, removeDoc, applyToFrontend, refreshSettings: load };
 })();
 

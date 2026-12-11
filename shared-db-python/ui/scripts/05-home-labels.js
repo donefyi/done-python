@@ -71,7 +71,7 @@ window.HomeLabels = (function(){
   }
   loadSaved();
 
-  return { setTitle, setSub, save, reset };
+  return { setTitle, setSub, save, reset, refreshSettings: fillForm };
 })();
 
 /* =====================================================================
