@@ -107,8 +107,6 @@ def save_content(brand_id, location_id, data):
         title, description = title.strip(), description.strip()
         if not title and not description:
             continue
-        if not title or len(title) > 250 or len(description) > 2000:
-            raise ValueError("Enter a title of up to 250 characters and a description of up to 2,000 characters for each value.")
         values.append({"title": title, "description": description})
     text = {key: data.get(key, "").strip() for key in ("mission", "vision")}
     if any(len(value) > 10000 for value in text.values()):
