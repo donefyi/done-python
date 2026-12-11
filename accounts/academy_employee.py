@@ -126,6 +126,17 @@ class EmployeeForm(forms.Form):
         if self.fields["department"].queryset.filter(pk=user.dep_id).exists():
             self.initial["department"] = user.dep_id
         self.initial["program"] = current_program(user.pk, self.fields["program"].queryset)
+        if not self.initial.get("department") and self.initial["program"]:
+            programs = self.fields["program"].queryset
+            primary = programs.filter(pk=self.initial["program"]).values_list("dep_id", flat=True).first()
+            departments = self.fields["department"].queryset
+            if departments.filter(pk=primary).exists():
+                self.initial["department"] = primary
+            else:
+                linked = models.LinkedProgram.objects.filter(program_id=self.initial["program"]).values("dep_id")
+                choices = list(departments.filter(pk__in=linked).values_list("pk", flat=True)[:2])
+                if len(choices) == 1:
+                    self.initial["department"] = choices[0]
         key = str(user.pk)
         self.initial["advanced"] = [item.pk for item in self.advanced_programs if key in member_ids(item.users)]
         self.initial["advanced_admin"] = [item.pk for item in self.advanced_programs if key in member_ids(item.ausers)]
@@ -155,10 +166,15 @@ class EmployeeForm(forms.Form):
     def clean(self):
         data = super().clean()
         program, department = data.get("program"), data.get("department")
-        if program and (not department or not available_programs([department.pk]).filter(pk=program.pk).exists()):
+        previous_program = self.initial.get("program")
+        department_id = department.pk if department else None
+        department_changed = department_id != self.initial.get("department")
+        if program and (department_changed or program.pk != previous_program) and (
+            not department or not available_programs([department_id]).filter(pk=program.pk).exists()
+        ):
             self.add_error("program", "Choose a program linked to the selected department.")
-        if self.user and self.initial["program"] and not program:
-            self.add_error("program", "Choose a program to replace the existing assignment.")
+        if self.user and previous_program and department_changed and not program and "program" not in self.errors:
+            self.add_error("program", "Choose a program for the new department.")
         password = data.get("temporary_password")
         if data.get("set_temporary_password") and not password:
             self.add_error("temporary_password", "Enter a temporary password.")

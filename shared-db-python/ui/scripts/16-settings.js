@@ -159,7 +159,7 @@ window.Settings = (function(){
     if(name === 'productcentral' && window.MenuBuilder) MenuBuilder.renderProductsOverview();
   }
 
-  async function loadPanel(name, query = '', body = null){
+  async function loadPanel(name, query = '', body = null, form = null){
     if(body && savingUser) return;
     if(body) savingUser = true;
     pending?.abort();
@@ -173,6 +173,13 @@ window.Settings = (function(){
     }
     status.textContent = body ? 'Saving user…' : name === 'userslist' ? 'Loading users…' : 'Loading Settings…';
     status.hidden = false;
+    const formStatus = form?.querySelector('[data-employee-save-status]');
+    const submit = formStatus && form.querySelector('button[type="submit"]');
+    if(formStatus){
+      formStatus.textContent = status.textContent;
+      formStatus.hidden = false;
+      submit.disabled = true;
+    }
     try {
       const response = await fetch(url, {method: body ? 'POST' : 'GET', body, signal: request.signal});
       const validationPanel = response.status === 422 && response.headers.get('Content-Type')?.includes('text/html');
@@ -193,7 +200,9 @@ window.Settings = (function(){
       const employee = panel.querySelector('[data-academy-employee]');
       if(employee){
         updateEmployeeForm(employee);
-        if(validationPanel || target === 'userslist') panel.querySelector('.errorlist, h1')?.scrollIntoView({block:'nearest'});
+        if(validationPanel || target === 'userslist'){
+          (panel.querySelector('.errorlist') || panel.querySelector('h1'))?.scrollIntoView({block:'nearest'});
+        }
       }
       if(name === 'usertypes') initMatrix();
       if(name === 'template') ThemeEngine.refreshSettings();
@@ -203,8 +212,12 @@ window.Settings = (function(){
       if(name === 'franchisesettings') FranchiseSettings.refreshSettings();
       status.hidden = true;
     } catch(error){
-      if(pending === request) status.textContent = error.message;
+      if(pending === request){
+        status.textContent = error.message;
+        if(formStatus) formStatus.textContent = error.message;
+      }
     } finally {
+      if(submit) submit.disabled = false;
       if(body) savingUser = false;
       if(pending === request) pending = null;
     }
@@ -225,7 +238,7 @@ window.Settings = (function(){
       if(action === 'delete' && !window.confirm('Delete this user from the directory and disable their account?')) return;
       if(action === 'deactivate' && !window.confirm('Deactivate this user across the Academy?')) return;
       data.set('action', action);
-      loadPanel('userslist', new URL(event.target.action).search, data);
+      loadPanel('userslist', new URL(event.target.action).search, data, event.target);
       return;
     }
     if(!event.target.matches('[data-settings-user-search]')) return;

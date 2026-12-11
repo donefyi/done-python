@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from accounts import done_ui, views
+from accounts import admin_onboarding, done_ui, views
 
 
 urlpatterns = [
@@ -31,5 +31,7 @@ urlpatterns = [
     path("assets/<str:name>", done_ui.asset, name="done_ui_asset"),
     path("assets/handbook-pdf/<path:name>", done_ui.handbook_pdf_asset, name="done_ui_handbook_pdf_asset"),
     path("accounts/login/", views.superadmin_login, {"academy_only": True}, name="superadmin_login"),
+    path("accounts/users/<int:user_id>/set-password/<str:token>/",
+         admin_onboarding.administrator_set_password, {"administrator": False}, name="account_user_set_password"),
     path("accounts/logout/", views.superadmin_logout, name="superadmin_logout"),
 ]
