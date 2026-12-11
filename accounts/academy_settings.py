@@ -7,7 +7,8 @@ from django.db.models import Count, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Concat
 
 from legacydb.models import (
-    BrandDepartments, DepartmentPrograms, UserLocations, Users, UsersBrands, UsersProgramsState, UsersTypes,
+    AssignByLocations, BrandDepartments, BrandsData, DepartmentPrograms, LinkedProgram,
+    UserLocations, Users, UsersBrands, UsersProgramsState, UsersTypes,
 )
 
 
@@ -44,16 +45,39 @@ def user_list(actor, brand, location, params):
         results = results.annotate(full_name=Concat("first_name", Value(" "), "last_name")).filter(
             Q(full_name__icontains=query) | Q(email__icontains=query) | Q(username__icontains=query),
         )
-    latest_program = UsersProgramsState.objects.filter(user_id=OuterRef("pk")).order_by("-start_date", "-pk")
+    # Legacy provisioning can leave the department's account field unset.
+    # The owning brand or location still identifies which account it belongs to.
+    account_brands = BrandsData.objects.filter(account_id=actor.account_id).values("pk")
+    location_departments = AssignByLocations.objects.filter(
+        location_id=location["id"], type="departments",
+    ).values("program_id")
+    legacy_department = (Q(account_id=0) | Q(account_id__isnull=True)) & (
+        Q(brand_id__in=account_brands) |
+        ((Q(brand_id=0) | Q(brand_id__isnull=True)) & Q(pk__in=location_departments))
+    )
+    scoped_departments = BrandDepartments.objects.filter(Q(account_id=actor.account_id) | legacy_department)
+    department_ids = scoped_departments.values("pk")
+    program_links = LinkedProgram.objects.filter(dep_id__in=department_ids)
+    scoped_programs = DepartmentPrograms.objects.filter(
+        Q(dep_id__in=department_ids) | Q(pk__in=program_links.values("program_id")),
+    )
+    latest_program = UsersProgramsState.objects.filter(
+        user_id=OuterRef("pk"), program_id__in=scoped_programs.values("pk"),
+    ).order_by("-start_date", "-pk")
     results = results.annotate(program_id=Subquery(latest_program.values("program_id")[:1])).order_by(
         "first_name", "last_name", "pk",
     ).values("first_name", "last_name", "username", "email", "user_type", "dep_id", "program_id", "last_login")
     page = Paginator(results, 25).get_page(params.get("page"))
     rows = list(page)
-    departments = BrandDepartments.objects.filter(account_id=actor.account_id, brand_id=brand["id"]).in_bulk(
-        {row["dep_id"] for row in rows if row["dep_id"]},
-    )
-    programs = DepartmentPrograms.objects.in_bulk({row["program_id"] for row in rows if row["program_id"]})
+    programs = scoped_programs.in_bulk({row["program_id"] for row in rows if row["program_id"]})
+    linked_departments = {}
+    for program_id, dep_id in program_links.filter(program_id__in=programs).values_list("program_id", "dep_id"):
+        linked_departments.setdefault(program_id, set()).add(dep_id)
+    lookup_ids = {row["dep_id"] for row in rows if row["dep_id"]}
+    lookup_ids.update(program.dep_id for program in programs.values() if program.dep_id)
+    for linked_ids in linked_departments.values():
+        lookup_ids.update(linked_ids)
+    departments = scoped_departments.in_bulk(lookup_ids)
     for row in rows:
         name = " ".join(filter(None, (row["first_name"], row["last_name"])))
         row["name"] = name or row["username"] or row["email"] or "Unnamed user"
@@ -61,8 +85,13 @@ def user_list(actor, brand, location, params):
         row["role"] = labels.get(row["user_type"], "")
         department = departments.get(row["dep_id"])
         program = programs.get(row["program_id"])
+        if department is None and program:
+            department = departments.get(program.dep_id)
+            linked_ids = linked_departments.get(program.pk, set())
+            if department is None and len(linked_ids) == 1:
+                department = departments.get(next(iter(linked_ids)))
         row["department"] = department.dep_name if department else ""
-        row["program"] = program.program_name if program and department else ""
+        row["program"] = program.program_name if program else ""
         row["last_seen"] = datetime.fromtimestamp(row["last_login"], tz=timezone.utc) if row["last_login"] else None
     return {
         "users": rows, "location": location["name"], "user_page": page, "user_query": query, "user_status": tab,
