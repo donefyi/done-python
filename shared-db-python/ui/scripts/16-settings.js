@@ -233,6 +233,32 @@ window.Settings = (function(){
     event.preventDefault();
     loadPanel('userslist', new URL(link.getAttribute('href'), new URL(usersEndpoint, location.href)).search);
   });
+  settings.addEventListener('change', async event=>{
+    const input = event.target;
+    if(!input.matches('[data-notification-event]')) return;
+    const panel = input.closest('[data-notifications-url]');
+    const message = input.closest('.academy-notification-row').querySelector('[data-notification-status]');
+    const enabled = input.checked;
+    const data = new FormData();
+    data.set('selection', panel.dataset.notificationsLocation);
+    data.set('event', input.dataset.notificationEvent);
+    data.set('enabled', enabled ? '1' : '0');
+    data.set('csrfmiddlewaretoken', document.querySelector('#done-logout [name="csrfmiddlewaretoken"]').value);
+    input.disabled = true;
+    message.textContent = 'Saving…';
+    try {
+      const response = await fetch(panel.dataset.notificationsUrl, {method:'POST', body:data});
+      const result = await response.json();
+      if(!response.ok || typeof result.enabled !== 'boolean') throw new Error(result.error || 'Could not save. Try again.');
+      input.checked = result.enabled;
+      message.textContent = 'Saved';
+    } catch(error){
+      input.checked = !enabled;
+      message.textContent = error instanceof SyntaxError ? 'Could not save. Try again.' : error.message;
+    } finally {
+      input.disabled = false;
+    }
+  });
   settings.addEventListener('submit', event=>{
     if(event.target.matches('[data-settings-user-action]')){
       event.preventDefault();

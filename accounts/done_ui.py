@@ -36,7 +36,7 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
-from . import academy_employee, academy_permissions, academy_settings, academy_template_settings, academy_wiki
+from . import academy_employee, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
 from .legacy_password import verify_legacy_password
 
@@ -308,6 +308,27 @@ def settings_panel(request, panel):
         })
         context.update(return_query=query, notice=notice, edit_id=edit_id, employee_form=employee_form)
         return render(request, "accounts/academy/settings_users.html", context, status=status)
+    if panel == "notifications":
+        if not academy_settings.can_list_users(request.user):
+            return HttpResponseForbidden("You do not have permission to manage notification preferences.")
+        location = choices[selection][1]
+        try:
+            if request.method == "POST":
+                if request.POST.get("selection") != selection:
+                    return JsonResponse({"error": "The selected location changed. Reload the Academy and try again."}, status=409)
+                enabled = academy_notification_settings.save_preference(
+                    location["id"], request.user.pk, request.POST.get("event"), request.POST.get("enabled"),
+                )
+                return JsonResponse({"enabled": enabled})
+            return render(request, "accounts/academy/settings_notifications.html", {
+                "groups": academy_notification_settings.notification_groups(location["id"]),
+                "selection": selection, "location_name": location["name"],
+            })
+        except ValueError as error:
+            return JsonResponse({"error": str(error)}, status=422)
+        except DatabaseError:
+            logger.exception("Unable to load or save notification preferences for location %s", location["id"])
+            return JsonResponse({"error": "Notification preferences could not be loaded or saved."}, status=503)
     if request.method == "POST":
         return HttpResponseNotAllowed(["GET", "HEAD"])
     if panel == "usertypes":

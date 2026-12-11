@@ -402,6 +402,15 @@ body{
 #view-settings .hb-stat-strip b{ display:block; font-size:20px; font-family:var(--font-display,'Fraunces',serif); color:var(--navy-950); }
 #view-settings .hb-stat-strip span{ font-size:10px; color:var(--ink-400); text-transform:uppercase; letter-spacing:.03em; }
 #view-settings .active-toggle-row span{ font-size:11.5px; font-weight:700; color:var(--navy-950); }
+#view-settings .academy-notification-group{ padding:16px 22px; margin-bottom:14px; }
+#view-settings .academy-notification-group h2{ margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-400); }
+#view-settings .academy-notification-group p{ margin:0; font-size:13px; color:var(--ink-600); }
+#view-settings .academy-notification-row{ justify-content:space-between; gap:18px; padding:12px 0; margin:0; border-bottom:1px solid var(--line); }
+#view-settings .academy-notification-row:last-child{ border-bottom:0; }
+#view-settings .academy-notification-control{ display:flex; align-items:center; gap:8px; }
+#view-settings .academy-notification-control .switch{ flex:none; }
+#view-settings .academy-notification-control small{ font-size:11px; color:var(--ink-600); }
+#view-settings .academy-notification-group button.hist-link{ border:0; background:none; padding:0; cursor:pointer; }
 #view-settings .checkbox-row{ display:flex; align-items:center; gap:8px; margin-top:8px; }
 #view-settings .checkbox-row input{ width:15px; height:15px; accent-color:var(--gold-600); }
 #view-settings .checkbox-row label{ font-size:11.5px; color:var(--ink-600); font-weight:600; }

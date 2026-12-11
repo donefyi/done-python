@@ -2,6 +2,20 @@
 from django.db import models
 
 
+class LocationNotificationSetting(models.Model):
+    location_id = models.PositiveBigIntegerField()
+    event = models.CharField(max_length=48)
+    enabled = models.BooleanField(default=True)
+    updated_by = models.PositiveBigIntegerField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "location_notification_settings"
+        constraints = [
+            models.UniqueConstraint(fields=["location_id", "event"], name="location_notification_event_unique"),
+        ]
+
+
 class LocationTemplateSettings(models.Model):
     location_id = models.PositiveBigIntegerField(primary_key=True)
     brand_name = models.CharField(max_length=150, blank=True)

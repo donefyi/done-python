@@ -1,0 +1,33 @@
+<div class="set-view" id="set-view-notifications"
+     data-notifications-url="{% url 'done_ui_settings_panel' 'notifications' %}"
+     data-notifications-location="{{ selection }}">
+  <div class="page-crumb">Settings / General Settings</div>
+  <div class="page-title-row"><div>
+    <h1>Notifications</h1>
+    <p>Manage notification preferences for {{ location_name }}. Changes save automatically.</p>
+  </div></div>
+
+  {% for title, switches in groups %}
+    <section class="card academy-notification-group">
+      <h2>{{ title }}</h2>
+      {% for event, label, enabled in switches %}
+        <div class="active-toggle-row academy-notification-row">
+          <label for="notification-{{ event }}"><span>{{ label }}</span></label>
+          <div class="academy-notification-control">
+            <small data-notification-status role="status"></small>
+            <label class="switch">
+              <input type="checkbox" id="notification-{{ event }}" data-notification-event="{{ event }}" {% if enabled %}checked{% endif %}>
+              <span class="slider" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+      {% endfor %}
+    </section>
+  {% endfor %}
+
+  <div class="card academy-notification-group">
+    <p>Manager digest scheduling and Contribution Value weighting are configured in
+      <button class="hist-link" type="button" onclick="Settings.openReports(); Reports.open('mgmt')">Reports → Management Performance → Email Digest</button>.
+    </p>
+  </div>
+</div>
