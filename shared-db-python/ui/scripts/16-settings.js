@@ -173,7 +173,8 @@ window.Settings = (function(){
     try {
       const response = await fetch(url, {signal: request.signal});
       if(response.status === 403) throw new Error(await response.text());
-      if(!response.ok || response.redirected) throw new Error('Unable to load Settings. Select the page again to retry.');
+      if(response.redirected) throw new Error('Your Academy session has expired. Refresh the page to sign in again.');
+      if(!response.ok) throw new Error('Unable to load Settings (HTTP '+response.status+'). Select the page again to retry.');
       const html = await response.text();
       const panel = new DOMParser().parseFromString(html, 'text/html').getElementById('set-view-'+name);
       if(!panel) throw new Error('Unable to load Settings. Select the page again to retry.');

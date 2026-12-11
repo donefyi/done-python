@@ -38,7 +38,8 @@ def user_list(actor, brand, location, params):
     filters = {key: condition for key, _, condition in tabs}
     if tab not in filters:
         tab = "admin"
-    counts = users.aggregate(**{key: Count("pk", filter=condition) for key, _, condition in tabs})
+    # An aggregate named "active" shadows Users.active in later filters.
+    counts = users.aggregate(**{f"{key}_count": Count("pk", filter=condition) for key, _, condition in tabs})
     results = users.filter(filters[tab])
     query = params.get("q", "").strip()[:150]
     if query:
@@ -67,5 +68,5 @@ def user_list(actor, brand, location, params):
         row["last_seen"] = datetime.fromtimestamp(row["last_login"], tz=timezone.utc) if row["last_login"] else None
     return {
         "users": rows, "location": location["name"], "user_page": page, "user_query": query, "user_status": tab,
-        "user_tabs": [{"key": key, "label": label, "count": counts[key]} for key, label, _ in tabs],
+        "user_tabs": [{"key": key, "label": label, "count": counts[f"{key}_count"]} for key, label, _ in tabs],
     }
