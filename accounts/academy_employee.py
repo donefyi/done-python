@@ -21,7 +21,10 @@ class EmployeeForm(forms.Form):
     ethnicity = forms.ChoiceField(required=False)
     nationality = forms.ChoiceField(required=False)
     dob = forms.DateField(label="Date of birth", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
-    gender = forms.ChoiceField(required=False, choices=[("", "Select…"), *((value, value) for value in ("Male", "Female", "Other"))])
+    gender = forms.ChoiceField(
+        required=False, widget=forms.RadioSelect,
+        choices=[("", "Not specified"), *((value, value) for value in ("Male", "Female", "Other"))],
+    )
     email = forms.EmailField(max_length=100)
     employee_id = forms.CharField(max_length=250, required=False)
     phone = forms.CharField(max_length=250, required=False, widget=forms.TextInput(attrs={"type": "tel"}))
@@ -38,12 +41,20 @@ class EmployeeForm(forms.Form):
     product_view = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple)
     product_manage = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple)
     product_detail = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple)
+    set_temporary_password = forms.BooleanField(required=False)
     temporary_password = forms.CharField(required=False, strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     confirm_password = forms.CharField(required=False, strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
 
     def __init__(self, actor, brand, location, *, user=None, data=None):
         self.actor, self.brand, self.location, self.user = actor, brand, location, user
         super().__init__(data, auto_id="employee_edit_%s" if user else "employee_add_%s")
+        self.company = models.Accounts.objects.filter(pk=actor.account_id).values_list("company", flat=True).first()
+        for field in self.fields.values():
+            widget = field.widget
+            if isinstance(widget, forms.Select):
+                widget.attrs["class"] = "field-select"
+            elif not isinstance(widget, (forms.RadioSelect, forms.CheckboxInput, forms.CheckboxSelectMultiple)):
+                widget.attrs["class"] = "field-input"
         self.fields["ethnicity"].choices = [("", "Select a group…"), *models.Ethnic.objects.filter(
             brand_id__in=(0, brand["id"]), status=1,
         ).order_by("ethnic_name").values_list("pk", "ethnic_name")]
@@ -82,6 +93,10 @@ class EmployeeForm(forms.Form):
         self.initial.update(active=1, locations=[location["id"]], start_date=timezone.localdate())
         if user:
             self.load_existing(user)
+
+    @property
+    def personal_fields(self):
+        return [self[name] for name in ("first_name", "last_name", "ethnicity", "nationality", "dob", "gender", "email", "employee_id")]
 
     @property
     def advanced_rows(self):
@@ -145,6 +160,8 @@ class EmployeeForm(forms.Form):
         if self.user and self.initial["program"] and not program:
             self.add_error("program", "Choose a program to replace the existing assignment.")
         password = data.get("temporary_password")
+        if data.get("set_temporary_password") and not password:
+            self.add_error("temporary_password", "Enter a temporary password.")
         if password != data.get("confirm_password"):
             self.add_error("confirm_password", "The passwords do not match.")
         if password:

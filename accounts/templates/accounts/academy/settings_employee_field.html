@@ -1,0 +1,4 @@
+<div class="field-group">
+  <label class="field-label"{% if field.id_for_label %} for="{{ field.id_for_label }}"{% endif %}>{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+  {{ field.errors }}{{ field }}
+</div>

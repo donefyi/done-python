@@ -239,7 +239,17 @@ window.Settings = (function(){
     employee.querySelector('[data-employee-name]').textContent = name || 'New user';
     employee.querySelector('[data-employee-initials]').textContent = name.trim().split(/\s+/)
       .slice(0,2).map(part=>part.charAt(0)).join('').toUpperCase() || '?';
-    employee.querySelector('[data-employee-role]').textContent = form.elements.user_type.selectedOptions[0]?.textContent || '';
+    employee.querySelector('[data-employee-role]').textContent = form.elements.user_type.value
+      ? form.elements.user_type.selectedOptions[0].textContent : 'Select a user type';
+    const passwordFields = employee.querySelector('[data-employee-password]');
+    const showPassword = form.elements.set_temporary_password.checked;
+    passwordFields.hidden = !showPassword;
+    for(const input of passwordFields.querySelectorAll('input')) input.disabled = !showPassword;
+    const selectedCount = selector => new Set(
+      Array.from(form.querySelectorAll(selector), input => input.value),
+    ).size;
+    employee.querySelector('[data-employee-advanced-count]').textContent = selectedCount('input[name^="advanced"]:checked');
+    employee.querySelector('[data-employee-product-count]').textContent = selectedCount('input[name^="product_"]:checked');
     const programs = JSON.parse(employee.querySelector('[id^="academy-employee-programs-"]').textContent);
     const department = form.elements.department.value;
     for(const option of form.elements.program.options){
@@ -252,7 +262,7 @@ window.Settings = (function(){
 
   settings.addEventListener('input', event=>{
     const employee = event.target.closest('[data-academy-employee]');
-    if(employee && ['first_name','last_name','department','user_type'].includes(event.target.name)){
+    if(employee && event.target.matches('[name="first_name"], [name="last_name"], [name="department"], [name="user_type"], [name="set_temporary_password"], [name^="advanced"], [name^="product_"]')){
       updateEmployeeForm(employee);
     }
   });

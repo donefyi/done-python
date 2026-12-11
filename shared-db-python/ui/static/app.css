@@ -315,11 +315,10 @@ body{
 #view-settings .academy-user-actions .stab{ padding:6px 9px; }
 #view-settings .academy-user-delete{ color:var(--danger-600); }
 #view-settings .academy-employee-section{ min-width:0; padding:0 0 16px; margin:0 0 18px; border:0; border-bottom:1px solid var(--line); }
-#view-settings .academy-employee-section legend{ margin-bottom:12px; font-weight:700; }
-#view-settings .academy-employee-section .field-group input,#view-settings .academy-employee-section .field-group select{ width:100%; padding:9px; border:1px solid var(--line); border-radius:8px; background:white; font:inherit; }
-#view-settings .academy-employee-section label{ font-size:13px; font-weight:600; }
-#view-settings .academy-employee-section .field-group label{ display:block; margin-bottom:5px; }
 #view-settings .academy-employee-section th{ text-align:left; white-space:normal; }
+#view-settings [data-academy-employee] .radio-row{ flex-wrap:wrap; }
+#view-settings .academy-employee-password{ margin-top:14px; }
+#view-settings .academy-employee-password[hidden]{ display:none; }
 #view-settings [data-academy-employee] .errorlist{ margin:4px 0; color:var(--danger-600); }
 #view-settings [data-academy-employee] .cancel-btn{ text-decoration:none; }
 #view-settings [data-settings-user-search] button{ border:0; background:none; color:var(--navy-950); cursor:pointer; font:inherit; }
