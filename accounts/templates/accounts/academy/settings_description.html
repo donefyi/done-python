@@ -1,0 +1,41 @@
+<div class="set-view" id="set-view-description">
+  <div class="page-crumb">Settings / General Settings</div>
+  <div class="page-title-row">
+    <div><h1>Customize Description</h1><p>Edit the titles and subtitles shown on the Home cards for this location.</p></div>
+    <button type="button" class="op-btn-primary" onclick="App.switchView('home')">View Home →</button>
+  </div>
+  <form action="{% url 'done_ui_settings_panel' 'description' %}" method="post" data-home-labels>
+    {% csrf_token %}
+    <input type="hidden" name="selection" value="{{ selection }}">
+    <div class="cd-grid">
+      {% for row in rows %}
+        <div class="card cd-row">
+          <div class="cd-preview">
+            <span class="c-icon" aria-hidden="true">{{ row.icon }}</span>
+            <div>
+              <div class="cd-preview-title" data-label-preview="{{ row.title }}">{{ row.title_value|default:row.default_title }}</div>
+              {% if row.subtitle %}<div class="cd-preview-sub" data-label-preview="{{ row.subtitle }}">{{ row.subtitle_value|default:row.default_subtitle }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="cd-fields">
+            <div class="tp-field-group">
+              <label class="tp-field-label" for="label-{{ row.title }}">Title</label>
+              <input class="tp-field-input" type="text" id="label-{{ row.title }}" name="{{ row.title }}" value="{{ row.title_value }}" placeholder="{{ row.default_title }}" data-label-input maxlength="250">
+            </div>
+            {% if row.subtitle %}
+              <div class="tp-field-group">
+                <label class="tp-field-label" for="label-{{ row.subtitle }}">Subtitle</label>
+                <input class="tp-field-input" type="text" id="label-{{ row.subtitle }}" name="{{ row.subtitle }}" value="{{ row.subtitle_value }}" placeholder="{{ row.default_subtitle }}" data-label-input maxlength="250">
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="cd-save-bar">
+      <button class="tp-save-btn" name="action" value="save">💾 Save all</button>
+      <button class="tp-reset-btn" name="action" value="reset">↺ Reset to Done defaults</button>
+      <span class="tp-saved-note" data-label-status role="status"></span>
+    </div>
+  </form>
+</div>

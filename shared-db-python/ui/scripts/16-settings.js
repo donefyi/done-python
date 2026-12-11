@@ -205,7 +205,6 @@ window.Settings = (function(){
         }
       }
       if(name === 'template') ThemeEngine.refreshSettings();
-      if(name === 'description') HomeLabels.refreshSettings();
       if(name === 'handbooksettings') HandbookSettings.refreshSettings();
       if(name === 'visionsettings') VisionSettings.refreshSettings();
       if(name === 'franchisesettings') FranchiseSettings.refreshSettings();

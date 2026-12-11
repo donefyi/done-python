@@ -1,79 +1,69 @@
-window.HomeLabels = (function(){
-  const DEFAULTS = {
-    welcome:   { t:'Welcome to Done',                          s:'3 training sessions' },
-    onboarding:{ t:'Onboarding Checklist',                     s:'5 training sessions' },
-    orient:    { t:'Your personalized learning program',       s:'8 training sessions · An amazing experience' },
-    menu:      { t:'Our Menu — the best stuff on earth',       s:'21 sections' },
-    advanced:  { t:'Advanced Programs — keep on learning',     s:'134 training sessions' },
-    vision:    { t:'Who we are — our amazing emerging culture' },
-    handbook:  { t:'Handbook' },
-    franchise: { t:'Franchise Manuals',                        s:'16 files to read and accept' },
-    jobdesc:   { t:'Job description' }
-  };
-  let current = {};
-  Object.keys(DEFAULTS).forEach(k=> current[k] = { ...DEFAULTS[k] });
+(() => {
+  const settings = document.getElementById('view-settings');
 
-  function setTitle(key, val){
-    current[key].t = val;
-    const el = document.getElementById('home-t-'+key);
-    if(el) el.textContent = val.trim() || DEFAULTS[key].t;
-  }
-  function setSub(key, val){
-    if(!('s' in current[key])) return;
-    current[key].s = val;
-    const el = document.getElementById('home-s-'+key);
-    if(el) el.textContent = val.trim() || DEFAULTS[key].s;
+  function updatePreview(input) {
+    const preview = input.closest('.cd-row').querySelector('[data-label-preview="' + input.name + '"]');
+    if (preview) preview.textContent = input.value.trim() || input.placeholder;
   }
 
-  function fillForm(){
-    Object.keys(DEFAULTS).forEach(key=>{
-      const tEl = document.getElementById('hl-t-'+key);
-      if(tEl) tEl.value = current[key].t;
-      if('s' in DEFAULTS[key]){
-        const sEl = document.getElementById('hl-s-'+key);
-        if(sEl) sEl.value = current[key].s;
-      }
+  settings.addEventListener('input', event => {
+    if (event.target.matches('[data-label-input]')) updatePreview(event.target);
+  });
+
+  function updateHome(courses) {
+    const home = document.getElementById('view-home');
+    if (!home) return;
+    home.querySelectorAll('#home-courses-list [data-course-key]').forEach(row => {
+      const course = courses[row.dataset.courseKey];
+      if (!course) return;
+      const title = row.querySelector('[data-editable-course-title]');
+      const subtitle = row.querySelector('.c-sub');
+      if (title) title.textContent = course.title;
+      if (subtitle) subtitle.textContent = course.description;
     });
-  }
-
-  async function save(){
-    await Store.set('homeLabels', current);
-    const note = document.getElementById('hl-saved-note');
-    if(note){
-      note.textContent = '✓ Saved — Home updates instantly for every user';
-      setTimeout(()=>{ if(note) note.textContent = ''; }, 3500);
+    const next = home.querySelector('.hero-cta[data-course-key]');
+    const course = next && courses[next.dataset.courseKey];
+    if (course) {
+      const heading = home.querySelector('[data-home-next-title]');
+      if (heading) heading.textContent = course.title + ' is next';
+      next.textContent = 'Continue ' + course.title + ' →';
     }
-    App.stub('Home section titles saved');
   }
 
-  async function reset(){
-    Object.keys(DEFAULTS).forEach(k=> current[k] = { ...DEFAULTS[k] });
-    Object.keys(DEFAULTS).forEach(key=>{
-      setTitle(key, DEFAULTS[key].t);
-      if('s' in DEFAULTS[key]) setSub(key, DEFAULTS[key].s);
-    });
-    fillForm();
-    await Store.set('homeLabels', current);
-    App.stub('Reset to the default Home section titles');
-  }
+  settings.addEventListener('submit', async event => {
+    const form = event.target;
+    if (!form.matches('[data-home-labels]')) return;
+    event.preventDefault();
+    if (form.getAttribute('aria-busy') === 'true') return;
 
-  async function loadSaved(){
-    const saved = await Store.get('homeLabels');
-    if(!saved) { fillForm(); return; }
-    Object.keys(DEFAULTS).forEach(key=>{
-      if(saved[key]){
-        current[key] = { ...current[key], ...saved[key] };
-        setTitle(key, current[key].t);
-        if('s' in DEFAULTS[key] && current[key].s) setSub(key, current[key].s);
+    const action = event.submitter?.value || 'save';
+    const data = new FormData(form);
+    data.set('action', action);
+    const status = form.querySelector('[data-label-status]');
+    const controls = [...form.querySelectorAll('input[data-label-input], button[type="submit"], button[name="action"]')];
+    form.setAttribute('aria-busy', 'true');
+    controls.forEach(control => { control.disabled = true; });
+    status.textContent = action === 'reset' ? 'Resetting…' : 'Saving…';
+    try {
+      const response = await fetch(form.getAttribute('action'), { method: 'POST', body: data });
+      const result = await response.json();
+      if (!response.ok || !result.fields || !result.courses) {
+        throw new Error(result.error || 'Could not save the descriptions. Try again.');
       }
-    });
-    fillForm();
-  }
-  loadSaved();
-
-  return { setTitle, setSub, save, reset, refreshSettings: fillForm };
+      form.querySelectorAll('[data-label-input]').forEach(input => {
+        input.value = result.fields[input.name] || '';
+        updatePreview(input);
+      });
+      updateHome(result.courses);
+      status.textContent = action === 'reset' ? 'Done defaults restored.' : 'Descriptions saved for this location.';
+    } catch (error) {
+      status.textContent = error instanceof SyntaxError ? 'Could not save the descriptions. Try again.' : error.message;
+    } finally {
+      form.removeAttribute('aria-busy');
+      controls.forEach(control => { control.disabled = false; });
+    }
+  });
 })();
-
 /* =====================================================================
    LOG GATE — Settings / Log is restricted to the Admin user type only.
    Any other role attempting to open Activity Log, Login Log, or

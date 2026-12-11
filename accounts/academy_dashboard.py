@@ -6,9 +6,9 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.db.models.functions import TruncDate
 from django.utils import timezone
-from django.utils.html import strip_tags
-
 from legacydb import models
+
+from .academy_home_labels import EDITABLE, location_labels, plain_text
 
 
 # Order from Programs::all_courses, with incomplete required courses promoted.
@@ -126,17 +126,18 @@ def course_cards(labels, counts):
         total, completed, pct = counts.get(key, (0, 0, Decimal(0)))
         if total <= 0:
             continue
-        label_key = "franchise_manuals" if key == "franchise" else key
         status = "done" if pct >= 100 else "progress" if pct > 0 else "not_started"
         count_status = "done" if completed >= total else "progress" if completed else "not_started"
-        description = labels.get(f"{label_key}_description") or default_description
-        if key == "franchise":
+        title_field, subtitle_field = EDITABLE[key]
+        custom_description = plain_text(labels.get(subtitle_field))
+        description = custom_description or default_description
+        if key == "franchise" and not custom_description:
             pending = max(0, total - completed)
             description = f"{pending} file{'s' if pending != 1 else ''} to read and accept"
         cards.append({
             "key": key,
-            "title": strip_tags(labels.get(f"{label_key}_title") or default_title),
-            "description": strip_tags(description),
+            "title": plain_text(labels.get(title_field)) or default_title,
+            "description": description,
             "icon": icon, "view": view, "tab": tab,
             "percentage": float(pct), "status": status, "count_status": count_status,
             "total": total, "completed": completed,
@@ -182,8 +183,7 @@ def load_dashboard(user, brand_id, location_id):
     for key in flags:
         if counts.get(key, (0,))[0] <= 0:
             counts[key] = (1, 0, Decimal(0))
-    settings = models.TemplateSettings.objects.filter(brand_id=brand_id).order_by("pk").values()
-    labels = settings.filter(location_id=location_id).first() or settings.filter(is_master=1).first() or {}
+    labels = location_labels(brand_id, location_id)
     courses = course_cards(labels, counts)
     for course in courses:
         flag = flags.get(course["key"])

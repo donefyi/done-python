@@ -29,14 +29,14 @@ from legacydb.models import (
     UsersHandbookStatus, UsersMissionQuizState,
 )
 
-from .academy_dashboard import REQUIRED, load_dashboard
+from .academy_dashboard import COURSES, REQUIRED, load_dashboard
 from .academy_certification import journey
 from . import academy_checklists, academy_commendations, academy_flags, academy_hadachat, academy_ideas, academy_notes
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
-from . import academy_employee, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
+from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
 from .legacy_password import verify_legacy_password
 
@@ -234,6 +234,42 @@ GENERAL_SETTINGS_PANELS = {
 }
 
 
+def customize_description(request, brand, location, selection):
+    if not academy_settings.can_list_users(request.user):
+        return HttpResponseForbidden("You do not have permission to change Customize Description.")
+    brand_id, location_id = brand["id"], location["id"]
+    try:
+        if request.method == "POST":
+            if request.POST.get("selection") != selection:
+                return JsonResponse({"error": "The selected location changed. Reload the Academy and try again."}, status=409)
+            action = request.POST.get("action")
+            if action not in {"save", "reset"}:
+                return JsonResponse({"error": "Choose Save or Reset."}, status=422)
+            academy_home_labels.save_labels(brand_id, location_id, request.POST if action == "save" else None)
+        saved = academy_home_labels.location_labels(brand_id, location_id)
+        fields = {key: academy_home_labels.plain_text(saved.get(key)) for key in academy_home_labels.FIELDS}
+        if request.method == "POST":
+            courses = load_dashboard(request.user, brand_id, location_id)["courses"]
+            return JsonResponse({
+                "fields": fields,
+                "courses": {card["key"]: {"title": card["title"], "description": card["description"]} for card in courses},
+            })
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except DatabaseError:
+        logger.exception("Unable to load or save Home labels for location %s", location_id)
+        return JsonResponse({"error": "Customize Description could not be loaded or saved."}, status=503)
+    rows = []
+    for course, (title, subtitle) in academy_home_labels.EDITABLE.items():
+        default_title, default_subtitle, icon, *_ = COURSES[course]
+        rows.append({
+            "icon": icon, "title": title, "subtitle": subtitle,
+            "title_value": fields[title], "subtitle_value": fields.get(subtitle, ""),
+            "default_title": default_title, "default_subtitle": default_subtitle,
+        })
+    return render(request, "accounts/academy/settings_description.html", {"rows": rows, "selection": selection})
+
+
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
@@ -329,6 +365,8 @@ def settings_panel(request, panel):
         except DatabaseError:
             logger.exception("Unable to load or save notification preferences for location %s", location["id"])
             return JsonResponse({"error": "Notification preferences could not be loaded or saved."}, status=503)
+    if panel == "description":
+        return customize_description(request, *choices[selection], selection)
     if request.method == "POST":
         return HttpResponseNotAllowed(["GET", "HEAD"])
     if panel == "usertypes":
