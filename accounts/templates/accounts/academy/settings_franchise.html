@@ -4,7 +4,7 @@
     <div><h1>Franchise Manuals</h1><p>{{ location_name }}</p></div>
     {% if unlocked %}<a class="op-btn-primary" href="{% url 'done_ui_manuals' %}">Open employee viewer →</a>{% endif %}
   </div>
-  <p role="status" data-franchise-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  <p class="franchise-settings-notice" role="status" data-franchise-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
   {% if not unlocked %}
     <form class="card franchise-settings-card franchise-settings-unlock" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
       {% csrf_token %}
@@ -28,7 +28,7 @@
         </label>
         <button class="tp-mini-btn" type="submit"{% if not available %} disabled{% endif %}>Grant access</button>
       </form>
-      <ul class="franchise-settings-access">
+      <ul class="franchise-settings-access" aria-label="Users with access">
         {% for user in granted %}
           <li>
             <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
@@ -36,7 +36,7 @@
               <input type="hidden" name="action" value="revoke">
               <input type="hidden" name="user" value="{{ user.pk }}">
               <span>{{ user.first_name }} {{ user.last_name }}{% if not user.first_name and not user.last_name %}{{ user.email }}{% endif %}</span>
-              <button class="tp-mini-btn" type="submit">Revoke</button>
+              <button class="tp-mini-btn" type="submit" aria-label="Revoke access for {{ user.first_name }} {{ user.last_name }}{% if not user.first_name and not user.last_name %}{{ user.email }}{% endif %}">Revoke</button>
             </form>
           </li>
         {% empty %}
@@ -88,18 +88,18 @@
         {% endif %}
       </div>
       <div class="fs-folder-grid">
-        {% for name, url in children %}<a class="tp-mini-btn" data-franchise-navigation href="{{ url }}">📁 {{ name }}</a>{% empty %}<p>No folders here.</p>{% endfor %}
+        {% for name, url in children %}<a class="franchise-folder-tile" data-franchise-navigation href="{{ url }}"><span class="franchise-file-icon" aria-hidden="true">📁</span><strong>{{ name }}</strong><span aria-hidden="true">›</span></a>{% empty %}<p>No folders here.</p>{% endfor %}
       </div>
       {% if folder %}
-        <div class="rtable-wrap">
+        <div class="rtable-wrap franchise-file-table">
           <table class="rtable">
             <thead><tr><th scope="col">File</th><th scope="col">Read &amp; Accept</th><th scope="col">Actions</th></tr></thead>
             <tbody>
               {% for file in files %}
                 <tr>
-                  <td><a href="{{ file.url }}">{{ file.name }}</a></td>
-                  <td>{{ file.required|yesno:"Required,Optional" }}</td>
-                  <td>
+                  <td><a class="franchise-file-link" href="{{ file.url }}" data-franchise-preview="{{ file.name }}" aria-haspopup="dialog"><span class="franchise-file-icon" aria-hidden="true">{{ file.extension }}</span><span>{{ file.name }}</span></a></td>
+                  <td><span class="set-status-pill {% if file.required %}ok{% endif %}">{{ file.required|yesno:"Required,Optional" }}</span></td>
+                  <td><div class="franchise-file-actions">
                     <details>
                       <summary class="tp-mini-btn">Edit</summary>
                       <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
@@ -117,7 +117,7 @@
                       <input type="hidden" name="file" value="{{ file.token }}">
                       <button class="tp-mini-btn" type="submit">Delete</button>
                     </form>
-                  </td>
+                  </div></td>
                 </tr>
               {% empty %}
                 <tr><td colspan="3">No files in this folder.</td></tr>
@@ -127,5 +127,13 @@
         </div>
       {% endif %}
     </section>
+    <dialog class="franchise-preview" data-franchise-dialog aria-labelledby="franchise-preview-title">
+      <header class="franchise-preview-header">
+        <h2 id="franchise-preview-title" data-preview-title></h2>
+        <a class="tp-mini-btn" data-preview-download>Download</a>
+        <form method="dialog"><button class="tp-mini-btn" type="submit" aria-label="Close preview" autofocus>✕</button></form>
+      </header>
+      <div class="franchise-preview-body" data-preview-body></div>
+    </dialog>
   {% endif %}
 </div>

@@ -52,8 +52,10 @@ def context(brand_id, location_id, users, token):
     if folder:
         for entry in models.Files.objects.filter(folder_id=folder.pk, deleted=0).order_by("original_name", "pk"):
             file_token = encode_id("file", entry.pk, SCOPE)
+            filename = entry.original_name or entry.name
             files.append({
-                "token": file_token, "name": entry.original_name or entry.name,
+                "token": file_token, "name": filename,
+                "extension": PurePosixPath(filename).suffix[1:6].upper() or "FILE",
                 "required": entry.is_read_accept == 1, "url": panel_url(file=file_token),
             })
     return {

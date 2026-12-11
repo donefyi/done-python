@@ -921,14 +921,24 @@ def franchise_settings(request, brand, location, selection):
             if not unlocked:
                 return HttpResponseForbidden("Unlock Franchise Manuals first.")
             file = academy_manuals_settings.stored_file(location["id"], request.GET["file"])
+            filename = file.original_name or file.name
+            preview = request.GET.get("preview") == "1"
+            preview_types = {
+                ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif",
+                ".bmp": "image/bmp", ".avif": "image/avif", ".txt": "text/plain", ".csv": "text/plain",
+            }
+            content_type = preview_types.get(PurePosixPath(filename).suffix.lower()) if preview else "application/octet-stream"
+            if not content_type:
+                return JsonResponse({"error": "Preview is unavailable for this file type."}, status=415)
             try:
                 stream = default_storage.open(academy_manuals.file_key(file.name), "rb")
             except FileNotFoundError as error:
                 raise Http404("Document unavailable.") from error
-            response = FileResponse(stream, as_attachment=True, filename=file.original_name or file.name,
-                                    content_type="application/octet-stream")
+            response = FileResponse(stream, as_attachment=not preview, filename=filename, content_type=content_type)
             response["Cache-Control"] = "private, no-store"
             response["X-Content-Type-Options"] = "nosniff"
+            response["X-Frame-Options"] = "SAMEORIGIN"
             return response
         context = {}
         if unlocked:
