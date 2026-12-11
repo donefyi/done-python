@@ -2,7 +2,7 @@
 <div class="page-crumb">Settings / General Settings</div>
 <div class="page-title-row"><div><h1 tabindex="-1">{% if edit_id %}Edit User{% else %}Add User{% endif %}</h1><p>{% if edit_id %}Update this user’s profile and access.{% else %}Create a new account and set what they can access.{% endif %}</p></div></div>
 <div class="form-layout" data-academy-employee>
-  <form class="card form-card" method="post" action="{{ users_url }}{% if return_query %}?{{ return_query }}{% endif %}" data-settings-user-action novalidate>
+  <form id="{% if edit_id %}academy-edit-employee{% else %}academy-add-employee{% endif %}" class="card form-card" method="post" action="{{ users_url }}{% if return_query %}?{{ return_query }}{% endif %}" data-settings-user-action novalidate>
     {% csrf_token %}
     <input type="hidden" name="action" value="{% if edit_id %}edit{% else %}create{% endif %}">
     {% if edit_id %}<input type="hidden" name="user" value="{{ edit_id }}">{% endif %}
@@ -93,7 +93,7 @@
     </div>
     <div class="form-foot">
       <a class="cancel-btn" data-settings-users-link href="{{ users_url }}{% if return_query %}?{{ return_query }}{% endif %}">Cancel</a>
-      <button class="add-user-btn" type="submit" name="action" value="{% if edit_id %}edit{% else %}create{% endif %}">{% if edit_id %}Save changes{% else %}Add User{% endif %}</button>
+      <button class="add-user-btn" type="submit" form="{% if edit_id %}academy-edit-employee{% else %}academy-add-employee{% endif %}" name="action" value="{% if edit_id %}edit{% else %}create{% endif %}">{% if edit_id %}Save changes{% else %}Add User{% endif %}</button>
     </div>
     <p role="status" data-employee-save-status hidden></p>
   </form>
