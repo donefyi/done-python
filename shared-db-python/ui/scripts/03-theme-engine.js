@@ -87,9 +87,9 @@ window.ThemeEngine = (function(){
   if(endpoint) endpoint.searchParams.set('selection', locationKey);
   const originalMarks = new Map();
   const uploads = {};
+  const previews = {};
   const removed = new Set();
   let current = { ...PRESETS.default, brandName:'', brandDesc:'', logo:null, font:'fraunces', intro_video:null, outro_video:null };
-  let logoPreview;
   let loading;
   let loaded = false;
   let saving = false;
@@ -181,7 +181,7 @@ window.ThemeEngine = (function(){
   }
 
   function applyMedia(){
-    const logo = removed.has('logo') ? null : (logoPreview || current.logo);
+    const logo = removed.has('logo') ? null : (previews.logo || current.logo);
     document.querySelectorAll('[data-brand-mark="icon"]').forEach(el=>{
       if(!originalMarks.has(el)) originalMarks.set(el, [...el.childNodes].map(node=>node.cloneNode(true)));
       showLogo(el, logo, originalMarks.get(el), 'Brand logo');
@@ -194,12 +194,27 @@ window.ThemeEngine = (function(){
     showLogo(document.getElementById('tp-preview-mark'), logo, [document.createTextNode('✓')], '');
     window.CertSettings?.syncLogo(logo);
     for(const key of ['intro', 'outro']){
+      const input = key+'_video';
+      const url = removed.has(input) ? null : (previews[input] || current[input]);
       const status = document.getElementById('tp-'+key+'-placeholder');
-      if(status){
-        const input = key+'_video';
-        status.textContent = !removed.has(input) && (uploads[input] || current[input]) ? '🎬 ✓' : '🎬';
+      if(status) status.textContent = url ? '🎬 ✓' : '🎬';
+      const preview = document.getElementById('tp-'+key+'-preview');
+      if(preview){
+        preview.hidden = !url;
+        if(url && preview.getAttribute('src') !== url){
+          preview.src = url;
+        } else if(!url && preview.hasAttribute('src')){
+          preview.pause();
+          preview.removeAttribute('src');
+          preview.load();
+        }
       }
     }
+  }
+
+  function clearPreview(key){
+    if(previews[key]) URL.revokeObjectURL(previews[key]);
+    delete previews[key];
   }
 
   function chooseUpload(key, evt){
@@ -213,10 +228,8 @@ window.ThemeEngine = (function(){
     }
     uploads[key] = file;
     removed.delete(key);
-    if(isLogo){
-      if(logoPreview) URL.revokeObjectURL(logoPreview);
-      logoPreview = URL.createObjectURL(file);
-    }
+    clearPreview(key);
+    previews[key] = URL.createObjectURL(file);
     applyMedia();
     showStatus('Save the theme to upload '+file.name+'.');
   }
@@ -224,10 +237,7 @@ window.ThemeEngine = (function(){
   function removeMedia(key){
     delete uploads[key];
     removed.add(key);
-    if(key === 'logo' && logoPreview){
-      URL.revokeObjectURL(logoPreview);
-      logoPreview = null;
-    }
+    clearPreview(key);
     const input = document.getElementById('tp-'+key.replace('_video','')+'-file');
     if(input) input.value = '';
     applyMedia();
@@ -256,8 +266,7 @@ window.ThemeEngine = (function(){
 
   function applySaved(theme){
     current = { ...theme, brandName:theme.brand_name, brandDesc:theme.brand_description };
-    if(logoPreview) URL.revokeObjectURL(logoPreview);
-    logoPreview = null;
+    for(const key of Object.keys(previews)) clearPreview(key);
     for(const key of Object.keys(uploads)) delete uploads[key];
     removed.clear();
     for(const key of ['logo', 'intro', 'outro']){
@@ -320,7 +329,7 @@ window.ThemeEngine = (function(){
     }
     try {
       applySaved(await requestTheme(body));
-      showStatus(action === 'reset' ? 'Location theme reset to Done defaults.' : 'Theme saved for this location.');
+      showStatus(action === 'reset' ? 'Location branding reset to Done defaults.' : 'Theme saved for this location.');
     } catch(error){
       showStatus(error instanceof SyntaxError ? 'Unable to save the location theme.' : error.message);
     } finally {

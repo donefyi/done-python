@@ -11,8 +11,6 @@ class LocationTemplateSettings(models.Model):
     background = models.CharField(max_length=7, default="#FAF7F1")
     font = models.CharField(max_length=10, default="fraunces")
     logo = models.FileField(blank=True, max_length=255)
-    intro_video = models.FileField(blank=True, max_length=255)
-    outro_video = models.FileField(blank=True, max_length=255)
     updated_by = models.PositiveBigIntegerField(null=True)
     updated_at = models.DateTimeField(auto_now=True)
 

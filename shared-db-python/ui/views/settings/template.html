@@ -53,6 +53,7 @@
                         <button class="tp-mini-btn" onclick="document.getElementById('tp-intro-file').click()">Upload intro</button>
                         <button class="tp-mini-btn danger" onclick="ThemeEngine.removeIntro()">Remove</button>
                       </div>
+                      <video class="tp-video-preview" id="tp-intro-preview" aria-label="Intro video preview" controls preload="none" playsinline hidden></video>
                     </div>
                   </div>
                   <div class="tp-brand-row" style="margin-top:12px;">
@@ -67,6 +68,7 @@
                         <button class="tp-mini-btn" onclick="document.getElementById('tp-outro-file').click()">Upload outro</button>
                         <button class="tp-mini-btn danger" onclick="ThemeEngine.removeOutro()">Remove</button>
                       </div>
+                      <video class="tp-video-preview" id="tp-outro-preview" aria-label="Outro video preview" controls preload="none" playsinline hidden></video>
                     </div>
                   </div>
                 </div>
@@ -143,7 +145,7 @@
 
                 <div class="card tp-actions-card" style="margin-top:16px;">
                   <button class="tp-save-btn" onclick="ThemeEngine.save()">💾 Save as default theme</button>
-                  <button class="tp-reset-btn" onclick="ThemeEngine.reset()">↺ Reset to Done defaults</button>
+                  <button class="tp-reset-btn" onclick="ThemeEngine.reset()">↺ Reset branding to Done defaults</button>
                   <div class="tp-saved-note" id="tp-saved-note" role="status"></div>
                 </div>
               </div>

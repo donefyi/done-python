@@ -3336,7 +3336,9 @@ body{
 #view-settings .tp-logo-drop:hover{ border-color:var(--gold-500); }
 #view-settings .tp-logo-drop img{ width:100%; height:100%; object-fit:contain; padding:10px; }
 #view-settings .tp-logo-drop .ph{ font-size:22px; color:var(--ink-400); }
-#view-settings .tp-logo-meta{ flex:1; }
+#view-settings .tp-logo-meta{ flex:1; min-width:0; }
+#view-settings .tp-video-preview{ display:block; width:min(100%, 420px); margin-top:12px; border-radius:9px; background:var(--navy-950); }
+#view-settings .tp-video-preview[hidden]{ display:none; }
 #view-settings .tp-logo-meta .lbl{ font-size:11.5px; font-weight:700; color:var(--navy-950); margin-bottom:4px; }
 #view-settings .tp-logo-meta p{ font-size:11.5px; color:var(--ink-400); margin:0 0 10px; line-height:1.5; }
 #view-settings .tp-logo-actions{ display:flex; gap:8px; }
