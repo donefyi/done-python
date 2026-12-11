@@ -1,0 +1,34 @@
+<div class="set-view" id="set-view-usertypes">
+  <div class="page-crumb">Settings / General Settings</div>
+  <div class="page-title-row">
+    <div><h1>User Types &amp; Permissions</h1><p>What each user type can access across the platform.</p></div>
+  </div>
+  <div class="matrix-intro"><p>Select a user type at the top of the table to highlight its permissions.</p></div>
+  <div class="card academy-permissions-card">
+    {% if user_types and permission_groups %}
+      <div class="matrix-wrap">
+        <table class="matrix-table" id="set-matrix-table" aria-label="User type permissions">
+          <thead><tr>
+            <th scope="col" class="url-col">Area</th>
+            {% for user_type in user_types %}
+              <th scope="col"><button type="button" data-permission-column="{{ forloop.counter }}" aria-pressed="false">{{ user_type.type_name }}</button></th>
+            {% endfor %}
+          </tr></thead>
+          {% for label, permissions in permission_groups %}
+            <tbody>
+              <tr class="cat-row-hdr"><td colspan="{{ column_count }}">{{ label }}</td></tr>
+              {% for permission in permissions %}
+                <tr>
+                  <td class="url-cell"{% if permission.description %} title="{{ permission.description }}"{% endif %}>{{ permission.area }}</td>
+                  {% for granted in permission.grants %}
+                    <td><span class="perm-chk {% if granted %}on{% else %}off{% endif %}" role="img" aria-label="{% if granted %}Allowed{% else %}Unavailable{% endif %}">{% if granted %}✓{% endif %}</span></td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          {% endfor %}
+        </table>
+      </div>
+    {% else %}<p>No user type permissions are available.</p>{% endif %}
+  </div>
+</div>

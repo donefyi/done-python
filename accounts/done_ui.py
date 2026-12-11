@@ -34,7 +34,7 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
-from . import academy_employee, academy_settings, academy_wiki
+from . import academy_employee, academy_permissions, academy_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
 from .legacy_password import verify_legacy_password
 
@@ -304,6 +304,10 @@ def settings_panel(request, panel):
         return render(request, "accounts/academy/settings_users.html", context, status=status)
     if request.method == "POST":
         return HttpResponseNotAllowed(["GET", "HEAD"])
+    if panel == "usertypes":
+        if not academy_settings.can_list_users(request.user):
+            return HttpResponseForbidden("You do not have permission to view user types and permissions.")
+        return render(request, "accounts/academy/settings_permissions.html", academy_permissions.permission_matrix())
     return HttpResponse(render_template(f"views/settings/{panel}.html", {}, request))
 
 

@@ -204,7 +204,6 @@ window.Settings = (function(){
           (panel.querySelector('.errorlist') || panel.querySelector('h1'))?.scrollIntoView({block:'nearest'});
         }
       }
-      if(name === 'usertypes') initMatrix();
       if(name === 'template') ThemeEngine.refreshSettings();
       if(name === 'description') HomeLabels.refreshSettings();
       if(name === 'handbooksettings') HandbookSettings.refreshSettings();
@@ -224,6 +223,11 @@ window.Settings = (function(){
   }
 
   settings.addEventListener('click', event=>{
+    const column = event.target.closest('[data-permission-column]');
+    if(column){
+      highlightCol(column, Number(column.dataset.permissionColumn));
+      return;
+    }
     const link = event.target.closest('[data-settings-users-link]');
     if(!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -579,25 +583,22 @@ window.Settings = (function(){
   loadPersistedUsers();
 
   function highlightCol(el, idx){
-    const already = el.classList.contains('col-highlight');
-    document.querySelectorAll('#view-settings .matrix-table th').forEach(th=>th.classList.remove('col-highlight'));
-    document.querySelectorAll('#view-settings .matrix-table td, #view-settings .matrix-table th').forEach(c=>c.classList.remove('col-dim'));
-    if(already) return;
-    el.classList.add('col-highlight');
-    document.querySelectorAll('#set-matrix-body tr').forEach(row=>{
+    const heading = el.closest('th');
+    const table = heading.closest('table');
+    const selected = heading.classList.contains('col-highlight') ? 0 : idx;
+    table.querySelectorAll('thead th').forEach((cell, index)=>{
+      const active = selected !== 0 && index === selected;
+      cell.classList.toggle('col-highlight', active);
+      cell.classList.toggle('col-dim', selected !== 0 && index !== 0 && !active);
+      cell.querySelector('button')?.setAttribute('aria-pressed', String(active));
+    });
+    table.querySelectorAll('tbody tr').forEach(row=>{
       if(row.classList.contains('cat-row-hdr')) return;
-      row.querySelectorAll('td').forEach((td,i)=>{ if(i !== 0 && i !== idx) td.classList.add('col-dim'); });
-    });
-    document.querySelectorAll('#view-settings .matrix-table thead th').forEach((th,i)=>{ if(i !== 0 && i !== idx) th.classList.add('col-dim'); });
-  }
-
-  function initMatrix(){
-    document.querySelectorAll('#set-matrix-body tr:not(.cat-row-hdr) td:not(.url-cell)').forEach(td=>{
-      const v = td.textContent.trim();
-      td.innerHTML = v === '1' ? '<span class="perm-chk on">✓</span>' : '<span class="perm-chk off"></span>';
+      Array.from(row.cells).forEach((cell, index)=>{
+        cell.classList.toggle('col-dim', selected !== 0 && index !== 0 && index !== selected);
+      });
     });
   }
-  initMatrix();
 
   function openCategory(key){
     const el = document.querySelector('#view-settings .cat-item[data-cat="'+key+'"]');
