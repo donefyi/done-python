@@ -50,7 +50,7 @@
             <div class="search-hero-content">
               <h2>Search the wiki</h2>
               <form class="wiki-search-box" method="get" action="{% url 'done_ui_wiki' %}">
-                {% if wiki_page.category_id %}<input type="hidden" name="category" value="{{ wiki_page.category_id }}">{% endif %}
+                <input type="hidden" name="category" value="{{ wiki_page.category_id|default_if_none:'' }}"{% if not wiki_page.category_id %} disabled{% endif %}>
                 <input type="search" name="q" value="{{ wiki_page.query }}" maxlength="200" placeholder="Search articles and updates…" aria-label="Search articles and updates">
                 <button class="sbtn" aria-label="Search">🔍</button>
               </form>
@@ -58,7 +58,7 @@
           </div>
           {% if wiki_page.categories %}
             <h2 class="cat-title">Categories</h2>
-            <nav class="cat-row" aria-label="Wiki categories">
+            <nav class="cat-row" aria-label="Wiki categories" data-wiki-categories>
               <a class="cat-chip" href="{% url 'done_ui_wiki' %}{% if wiki_page.query %}?q={{ wiki_page.query|urlencode }}{% endif %}"{% if not wiki_page.category_id %} aria-current="page"{% endif %}>All</a>
               {% for category in wiki_page.categories %}
                 <a class="cat-chip" href="?category={{ category.id }}{% if wiki_page.query %}&amp;q={{ wiki_page.query|urlencode }}{% endif %}"{% if wiki_page.category_id == category.id %} aria-current="page"{% endif %}>{{ category.title }}</a>
@@ -67,29 +67,8 @@
           {% endif %}
           <div class="integrate-layout">
             <section>
-              <h2 class="cat-title">{% if wiki_page.query %}Search results{% elif wiki_page.category_id %}Articles{% else %}Popular articles{% endif %}</h2>
-              <div class="article-grid">
-                {% for article in wiki_page.articles %}
-                  <a class="card article-card" href="{{ article.url }}">
-                    {% if article.category %}<div class="article-top"><span class="article-cat">{{ article.category }}</span></div>{% endif %}
-                    <h4>{{ article.title }}</h4>
-                    {% if article.preview %}<p>{{ article.preview|truncatechars:160 }}</p>{% endif %}
-                    {% if article.has_video or article.date %}
-                      <div class="article-meta">
-                        {% if article.has_video %}<span class="video-tag">▶ Video</span>{% endif %}
-                        {% if article.date %}<time datetime="{{ article.date|date:'c' }}">{{ article.date|date:"j M Y" }}</time>{% endif %}
-                      </div>
-                    {% endif %}
-                  </a>
-                {% empty %}<p>{% if wiki_page.query %}No articles match your search.{% else %}No articles are available here yet.{% endif %}</p>{% endfor %}
-              </div>
-              {% if wiki_page.page.has_other_pages %}
-                <nav class="cat-row academy-wiki-pagination" aria-label="Wiki pages">
-                  {% if wiki_page.page.has_previous %}<a class="cat-chip" href="?{% if wiki_page.page_query %}{{ wiki_page.page_query }}&amp;{% endif %}page={{ wiki_page.page.previous_page_number }}">Previous</a>{% endif %}
-                  <span>Page {{ wiki_page.page.number }} of {{ wiki_page.page.paginator.num_pages }}</span>
-                  {% if wiki_page.page.has_next %}<a class="cat-chip" href="?{% if wiki_page.page_query %}{{ wiki_page.page_query }}&amp;{% endif %}page={{ wiki_page.page.next_page_number }}">Next</a>{% endif %}
-                </nav>
-              {% endif %}
+              <p data-wiki-status role="status" hidden></p>
+              {% include "accounts/academy/wiki_results.html" %}
               <section class="academy-wiki-guides" data-wiki-guides hidden>
                 <h2 class="cat-title">Academy walkthroughs</h2>
                 <div class="cat-row" data-wiki-guide-list></div>

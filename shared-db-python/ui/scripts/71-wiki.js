@@ -197,6 +197,76 @@ window.Wiki = (function(){
     document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
   }
 
+  const categories = document.querySelector('[data-wiki-categories]');
+  if(categories){
+    let results = document.querySelector('[data-wiki-results]');
+    const status = document.querySelector('[data-wiki-status]');
+    const searchCategory = document.querySelector('.wiki-search-box input[name="category"]');
+    let displayed = location.pathname + location.search;
+    let pending;
+
+    async function loadCategory(url, pushHistory){
+      pending?.abort();
+      const request = new AbortController();
+      pending = request;
+      results.setAttribute('aria-busy', 'true');
+      status.textContent = 'Loading articles…';
+      status.hidden = false;
+      try {
+        const response = await fetch(url, {
+          headers: { 'X-Academy-Wiki': '1' }, signal: request.signal,
+        });
+        if(!response.ok || response.redirected) throw new Error('Wiki request failed');
+        const html = await response.text();
+        const next = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-wiki-results]');
+        if(!next) throw new Error('Wiki results missing');
+        if(pending !== request) return;
+
+        const path = url.pathname + url.search;
+        if(pushHistory && path !== location.pathname + location.search) history.pushState(null, '', path);
+        results.replaceWith(next);
+        results = next;
+        displayed = path;
+        const selected = next.dataset.category;
+        categories.querySelectorAll('a').forEach(link => {
+          const category = new URL(link.href).searchParams.get('category') || '';
+          if(category === selected) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        });
+        searchCategory.value = selected;
+        searchCategory.disabled = !selected;
+        status.hidden = true;
+      } catch(error){
+        if(pending !== request) return;
+        if(!pushHistory){
+          location.reload();
+          return;
+        }
+        status.textContent = 'Could not load articles. Select the category again to retry.';
+      } finally {
+        if(pending === request){
+          results.removeAttribute('aria-busy');
+          pending = null;
+        }
+      }
+    }
+
+    categories.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if(!link || event.defaultPrevented || event.button !== 0
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      loadCategory(new URL(link.href), true);
+    });
+
+    window.addEventListener('popstate', () => {
+      if(!categories.closest('#view-wiki.active') || !categories.closest('#wiki-view-home.active')) return;
+      if(displayed !== location.pathname + location.search || pending){
+        loadCategory(new URL(location.href), false);
+      }
+    });
+  }
+
   const guides = document.querySelector('[data-wiki-guides]');
   if(guides){
     const endpoint = document.getElementById('done-logout').dataset.wikiUrl;
