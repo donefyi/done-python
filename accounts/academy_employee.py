@@ -302,7 +302,7 @@ def save_employee(form):
     save_advanced(form, user)
     save_products(form, user)
     previous_program_id = form.initial.get("program")
-    if program and (created or program.pk != previous_program_id):
+    if created or (program and program.pk != previous_program_id):
         assign_employee_progress(
             user, program, previous_program_id, form.actor.pk,
             form.location["id"], data["locations"][0], timezone.now(), created=created,

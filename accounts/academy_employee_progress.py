@@ -92,7 +92,8 @@ def credit_location_transfer(user_id, track, course_id, session_ids, now):
 
 
 def assign_employee_progress(user, program, previous_program_id, actor_id, source_location_id, location_id, now, *, created):
-    bootcamp_id = program.bootcamp_id or None
+    program_id = program.pk if program else None
+    bootcamp_id = (program.bootcamp_id or None) if program else None
     if not created:
         if previous_program_id:
             previous = models.UsersProgramsState.objects.filter(user_id=user.pk, program_id=previous_program_id)
@@ -114,10 +115,11 @@ def assign_employee_progress(user, program, previous_program_id, actor_id, sourc
                 links = models.BootcampLinkedSessions.objects.filter(bootcamp_id=bootcamp_id).values("sess_id")
                 orientation = models.BootcampSessions.objects.filter(pk__in=links, deleted=0).values_list("pk", flat=True)
                 credit_location_transfer(user.pk, "orientation", bootcamp_id, orientation, now)
-        refresh_progress(user.pk, "orientation", bootcamp_id, program.pk, now)
-        refresh_progress(user.pk, "program", bootcamp_id, program.pk, now)
+    refresh_progress(user.pk, "orientation", bootcamp_id, program_id, now)
+    refresh_progress(user.pk, "program", bootcamp_id, program_id, now)
 
-    models.UsersProgressCron.objects.create(
-        user_id=user.pk, program_id=program.pk, bootcamp_id=bootcamp_id, location_id=location_id,
-        type="ALL", status=0, created_at=now,
-    )
+    if program:
+        models.UsersProgressCron.objects.create(
+            user_id=user.pk, program_id=program_id, bootcamp_id=bootcamp_id, location_id=location_id,
+            type="ALL", status=0, created_at=now,
+        )
