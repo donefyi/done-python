@@ -12,7 +12,9 @@ from django.utils import timezone
 from legacydb import models
 
 from .add_user import available_departments, available_programs, create_user
-from .academy_employee_progress import assign_employee_progress
+from .academy_employee_progress import assign_employee_progress, employee_program, queue_employee_progress, refresh_employee_progress
+from .academy_quiz import refresh_onboarding_progress
+from .academy_session_transfer import carry_location_sessions, training_sessions
 
 
 class EmployeeForm(forms.Form):
@@ -257,6 +259,10 @@ def save_employee(form):
     department_id = department.pk if department else None
     start = timezone.make_aware(datetime.combine(data["start_date"], time.min)) if data["start_date"] else None
     created = user is None
+    previous_program_id = form.initial.get("program")
+    source = None
+    destination_locations = set()
+    selected = set(data["locations"])
     if created:
         user = create_user({
             **data, "department": department_id, "program": program.pk if program else None,
@@ -287,8 +293,12 @@ def save_employee(form):
             ])
             changes["user_type"] = data["user_type"]
         locations = models.UserLocations.objects.filter(user_id=user.pk, location_id__in=form.location_ids)
-        selected = set(data["locations"])
         existing_locations = set(locations.values_list("location_id", flat=True))
+        removed_locations = existing_locations - selected
+        destination_locations = (selected - existing_locations) or selected
+        if removed_locations and destination_locations:
+            prior_program = employee_program(user.pk, previous_program_id)
+            source = training_sessions(user.pk, form.brand["id"], removed_locations, prior_program)
         locations.exclude(location_id__in=selected).delete()
         models.UserLocations.objects.bulk_create([
             models.UserLocations(user_id=user.pk, location_id=pk) for pk in selected - existing_locations
@@ -301,10 +311,26 @@ def save_employee(form):
         setattr(user, key, value)
     save_advanced(form, user)
     save_products(form, user)
-    previous_program_id = form.initial.get("program")
+    now = timezone.now()
+    destination_program = program
+    location_id = data["locations"][0]
+    carried = set()
+    if source is not None:
+        destination_program = program or prior_program
+        destination = training_sessions(user.pk, form.brand["id"], destination_locations, destination_program)
+        carried = carry_location_sessions(user.pk, source, destination)
+        location_id = next(pk for pk in data["locations"] if pk in destination_locations)
     if created or (program and program.pk != previous_program_id):
         assign_employee_progress(
-            user, program, previous_program_id, form.actor.pk,
-            form.location["id"], data["locations"][0], timezone.now(), created=created,
+            user, program, previous_program_id, form.actor.pk, location_id, now,
+            created=created, location_move=source is not None,
         )
+    else:
+        refresh_employee_progress(user.pk, destination_program, now)
+        if source is not None and destination_program:
+            queue_employee_progress(user.pk, destination_program, location_id, now)
+        elif "advance" in carried:
+            queue_employee_progress(user.pk, None, location_id, now, kind="ADVANCED")
+    if "onboarding" in carried and destination_program:
+        refresh_onboarding_progress(user.pk, destination_program.pk, form.brand["id"], now)
     return user

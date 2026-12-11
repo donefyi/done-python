@@ -4,7 +4,7 @@ from django.db import connection
 
 from legacydb import models
 
-from .academy_quiz import EXAMS, TRACKS, new_session_state, refresh_progress
+from .academy_quiz import refresh_progress
 from .create_views import _register_training
 
 
@@ -59,67 +59,46 @@ def archive_program(user_id, program_id, actor_id):
             cursor.execute(f"DELETE FROM {table} WHERE user_id = %s AND program_id = %s", [user_id, program_id])
 
 
-def credit_location_transfer(user_id, track, course_id, session_ids, now):
-    _, _, state_model, field, _ = TRACKS[track]
-    session_ids = list(session_ids)
-    scope = {"user_id": user_id, field: course_id}
-    states = state_model.objects.filter(**scope)
-    existing = set(states.values_list("session_id", flat=True))
-    timestamp = int(now.timestamp())
-    credit = {"start_date": timestamp, "end_date": timestamp, "success": 1, "attempts": 1, "score": 100, "reviewd": 2}
-    states.update(**credit)
-    new_states = []
-    for session_id in set(session_ids) - existing:
-        state = new_session_state(track, user_id, {"key": session_id, "program_id": course_id}, now)
-        for key, value in {**credit, "pending": 0, "flagtime": 0}.items():
-            setattr(state, key, value)
-        new_states.append(state)
-    state_model.objects.bulk_create(new_states)
-    for key, exam in EXAMS[track].items():
-        exams = exam.objects.filter(**scope)
-        if key == "ex1" and track == "orientation" and len(session_ids) == 1:
-            exams.delete()
-            continue
-        if session_ids and not exams.exists():
-            exam.objects.create(
-                **scope, success=0, date=timestamp, attempts=0, score=0, pending=0, reviewd=0,
-            )
-        # CI credits the final exam in induction and both orientation exams.
-        if key == "ex2" or track == "orientation":
-            exams.update(success=1, date=timestamp, attempts=1, score=100)
-    enrollment = models.UsersBootcamps if track == "orientation" else models.UsersProgramsState
-    enrollment.objects.filter(**scope).update(success=1, end_date=timestamp)
+def employee_program(user_id, program_id=None):
+    programs = models.DepartmentPrograms.objects.all()
+    if program_id is None:
+        # The employee form may omit a program managed by a different brand.
+        program_id = models.UsersProgramsState.objects.filter(
+            user_id=user_id, program_id__in=programs.filter(active=1, deleted=0).values("pk"),
+        ).order_by("-start_date", "-pk").values_list("program_id", flat=True).first()
+    return programs.filter(pk=program_id).only("pk", "bootcamp_id").first() if program_id else None
 
 
-def assign_employee_progress(user, program, previous_program_id, actor_id, source_location_id, location_id, now, *, created):
+def refresh_employee_progress(user_id, program, now):
+    if program is None:
+        program = employee_program(user_id)
     program_id = program.pk if program else None
     bootcamp_id = (program.bootcamp_id or None) if program else None
+    refresh_progress(user_id, "orientation", bootcamp_id, program_id, now)
+    refresh_progress(user_id, "program", bootcamp_id, program_id, now)
+
+
+def queue_employee_progress(user_id, program, location_id, now, *, kind="ALL"):
+    models.UsersProgressCron.objects.create(
+        user_id=user_id, program_id=program.pk if program else None,
+        bootcamp_id=(program.bootcamp_id or None) if program else None, location_id=location_id,
+        type=kind, status=0, created_at=now,
+    )
+
+
+def assign_employee_progress(user, program, previous_program_id, actor_id, location_id, now, *, created, location_move=False):
     if not created:
         if previous_program_id:
-            previous = models.UsersProgramsState.objects.filter(user_id=user.pk, program_id=previous_program_id)
-            completed = bool(previous.order_by("-start_date", "-pk").values_list("success", flat=True).first())
-            sessions = program_sessions(program.pk)
-            carry_shared_sessions(user.pk, previous_program_id, program.pk, sessions)
+            if not location_move:
+                carry_shared_sessions(user.pk, previous_program_id, program.pk, program_sessions(program.pk))
             archive_program(user.pk, previous_program_id, actor_id)
             models.UserEvaluation.objects.filter(user_id=user.pk).update(stage=0)
-        else:
-            completed = False
 
         timestamp = int(now.timestamp())
         with connection.cursor() as cursor:
-            _register_training(cursor, user.pk, program.pk, bootcamp_id, timestamp)
+            _register_training(cursor, user.pk, program.pk, program.bootcamp_id, timestamp)
         models.UsersProgramsState.objects.filter(user_id=user.pk, program_id=program.pk).update(start_date=timestamp)
-        if completed and source_location_id != location_id:
-            credit_location_transfer(user.pk, "program", program.pk, sessions, now)
-            if bootcamp_id:
-                links = models.BootcampLinkedSessions.objects.filter(bootcamp_id=bootcamp_id).values("sess_id")
-                orientation = models.BootcampSessions.objects.filter(pk__in=links, deleted=0).values_list("pk", flat=True)
-                credit_location_transfer(user.pk, "orientation", bootcamp_id, orientation, now)
-    refresh_progress(user.pk, "orientation", bootcamp_id, program_id, now)
-    refresh_progress(user.pk, "program", bootcamp_id, program_id, now)
+    refresh_employee_progress(user.pk, program, now)
 
     if program:
-        models.UsersProgressCron.objects.create(
-            user_id=user.pk, program_id=program_id, bootcamp_id=bootcamp_id, location_id=location_id,
-            type="ALL", status=0, created_at=now,
-        )
+        queue_employee_progress(user.pk, program, location_id, now)
