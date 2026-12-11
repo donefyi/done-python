@@ -2,7 +2,7 @@
   <h2 class="cat-title">{% if wiki_page.query %}Search results{% elif wiki_page.category_id %}Articles{% else %}Popular articles{% endif %}</h2>
   <div class="article-grid">
     {% for article in wiki_page.articles %}
-      <a class="card article-card" href="{{ article.url }}">
+      <a class="card article-card" data-wiki-navigation href="{{ article.url }}">
         {% if article.category %}<div class="article-top"><span class="article-cat">{{ article.category }}</span></div>{% endif %}
         <h4>{{ article.title }}</h4>
         {% if article.preview %}<p>{{ article.preview|truncatechars:160 }}</p>{% endif %}

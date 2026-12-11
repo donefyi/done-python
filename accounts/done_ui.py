@@ -204,6 +204,8 @@ def wiki(request):
         context = academy_wiki.catalogue(articles, params)
         if request.headers.get("X-Academy-Wiki") == "1":
             return render(request, "accounts/academy/wiki_results.html", {"wiki_page": context})
+    if request.headers.get("X-Academy-Wiki") == "content":
+        return render(request, DYNAMIC_FRAGMENTS["views/wiki.html"], {"wiki_page": context})
     return render_academy(request, brands, choices, selection, wiki_page=context)
 
 

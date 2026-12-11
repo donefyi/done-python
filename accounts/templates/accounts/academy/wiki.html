@@ -1,10 +1,11 @@
 <div class="app-view" id="view-wiki">
   {% if wiki_page %}
-    <div class="main">
+    <div class="main" data-wiki-content>
+      <p data-wiki-status role="status" hidden></p>
       {% if wiki_page.article %}
         {% with article=wiki_page.article %}
           <div class="wiki-view active">
-            <a class="wiki-back-link" href="{% url 'done_ui_wiki' %}{% if wiki_page.back_query %}?{{ wiki_page.back_query }}{% endif %}">‹ Back to Academy Wiki</a>
+            <a class="wiki-back-link" data-wiki-navigation href="{% url 'done_ui_wiki' %}{% if wiki_page.back_query %}?{{ wiki_page.back_query }}{% endif %}">‹ Back to Academy Wiki</a>
             <article class="card article-detail">
               {% if article.category %}<p class="article-cat">{{ article.category }}</p>{% endif %}
               <h1>{{ article.title }}</h1>
@@ -67,7 +68,6 @@
           {% endif %}
           <div class="integrate-layout">
             <section>
-              <p data-wiki-status role="status" hidden></p>
               {% include "accounts/academy/wiki_results.html" %}
               <section class="academy-wiki-guides" data-wiki-guides hidden>
                 <h2 class="cat-title">Academy walkthroughs</h2>
@@ -77,7 +77,7 @@
             <aside class="card updates-card">
               <div class="updates-head"><h3>What's new</h3><button type="button" class="suggest-btn" onclick="Modals.open('ideas')">💡 My Suggestions</button></div>
               {% for update in wiki_page.updates %}
-                <a class="update-item" href="{{ update.url }}">
+                <a class="update-item" data-wiki-navigation href="{{ update.url }}">
                   <div class="update-ico" aria-hidden="true">✦</div>
                   <div class="update-body"><b>{{ update.title }}</b><p>{{ update.preview|truncatechars:140 }}</p>{% if update.date %}<time class="update-date" datetime="{{ update.date|date:'c' }}">{{ update.date|date:"j M Y" }}</time>{% endif %}</div>
                 </a>
@@ -86,7 +86,7 @@
           </div>
         </div>
         <div class="wiki-view" id="wiki-view-article">
-          <a class="wiki-back-link" href="{% url 'done_ui_wiki' %}">‹ Back to Academy Wiki</a>
+          <a class="wiki-back-link" data-wiki-navigation href="{% url 'done_ui_wiki' %}">‹ Back to Academy Wiki</a>
           <article class="card article-detail">
             <h1></h1>
             <div class="article-body"></div>

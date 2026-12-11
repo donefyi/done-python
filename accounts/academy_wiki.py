@@ -2,8 +2,10 @@
 
 import re
 from html import unescape
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import unquote, urlencode, urlsplit
 
+from django.conf import settings
+from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery
@@ -95,13 +97,44 @@ def get_article(articles, token):
     return get_object_or_404(articles, pk=identifier)
 
 
+def wiki_media_url(value, resolve=media_url):
+    value = (value or "").strip()
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return ""
+
+    # Legacy Wiki rows can store full Spaces and CDN URLs. Sign the object key
+    # through the configured private storage, even if the saved URL has expired.
+    endpoint = urlsplit(settings.AWS_S3_ENDPOINT_URL or "").hostname
+    bucket = settings.AWS_STORAGE_BUCKET_NAME
+    if not endpoint or not bucket:
+        return resolve(value)
+    cdn_endpoint = endpoint.replace(".digitaloceanspaces.com", ".cdn.digitaloceanspaces.com")
+    host = parsed.hostname
+    if host not in {endpoint, f"{bucket}.{endpoint}", f"{bucket}.{cdn_endpoint}"}:
+        return resolve(value)
+    if parsed.scheme not in ("", "http", "https") or parsed.username is not None:
+        return ""
+
+    path = parsed.path.removeprefix("/")
+    if host == endpoint:
+        stored_bucket, _, path = path.partition("/")
+        if stored_bucket != bucket:
+            return resolve(value)
+    key = unquote(path)
+    if not key or any(part in {"", ".", ".."} for part in key.split("/")) or re.search(r"[\\\x00-\x1f\x7f]", key):
+        return ""
+    return default_storage.url(key)
+
+
 def article_content(article, user_id, location_id):
     def section(description, video="", audio=""):
-        source = video_url(video)
+        source = wiki_media_url(video, video_url)
         return {
             "text": plain_text(description), "video": source,
             "playable": bool(source and urlsplit(source).path.lower().endswith(VIDEO_EXTENSIONS)),
-            "audio": media_url(audio),
+            "audio": wiki_media_url(audio),
         }
 
     sections = [section(article.description, article.video)]
@@ -117,7 +150,7 @@ def article_content(article, user_id, location_id):
     return {
         "title": plain_text(article.title), "date": article.created_at,
         "category": plain_text(WikiType.objects.filter(pk=article.type).values_list("title", flat=True).first()),
-        "sections": sections, "pdf": media_url(article.pdf_file), "comments": comments,
+        "sections": sections, "pdf": wiki_media_url(article.pdf_file), "comments": comments,
         "likes": counts.get(1, 0), "dislikes": counts.get(0, 0),
         "reaction": reactions.filter(user_id=user_id).order_by("-pk").values_list("is_like", flat=True).first(),
     }

@@ -167,7 +167,8 @@ window.Wiki = (function(){
     const endpoint = document.getElementById('done-logout')?.dataset.wikiUrl;
     if(endpoint){
       const guide = ARTICLES.some(article => article.id === id) ? '?guide=' + encodeURIComponent(id) : '';
-      window.location.assign(endpoint + guide);
+      if(wiki?.classList.contains('active')) loadWiki(new URL(endpoint + guide, location.href), true);
+      else window.location.assign(endpoint + guide);
       return;
     }
     showGuide(id);
@@ -197,90 +198,112 @@ window.Wiki = (function(){
     document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
   }
 
-  const categories = document.querySelector('[data-wiki-categories]');
-  if(categories){
-    let results = document.querySelector('[data-wiki-results]');
-    const status = document.querySelector('[data-wiki-status]');
-    const searchCategory = document.querySelector('.wiki-search-box input[name="category"]');
-    let displayed = location.pathname + location.search;
-    let pending;
+  const wiki = document.querySelector('#view-wiki:has([data-wiki-content])');
+  let displayed = location.pathname + location.search;
+  let pending;
 
-    async function loadCategory(url, pushHistory){
-      pending?.abort();
-      const request = new AbortController();
-      pending = request;
-      results.setAttribute('aria-busy', 'true');
-      status.textContent = 'Loading articles…';
-      status.hidden = false;
-      try {
-        const response = await fetch(url, {
-          headers: { 'X-Academy-Wiki': '1' }, signal: request.signal,
-        });
-        if(!response.ok || response.redirected) throw new Error('Wiki request failed');
-        const html = await response.text();
-        const next = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-wiki-results]');
-        if(!next) throw new Error('Wiki results missing');
-        if(pending !== request) return;
+  async function loadWiki(url, pushHistory, categoryOnly = false){
+    pending?.abort();
+    wiki.querySelector('[data-wiki-content][aria-busy], [data-wiki-results][aria-busy]')?.removeAttribute('aria-busy');
+    const request = new AbortController();
+    pending = request;
+    const selector = categoryOnly ? '[data-wiki-results]' : '[data-wiki-content]';
+    const current = wiki.querySelector(selector);
+    const status = wiki.querySelector('[data-wiki-status]');
+    current.setAttribute('aria-busy', 'true');
+    status.textContent = categoryOnly ? 'Loading articles…' : 'Loading Wiki…';
+    status.hidden = false;
+    try {
+      const response = await fetch(url, {
+        headers: { 'X-Academy-Wiki': categoryOnly ? '1' : 'content' }, signal: request.signal,
+      });
+      if(!response.ok || response.redirected) throw new Error('Wiki request failed');
+      const html = await response.text();
+      const next = new DOMParser().parseFromString(html, 'text/html').querySelector(selector);
+      if(!next) throw new Error('Wiki content missing');
+      if(pending !== request || !wiki.classList.contains('active')) return;
 
-        const path = url.pathname + url.search;
-        if(pushHistory && path !== location.pathname + location.search) history.pushState(null, '', path);
-        results.replaceWith(next);
-        results = next;
-        displayed = path;
+      const path = url.pathname + url.search;
+      if(pushHistory && path !== location.pathname + location.search) history.pushState(null, '', path);
+      current.replaceWith(next);
+      displayed = path;
+      if(categoryOnly){
         const selected = next.dataset.category;
-        categories.querySelectorAll('a').forEach(link => {
+        wiki.querySelectorAll('[data-wiki-categories] a').forEach(link => {
           const category = new URL(link.href).searchParams.get('category') || '';
           if(category === selected) link.setAttribute('aria-current', 'page');
           else link.removeAttribute('aria-current');
         });
+        const searchCategory = wiki.querySelector('.wiki-search-box input[name="category"]');
         searchCategory.value = selected;
         searchCategory.disabled = !selected;
         status.hidden = true;
-      } catch(error){
-        if(pending !== request) return;
-        if(!pushHistory){
-          location.reload();
-          return;
-        }
-        status.textContent = 'Could not load articles. Select the category again to retry.';
-      } finally {
-        if(pending === request){
-          results.removeAttribute('aria-busy');
-          pending = null;
-        }
+      } else {
+        initializeGuides(url.searchParams.get('guide'));
+        const heading = next.querySelector('.wiki-view.active h1');
+        heading?.setAttribute('tabindex', '-1');
+        heading?.focus({preventScroll: true});
+        document.getElementById('app-main').scrollTo({top: 0});
+      }
+    } catch(error){
+      if(pending !== request) return;
+      if(!pushHistory){
+        location.reload();
+        return;
+      }
+      status.textContent = 'Could not load the Wiki. Select the link again to retry.';
+    } finally {
+      if(pending === request){
+        current.removeAttribute('aria-busy');
+        pending = null;
       }
     }
+  }
 
-    categories.addEventListener('click', event => {
-      const link = event.target.closest('a');
+  if(wiki){
+    wiki.addEventListener('click', event => {
+      const link = event.target.closest('[data-wiki-navigation], [data-wiki-categories] a');
       if(!link || event.defaultPrevented || event.button !== 0
         || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      loadCategory(new URL(link.href), true);
+      const url = new URL(link.href);
+      if(url.searchParams.has('article')){
+        const filters = new URLSearchParams(location.search);
+        for(const name of ['q', 'category', 'page']){
+          if(filters.has(name)) url.searchParams.set(name, filters.get(name));
+        }
+      }
+      loadWiki(url, true, Boolean(link.closest('[data-wiki-categories]')));
     });
 
     window.addEventListener('popstate', () => {
-      if(!categories.closest('#view-wiki.active') || !categories.closest('#wiki-view-home.active')) return;
+      if(!wiki.classList.contains('active')) return;
       if(displayed !== location.pathname + location.search || pending){
-        loadCategory(new URL(location.href), false);
+        const url = new URL(location.href);
+        const categoryOnly = wiki.querySelector('#wiki-view-home.active')
+          && !url.searchParams.has('article') && !url.searchParams.has('guide');
+        loadWiki(url, false, Boolean(categoryOnly));
       }
     });
   }
 
-  const guides = document.querySelector('[data-wiki-guides]');
-  if(guides){
+  function initializeGuides(guide){
+    const guides = wiki?.querySelector('[data-wiki-guides]');
+    if(!guides) return;
     const endpoint = document.getElementById('done-logout').dataset.wikiUrl;
     const list = guides.querySelector('[data-wiki-guide-list]');
     ARTICLES.forEach(article => {
       const link = document.createElement('a');
       link.className = 'cat-chip';
       link.href = endpoint + '?guide=' + encodeURIComponent(article.id);
+      link.dataset.wikiNavigation = '';
       link.textContent = article.category;
       list.append(link);
     });
     guides.hidden = false;
-    showGuide(new URLSearchParams(location.search).get('guide'));
+    showGuide(guide);
   }
+  initializeGuides(new URLSearchParams(location.search).get('guide'));
   return { switchView, openArticle };
 })();
 
