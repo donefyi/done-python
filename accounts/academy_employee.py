@@ -5,14 +5,14 @@ from datetime import datetime, time
 import bcrypt
 from django import forms
 from django.contrib.auth.password_validation import validate_password
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from legacydb import models
 
 from .add_user import available_departments, available_programs, create_user
-from .create_views import _register_training
+from .academy_employee_progress import assign_employee_progress
 
 
 class EmployeeForm(forms.Form):
@@ -293,11 +293,6 @@ def save_employee(form):
         models.UserLocations.objects.bulk_create([
             models.UserLocations(user_id=user.pk, location_id=pk) for pk in selected - existing_locations
         ])
-        if program and program.pk != form.initial["program"]:
-            timestamp = int(timezone.now().timestamp())
-            with connection.cursor() as cursor:
-                _register_training(cursor, user.pk, program.pk, program.bootcamp_id, timestamp)
-            models.UsersProgramsState.objects.filter(user_id=user.pk, program_id=program.pk).update(start_date=timestamp)
     if data["temporary_password"]:
         password = bcrypt.hashpw(data["temporary_password"].encode("utf-8"), bcrypt.gensalt()).decode("ascii")
         changes.update(password=password, dev_password="", activation_code=None, remember_code=None)
@@ -306,4 +301,10 @@ def save_employee(form):
         setattr(user, key, value)
     save_advanced(form, user)
     save_products(form, user)
+    previous_program_id = form.initial.get("program")
+    if program and (created or program.pk != previous_program_id):
+        assign_employee_progress(
+            user, program, previous_program_id, form.actor.pk,
+            form.location["id"], data["locations"][0], timezone.now(), created=created,
+        )
     return user
