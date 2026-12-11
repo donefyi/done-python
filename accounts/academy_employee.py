@@ -12,8 +12,9 @@ from django.utils import timezone
 from legacydb import models
 
 from .add_user import available_departments, available_programs, create_user
-from .academy_employee_progress import assign_employee_progress, employee_program, queue_employee_progress, refresh_employee_progress
-from .academy_quiz import refresh_onboarding_progress
+from .academy_employee_progress import (
+    assign_employee_progress, employee_program, queue_employee_progress, refresh_additional_courses, refresh_employee_progress,
+)
 from .academy_session_transfer import carry_location_sessions, training_sessions
 
 
@@ -331,6 +332,5 @@ def save_employee(form):
             queue_employee_progress(user.pk, destination_program, location_id, now)
         elif "advance" in carried:
             queue_employee_progress(user.pk, None, location_id, now, kind="ADVANCED")
-    if "onboarding" in carried and destination_program:
-        refresh_onboarding_progress(user.pk, destination_program.pk, form.brand["id"], now)
+    refresh_additional_courses(user.pk, destination_program, form.brand["id"], location_id, now)
     return user

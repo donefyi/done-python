@@ -1,10 +1,14 @@
 """Enrollment and progress changes made by the CI employee settings flow."""
 
+import json
+
 from django.db import connection
 
 from legacydb import models
 
+from .academy_dashboard import SNAPSHOT_KEYS, read_json
 from .academy_quiz import refresh_progress
+from .academy_session_transfer import TRACKS, completed, training_sessions
 from .create_views import _register_training
 
 
@@ -76,6 +80,69 @@ def refresh_employee_progress(user_id, program, now):
     bootcamp_id = (program.bootcamp_id or None) if program else None
     refresh_progress(user_id, "orientation", bootcamp_id, program_id, now)
     refresh_progress(user_id, "program", bootcamp_id, program_id, now)
+
+
+def count_course_sessions(user_id, track, pairs, live):
+    if not pairs:
+        return 0
+    _, _, state_model, field = TRACKS[track]
+    states = state_model.objects.filter(
+        user_id=user_id, session_id__in={session_id for _, session_id in pairs},
+        **{f"{field}__in": {course_id for course_id, _ in pairs}},
+    ).order_by("-pk").values_list(field, "session_id", "success", "flagit", "reviewd")
+    seen = set()
+    done = 0
+    for course_id, session_id, success, flagit, reviewd in states:
+        key = (course_id, session_id)
+        if key in seen or key not in pairs:
+            continue
+        seen.add(key)
+        done += completed(success, flagit, reviewd, track, track == "onboarding" or session_id in live)
+    return done
+
+
+def product_progress(user_id, brand_id, location_id, program):
+    access = models.ManageMenu.objects.filter(user_id=user_id, view="1").values("menu_id")
+    menus = models.RestMenu.objects.filter(pk__in=access, brand_id=brand_id, location_id=location_id, archived=0)
+    if program:
+        linked = models.MenuAssign.objects.filter(programs_id__regex=rf"(^|,)\s*{program.pk}\s*(,|$)").values("menu_id")
+        menus = menus.filter(pk__in=linked)
+    sections = models.MenuSections.objects.filter(menu_id__in=menus.values("pk"), archived=0)
+    total = sections.count()
+    quizzes = models.SectionQuestions.objects.filter(
+        section_id__in=sections.values("pk"), section_type=1,
+    ).values("section_id").distinct()
+    quiz_count = quizzes.count()
+    passed = models.UsersMenuSectionState.objects.filter(
+        user_id=user_id, section_id__in=quizzes, success=1,
+    ).exclude(flagit=2).values("section_id").distinct().count()
+    return total, passed * 100 / quiz_count if quiz_count else 100 if total else 0
+
+
+def refresh_additional_courses(user_id, program, brand_id, location_id, now):
+    program = program or employee_program(user_id)
+    courses = training_sessions(
+        user_id, brand_id, {location_id}, program,
+        tracks=("advance", "accreditation", "onboarding"), all_advanced_links=True,
+    )
+    snapshot = models.UsersProgress.objects.select_for_update().filter(user_id=user_id).order_by("pk").first()
+    if snapshot is None:
+        snapshot = models.UsersProgress(user_id=user_id, created_at=now)
+    detail = read_json(snapshot.progress_detail, dict)
+    for track, (pairs, live) in courses.items():
+        total_key, success_key, percentage_key = SNAPSHOT_KEYS[track]
+        success = count_course_sessions(user_id, track, pairs, live)
+        detail.update({total_key: len(pairs), success_key: success,
+                       percentage_key: success * 100 / len(pairs) if pairs else 0})
+    detail["product_total_section"], detail["product_percentage"] = product_progress(
+        user_id, brand_id, location_id, program,
+    )
+    snapshot.progress_detail = json.dumps(detail)
+    snapshot.updated_at = now
+    if snapshot.pk:
+        snapshot.save(update_fields=["progress_detail", "updated_at"])
+    else:
+        snapshot.save()
 
 
 def queue_employee_progress(user_id, program, location_id, now, *, kind="ALL"):

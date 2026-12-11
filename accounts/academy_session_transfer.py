@@ -17,7 +17,7 @@ TRACKS = {
 }
 
 
-def training_sessions(user_id, brand_id, location_ids, program):
+def training_sessions(user_id, brand_id, location_ids, program, *, tracks=TRACKS, all_advanced_links=False):
     """Return eligible (course, session) pairs for each track at those locations."""
     program_id = program.pk if program else None
     bootcamp_id = program.bootcamp_id if program else None
@@ -42,7 +42,8 @@ def training_sessions(user_id, brand_id, location_ids, program):
         "onboarding": onboarding_programs(program_id, brand_id).values("pk") if program_id else [],
     }
     result = {}
-    for track, (link_model, session_model, _, field) in TRACKS.items():
+    for track in tracks:
+        link_model, session_model, _, field = TRACKS[track]
         session_field = "session_id" if track == "onboarding" else "sess_id"
         sessions = session_model.objects.filter(deleted=0)
         if track in {"orientation", "program"}:
@@ -50,7 +51,7 @@ def training_sessions(user_id, brand_id, location_ids, program):
         if track == "onboarding":
             sessions = sessions.filter(active=1)
         pairs = link_model.objects.filter(**{f"{field}__in": course_ids[track]})
-        if track in {"orientation", "program", "advance"}:
+        if track in {"orientation", "program"} or (track == "advance" and not all_advanced_links):
             assigned = models.AssignSessionsByLocations.objects.filter(
                 location_id__in=location_ids, type=track,
             ).values("session_id")
@@ -63,9 +64,9 @@ def training_sessions(user_id, brand_id, location_ids, program):
     return result
 
 
-def completed(state, track, needs_review):
-    passed = state.success in ((1, 2) if track == "accreditation" else (1,))
-    return passed and state.flagit != 2 and not (needs_review and state.reviewd == 1)
+def completed(success, flagit, reviewd, track, needs_review):
+    passed = success in ((1, 2) if track == "accreditation" else (1,))
+    return passed and flagit != 2 and not (needs_review and reviewd == 1)
 
 
 def carry_track(user_id, track, source, destination):
@@ -83,7 +84,9 @@ def carry_track(user_id, track, source, destination):
         latest.setdefault((getattr(state, course_field), state.session_id), state)
     credits = {}
     for pair, state in latest.items():
-        if pair in source_pairs and completed(state, track, track == "onboarding" or state.session_id in source_live):
+        if pair in source_pairs and completed(
+            state.success, state.flagit, state.reviewd, track, track == "onboarding" or state.session_id in source_live,
+        ):
             credits.setdefault(state.session_id, state)
 
     fields = [field.attname for field in state_model._meta.concrete_fields if not field.primary_key
@@ -94,7 +97,9 @@ def carry_track(user_id, track, source, destination):
         credit = credits.get(session_id)
         current = latest.get((course_id, session_id))
         if credit is None or (current and (
-            current.flagit == 2 or completed(current, track, track == "onboarding" or session_id in dest_live)
+            current.flagit == 2 or completed(
+                current.success, current.flagit, current.reviewd, track, track == "onboarding" or session_id in dest_live,
+            )
         )):
             continue
         values = {key: getattr(credit, key) for key in fields}
