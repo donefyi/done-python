@@ -1,38 +1,59 @@
-/* =====================================================================
-   FRANCHISE GATE — the Franchise Manuals settings page holds the
-   password-protected front-end's actual source files, so it needs its
-   own credential check, separate from the Log gate.
-   ===================================================================== */
-window.FranchiseGate = (function(){
-  const FR_USER = PlatformAuth.USER;
-  const FR_PASS = PlatformAuth.PASS;
-  let unlocked = false;
-
-  function isUnlocked(){ return unlocked; }
-
-  function requestAccess(){
-    document.getElementById('fg-gate-error').style.display = 'none';
-    document.getElementById('fg-gate-user').value = '';
-    document.getElementById('fg-gate-pass').value = '';
-    Modals.open('franchisegate');
-    setTimeout(()=> document.getElementById('fg-gate-user').focus(), 50);
+﻿window.FranchiseGate = {
+  requestAccess() {
+    const entry = document.getElementById('franchisesettings-sub-item');
+    if (entry) Settings.selectSub(entry, 'franchisesettings');
   }
+};
 
-  function attempt(){
-    const u = document.getElementById('fg-gate-user').value.trim();
-    const p = document.getElementById('fg-gate-pass').value;
-    if(u === FR_USER && p === FR_PASS){
-      unlocked = true;
-      Modals.close('franchisegate');
-      const el = document.getElementById('franchisesettings-sub-item');
-      if(el) Settings.selectSub(el, 'franchisesettings');
-    } else {
-      document.getElementById('fg-gate-error').style.display = 'block';
+(() => {
+  const settings = document.getElementById('view-settings');
+  if (!settings) return;
+
+  async function load(panel, url, body) {
+    if (panel.getAttribute('aria-busy') === 'true') return;
+    const status = panel.querySelector('[data-franchise-status]');
+    const buttons = [...panel.querySelectorAll('button[type="submit"]:not([disabled])')];
+    panel.setAttribute('aria-busy', 'true');
+    buttons.forEach(button => { button.disabled = true; });
+    status.hidden = false;
+    status.textContent = body ? 'Saving…' : 'Loading folder…';
+    try {
+      const response = await fetch(url, { method: body ? 'POST' : 'GET', body });
+      if (response.redirected) throw new Error('Your session expired. Sign in again to continue.');
+      if (!response.ok) {
+        const result = response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : {};
+        throw new Error(result.error || 'Franchise Manuals could not be loaded or saved.');
+      }
+      const document = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const replacement = document.getElementById(panel.id);
+      if (!replacement) throw new Error('Franchise Manuals could not be refreshed.');
+      replacement.classList.toggle('active', panel.classList.contains('active'));
+      panel.replaceWith(replacement);
+      if (replacement.classList.contains('active')) {
+        const message = replacement.querySelector('[data-franchise-status]');
+        if (!message.hidden) message.scrollIntoView({ block: 'nearest' });
+      }
+    } catch (error) {
+      status.textContent = error.message;
+      if (panel.classList.contains('active')) status.scrollIntoView({ block: 'nearest' });
+    } finally {
+      panel.removeAttribute('aria-busy');
+      buttons.forEach(button => { button.disabled = false; });
     }
   }
 
-  function cancel(){ Modals.close('franchisegate'); }
+  settings.addEventListener('click', event => {
+    const link = event.target.closest('[data-franchise-navigation]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    load(link.closest('.set-view'), link.href);
+  });
 
-  return { isUnlocked, requestAccess, attempt, cancel };
+  settings.addEventListener('submit', event => {
+    const form = event.target;
+    if (!form.matches('[data-franchise-form]')) return;
+    event.preventDefault();
+    if (form.dataset.franchiseConfirm && !window.confirm(form.dataset.franchiseConfirm)) return;
+    load(form.closest('.set-view'), form.getAttribute('action'), new FormData(form));
+  });
 })();
-

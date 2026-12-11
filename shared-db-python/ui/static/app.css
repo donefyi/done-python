@@ -4996,3 +4996,17 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 @media (max-width:600px){
   .academy-mvv .mvv-value-row{ grid-template-columns:minmax(0,1fr); gap:6px; }
 }
+#view-settings .franchise-settings-card{ padding:22px 24px; margin-bottom:16px; }
+#view-settings .franchise-settings-unlock{ max-width:560px; }
+#view-settings .franchise-settings-unlock .tp-save-btn{ width:auto; }
+#view-settings .franchise-settings-inline, #view-settings .franchise-settings-actions{ display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
+#view-settings .franchise-settings-inline > label{ display:grid; gap:6px; min-width:0; }
+#view-settings .franchise-settings-inline :is(input,select){ max-width:100%; }
+#view-settings .franchise-settings-actions{ margin-bottom:16px; }
+#view-settings .franchise-settings-actions details[open]{ flex-basis:100%; }
+#view-settings .franchise-settings-actions details form, #view-settings .franchise-settings-card .rtable details form{ padding:12px 0; }
+#view-settings .franchise-settings-card summary{ cursor:pointer; width:max-content; }
+#view-settings .franchise-settings-access{ list-style:none; padding:0; margin:14px 0 0; }
+#view-settings .franchise-settings-access li{ padding:6px 0; }
+#view-settings .franchise-settings-card .fs-folder-grid{ margin-bottom:16px; }
+#view-settings .franchise-settings-card .rtable td > form{ margin-top:6px; }

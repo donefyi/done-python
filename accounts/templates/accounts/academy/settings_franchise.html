@@ -1,0 +1,131 @@
+﻿<div class="set-view" id="set-view-franchisesettings">
+  <div class="page-crumb">Settings / General Settings</div>
+  <div class="page-title-row">
+    <div><h1>Franchise Manuals</h1><p>{{ location_name }}</p></div>
+    {% if unlocked %}<a class="op-btn-primary" href="{% url 'done_ui_manuals' %}">Open employee viewer →</a>{% endif %}
+  </div>
+  <p role="status" data-franchise-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  {% if not unlocked %}
+    <form class="card franchise-settings-card franchise-settings-unlock" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
+      {% csrf_token %}
+      <input type="hidden" name="selection" value="{{ selection }}">
+      <input type="hidden" name="action" value="unlock">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">🔒</div><div><h4>Unlock Franchise Manuals</h4><span>Enter your Academy sign-in password to manage this location’s manuals.</span></div></div>
+      <label class="tp-field-group"><span class="tp-field-label">Password</span><input class="tp-field-input" type="password" name="password" required autocomplete="current-password"></label>
+      <button class="tp-save-btn" type="submit">Unlock</button>
+    </form>
+  {% else %}
+    <section class="card franchise-settings-card">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">🔐</div><div><h4>Access &amp; permissions</h4><span>Choose who can open Franchise Manuals at {{ location_name }}.</span></div></div>
+      <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
+        {% include 'accounts/academy/settings_franchise_fields.html' %}
+        <input type="hidden" name="action" value="grant">
+        <label><span class="tp-field-label">User</span>
+          <select class="tp-field-input" name="user" required>
+            <option value="">Choose a user</option>
+            {% for user in available %}<option value="{{ user.pk }}">{{ user.first_name }} {{ user.last_name }}{% if user.email %} ({{ user.email }}){% endif %}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="tp-mini-btn" type="submit"{% if not available %} disabled{% endif %}>Grant access</button>
+      </form>
+      <ul class="franchise-settings-access">
+        {% for user in granted %}
+          <li>
+            <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
+              {% include 'accounts/academy/settings_franchise_fields.html' %}
+              <input type="hidden" name="action" value="revoke">
+              <input type="hidden" name="user" value="{{ user.pk }}">
+              <span>{{ user.first_name }} {{ user.last_name }}{% if not user.first_name and not user.last_name %}{{ user.email }}{% endif %}</span>
+              <button class="tp-mini-btn" type="submit">Revoke</button>
+            </form>
+          </li>
+        {% empty %}
+          <li>No users have been granted access.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card franchise-settings-card">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">📁</div><div><h4>Folder structure</h4><span>Manage folders, documents, and Read &amp; Accept requirements.</span></div></div>
+      <nav class="fs-breadcrumb" aria-label="Folder path">
+        <a data-franchise-navigation href="{{ root_url }}">Franchise Manuals</a>
+        {% for name, url in breadcrumbs %}<span aria-hidden="true">/</span><a data-franchise-navigation href="{{ url }}"{% if forloop.last %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+      </nav>
+      <div class="franchise-settings-actions">
+        <details>
+          <summary class="tp-mini-btn">+ New folder</summary>
+          <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
+            {% include 'accounts/academy/settings_franchise_fields.html' %}
+            <input type="hidden" name="action" value="create_folder">
+            <label><span class="tp-field-label">Folder name</span><input class="tp-field-input" type="text" name="name" required maxlength="255"></label>
+            <button class="tp-mini-btn" type="submit">Create</button>
+          </form>
+        </details>
+        {% if folder %}
+          <details>
+            <summary class="tp-mini-btn">Rename folder</summary>
+            <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
+              {% include 'accounts/academy/settings_franchise_fields.html' %}
+              <input type="hidden" name="action" value="rename_folder">
+              <label><span class="tp-field-label">Folder name</span><input class="tp-field-input" name="name" value="{{ folder.name }}" required maxlength="255"></label>
+              <button class="tp-mini-btn" type="submit">Rename</button>
+            </form>
+          </details>
+          <details>
+            <summary class="tp-mini-btn">+ Upload file</summary>
+            <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" enctype="multipart/form-data" data-franchise-form>
+              {% include 'accounts/academy/settings_franchise_fields.html' %}
+              <input type="hidden" name="action" value="upload">
+              <label><span class="tp-field-label">File</span><input type="file" name="file_upload" required></label>
+              <label><input type="checkbox" name="required" value="yes"> Require Read &amp; Accept</label>
+              <button class="tp-mini-btn" type="submit">Upload</button>
+            </form>
+          </details>
+          <form method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form data-franchise-confirm="Delete this empty folder?">
+            {% include 'accounts/academy/settings_franchise_fields.html' %}
+            <input type="hidden" name="action" value="delete_folder">
+            <button class="tp-mini-btn" type="submit">Delete folder</button>
+          </form>
+        {% endif %}
+      </div>
+      <div class="fs-folder-grid">
+        {% for name, url in children %}<a class="tp-mini-btn" data-franchise-navigation href="{{ url }}">📁 {{ name }}</a>{% empty %}<p>No folders here.</p>{% endfor %}
+      </div>
+      {% if folder %}
+        <div class="rtable-wrap">
+          <table class="rtable">
+            <thead><tr><th scope="col">File</th><th scope="col">Read &amp; Accept</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+              {% for file in files %}
+                <tr>
+                  <td><a href="{{ file.url }}">{{ file.name }}</a></td>
+                  <td>{{ file.required|yesno:"Required,Optional" }}</td>
+                  <td>
+                    <details>
+                      <summary class="tp-mini-btn">Edit</summary>
+                      <form class="franchise-settings-inline" method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form>
+                        {% include 'accounts/academy/settings_franchise_fields.html' %}
+                        <input type="hidden" name="action" value="edit_file">
+                        <input type="hidden" name="file" value="{{ file.token }}">
+                        <label><span class="tp-field-label">Filename</span><input class="tp-field-input" name="name" value="{{ file.name }}" required maxlength="250"></label>
+                        <label><input type="checkbox" name="required" value="yes"{% if file.required %} checked{% endif %}> Require Read &amp; Accept</label>
+                        <button class="tp-mini-btn" type="submit">Save</button>
+                      </form>
+                    </details>
+                    <form method="post" action="{% url 'done_ui_settings_panel' 'franchisesettings' %}" data-franchise-form data-franchise-confirm="Delete this file from Franchise Manuals?">
+                      {% include 'accounts/academy/settings_franchise_fields.html' %}
+                      <input type="hidden" name="action" value="delete_file">
+                      <input type="hidden" name="file" value="{{ file.token }}">
+                      <button class="tp-mini-btn" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3">No files in this folder.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>

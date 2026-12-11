@@ -3,7 +3,7 @@
    (global scrims, openable from any view via the rail)
    ===================================================================== */
 window.Modals = (function(){
-  const SCRIM_IDS = { commend:'cm-scrim', ideas:'ideas-scrim', notes:'notes-scrim', handbookaccept:'hb-accept-scrim', loggate:'lg-gate-scrim', franchisegate:'fg-gate-scrim', edituser:'eu-scrim', mergedept:'mergedept-scrim', moveprogram:'moveprogram-scrim' };
+  const SCRIM_IDS = { commend:'cm-scrim', ideas:'ideas-scrim', notes:'notes-scrim', handbookaccept:'hb-accept-scrim', loggate:'lg-gate-scrim', edituser:'eu-scrim', mergedept:'mergedept-scrim', moveprogram:'moveprogram-scrim' };
   function open(name){
     if(name === 'chat'){ App.switchView('hadachat'); return; }
     if(name === 'commend' && window.AcademyCommendations){ AcademyCommendations.open(); return; }

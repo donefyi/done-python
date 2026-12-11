@@ -205,7 +205,6 @@ window.Settings = (function(){
         }
       }
       if(name === 'template') ThemeEngine.refreshSettings();
-      if(name === 'franchisesettings') FranchiseSettings.refreshSettings();
       status.hidden = true;
     } catch(error){
       if(pending === request){

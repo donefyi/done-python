@@ -35,7 +35,7 @@ from . import academy_checklists, academy_commendations, academy_flags, academy_
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
-from . import academy_handbook_settings
+from . import academy_handbook_settings, academy_manuals_settings
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -370,6 +370,8 @@ def settings_panel(request, panel):
             return JsonResponse({"error": "Notification preferences could not be loaded or saved."}, status=503)
     if panel == "description":
         return customize_description(request, *choices[selection], selection)
+    if panel == "franchisesettings":
+        return franchise_settings(request, *choices[selection], selection)
     if panel == "visionsettings":
         if not academy_settings.can_list_users(request.user):
             return HttpResponseForbidden("You do not have permission to manage Mission, Vision & Values.")
@@ -884,6 +886,63 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+def franchise_settings(request, brand, location, selection):
+    if request.user.user_type != 13 or not academy_settings.can_list_users(request.user):
+        return HttpResponseForbidden("Only administrators can manage Franchise Manuals.")
+    grant = [request.user.pk, selection]
+    unlocked = request.session.get("academy_franchise_settings") == grant
+    notice = ""
+    folder_token = request.GET.get("folder")
+    try:
+        if request.method == "POST":
+            if request.POST.get("selection") != selection:
+                return JsonResponse({"error": "The selected location changed. Reopen Franchise Manuals."}, status=409)
+            if request.POST.get("action") == "unlock":
+                attempts_key = f"academy-franchise-settings-attempts:{request.user.pk}"
+                cache.add(attempts_key, 0, 300)
+                if cache.incr(attempts_key) > 5:
+                    return JsonResponse({"error": "Too many attempts. Try again in a few minutes."}, status=429)
+                if not verify_legacy_password(request.POST.get("password"), request.user.password):
+                    return JsonResponse({"error": "Incorrect password. Enter your Academy sign-in password."}, status=422)
+                cache.delete(attempts_key)
+                request.session.cycle_key()
+                request.session["academy_franchise_settings"] = grant
+                unlocked = True
+            elif not unlocked:
+                return JsonResponse({"error": "Unlock Franchise Manuals first."}, status=403)
+            else:
+                users = academy_settings.scoped_users(request.user, brand, location)
+                folder_token, notice = academy_manuals_settings.save(
+                    request.user.pk, brand["id"], location["id"], users, request.POST, request.FILES.get("file_upload"),
+                )
+        if request.method != "POST" and "file" in request.GET:
+            if not unlocked:
+                return HttpResponseForbidden("Unlock Franchise Manuals first.")
+            file = academy_manuals_settings.stored_file(location["id"], request.GET["file"])
+            try:
+                stream = default_storage.open(academy_manuals.file_key(file.name), "rb")
+            except FileNotFoundError as error:
+                raise Http404("Document unavailable.") from error
+            response = FileResponse(stream, as_attachment=True, filename=file.original_name or file.name,
+                                    content_type="application/octet-stream")
+            response["Cache-Control"] = "private, no-store"
+            response["X-Content-Type-Options"] = "nosniff"
+            return response
+        context = {}
+        if unlocked:
+            users = academy_settings.scoped_users(request.user, brand, location)
+            context = academy_manuals_settings.context(brand["id"], location["id"], users, folder_token)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except (DatabaseError, BotoCoreError, ClientError, OSError):
+        logger.exception("Unable to manage Franchise Manuals for location %s", location["id"])
+        return JsonResponse({"error": "Franchise Manuals could not be loaded or saved."}, status=503)
+    context.update(selection=selection, location_name=location["name"], unlocked=unlocked, notice=notice)
+    response = render(request, "accounts/academy/settings_franchise.html", context)
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @academy_access
