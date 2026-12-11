@@ -9,7 +9,8 @@
       </div>
     {% endif %}
   </div>
-  {% if handbook.description %}<p class="hb-welcome-desc">{{ handbook.description|striptags }}</p>{% endif %}
+  {% if handbook_preview %}<p>Employee preview</p>{% endif %}
+  {% if handbook_description %}<p class="hb-welcome-desc">{{ handbook_description }}</p>{% endif %}
   {% if document %}
     <div class="layout">
       <div class="viewer-col">
@@ -54,7 +55,9 @@
             </div>
           </nav>
         {% endif %}
-        {% if accepted %}
+        {% if handbook_preview %}
+          {% if media_url %}<div class="card accept-bar">Employees can read and accept this document here.</div>{% endif %}
+        {% elif accepted %}
           <div class="card accept-bar" role="status"><strong>✓ Read and accepted</strong></div>
         {% elif media_url %}
           {% if reviewed %}<p role="status">Your answers were saved. All confirmations must be Yes to accept the handbook.</p>{% endif %}

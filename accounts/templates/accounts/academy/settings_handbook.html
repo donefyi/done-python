@@ -1,0 +1,100 @@
+﻿<div class="set-view" id="set-view-handbooksettings">
+  <div class="page-crumb">Settings / General Settings</div>
+  <div class="page-title-row">
+    <div><h1>Employee Handbook</h1><p>Manage handbook access, documents and employee sign-off.</p></div>
+    <a class="op-btn-primary" style="background:var(--navy-950)" href="{{ preview_url }}">Preview as employee →</a>
+  </div>
+
+  <div class="card hb-summary">
+    <div class="doc-icon">{% if main_file and handbook.type == "image" %}IMG{% else %}PDF{% endif %}</div>
+    <div><strong>{{ filename|default:"No handbook uploaded" }}</strong><div class="hb-doc-meta">{{ location_name }}</div></div>
+    {% if main_file %}
+      <div class="hb-summary-facts">
+        {% if pages %}<div><b>{{ pages }}</b><span>Pages</span></div>{% endif %}
+        <div><b>{{ main_file.created_at|date:"d M Y" }}</b><span>File updated</span></div>
+      </div>
+    {% endif %}
+  </div>
+  <p role="status" data-handbook-settings-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+
+  <div class="hb-layout academy-handbook-settings-grid">
+    <form class="card academy-handbook-settings-card" action="{% url 'done_ui_settings_panel' 'handbooksettings' %}" method="post" enctype="multipart/form-data" data-handbook-settings>
+      {% csrf_token %}
+      <input type="hidden" name="selection" value="{{ selection }}">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">📖</div><div><h4>{% if main_file %}Replace the handbook file{% else %}Upload the handbook{% endif %}</h4><span>Shared with employees at {{ location_name }}</span></div></div>
+      <div class="tp-brand-row">
+        <label class="tp-logo-drop" for="handbook-upload" aria-label="Choose a handbook PDF"><span class="ph" aria-hidden="true">📄</span></label>
+        <div class="tp-logo-meta">
+          <div class="lbl">Handbook file</div><p>PDF only</p>
+          <input type="file" id="handbook-upload" name="files" accept=".pdf,application/pdf" required>
+          {% if main_file %}<div class="tp-logo-actions"><a class="tp-mini-btn" href="{{ preview_url }}">View current</a></div>{% endif %}
+        </div>
+      </div>
+      <div class="academy-handbook-actions">
+        <button class="tp-save-btn" type="submit" name="action" value="handbook">Save</button>
+        <button class="tp-save-btn" type="submit" name="action" value="handbook_inform">Save &amp; inform all users</button>
+      </div>
+    </form>
+    <form class="card academy-handbook-settings-card" action="{% url 'done_ui_settings_panel' 'handbooksettings' %}" method="post" data-handbook-settings>
+      {% csrf_token %}
+      <input type="hidden" name="selection" value="{{ selection }}">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">⚙</div><div><h4>Access &amp; introduction</h4><span>Controls how the handbook appears to employees</span></div></div>
+      <label class="active-toggle-row academy-handbook-visibility">
+        <span>Show in the sidebar menu</span>
+        <span class="switch"><input type="checkbox" name="visible" value="yes"{% if handbook.status == "YES" %} checked{% endif %}><span class="slider"></span></span>
+      </label>
+      <div class="tp-field-group">
+        <label class="tp-field-label" for="handbook-welcome">Welcome description</label>
+        <textarea class="tp-field-input" id="handbook-welcome" name="description" rows="4" maxlength="10000">{{ description }}</textarea>
+      </div>
+      <div class="academy-handbook-actions"><button class="tp-save-btn" type="submit" name="action" value="access">Save</button></div>
+    </form>
+  </div>
+
+  <section class="card academy-handbook-settings-card">
+    <div class="academy-handbook-section">
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">🗂</div><div><h4>Important documents</h4><span>Assign files to departments, programs or individual employees</span></div></div>
+      <button class="tp-mini-btn" type="button" data-handbook-toggle="new-handbook-document" aria-expanded="false">+ Add document</button>
+    </div>
+    <div id="new-handbook-document" hidden>
+      {% include "accounts/academy/settings_handbook_document.html" with options=new_options document=None %}
+    </div>
+    {% for document in documents %}
+      <div class="hb-doc-row">
+        <div class="doc-icon">{% if document.media_type == "image" %}IMG{% else %}PDF{% endif %}</div>
+        <div><div class="hb-doc-title">{{ document.display_title }}</div><div class="hb-doc-meta">{{ document.assignment_summary|default:"No active assignments" }}</div></div>
+        <div class="academy-handbook-doc-actions">
+          <span class="hb-doc-tag">{% if document.media_type == "image" %}Images{% else %}PDF{% endif %}</span>
+          <button class="tp-mini-btn" type="button" data-handbook-toggle="edit-handbook-document-{{ document.pk }}" aria-expanded="false">Edit</button>
+          <form action="{% url 'done_ui_settings_panel' 'handbooksettings' %}" method="post" data-handbook-settings data-handbook-confirm="Delete this document from the handbook?">
+            {% csrf_token %}
+            <input type="hidden" name="selection" value="{{ selection }}">
+            <input type="hidden" name="document_id" value="{{ document.pk }}">
+            <button class="tp-mini-btn" type="submit" name="action" value="delete">Delete</button>
+          </form>
+        </div>
+      </div>
+      <div id="edit-handbook-document-{{ document.pk }}" hidden>
+        {% include "accounts/academy/settings_handbook_document.html" with options=document.options %}
+      </div>
+    {% empty %}
+      <p>No important documents have been added.</p>
+    {% endfor %}
+  </section>
+
+  {% if main_file %}
+    <form class="card academy-handbook-settings-card" action="{% url 'done_ui_settings_panel' 'handbooksettings' %}" method="post" data-handbook-settings data-handbook-confirm="Reset handbook acceptance for employees at this location?">
+      {% csrf_token %}
+      <input type="hidden" name="selection" value="{{ selection }}">
+      <input type="hidden" name="confirmed" value="yes">
+      <div class="hb-stat-strip">
+        <div><b>{{ accepted }}</b><span>Accepted</span></div>
+        <div><b>{{ pending }}</b><span>Pending</span></div>
+        <div><b>{{ completion }}%</b><span>Completion</span></div>
+      </div>
+      <h4>Reset Read &amp; Accept</h4>
+      <p>Ask employees at this location to accept the handbook again. Available once every 90 days.</p>
+      <button class="tp-reset-btn" type="submit" name="action" value="reset">Reset acceptance</button>
+    </form>
+  {% endif %}
+</div>

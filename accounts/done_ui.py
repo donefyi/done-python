@@ -35,6 +35,7 @@ from . import academy_checklists, academy_commendations, academy_flags, academy_
 from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
+from . import academy_handbook_settings
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -161,6 +162,12 @@ def render_academy(request, brands, choices, selection, dashboard=None, **page):
         "profile_initials": "".join(part[0] for part in profile_name.split()[:2]).upper(),
         **page,
     }
+    if selected and page.get("orientation_page"):
+        context["handbook_menu_visible"] = (
+            CompanyHandbook.objects.filter(
+                brand_id=selected["brand"]["id"], location_id=selected["location"]["id"],
+            ).order_by("pk").values_list("status", flat=True).first() == "YES"
+        )
     if page.get("feed_page") and request.headers.get("X-Academy-Feed") == "1":
         return render(request, DYNAMIC_FRAGMENTS["views/feed.html"], context)
     if page.get("checklists") and request.headers.get("X-Academy-Checklists") == "1":
@@ -367,6 +374,27 @@ def settings_panel(request, panel):
             return JsonResponse({"error": "Notification preferences could not be loaded or saved."}, status=503)
     if panel == "description":
         return customize_description(request, *choices[selection], selection)
+    if panel == "handbooksettings":
+        if not academy_settings.can_list_users(request.user):
+            return HttpResponseForbidden("You do not have permission to manage the handbook.")
+        brand, location = choices[selection]
+        users = academy_settings.scoped_users(request.user, brand, location).filter(active=1)
+        notice = ""
+        try:
+            if request.method == "POST":
+                if request.POST.get("selection") != selection:
+                    return JsonResponse({"error": "The selected location changed. Reopen Handbook Settings."}, status=409)
+                notice = academy_handbook_settings.save(
+                    request.user, brand, location, users, request.POST, request.FILES.getlist("files"),
+                )
+            context = academy_handbook_settings.render_context(brand, location, users)
+        except ValueError as error:
+            return JsonResponse({"error": str(error)}, status=422)
+        except (DatabaseError, BotoCoreError, ClientError, OSError):
+            logger.exception("Unable to manage handbook for location %s", location["id"])
+            return JsonResponse({"error": "The handbook could not be loaded or saved."}, status=503)
+        context.update(selection=selection, location_name=location["name"], notice=notice)
+        return render(request, "accounts/academy/settings_handbook.html", context)
     if request.method == "POST":
         return HttpResponseNotAllowed(["GET", "HEAD"])
     if panel == "usertypes":
@@ -672,6 +700,13 @@ def employee_handbook(request):
         return redirect(reverse("done_ui") + "#brand")
     brand, location = choices[selection]
     user = request.user
+    preview = request.GET.get("preview") == "yes"
+    if preview and (request.method == "POST" or not academy_settings.can_list_users(user)):
+        return HttpResponseForbidden("The employee preview is read-only and restricted to handbook managers.")
+
+    def reader_url(**params):
+        return academy_handbook.handbook_url(**params, **({"preview": "yes"} if preview else {}))
+
     handbook = CompanyHandbook.objects.filter(
         brand_id=brand["id"], location_id=location["id"],
     ).order_by("pk").first()
@@ -689,7 +724,8 @@ def employee_handbook(request):
     )
     if requested is not None and document is None:
         raise Http404
-    context = {"handbook_page": True, "track_key": "handbook", "handbook": handbook, "document": document}
+    context = {"handbook_page": True, "track_key": "handbook", "handbook": handbook, "document": document,
+               "handbook_preview": preview}
     if document:
         images = list(CompanyHandbookImages.objects.filter(file_id=document.pk).order_by("pk"))
         scanned = (handbook.type == "image" if document.type == "handbook" else document.media_type == "image")
@@ -736,11 +772,11 @@ def employee_handbook(request):
             user_id=user.pk, handbook_file_id__in=[entry.pk for entry in documents], status=1,
         ).values_list("handbook_file_id", flat=True))
         saved = HandbookReadAcceptStatus.objects.filter(user_id=user.pk, file_id=document.pk).order_by("-pk").first()
-        page_links = [{"page": entry, "url": academy_handbook.handbook_url(file=document.pk, page=entry.pk)}
+        page_links = [{"page": entry, "url": reader_url(file=document.pk, page=entry.pk)}
                       for entry in pages]
         index = pages.index(current) if current else 0
         pages_viewed = 0
-        if current:
+        if current and not preview:
             progress_key = f"{selection}:{document.pk}"
             reading = request.session.get("academy_handbook_pages", {})
             viewed = set(reading.get(progress_key, [])) & {entry.pk for entry in pages}
@@ -750,10 +786,10 @@ def employee_handbook(request):
             pages_viewed = len(viewed)
         media_params = {"file": document.pk, **({"page": current.pk} if current else {})}
         context.update(
-            document_url=academy_handbook.handbook_url(file=document.pk),
-            media_url=academy_handbook.handbook_url(**media_params, media="open") if current or document.file_name else "",
+            document_url=reader_url(file=document.pk),
+            media_url=reader_url(**media_params, media="open") if current or document.file_name else "",
             pdf_reader=bool(not current and document.file_name and PurePosixPath(document.file_name).suffix.lower() == ".pdf"),
-            download_url=academy_handbook.handbook_url(**media_params, media="download"),
+            download_url=reader_url(**media_params, media="download"),
             scanned_page=current, page_links=page_links, page_number=index + 1,
             pages_viewed=pages_viewed,
             previous_page=page_links[index - 1]["url"] if index else "",
@@ -763,11 +799,13 @@ def employee_handbook(request):
             reviewed=request.GET.get("reviewed") == "incomplete",
         )
         for entry in documents:
-            entry.url = academy_handbook.handbook_url(file=entry.pk)
+            entry.title = academy_home_labels.plain_text(entry.title)
+            entry.url = reader_url(file=entry.pk)
             entry.accepted = entry.pk in accepted_ids
         context["documents"] = documents
     elif request.method == "POST" or "media" in request.GET:
         raise Http404
+    context["handbook_description"] = academy_home_labels.plain_text(handbook.description) if handbook else ""
     return render_academy(request, brands, choices, selection, orientation_page=True, **context)
 
 

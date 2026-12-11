@@ -4943,3 +4943,17 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 .academy-red-flag { color:#b1332d !important; }
 .c-title .academy-red-flag { display:inline-flex; align-items:center; gap:4px; margin-inline-start:6px; font-size:.76em; }
 .academy-flag-label { font-weight:700; }
+#view-settings .academy-handbook-settings-grid{ margin:16px 0; }
+#view-settings .academy-handbook-settings-card{ padding:22px 24px; margin-bottom:16px; }
+#view-settings .academy-handbook-settings-grid .academy-handbook-settings-card{ margin-bottom:0; }
+#view-settings .academy-handbook-actions, #view-settings .academy-handbook-section,
+#view-settings .academy-handbook-doc-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+#view-settings .academy-handbook-actions{ margin-top:16px; }
+#view-settings .academy-handbook-actions .tp-save-btn{ width:auto; padding:11px 20px; }
+#view-settings .academy-handbook-section, #view-settings .academy-handbook-visibility{ justify-content:space-between; }
+#view-settings .academy-handbook-visibility{ padding-bottom:14px; margin-bottom:14px; border-bottom:1px solid var(--line-200); }
+#view-settings .academy-handbook-section .tp-section-head{ margin-bottom:0; }
+#view-settings .academy-handbook-doc-actions{ margin-left:auto; }
+#view-settings .academy-handbook-document-form .tp-field-group[hidden]{ display:none; }
+#view-settings .academy-handbook-document-form .tp-field-group{ display:block; }
+#view-settings .academy-handbook-settings-card input[type=file]{ max-width:100%; }

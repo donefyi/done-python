@@ -1,0 +1,31 @@
+﻿<form class="hb-add-form open academy-handbook-document-form" action="{% url 'done_ui_settings_panel' 'handbooksettings' %}" method="post" enctype="multipart/form-data" data-handbook-settings>
+  {% csrf_token %}
+  <input type="hidden" name="selection" value="{{ selection }}">
+  {% if document %}<input type="hidden" name="document_id" value="{{ document.pk }}">{% endif %}
+  <label class="tp-field-group"><span class="tp-field-label">Document name</span><input class="tp-field-input" name="title" value="{{ document.display_title }}" required maxlength="250"></label>
+  <label class="tp-field-group"><span class="tp-field-label">Assign to</span>
+    <select class="tp-field-input" name="assign_type" data-handbook-assignment>
+      {% for group in options %}<option value="{{ group.kind }}"{% if group.selected %} selected{% endif %}>{{ group.label }}</option>{% endfor %}
+    </select>
+  </label>
+  {% for group in options %}
+    <label class="tp-field-group" data-handbook-target="{{ group.kind }}"{% if not group.selected %} hidden{% endif %}>
+      <span class="tp-field-label">{{ group.label }}</span>
+      <select class="tp-field-input" name="targets_{{ group.kind }}" multiple size="4"{% if not group.selected %} disabled{% else %} required{% endif %}>
+        {% for pk, name, selected in group.choices %}<option value="{{ pk }}"{% if selected %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+  {% endfor %}
+  <label class="tp-field-group"><span class="tp-field-label">File format</span>
+    <select class="tp-field-input" name="media_type" data-handbook-format>
+      <option value="pdf">PDF</option><option value="image"{% if document.media_type == "image" %} selected{% endif %}>Images</option>
+    </select>
+  </label>
+  <label class="tp-field-group"><span class="tp-field-label">{% if document %}Replace file{% else %}Choose file{% endif %}</span>
+    <input type="file" name="files" {% if document.media_type == "image" %}accept=".jpg,.jpeg,.png,.gif,.webp" multiple{% else %}accept=".pdf,application/pdf"{% endif %}{% if not document %} required{% endif %}>
+  </label>
+  <div class="academy-handbook-actions">
+    <button class="tp-save-btn" type="submit" name="action" value="document">Save</button>
+    <button class="tp-save-btn" type="submit" name="action" value="document_inform">Save &amp; inform all users</button>
+  </div>
+</form>

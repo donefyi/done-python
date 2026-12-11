@@ -2,7 +2,9 @@
 <div class="app-view active academy-orientation{% if track_key == 'onboarding' %} academy-onboarding{% elif program_catalog %} academy-advanced{% endif %}" id="view-orientation">
   <nav class="train-tabs" aria-label="Training">
     <a class="ttab{% if mvv_page %} active{% endif %}" href="{% url 'done_ui_mvv' %}">Mission, Vision &amp; Values</a>
-    <a class="ttab{% if handbook_page %} active{% endif %}" href="{% url 'done_ui_handbook' %}">Employee Handbook</a>
+    {% if handbook_menu_visible or handbook_preview %}
+      <a class="ttab{% if handbook_page %} active{% endif %}" href="{% url 'done_ui_handbook' %}{% if handbook_preview %}?preview=yes{% endif %}">Employee Handbook</a>
+    {% endif %}
     <a class="ttab{% if track_key == 'onboarding' %} active{% endif %}" href="{% url 'done_ui_orientation' %}?track=onboarding">Onboarding Checklist</a>
     <a class="ttab{% if track_key == 'orientation' or track_key == 'program' %} active{% endif %}" href="{% url 'done_ui_orientation' %}">My Learning</a>
     <a class="ttab{% if track_key == 'advance' %} active{% endif %}" href="{% url 'done_ui_advanced' %}">Advanced Programs</a>
