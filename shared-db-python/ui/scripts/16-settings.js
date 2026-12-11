@@ -40,8 +40,8 @@ window.Settings = (function(){
     document.getElementById('set-sub-head-label').textContent = CATEGORY_LABELS[key];
     if(key === 'general'){
       document.getElementById('set-sub-list').innerHTML = `
-        <div class="sub-item active" onclick="Settings.selectSub(this,'userslist')"><span class="dot"></span>Users List</div>
-        <div class="sub-item" onclick="Settings.selectSub(this,'adduser')"><span class="dot"></span>Add Users</div>
+        <div class="sub-item active" data-settings-sub="userslist" onclick="Settings.selectSub(this,'userslist')"><span class="dot"></span>Users List</div>
+        <div class="sub-item" data-settings-sub="adduser" onclick="Settings.selectSub(this,'adduser')"><span class="dot"></span>Add Users</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'usertypes')"><span class="dot"></span>User Types &amp; Permissions</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'template')"><span class="dot"></span>Template Settings</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'notifications')"><span class="dot"></span>Notifications</div>
@@ -138,7 +138,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && generalPanels.has(name) && (name === 'userslist' || !loadedPanels.has(name))){
+    if(usersEndpoint && generalPanels.has(name) && (name === 'userslist' || name === 'adduser' || !loadedPanels.has(name))){
       loadPanel(name);
       return;
     }
@@ -168,23 +168,33 @@ window.Settings = (function(){
     const current = document.getElementById('set-view-'+name);
     const url = new URL('../'+name+'/', new URL(usersEndpoint, location.href));
     url.search = query;
-    if(name !== 'userslist' || !current.classList.contains('active')){
+    if(!body && (name !== 'userslist' || !current.classList.contains('active'))){
       settings.querySelectorAll('.set-view.active').forEach(view=>view.classList.remove('active'));
     }
     status.textContent = body ? 'Saving user…' : name === 'userslist' ? 'Loading users…' : 'Loading Settings…';
     status.hidden = false;
     try {
       const response = await fetch(url, {method: body ? 'POST' : 'GET', body, signal: request.signal});
-      if(response.status === 403 || response.status === 422) throw new Error(await response.text());
+      const validationPanel = response.status === 422 && response.headers.get('Content-Type')?.includes('text/html');
+      if(response.status === 403 || (response.status === 422 && !validationPanel)) throw new Error(await response.text());
       if(response.redirected) throw new Error('Your Academy session has expired. Refresh the page to sign in again.');
-      if(!response.ok) throw new Error('Unable to load Settings (HTTP '+response.status+'). Select the page again to retry.');
+      if(!response.ok && !validationPanel) throw new Error('Unable to load Settings (HTTP '+response.status+'). Select the page again to retry.');
       const html = await response.text();
-      const panel = new DOMParser().parseFromString(html, 'text/html').getElementById('set-view-'+name);
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const target = validationPanel && body?.get('action') === 'create' ? 'adduser' : name;
+      const panel = parsed.getElementById('set-view-'+target);
       if(!panel) throw new Error('Unable to load Settings. Select the page again to retry.');
       if(pending !== request) return;
-      current.replaceWith(panel);
-      loadedPanels.add(name);
-      activatePanel(name);
+      document.getElementById('set-view-'+target).replaceWith(panel);
+      loadedPanels.add(target);
+      activatePanel(target);
+      const sub = settings.querySelector('[data-settings-sub="'+target+'"]');
+      if(sub) settings.querySelectorAll('.sub-item').forEach(item=>item.classList.toggle('active', item === sub));
+      const employee = panel.querySelector('[data-academy-employee]');
+      if(employee){
+        updateEmployeeForm(employee);
+        if(validationPanel || target === 'userslist') panel.querySelector('.errorlist, h1')?.scrollIntoView({block:'nearest'});
+      }
       if(name === 'usertypes') initMatrix();
       if(name === 'template') ThemeEngine.refreshSettings();
       if(name === 'description') HomeLabels.refreshSettings();
@@ -209,16 +219,42 @@ window.Settings = (function(){
   settings.addEventListener('submit', event=>{
     if(event.target.matches('[data-settings-user-action]')){
       event.preventDefault();
-      const action = event.submitter?.value;
+      const data = new FormData(event.target);
+      const action = event.submitter?.value || data.get('action');
       if(!action) return;
       if(action === 'delete' && !window.confirm('Delete this user from the directory and disable their account?')) return;
       if(action === 'deactivate' && !window.confirm('Deactivate this user across the Academy?')) return;
-      loadPanel('userslist', new URL(event.target.action).search, new FormData(event.target, event.submitter));
+      data.set('action', action);
+      loadPanel('userslist', new URL(event.target.action).search, data);
       return;
     }
     if(!event.target.matches('[data-settings-user-search]')) return;
     event.preventDefault();
     loadPanel('userslist', new URLSearchParams(new FormData(event.target)).toString());
+  });
+
+  function updateEmployeeForm(employee){
+    const form = employee.querySelector('form');
+    const name = [form.elements.first_name.value, form.elements.last_name.value].filter(Boolean).join(' ');
+    employee.querySelector('[data-employee-name]').textContent = name || 'New user';
+    employee.querySelector('[data-employee-initials]').textContent = name.trim().split(/\s+/)
+      .slice(0,2).map(part=>part.charAt(0)).join('').toUpperCase() || '?';
+    employee.querySelector('[data-employee-role]').textContent = form.elements.user_type.selectedOptions[0]?.textContent || '';
+    const programs = JSON.parse(employee.querySelector('[id^="academy-employee-programs-"]').textContent);
+    const department = form.elements.department.value;
+    for(const option of form.elements.program.options){
+      const available = !option.value || (programs[option.value] || []).includes(department);
+      option.hidden = !available;
+      option.disabled = !available;
+      if(!available && option.selected) form.elements.program.value = '';
+    }
+  }
+
+  settings.addEventListener('input', event=>{
+    const employee = event.target.closest('[data-academy-employee]');
+    if(employee && ['first_name','last_name','department','user_type'].includes(event.target.name)){
+      updateEmployeeForm(employee);
+    }
   });
 
   function fillDeptOptions(){

@@ -1,0 +1,86 @@
+{% url 'done_ui_settings_panel' 'userslist' as users_url %}
+<div class="page-crumb">Settings / General Settings / Users List</div>
+<div class="page-title-row"><div><h1 tabindex="-1">{% if edit_id %}Edit User{% else %}Add User{% endif %}</h1><p>{{ employee_form.brand.brand_name }} · {{ employee_form.location.name }}</p></div></div>
+<div class="form-layout" data-academy-employee>
+  <form class="card form-card" method="post" action="{{ users_url }}{% if return_query %}?{{ return_query }}{% endif %}" data-settings-user-action>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{% if edit_id %}edit{% else %}create{% endif %}">
+    {% if edit_id %}<input type="hidden" name="user" value="{{ edit_id }}">{% endif %}
+    {{ employee_form.non_field_errors }}
+    <fieldset class="academy-employee-section">
+      <legend>Account status</legend>
+      {{ employee_form.active.errors }}{{ employee_form.active }}
+    </fieldset>
+    <fieldset class="academy-employee-section">
+      <legend>Personal Information</legend>
+      <div class="field-grid">
+        {% for field in employee_form %}
+          {% if field.name == 'first_name' or field.name == 'last_name' or field.name == 'ethnicity' or field.name == 'nationality' or field.name == 'dob' or field.name == 'gender' or field.name == 'email' or field.name == 'employee_id' %}
+            <div class="field-group">{{ field.label_tag }}{{ field.errors }}{{ field }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset class="academy-employee-section">
+      <legend>Professional Information</legend>
+      <div class="field-grid">
+        {% for field in employee_form %}
+          {% if field.name == 'phone' or field.name == 'start_date' or field.name == 'user_type' or field.name == 'department' or field.name == 'program' %}
+            <div class="field-group">{{ field.label_tag }}{{ field.errors }}{{ field }}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {{ employee_form.locations.label_tag }}{{ employee_form.locations.errors }}{{ employee_form.locations }}
+      {% if edit_id %}
+        {{ employee_form.program_departments|json_script:"academy-employee-programs-edit" }}
+      {% else %}
+        {{ employee_form.program_departments|json_script:"academy-employee-programs-add" }}
+      {% endif %}
+    </fieldset>
+    <fieldset class="academy-employee-section">
+      <legend>Advanced Programs</legend>
+      {{ employee_form.advanced.errors }}{{ employee_form.advanced_admin.errors }}
+      {% if employee_form.advanced_programs %}
+        <div class="rtable-wrap"><table class="rtable">
+          <thead><tr><th scope="col">Program</th><th scope="col">Access</th>{% if not employee_form.advanced_admin.field.disabled %}<th scope="col">Manage</th>{% endif %}</tr></thead>
+          <tbody>{% for access, manage in employee_form.advanced_rows %}
+            <tr><th scope="row">{{ access.choice_label }}</th><td>{{ access.tag }}</td>{% if not employee_form.advanced_admin.field.disabled %}<td>{{ manage.tag }}</td>{% endif %}</tr>
+          {% endfor %}</tbody>
+        </table></div>
+      {% else %}<p>No advanced programs for this location.</p>{% endif %}
+    </fieldset>
+    <fieldset class="academy-employee-section">
+      <legend>Products</legend>
+      {{ employee_form.product_view.errors }}{{ employee_form.product_detail.errors }}{{ employee_form.product_manage.errors }}
+      {% if employee_form.products %}
+        <div class="rtable-wrap"><table class="rtable">
+          <thead><tr><th scope="col">Product catalog</th><th scope="col">View</th><th scope="col">Product details</th>{% if not employee_form.product_manage.field.disabled %}<th scope="col">Manage</th>{% endif %}</tr></thead>
+          <tbody>{% for view, detail, manage in employee_form.product_rows %}
+            <tr><th scope="row">{{ view.choice_label }}</th><td>{{ view.tag }}</td><td>{{ detail.tag }}</td>{% if not employee_form.product_manage.field.disabled %}<td>{{ manage.tag }}</td>{% endif %}</tr>
+          {% endfor %}</tbody>
+        </table></div>
+      {% else %}<p>No product catalogs for this location.</p>{% endif %}
+    </fieldset>
+    <fieldset class="academy-employee-section">
+      <legend>Temporary password</legend>
+      {% if not edit_id %}<p>Active users without a temporary password receive a password setup invitation.</p>{% endif %}
+      <div class="field-grid">
+        <div class="field-group">{{ employee_form.temporary_password.label_tag }}{{ employee_form.temporary_password.errors }}{{ employee_form.temporary_password }}</div>
+        <div class="field-group">{{ employee_form.confirm_password.label_tag }}{{ employee_form.confirm_password.errors }}{{ employee_form.confirm_password }}</div>
+      </div>
+    </fieldset>
+    <div class="form-foot">
+      <a class="cancel-btn" data-settings-users-link href="{{ users_url }}{% if return_query %}?{{ return_query }}{% endif %}">Cancel</a>
+      <button class="add-user-btn" type="submit">{% if edit_id %}Save changes{% else %}Add User{% endif %}</button>
+    </div>
+  </form>
+  <aside class="preview-panel">
+    <div class="preview-label">User preview</div>
+    <div class="preview-profile-card">
+      <div class="pp-avatar" data-employee-initials>?</div>
+      <div class="pp-name" data-employee-name>New user</div>
+      <div class="pp-role" data-employee-role></div>
+      <div class="pp-meta">{{ employee_form.brand.brand_name }} · {{ employee_form.location.name }}</div>
+    </div>
+  </aside>
+</div>

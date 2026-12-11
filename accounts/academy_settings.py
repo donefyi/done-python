@@ -2,9 +2,8 @@
 
 from datetime import datetime, timezone as utc
 
-from django import forms
 from django.core.paginator import Paginator
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Concat
 from django.shortcuts import get_object_or_404
@@ -20,13 +19,6 @@ from .academy_url_ids import decode_id, encode_id
 
 DELETED_USER = "academy_users_list_delete"
 USER_SCOPE = "academy-settings-users"
-
-
-class UserDetailsForm(forms.Form):
-    first_name = forms.CharField(max_length=500)
-    last_name = forms.CharField(max_length=50, required=False)
-    email = forms.EmailField(max_length=100)
-    phone = forms.CharField(max_length=250, required=False)
 
 
 def can_list_users(user):
@@ -58,51 +50,32 @@ def action_user(users, actor, token):
 
 
 @transaction.atomic
-def update_user(users, actor, data):
+def update_user(users, actor, brand, data):
     user = action_user(users.select_for_update(), actor, data.get("user"))
     action = data.get("action")
-    if action == "edit":
-        form = UserDetailsForm(data)
-        if not form.is_valid():
-            raise ValueError(next(iter(form.errors.values()))[0])
-        details = form.cleaned_data
-        email = details["email"].lower()
-        if Users.objects.exclude(pk=user.pk).filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
-            raise ValueError("That email address is already in use.")
-        for key, value in details.items():
-            setattr(user, key, value)
-        user.email = email
-        try:
-            user.save(update_fields=list(details))
-        except IntegrityError as error:
-            raise ValueError("That email address is already in use.") from error
-        return "User details saved."
-
     if user.pk == actor.pk:
         raise ValueError("You cannot change the status of your own account.")
     if action == "activate":
         if user.active == 0 and (user.password or "").startswith("!"):
             raise ValueError("This user still needs to complete password setup.")
-        user.active = 1
-        user.deactive_on = None
-        user.save(update_fields=["active", "deactive_on"])
+        Users.objects.filter(pk=user.pk).update(active=1, deactive_on=None, activation_code=None)
+        UsersBrands.objects.filter(user_id=user.pk, brand_id=brand["id"]).update(active=1)
         return "User activated."
     if action not in {"deactivate", "delete"}:
         raise ValueError("Unknown user action.")
 
-    user.active = 0
-    user.deactive_on = user.deactive_on or timezone.now()
-    fields = ["active", "deactive_on"]
-    if action == "delete":
-        if (user.password or "").startswith("!"):
-            user.password = "!academy-deleted"
-            fields.append("password")
-        Logs.objects.create(
-            users_id=actor.pk, reftable="users", refid=user.pk, action=DELETED_USER,
-            date_time=timezone.now(), status=1, atype=0, data="",
-        )
-    user.save(update_fields=fields)
-    return "User deleted from the directory." if action == "delete" else "User deactivated."
+    if action == "deactivate":
+        Users.objects.filter(pk=user.pk).update(active=0)
+        return "User deactivated."
+    changes = {"active": 0}
+    if (user.password or "").startswith("!"):
+        changes["password"] = "!academy-deleted"
+    Logs.objects.create(
+        users_id=actor.pk, reftable="users", refid=user.pk, action=DELETED_USER,
+        date_time=timezone.now(), status=1, atype=0, data="",
+    )
+    Users.objects.filter(pk=user.pk).update(**changes)
+    return "User deleted from the directory."
 
 
 def user_list(actor, brand, location, params, *, users=None):

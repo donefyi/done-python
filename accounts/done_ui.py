@@ -8,9 +8,11 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core import signing
 from django.core.cache import cache
 from django.core.files.storage import default_storage
+from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -32,7 +34,8 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
-from . import academy_settings, academy_wiki
+from . import academy_employee, academy_settings, academy_wiki
+from .admin_onboarding import send_account_invitation
 from .legacy_password import verify_legacy_password
 
 
@@ -235,31 +238,70 @@ def settings_panel(request, panel):
     selection = current_selection(request, choices)
     if selection is None:
         return HttpResponseForbidden("Choose an Academy location to open Settings.")
-    if panel == "userslist":
+    if panel in {"userslist", "adduser"}:
         if not academy_settings.can_list_users(request.user):
-            return HttpResponseForbidden("You do not have permission to view the Users List.")
+            return HttpResponseForbidden("You do not have permission to manage the Users List.")
         brand, location = choices[selection]
+        if panel == "adduser":
+            if request.method == "POST":
+                return HttpResponseNotAllowed(["GET", "HEAD"])
+            return render(request, "accounts/academy/settings_employee_panel.html", {
+                "employee_form": academy_employee.EmployeeForm(request.user, brand, location),
+            })
         users = academy_settings.scoped_users(request.user, brand, location)
         notice = ""
+        status = 200
+        employee_form = None
+        edit_id = request.GET.get("edit", "")
+        list_params = request.GET
         if request.method == "POST":
-            try:
-                notice = academy_settings.update_user(users, request.user, request.POST)
-            except ValueError as error:
-                return HttpResponse(str(error), status=422, content_type="text/plain")
-        context = academy_settings.user_list(request.user, brand, location, request.GET, users=users)
+            action = request.POST.get("action")
+            if action in {"edit", "create"}:
+                edit_id = request.POST.get("user", "") if action == "edit" else ""
+                if action == "edit" and not edit_id:
+                    raise Http404
+                try:
+                    with transaction.atomic():
+                        user = (academy_settings.action_user(users.select_for_update(), request.user, edit_id)
+                                if edit_id else None)
+                        employee_form = academy_employee.EmployeeForm(
+                            request.user, brand, location, user=user, data=request.POST,
+                        )
+                        if employee_form.is_valid():
+                            user = academy_employee.save_employee(employee_form)
+                            notice = "User created." if action == "create" else "User details saved."
+                except ValidationError as error:
+                    employee_form.add_error(None, error)
+                except IntegrityError:
+                    employee_form.add_error(None, "Could not save the user. Check that the email is unique.")
+                if notice and action == "create" and user.active and not employee_form.cleaned_data["temporary_password"]:
+                    notice = ("User created and invitation sent." if send_account_invitation(request, user)
+                              else "User created, but the invitation could not be sent.")
+                if notice:
+                    employee_form = None
+                    edit_id = ""
+                    if action == "create":
+                        list_params = {"status": "deactivated" if not user.active else "admin" if user.user_type == 13 else "active"}
+                else:
+                    status = 422
+                    if action == "create":
+                        return render(request, "accounts/academy/settings_employee_panel.html",
+                                      {"employee_form": employee_form}, status=status)
+            else:
+                try:
+                    notice = academy_settings.update_user(users, request.user, brand, request.POST)
+                except ValueError as error:
+                    return HttpResponse(str(error), status=422, content_type="text/plain")
+                edit_id = ""
+        elif edit_id:
+            user = academy_settings.action_user(users, request.user, edit_id)
+            employee_form = academy_employee.EmployeeForm(request.user, brand, location, user=user)
+        context = academy_settings.user_list(request.user, brand, location, list_params, users=users)
         query = urlencode({
             "status": context["user_status"], "q": context["user_query"], "page": context["user_page"].number,
         })
-        context.update(return_query=query, notice=notice)
-        if request.method != "POST" and request.GET.get("edit"):
-            user = academy_settings.action_user(users, request.user, request.GET["edit"])
-            context.update(
-                edit_id=request.GET["edit"],
-                edit_form=academy_settings.UserDetailsForm(initial={
-                    key: getattr(user, key) for key in ("first_name", "last_name", "email", "phone")
-                }),
-            )
-        return render(request, "accounts/academy/settings_users.html", context)
+        context.update(return_query=query, notice=notice, edit_id=edit_id, employee_form=employee_form)
+        return render(request, "accounts/academy/settings_users.html", context, status=status)
     if request.method == "POST":
         return HttpResponseNotAllowed(["GET", "HEAD"])
     return HttpResponse(render_template(f"views/settings/{panel}.html", {}, request))

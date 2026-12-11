@@ -19,8 +19,8 @@
       <div class="sub-col">
         <div class="sub-head"><b id="set-sub-head-label">General Settings</b><div class="set-collapse-btn" onclick="Settings.toggleSubCol()" title="Collapse">‹</div></div>
         <div class="sub-list" id="set-sub-list">
-          <div class="sub-item active" onclick="Settings.selectSub(this,'userslist')"><span class="dot"></span>Users List</div>
-          <div class="sub-item" onclick="Settings.selectSub(this,'adduser')"><span class="dot"></span>Add Users</div>
+          <div class="sub-item active" data-settings-sub="userslist" onclick="Settings.selectSub(this,'userslist')"><span class="dot"></span>Users List</div>
+          <div class="sub-item" data-settings-sub="adduser" onclick="Settings.selectSub(this,'adduser')"><span class="dot"></span>Add Users</div>
           <div class="sub-item" onclick="Settings.selectSub(this,'usertypes')"><span class="dot"></span>User Types &amp; Permissions</div>
           <div class="sub-item" onclick="Settings.selectSub(this,'template')"><span class="dot"></span>Template Settings</div>
           <div class="sub-item" onclick="Settings.selectSub(this,'notifications')"><span class="dot"></span>Notifications</div>

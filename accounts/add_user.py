@@ -5,6 +5,7 @@ from datetime import datetime, time
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, connection, transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -48,7 +49,9 @@ def available_departments(brand_ids):
 
 def available_programs(department_ids):
     links = LinkedProgram.objects.filter(dep_id__in=department_ids)
-    return DepartmentPrograms.objects.filter(pk__in=links.values('program_id'), active=1, deleted=0)
+    return DepartmentPrograms.objects.filter(
+        Q(pk__in=links.values('program_id')) | Q(dep_id__in=department_ids), active=1, deleted=0,
+    )
 
 
 class AddUserForm(forms.Form):
@@ -117,10 +120,10 @@ def create_user(data, creator_id):
         raise forms.ValidationError('Select brands from the chosen account.')
     if available_locations(brand_ids).filter(pk__in=location_ids).count() != len(location_ids):
         raise forms.ValidationError('Select locations from the chosen brands.')
-    if not available_departments(brand_ids).filter(pk=data['department']).exists():
+    if data['department'] and not available_departments(brand_ids).filter(pk=data['department']).exists():
         raise forms.ValidationError('Select a department from the chosen brands.')
     program = available_programs([data['department']]).filter(pk=data['program']).only('id', 'bootcamp_id').first()
-    if program is None:
+    if data['program'] and program is None:
         raise forms.ValidationError('Select a program from the chosen department.')
 
     now = timezone.now()
@@ -146,8 +149,9 @@ def create_user(data, creator_id):
     ])
     roles = UsersTypesRoles.objects.filter(type_id=data['user_type']).values_list('role_id', flat=True).distinct()
     UserRoles.objects.bulk_create([UserRoles(userid=user.pk, roleid=role_id, adddate=now) for role_id in roles])
-    with connection.cursor() as cursor:
-        _register_training(cursor, user.pk, program.pk, program.bootcamp_id, timestamp)
+    if program:
+        with connection.cursor() as cursor:
+            _register_training(cursor, user.pk, program.pk, program.bootcamp_id, timestamp)
     return user
 
 
