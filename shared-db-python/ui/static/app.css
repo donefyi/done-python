@@ -4975,14 +4975,4 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .academy-mvv-value-row :is(input, textarea){ flex:3 1 180px; min-width:0; }
 #view-settings .academy-mvv-value-row input[name="value_title"]{ flex:1 1 120px; }
 #view-settings .academy-mvv-value-row{ flex-wrap:wrap; }
-.academy-mvv .manifesto{ padding:clamp(20px,4vw,48px); }
-.academy-mvv .manifesto .mf-head{ justify-content:flex-start; text-align:left; margin:0 0 26px; }
-.academy-mvv .manifesto .mf-title{ font-size:clamp(24px,3vw,34px); }
-.academy-mvv .manifesto :is(.mf-section,.mf-values){ max-width:none; text-align:left; margin:0; padding:20px 0; border-top:1px solid var(--line); }
-.academy-mvv .manifesto .mf-label{ display:block; border:0; padding:0; margin:0 0 12px; }
-.academy-mvv .mvv-value-list{ display:grid; gap:12px; padding:0; margin:0; list-style:none; }
-.academy-mvv .mvv-value-card{ min-width:0; padding:clamp(14px,2.5vw,24px); background:var(--cream-50); border:1px solid var(--line); border-radius:14px; }
-.academy-mvv .mvv-value-card h3{ margin:0; font-size:1rem; color:var(--navy-950); overflow-wrap:anywhere; }
-.academy-mvv .mvv-value-card h3 + .mvv-copy{ margin-top:8px; }
-.academy-mvv .mvv-copy{ max-width:78ch; font-weight:400; line-height:1.65; color:var(--ink-600); overflow-wrap:anywhere; }
-.academy-mvv .manifesto .mf-footer{ justify-content:flex-start; margin-top:0; padding-top:20px; border-top:1px solid var(--line); }
+.academy-mvv .value-chip div{ margin-top:6px; }
