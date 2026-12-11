@@ -9,12 +9,23 @@
     </select>
   </label>
   {% for group in options %}
-    <label class="tp-field-group" data-handbook-target="{{ group.kind }}"{% if not group.selected %} hidden{% endif %}>
-      <span class="tp-field-label">{{ group.label }}</span>
-      <select class="tp-field-input" name="targets_{{ group.kind }}" multiple size="4"{% if not group.selected %} disabled{% else %} required{% endif %}>
-        {% for pk, name, selected in group.choices %}<option value="{{ pk }}"{% if selected %} selected{% endif %}>{{ name }}</option>{% endfor %}
-      </select>
-    </label>
+    <fieldset class="tp-field-group handbook-target-group" data-handbook-target="{{ group.kind }}"{% if not group.selected %} hidden disabled{% endif %}>
+      <legend class="tp-field-label">{{ group.label }}</legend>
+      <details class="handbook-target-picker">
+        <summary class="tp-field-input"><span data-handbook-selection>Choose {{ group.label|lower }}</span></summary>
+        <div class="handbook-target-options">
+          {% if group.choices and group.kind != 2 %}
+            <label class="handbook-select-all"><input type="checkbox" data-handbook-select-all> Select all {{ group.label|lower }}</label>
+          {% endif %}
+          {% for pk, name, selected in group.choices %}
+            <label><input type="checkbox" value="{{ pk }}" data-handbook-choice{% if selected %} checked{% endif %}> {{ name }}</label>
+          {% empty %}
+            <p>No {{ group.label|lower }} available.</p>
+          {% endfor %}
+        </div>
+      </details>
+      <p data-handbook-target-error role="alert" hidden>Select at least one option.</p>
+    </fieldset>
   {% endfor %}
   <label class="tp-field-group"><span class="tp-field-label">File format</span>
     <select class="tp-field-input" name="media_type" data-handbook-format>

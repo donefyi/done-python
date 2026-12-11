@@ -2,13 +2,39 @@
   const settings = document.getElementById('view-settings');
   if (!settings) return;
 
+  function updatePicker(group) {
+    const choices = [...group.querySelectorAll('[data-handbook-choice]')];
+    const count = choices.filter(choice => choice.checked).length;
+    const label = group.querySelector('legend').textContent.trim().toLowerCase();
+    group.querySelector('[data-handbook-selection]').textContent = count ? count + ' selected' : 'Choose ' + label;
+    const selectAll = group.querySelector('[data-handbook-select-all]');
+    if (selectAll) {
+      selectAll.checked = count === choices.length;
+      selectAll.indeterminate = count > 0 && count < choices.length;
+    }
+    if (count) group.querySelector('[data-handbook-target-error]').hidden = true;
+  }
+
   settings.addEventListener('click', event => {
+    settings.querySelectorAll('.handbook-target-picker[open]').forEach(picker => {
+      if (!picker.contains(event.target)) picker.open = false;
+    });
     const toggle = event.target.closest('[data-handbook-toggle]');
     if (!toggle) return;
     const target = document.getElementById(toggle.dataset.handbookToggle);
     target.hidden = !target.hidden;
     toggle.setAttribute('aria-expanded', String(!target.hidden));
-    if (!target.hidden) target.querySelector('input[name="title"]')?.focus();
+    if (!target.hidden) {
+      target.querySelectorAll('[data-handbook-target]').forEach(updatePicker);
+      target.querySelector('input[name="title"]')?.focus();
+    }
+  });
+
+  settings.addEventListener('keydown', event => {
+    const picker = event.target.closest('.handbook-target-picker[open]');
+    if (event.key !== 'Escape' || !picker) return;
+    picker.open = false;
+    picker.querySelector('summary').focus();
   });
 
   settings.addEventListener('change', event => {
@@ -16,11 +42,18 @@
     if (input.matches('[data-handbook-assignment]')) {
       input.form.querySelectorAll('[data-handbook-target]').forEach(group => {
         const selected = group.dataset.handbookTarget === input.value;
-        const choices = group.querySelector('select');
         group.hidden = !selected;
-        choices.required = selected;
-        choices.disabled = !selected;
+        group.disabled = !selected;
+        group.querySelector('details').open = false;
+        group.querySelector('[data-handbook-target-error]').hidden = true;
       });
+    }
+    const group = input.closest('[data-handbook-target]');
+    if (group) {
+      if (input.matches('[data-handbook-select-all]')) {
+        group.querySelectorAll('[data-handbook-choice]').forEach(choice => { choice.checked = input.checked; });
+      }
+      updatePicker(group);
     }
     if (input.matches('[data-handbook-format]')) {
       const file = input.form.querySelector('input[type="file"]');
@@ -37,7 +70,16 @@
     const panel = form.closest('.set-view');
     if (panel.getAttribute('aria-busy') === 'true') return;
     if (form.dataset.handbookConfirm && !window.confirm(form.dataset.handbookConfirm)) return;
+    const group = form.querySelector('[data-handbook-target]:not([disabled])');
+    const selected = group && [...group.querySelectorAll('[data-handbook-choice]:checked')];
+    if (selected && !selected.length) {
+      group.querySelector('[data-handbook-target-error]').hidden = false;
+      group.querySelector('details').open = true;
+      group.querySelector('summary').focus();
+      return;
+    }
     const body = new FormData(form);
+    if (selected) body.set('targets_' + group.dataset.handbookTarget, selected.map(choice => choice.value).join(','));
     body.set('action', event.submitter?.value || form.querySelector('button[name="action"]').value);
     const status = panel.querySelector('[data-handbook-settings-status]');
     const buttons = [...panel.querySelectorAll('button[type="submit"]')];

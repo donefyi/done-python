@@ -196,7 +196,7 @@ def save_locked(actor, brand, location, users, post, uploads, stored):
         kind = {"1": 1, "2": 2, "3": 3}.get(post.get("assign_type"))
         if kind is None:
             raise ValueError("Choose how to assign this document.")
-        target_values = post.getlist(f"targets_{kind}")
+        target_values = ",".join(post.getlist(f"targets_{kind}")).split(",")
         if not target_values or any(not value.isdecimal() for value in target_values):
             raise ValueError("Select at least one department, program, or user.")
         targets = {int(value) for value in target_values}
