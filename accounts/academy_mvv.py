@@ -18,8 +18,17 @@ def content_lines(value):
     return [line.strip() for line in unescape(strip_tags(markup)).splitlines() if line.strip()]
 
 
-VALUES_LABELS = {"values", "core values"}
 VALUE_ROW = re.compile(r"<p>\s*<strong>(.*?)</strong>\s*<br\s*/?>\s*(.*?)</p>", re.I | re.S)
+
+
+def section_kind(title):
+    words = set(re.findall(r"[a-z]+", " ".join(content_lines(title)).casefold()))
+    kinds = words & {"mission", "vision", "values"}
+    if len(kinds) == 1:
+        return kinds.pop()
+    if words & {"purpose", "aspiration", "aspirations"}:
+        return "mission" if "purpose" in words else "vision"
+    return "custom"
 
 
 def value_cards(description):
@@ -51,21 +60,23 @@ def load_content(brand_id, location_id):
             has_content = True
             lines = content_lines(entry.description)
             if lines:
-                sections.append({"label": entry.title, "text": "\n".join(lines),
-                                 "values": value_cards(entry.description) if entry.title.strip().casefold() in VALUES_LABELS else []})
+                label = " ".join(content_lines(entry.title))
+                kind = section_kind(label)
+                sections.append({"label": label, "editor_key": kind, "text": "\n".join(lines),
+                                 "values": value_cards(entry.description) if kind == "values" else []})
         if has_content:
             return template, sections
     sections = []
     for model, label in ((models.BrandVision, "Vision"), (models.BrandMission, "Mission"), (models.BrandValues, "Values")):
-        for entry in model.objects.filter(brand_id=brand_id).order_by("pk"):
-            lines = content_lines(entry.content)
-            if lines:
-                sections.append({
-                    "label": entry.title or label,
-                    "editor_key": label.casefold(),
-                    "values": value_cards(entry.content) if model is models.BrandValues else [],
-                    "text": "\n".join(lines),
-                })
+        entry = model.objects.filter(brand_id=brand_id).order_by("-pk").first()
+        lines = content_lines(entry.content) if entry else []
+        if lines:
+            sections.append({
+                "label": entry.title or label,
+                "editor_key": label.casefold(),
+                "values": value_cards(entry.content) if model is models.BrandValues else [],
+                "text": "\n".join(lines),
+            })
     return template, sections
 
 
@@ -75,7 +86,13 @@ def editor_content(sections):
                               if section.get("editor_key", section["label"].strip().casefold()) == "mission"),
         "vision": "\n\n".join(section["text"] for section in sections
                              if section.get("editor_key", section["label"].strip().casefold()) == "vision"),
-        "values": [value for section in sections for value in section["values"]],
+        "values": [
+            value for section in sections
+            for value in (
+                [{"title": section["label"], "description": section["text"]}]
+                if section.get("editor_key") == "custom" else section["values"]
+            )
+        ],
     }
 
 
@@ -103,7 +120,7 @@ def save_content(brand_id, location_id, data):
     edits = {
         "mission": ({"mission"}, "Mission", text["mission"], markup(text["mission"])),
         "vision": ({"vision"}, "Vision", text["vision"], markup(text["vision"])),
-        "values": (VALUES_LABELS, "Values", values, "".join(
+        "values": ({"values", "custom"}, "Values", values, "".join(
             f'<p><strong>{markup(value["title"])}</strong><br>{markup(value["description"])}</p>'
             for value in values
         )),
@@ -131,11 +148,14 @@ def save_content(brand_id, location_id, data):
     content = models.VisionContent.objects.filter(vision_id=local.pk)
     rows = list(content.order_by("pk"))
     for key, (labels, title, value, description) in edits.items():
-        matches = [row.pk for row in rows if row.title.strip().casefold() in labels]
+        matches = [row.pk for row in rows if section_kind(row.title) in labels]
         if not matches:
             content.create(vision_id=local.pk, title=title, description=description)
         elif value != current[key]:
-            content.filter(pk=matches[0]).update(description=description)
+            changes = {"description": description}
+            if key == "values":
+                changes["title"] = title
+            content.filter(pk=matches[0]).update(**changes)
             content.filter(pk__in=matches[1:]).delete()
 
 

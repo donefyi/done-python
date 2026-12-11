@@ -4972,7 +4972,7 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .academy-mvv-settings-card textarea{ resize:vertical; font:inherit; }
 #view-settings .academy-mvv-preview{ background:var(--navy-950); }
 #view-settings .academy-mvv-values-head{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
-#view-settings .academy-mvv-value-row input{ flex:3 1 180px; min-width:0; }
+#view-settings .academy-mvv-value-row :is(input, textarea){ flex:3 1 180px; min-width:0; }
 #view-settings .academy-mvv-value-row input[name="value_title"]{ flex:1 1 120px; }
 #view-settings .academy-mvv-value-row{ flex-wrap:wrap; }
 .academy-mvv .value-chip div{ margin-top:6px; }
