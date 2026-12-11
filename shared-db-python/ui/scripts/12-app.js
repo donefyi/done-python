@@ -12,6 +12,7 @@ window.App = (function(){
   const isCertPage = Boolean(startView && location.pathname === sessionForm.dataset.certUrl);
   const isChecklistPage = Boolean(startView && location.pathname === sessionForm.dataset.checklistsUrl);
   const isHadachatPage = Boolean(startView && location.pathname === sessionForm.dataset.hadachatUrl);
+  const isWikiPage = Boolean(startView && location.pathname === sessionForm.dataset.wikiUrl);
   if(startView) VALID_VIEWS.push(startView);
   let isRoutingFromHash = false; // guards against the hashchange listener re-triggering switchView in a loop
 
@@ -36,6 +37,10 @@ window.App = (function(){
 
   function switchView(name){
     if(!hasLocation) name = 'brand';
+    if(name === 'wiki' && sessionForm?.dataset.wikiUrl && !isWikiPage){
+      window.location.assign(sessionForm.dataset.wikiUrl);
+      return;
+    }
     if(name === 'flag' && sessionForm?.dataset.flagUrl && location.pathname !== sessionForm.dataset.flagUrl){
       window.location.assign(sessionForm.dataset.flagUrl);
       return;
@@ -66,9 +71,10 @@ window.App = (function(){
     const railView = name === 'orientation' ? 'training' : name;
     const railBtn = document.querySelector('.rail-btn[data-rail="'+railView+'"]');
     if(railBtn) railBtn.classList.add('active');
-    const feedAnchor = isFeedPage && name === 'feed' && location.hash.startsWith('#feed-post-')
+    const anchor = (isFeedPage && name === 'feed' && location.hash.startsWith('#feed-post-')
+      || isWikiPage && name === 'wiki' && location.hash === '#wiki-discussion')
       ? document.getElementById(location.hash.slice(1)) : null;
-    if(feedAnchor) feedAnchor.scrollIntoView();
+    if(anchor) anchor.scrollIntoView();
     else document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
 
     // keep the URL in sync so every page is a real, shareable, bookmarkable link —
@@ -78,7 +84,7 @@ window.App = (function(){
     // SecurityError on pushState — that's fine, it just means URL-sync is skipped
     // there; the actual view-switching above already happened regardless.
     if(!isRoutingFromHash && target){
-      const newHash = feedAnchor ? location.hash : (isMenuPage || isFeedPage || isCertPage || isChecklistPage || isHadachatPage) && name === startView ? '' : '#' + name;
+      const newHash = anchor ? location.hash : (isMenuPage || isFeedPage || isCertPage || isChecklistPage || isHadachatPage || isWikiPage) && name === startView ? '' : '#' + name;
       if(location.hash !== newHash){
         try { history.pushState(null, '', newHash || location.pathname + location.search); }
         catch(e){ /* sandboxed context — no URL to sync, harmless */ }
@@ -95,7 +101,11 @@ window.App = (function(){
       return;
     }
     const raw = location.hash.replace('#', '');
-    const [name, ...rest] = (raw || (isMenuPage || isFeedPage || isCertPage || isChecklistPage || isHadachatPage ? startView : '')).split('/');
+    const [name, ...rest] = (raw || (isMenuPage || isFeedPage || isCertPage || isChecklistPage || isHadachatPage || isWikiPage ? startView : '')).split('/');
+    if(name === 'wiki' && sessionForm?.dataset.wikiUrl && !isWikiPage){
+      window.location.replace(sessionForm.dataset.wikiUrl);
+      return;
+    }
     if(name === 'hadachat' && sessionForm?.dataset.hadachatUrl && !isHadachatPage){
       window.location.replace(sessionForm.dataset.hadachatUrl);
       return;

@@ -178,8 +178,8 @@ window.SupportChat = (function(){
     const id = convo && convo._wikiSuggestion;
     if(!id) return;
     close();
-    App.switchView('wiki');
     if(window.Wiki) Wiki.openArticle(id);
+    else App.switchView('wiki');
   }
 
   function ensurePanel(){

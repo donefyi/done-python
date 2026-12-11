@@ -58,10 +58,10 @@ window.WikiHelp = (function(){
   }
 
   function open(){
-    const id = currentArticleId; // capture first — switching to 'wiki' below clears currentArticleId via onViewChange
+    const id = currentArticleId;
     if(!id) return;
-    App.switchView('wiki');
     if(window.Wiki) Wiki.openArticle(id);
+    else App.switchView('wiki');
   }
 
   // Set the correct initial state for whatever view is already active

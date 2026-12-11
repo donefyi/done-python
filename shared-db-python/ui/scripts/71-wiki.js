@@ -164,15 +164,25 @@ window.Wiki = (function(){
   ];
 
   function openArticle(id){
+    const endpoint = document.getElementById('done-logout')?.dataset.wikiUrl;
+    if(endpoint){
+      const guide = ARTICLES.some(article => article.id === id) ? '?guide=' + encodeURIComponent(id) : '';
+      window.location.assign(endpoint + guide);
+      return;
+    }
+    showGuide(id);
+  }
+
+  function showGuide(id){
     const a = ARTICLES.find(x=>x.id===id);
-    if(!a) return;
     const detail = document.getElementById('wiki-view-article');
-    detail.querySelector('h1').textContent = a.title;
+    if(!a || !detail) return;
+    detail.querySelector('h1').textContent = a.title.replaceAll('&amp;', '&');
     detail.querySelector('.article-body').innerHTML = a.body;
-    detail.querySelector('.vp-time[data-role="total"]').textContent = a.video;
     const tourBtn = document.getElementById('wiki-tour-btn');
     if(tourBtn){
       const hasTour = !!(window.WIKI_TOURS && WIKI_TOURS[id] && WIKI_TOURS[id].length);
+      tourBtn.hidden = !hasTour;
       tourBtn.style.display = hasTour ? '' : 'none';
       tourBtn.onclick = ()=> GuidedTour.start(WIKI_TOURS[id]);
     }
@@ -180,9 +190,26 @@ window.Wiki = (function(){
   }
 
   function switchView(name){
+    const view = document.getElementById('wiki-view-'+name);
+    if(!view) return;
     document.querySelectorAll('#view-wiki .wiki-view').forEach(x=>x.classList.remove('active'));
-    document.getElementById('wiki-view-'+name).classList.add('active');
+    view.classList.add('active');
     document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
+  }
+
+  const guides = document.querySelector('[data-wiki-guides]');
+  if(guides){
+    const endpoint = document.getElementById('done-logout').dataset.wikiUrl;
+    const list = guides.querySelector('[data-wiki-guide-list]');
+    ARTICLES.forEach(article => {
+      const link = document.createElement('a');
+      link.className = 'cat-chip';
+      link.href = endpoint + '?guide=' + encodeURIComponent(article.id);
+      link.textContent = article.category;
+      list.append(link);
+    });
+    guides.hidden = false;
+    showGuide(new URLSearchParams(location.search).get('guide'));
   }
   return { switchView, openArticle };
 })();

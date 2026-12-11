@@ -2063,6 +2063,23 @@ body{
 #view-wiki h1.gold-title{ font-family:var(--font-display, 'Fraunces', serif); font-weight:500; font-size:32px; margin:0 0 4px; color:var(--navy-950); }
 #view-wiki .page-sub{ color:var(--ink-600); font-size:13.5px; margin:0 0 22px; max-width:600px; line-height:1.6; }
 #view-wiki .wiki-view{ display:none; } #view-wiki .wiki-view.active{ display:block; animation:viewfade .3s ease; }
+#view-wiki a{ text-decoration:none; }
+#view-wiki .cat-chip[aria-current="page"], #view-wiki .cat-chip[aria-pressed="true"]{ background:var(--navy-950); border-color:var(--navy-950); color:white; }
+#view-wiki .article-card{ display:block; }
+#view-wiki .article-body a{ text-decoration:underline; }
+#view-wiki .article-body video, #view-wiki .article-body audio{ max-width:100%; }
+#view-wiki .article-body video{ display:block; border-radius:12px; }
+#view-wiki .academy-wiki-guides, #view-wiki .academy-wiki-pagination{ margin-top:20px; }
+#view-wiki .academy-wiki-pagination{ align-items:center; }
+#view-wiki .academy-wiki-discussion{ margin-top:20px; }
+#view-wiki .academy-wiki-discussion h2{ margin-top:0; }
+#view-wiki .academy-wiki-reactions{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+#view-wiki .academy-wiki-comment{ padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+#view-wiki .academy-wiki-comment time{ margin-left:8px; }
+#view-wiki .academy-wiki-discussion label{ display:block; margin-top:15px; }
+#view-wiki .academy-wiki-discussion textarea{ display:block; width:100%; margin:8px 0 12px; padding:10px; border:1px solid var(--line); border-radius:10px; font:inherit; resize:vertical; }
+#view-wiki .wiki-back-top{ border:0; }
+#view-wiki .wiki-search-box input{ min-width:0; }
 #view-wiki .search-hero{ border-radius:20px; background:var(--navy-950); position:relative; overflow:hidden; padding:36px 40px; margin-bottom:22px; text-align:center; }
 #view-wiki .search-hero::before{ content:''; position:absolute; inset:0; background: radial-gradient(420px 220px at 85% -10%, rgba(198,161,91,0.32), transparent 70%), repeating-linear-gradient(115deg, rgba(198,161,91,0.06) 0 2px, transparent 2px 34px); }
 #view-wiki .search-hero-content{ position:relative; z-index:1; }

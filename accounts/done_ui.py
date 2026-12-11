@@ -32,12 +32,14 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from .academy_url_ids import decode_id, encode_id
+from . import academy_wiki
 from .legacy_password import verify_legacy_password
 
 
 UI = Path(__file__).resolve().parents[1] / "shared-db-python" / "ui"
 INCLUDE = re.compile(r"<!-- include:([a-z0-9/-]+\.html) -->")
 DYNAMIC_FRAGMENTS = {
+    "views/wiki.html": "accounts/academy/wiki.html",
     "modals/notes-scrim.html": "accounts/academy/notes_mount.html",
     "modals/ideas-scrim.html": "accounts/academy/ideas_mount.html",
     "modals/cm-scrim.html": "accounts/academy/commendation_mount.html",
@@ -171,6 +173,36 @@ def certification(request):
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
     return render_academy(request, brands, choices, selection, dashboard=dashboard,
                           certification=journey(request.user, dashboard))
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def wiki(request):
+    brands = assigned_brands(request.user)
+    choices = location_choices(brands)
+    selection = current_selection(request, choices)
+    if selection is None:
+        return redirect(reverse("done_ui") + "#brand")
+    brand, location = choices[selection]
+    articles = academy_wiki.published(brand["id"], location["id"])
+    params = request.GET.copy()
+    token = params.get("article")
+    filters = {key: params[key][:200] for key in ("q", "category", "page") if params.get(key)}
+    if request.method == "POST":
+        try:
+            selected = academy_wiki.interact(articles, token, request.user.pk, location["id"], request.POST)
+        except ValueError as error:
+            return HttpResponse(str(error), status=422, content_type="text/plain")
+        return redirect(academy_wiki.article_url(selected.pk, filters) + "#wiki-discussion")
+    if token is not None:
+        selected = academy_wiki.get_article(articles, token)
+        context = {
+            "article": academy_wiki.article_content(selected, request.user.pk, location["id"]),
+            "back_query": urlencode(filters),
+        }
+    else:
+        context = academy_wiki.catalogue(articles, params)
+    return render_academy(request, brands, choices, selection, wiki_page=context)
 
 
 @academy_access
