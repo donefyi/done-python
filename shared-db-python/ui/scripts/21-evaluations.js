@@ -92,6 +92,9 @@ function SessionsPageFactory(cfg){
   const ns = cfg.ns;
   let sessions = cfg.defaultSessions;
   let filter = 'all', selected = new Set();
+  const pageSize = 25;
+  let page = 1;
+  let previousFilters;
   const createdIds = new Set(); // which rows in `sessions` were created by the user, vs. the hardcoded defaults — only these get persisted back
 
   // Full session content (description, video link, etc.) is kept
@@ -149,11 +152,20 @@ function SessionsPageFactory(cfg){
   function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
   function render(){
+    const search = document.getElementById(cfg.prefix+'-search');
+    const el = document.getElementById(cfg.prefix+'-rows');
+    if(!search || !el) return;
     renderFilterPills();
     fillProgramFilter();
-    const q = (document.getElementById(cfg.prefix+'-search').value || '').toLowerCase();
+    const q = search.value.toLowerCase();
     const progSel = document.getElementById(cfg.prefix+'-progfilter');
     const prog = progSel ? progSel.value : '';
+    const filters = JSON.stringify([filter, prog, q]);
+    if(filters !== previousFilters){
+      page = 1;
+      selected.clear();
+      previousFilters = filters;
+    }
     const visible = sessions.filter(s=>{
       if(filter==='active' && !s.active) return false;
       if(filter==='inactive' && s.active) return false;
@@ -161,8 +173,11 @@ function SessionsPageFactory(cfg){
       if(q && !(s.name.toLowerCase().includes(q) || (s.ref||'').toLowerCase().includes(q))) return false;
       return true;
     });
-    const el = document.getElementById(cfg.prefix+'-rows');
-    el.innerHTML = visible.map(s=>`
+    const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+    page = Math.min(page, pageCount);
+    const start = (page - 1) * pageSize;
+    const end = Math.min(start + pageSize, visible.length);
+    el.innerHTML = visible.slice(start, end).map(s=>`
       <div class="si-row">
         <div>${s.locked ? '🔒' : `<input type="checkbox" ${selected.has(s.id)?'checked':''} onclick="${ns}.toggleSel('${s.id}')">`}</div>
         <div class="si-ref">${esc(s.ref) || '—'}</div>
@@ -176,6 +191,25 @@ function SessionsPageFactory(cfg){
       </div>`).join('') || '<div style="padding:30px; text-align:center; color:var(--ink-400); font-size:12.5px;">No sessions match.</div>';
     const selEl = document.getElementById(cfg.prefix+'-sel-count');
     if(selEl) selEl.textContent = selected.size + ' selected';
+    const pager = document.getElementById(cfg.prefix+'-pagination');
+    if(!pager) return;
+    pager.hidden = !visible.length;
+    pager.innerHTML = visible.length ? `
+      <span>Showing ${start + 1}–${end} of ${visible.length} sessions</span>
+      ${pageCount > 1 ? `<div class="si-pagination-controls">
+        <button type="button" class="si-bulk-btn" data-page="-1" ${page === 1 ? 'disabled' : ''}>Previous</button>
+        <span>Page ${page} of ${pageCount}</span>
+        <button type="button" class="si-bulk-btn" data-page="1" ${page === pageCount ? 'disabled' : ''}>Next</button>
+      </div>` : ''}` : '';
+    pager.querySelectorAll('[data-page]').forEach(button=>{
+      button.onclick = ()=>{
+        page += Number(button.dataset.page);
+        selected.clear();
+        render();
+        (pager.querySelector(`[data-page="${button.dataset.page}"]:enabled`) ||
+          pager.querySelector('[data-page]:enabled'))?.focus();
+      };
+    });
   }
 
   function toggleSel(id){

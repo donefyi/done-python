@@ -3,7 +3,7 @@
   <div class="page-crumb">Settings / Upload Central / {% if program_sessions_panel %}Program Sessions{% else %}Orientation Programs{% endif %}</div>
   <div class="page-title-row">
     <div><h1>{{ session_page_label }}</h1><p>{% if program_sessions_panel %}Every session across your departments and programs, and where to build a new one.{% else %}{{ location_name }}{% endif %}</p></div>
-    <a class="op-btn-primary" href="{{ panel_url }}?q={{ query|urlencode }}&amp;active={{ active|urlencode }}&amp;program_filter={{ program_filter|urlencode }}&amp;tab=create" data-orientation-link data-session-create>+ Create</a>
+    <a class="op-btn-primary" href="{{ create_url }}" data-orientation-link data-session-create>+ Create</a>
   </div>
   <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
   <section class="card orientation-settings-card" aria-label="{{ session_page_label }}">
@@ -70,6 +70,18 @@
         <button class="si-bulk-btn danger" name="action" value="bulk_delete" type="submit" data-orientation-confirm="Delete the selected orientation sessions?" disabled>Delete selected</button>
       </div>
     </form>
+    {% if session_page.paginator.count %}
+      <nav class="si-pagination" aria-label="Session pages">
+        <span>Showing {{ session_page.start_index }}–{{ session_page.end_index }} of {{ session_page.paginator.count }} sessions</span>
+        {% if previous_url or next_url %}
+          <div class="si-pagination-controls">
+            {% if previous_url %}<a class="si-bulk-btn" href="{{ previous_url }}" data-orientation-link>Previous</a>{% endif %}
+            <span>Page {{ session_page.number }} of {{ session_page.paginator.num_pages }}</span>
+            {% if next_url %}<a class="si-bulk-btn" href="{{ next_url }}" data-orientation-link>Next</a>{% endif %}
+          </div>
+        {% endif %}
+      </nav>
+    {% endif %}
   </section>
 
   {% if current and tab == "questions" %}
@@ -154,7 +166,7 @@
         </fieldset>
         <div class="op-form-foot">
           <button class="op-btn-primary" type="submit">{% if current %}Save Changes{% else %}Save and Add Questions Now{% endif %}</button>
-          <a class="op-btn-cancel" href="{{ panel_url }}" data-orientation-link>Cancel</a>
+          <a class="op-btn-cancel" href="{{ return_url }}" data-orientation-link>Cancel</a>
         </div>
       </form>
     </section>

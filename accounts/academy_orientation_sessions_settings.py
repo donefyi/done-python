@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
 from django.core.files.storage import default_storage
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.shortcuts import get_object_or_404
@@ -86,7 +87,7 @@ def program_catalog(actor, brand, location):
     return departments, department_programs(departments.values("pk"))
 
 
-def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIENTATION, actor=None):
+def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIENTATION, actor=None, export=False):
     sessions = sessions_at(brand_id, location_id, settings)
     current = get_object_or_404(sessions, pk=decode_id("session", token, settings.scope)) if token else None
     question_model, answer_model = settings.questions
@@ -133,7 +134,15 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
     ]
     if active in {"0", "1"}:
         sessions = sessions.filter(active=int(active))
-    rows = list(sessions.order_by("-pk"))
+    sessions = sessions.order_by("-pk")
+    session_page = None if export else Paginator(sessions, 25).get_page(params.get("page"))
+    rows = list(sessions if session_page is None else session_page.object_list)
+    page_filters = filters if session_page is None else {**filters, "page": session_page.number}
+    previous_url = next_url = None
+    if session_page and session_page.has_previous():
+        previous_url = panel_url(settings, **{**filters, "page": session_page.previous_page_number()})
+    if session_page and session_page.has_next():
+        next_url = panel_url(settings, **{**filters, "page": session_page.next_page_number()})
     ids = [row.pk for row in rows]
     counts = dict(question_model.objects.filter(session_id__in=ids).order_by()
                   .values("session_id").annotate(total=Count("pk")).values_list("session_id", "total"))
@@ -149,8 +158,8 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
     for row in rows:
         row.token = encode_id("session", row.pk, settings.scope)
         row.display_title = plain_text(row.title)
-        row.edit_url = panel_url(settings, **filters, session=row.token, tab="edit")
-        row.questions_url = panel_url(settings, **filters, session=row.token, tab="questions")
+        row.edit_url = panel_url(settings, **page_filters, session=row.token, tab="edit")
+        row.questions_url = panel_url(settings, **page_filters, session=row.token, tab="questions")
         row.program_names = ", ".join(dict.fromkeys(linked_names.get(row.pk, ())))
         row.question_count = counts.get(row.pk, 0)
         row.views = views.get(row.pk, 0)
@@ -199,7 +208,9 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
             "panel_id": settings.panel, "session_page_label": settings.label,
             "program_sessions_panel": settings == PROGRAM, "department_options": department_options,
             "remaining_questions": max(0, minimum - len(questions)), "minimum_questions": minimum,
-            "return_url": panel_url(settings, **filters),
+            "session_page": session_page, "previous_url": previous_url, "next_url": next_url,
+            "return_url": panel_url(settings, **page_filters),
+            "create_url": panel_url(settings, **page_filters, tab="create"),
             "title": plain_text(current.title) if current else "",
             "description": "\n".join(content_lines(current.description)) if current else "",
             "objectives": "\n".join(content_lines(current.learning_objects)) if current else ""}

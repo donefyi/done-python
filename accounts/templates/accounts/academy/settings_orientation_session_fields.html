@@ -3,3 +3,4 @@
 <input type="hidden" name="q" value="{{ query }}">
 <input type="hidden" name="active" value="{{ active }}">
 <input type="hidden" name="program_filter" value="{{ program_filter }}">
+{% if session_page %}<input type="hidden" name="page" value="{{ session_page.number }}">{% endif %}

@@ -1032,8 +1032,10 @@ def training_sessions_settings(request, brand, location, selection, settings):
                     token, tab, notice = service.save(request.user, brand["id"], location["id"], params, files, settings)
             else:
                 token, tab, notice = service.save(request.user, brand["id"], location["id"], params, request.FILES, settings)
-        context = service.context(brand["id"], location["id"], params, token, tab, settings=settings, actor=request.user)
-        if request.method == "GET" and params.get("export") == "csv":
+        export = request.method == "GET" and params.get("export") == "csv"
+        context = service.context(brand["id"], location["id"], params, token, tab,
+                                  settings=settings, actor=request.user, export=export)
+        if export:
             response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
             response["Content-Disposition"] = f'attachment; filename="{settings.track}-sessions.csv"'
             writer = csv.writer(response)
