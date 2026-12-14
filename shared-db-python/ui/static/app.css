@@ -5060,9 +5060,9 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .orientation-assessment-type .op-radio-opt{ display:flex; align-items:center; }
 #view-settings .orientation-program-form .op-rte-ai-btn{ margin-inline-start:auto; }
 @media(max-width:720px){ #view-settings .orientation-session-meta{ grid-template-columns:1fr; } }
-#view-settings #set-view-orientsessions .si-search{ flex:1 1 220px; }
-#view-settings #set-view-orientsessions .si-status-filter{ flex-wrap:wrap; }
-#view-settings #set-view-orientsessions .orientation-session-inventory td{ padding-block:15px; vertical-align:middle; }
+#view-settings :is(#set-view-orientsessions,#set-view-programsessions) .si-search{ flex:1 1 220px; }
+#view-settings :is(#set-view-orientsessions,#set-view-programsessions) .si-status-filter{ flex-wrap:wrap; }
+#view-settings :is(#set-view-orientsessions,#set-view-programsessions) .orientation-session-inventory td{ padding-block:15px; vertical-align:middle; }
 #view-settings .orientation-session-detail{ display:block; margin-top:3px; color:var(--ink-400); }
 #view-settings .orientation-session-media{ white-space:nowrap; }
 #view-settings .orientation-session-media span{ display:inline-grid; place-items:center; width:23px; height:23px; margin-inline-end:3px; border-radius:7px; color:var(--ink-400); background:var(--cream-100); }
@@ -5079,7 +5079,7 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .orientation-session-resources input[type=file]{ width:100%; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--cream-50); }
 #view-settings .orientation-session-resources .op-form-grid{ grid-template-columns:minmax(0,1fr); }
 #view-settings .orientation-session-resources input::file-selector-button{ float:inline-end; background:var(--navy-950); color:white; border:0; padding:11px 16px; margin-inline:12px 0; cursor:pointer; }
-#view-settings #set-view-orientsessions .si-bulk-btn:disabled{ opacity:.55; cursor:default; }
+#view-settings :is(#set-view-orientsessions,#set-view-programsessions) .si-bulk-btn:disabled{ opacity:.55; cursor:default; }
 #view-settings .op-question-answers{ overflow:hidden; margin-bottom:12px; }
 #view-settings .op-question-answer-head{ background:var(--cream-50); font-weight:700; font-size:.83rem; }
 #view-settings .op-question-answers [hidden]{ display:none; }

@@ -223,17 +223,21 @@ def save_program_sessions(program, brand_id, location_id, data):
     models.ProgramSubHeading.objects.filter(program_id=program.pk, type="program").delete()
     models.ProgramSubHeading.objects.bulk_create(headings)
     if added:
-        states = models.UsersProgramsSessionsState.objects.filter(program_id=program.pk)
-        users = set(states.order_by().values_list("user_id", flat=True).distinct())
-        for pk in added:
-            present = set(states.filter(session_id=pk).values_list("user_id", flat=True))
-            models.UsersProgramsSessionsState.objects.bulk_create([
-                models.UsersProgramsSessionsState(
-                    program_id=program.pk, session_id=pk, user_id=user_id, success=0,
-                    start_date=0, end_date=0, attempts=0, score=0, pending=0, reviewd=0,
-                    userstamp="0", userstampr="0", flagtime=0, by_app=0,
-                ) for user_id in users - present
-            ], batch_size=500)
+        seed_program_states(program.pk, added)
+
+
+def seed_program_states(program_id, added):
+    states = models.UsersProgramsSessionsState.objects.filter(program_id=program_id)
+    users = set(states.order_by().values_list("user_id", flat=True).distinct())
+    for pk in added:
+        present = set(states.filter(session_id=pk).values_list("user_id", flat=True))
+        models.UsersProgramsSessionsState.objects.bulk_create([
+            models.UsersProgramsSessionsState(
+                program_id=program_id, session_id=pk, user_id=user_id, success=0,
+                start_date=0, end_date=0, attempts=0, score=0, pending=0, reviewd=0,
+                userstamp="0", userstampr="0", flagtime=0, by_app=0,
+            ) for user_id in users - present
+        ], batch_size=500)
 
 
 PERIODS = ("daily", "weekly", "monthly", "quarterly")

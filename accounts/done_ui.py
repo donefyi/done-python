@@ -278,15 +278,17 @@ def customize_description(request, brand, location, selection):
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
-    if panel not in {"userslist", "orientprograms", "orientsessions", "onboardingbuilder", "deptprograms"} and panel not in GENERAL_SETTINGS_PANELS:
+    if panel not in {"userslist", "orientprograms", "orientsessions", "programsessions", "onboardingbuilder", "deptprograms"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
     selection = current_selection(request, choices)
     if selection is None:
         return HttpResponseForbidden("Choose an Academy location to open Settings.")
-    if panel == "orientsessions":
-        return orientation_sessions_settings(request, *choices[selection], selection)
+    if panel in {"orientsessions", "programsessions"}:
+        settings = (academy_orientation_sessions_settings.PROGRAM if panel == "programsessions"
+                    else academy_orientation_sessions_settings.ORIENTATION)
+        return training_sessions_settings(request, *choices[selection], selection, settings)
     if panel == "onboardingbuilder":
         return onboarding_checklist_settings(request, *choices[selection], selection)
     if panel == "deptprograms":
@@ -989,17 +991,17 @@ def onboarding_checklist_settings(request, brand, location, selection):
     return render(request, "accounts/academy/settings_onboarding_checklist.html", context)
 
 
-def orientation_sessions_settings(request, brand, location, selection):
+def training_sessions_settings(request, brand, location, selection, settings):
     service = academy_orientation_sessions_settings
-    if not service.allowed(request.user):
-        return HttpResponseForbidden("You do not have permission to manage Orientation Sessions.")
+    if not service.allowed(request.user, settings):
+        return HttpResponseForbidden(f"You do not have permission to manage {settings.label}.")
     token, tab, notice = request.GET.get("session"), request.GET.get("tab"), ""
     params = request.GET
     try:
         if request.method == "POST":
             params = request.POST
             if params.get("selection") != selection:
-                return JsonResponse({"error": "The selected location changed. Reopen Orientation Sessions."}, status=409)
+                return JsonResponse({"error": f"The selected location changed. Reopen {settings.label}."}, status=409)
             upload = academy_orientation_video_upload
             action = params.get("action")
             if action == "video_start":
@@ -1018,7 +1020,7 @@ def orientation_sessions_settings(request, brand, location, selection):
                 if cache.incr(key) > 10:
                     return JsonResponse({"error": "Wait a minute before requesting another draft."}, status=429)
                 if params.get("action") == "quiz_ai":
-                    return JsonResponse({"drafts": service.generate_quiz(brand["id"], location["id"], params)})
+                    return JsonResponse({"drafts": service.generate_quiz(brand["id"], location["id"], params, settings)})
                 return JsonResponse(service.generate_draft(params.get("prompt", "").strip()))
             staged = params.get("staged_video")
             if staged:
@@ -1027,13 +1029,13 @@ def orientation_sessions_settings(request, brand, location, selection):
                 with upload.assemble(staged, request.user.pk, selection) as video:
                     files = request.FILES.copy()
                     files["video"] = video
-                    token, tab, notice = service.save(request.user, brand["id"], location["id"], params, files)
+                    token, tab, notice = service.save(request.user, brand["id"], location["id"], params, files, settings)
             else:
-                token, tab, notice = service.save(request.user, brand["id"], location["id"], params, request.FILES)
-        context = service.context(brand["id"], location["id"], params, token, tab)
+                token, tab, notice = service.save(request.user, brand["id"], location["id"], params, request.FILES, settings)
+        context = service.context(brand["id"], location["id"], params, token, tab, settings=settings, actor=request.user)
         if request.method == "GET" and params.get("export") == "csv":
             response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
-            response["Content-Disposition"] = 'attachment; filename="orientation-sessions.csv"'
+            response["Content-Disposition"] = f'attachment; filename="{settings.track}-sessions.csv"'
             writer = csv.writer(response)
             writer.writerow(["Ref", "Session", "Program", "Views", "Quiz questions", "Learning time", "Status"])
             for row in context["sessions"]:
@@ -1050,8 +1052,8 @@ def orientation_sessions_settings(request, brand, location, selection):
     except RuntimeError as error:
         return JsonResponse({"error": str(error)}, status=503)
     except (DatabaseError, BotoCoreError, ClientError, OSError):
-        logger.exception("Unable to manage Orientation Sessions for location %s", location["id"])
-        return JsonResponse({"error": "Orientation Sessions could not be loaded or saved."}, status=503)
+        logger.exception("Unable to manage %s for location %s", settings.label, location["id"])
+        return JsonResponse({"error": f"{settings.label} could not be loaded or saved."}, status=503)
     context.update(selection=selection, location_name=location["name"], notice=notice)
     return render(request, "accounts/academy/settings_orientation_sessions.html", context)
 
@@ -1314,7 +1316,7 @@ def orientation(request, advanced=False, accreditation=False):
         exam = session["key"] in academy_quiz.EXAMS.get(track_key, {})
         quiz_page = quiz_page or exam
         media = player_content(session)
-        if track_key == "orientation" and session["content"] is not None:
+        if track_key in {"orientation", "program"} and session["content"] is not None:
             content = session["content"]
             use_intro = getattr(content, "intro_video_check", False)
             use_outro = getattr(content, "outro_video_check", False)

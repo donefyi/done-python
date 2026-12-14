@@ -1,4 +1,4 @@
-<div class="page-crumb">Settings / Upload Central / {% if checklist_quiz %}Onboarding Checklist{% else %}Orientation Sessions{% endif %} / {{ title }} / Question Builder</div>
+<div class="page-crumb">Settings / Upload Central / {% if checklist_quiz %}Onboarding Checklist{% else %}{{ session_page_label }}{% endif %} / {{ title }} / Question Builder</div>
 <div class="page-title-row"><div><h1>Questions — {{ title }}</h1>{% if remaining_questions %}<p class="qb-req-badge">{{ remaining_questions }} more question{{ remaining_questions|pluralize }} required</p>{% endif %}</div></div>
 <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
 <div class="card qbai-banner">

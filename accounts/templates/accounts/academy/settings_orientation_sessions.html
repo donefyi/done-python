@@ -1,17 +1,22 @@
-<div class="set-view" id="set-view-orientsessions">
+<div class="set-view" id="set-view-{{ panel_id }}">
   {% if current and tab == "questions" and current.verification_type != 2 %}{% include "accounts/academy/settings_orientation_question_builder.html" %}{% else %}
-  <div class="page-crumb">Settings / Upload Central / Orientation Programs</div>
+  <div class="page-crumb">Settings / Upload Central / {% if program_sessions_panel %}Program Sessions{% else %}Orientation Programs{% endif %}</div>
   <div class="page-title-row">
-    <div><h1>Orientation Sessions</h1><p>{{ location_name }}</p></div>
+    <div><h1>{{ session_page_label }}</h1><p>{% if program_sessions_panel %}Every session across your departments and programs, and where to build a new one.{% else %}{{ location_name }}{% endif %}</p></div>
     <a class="op-btn-primary" href="{{ panel_url }}?q={{ query|urlencode }}&amp;active={{ active|urlencode }}&amp;program_filter={{ program_filter|urlencode }}&amp;tab=create" data-orientation-link data-session-create>+ Create</a>
   </div>
   <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
-  <section class="card orientation-settings-card" aria-label="Orientation sessions">
+  <section class="card orientation-settings-card" aria-label="{{ session_page_label }}">
     <form class="si-toolbar" method="get" action="{{ panel_url }}" data-orientation-form data-session-filter>
       <label class="si-search"><span aria-hidden="true">⌕</span><input name="q" value="{{ query }}" maxlength="100" placeholder="Search sessions…" aria-label="Search sessions"></label>
-      <select class="op-select orientation-session-filter" name="program_filter" aria-label="Orientation program">
-        <option value="">Select Orientation — all programs</option>
-        {% for program in catalog %}<option value="{{ program.pk }}"{% if program.pk|stringformat:"s" == program_filter %} selected{% endif %}>{{ program.display_title }}</option>{% endfor %}
+      <select class="op-select orientation-session-filter" name="program_filter" aria-label="{% if program_sessions_panel %}Department{% else %}Orientation program{% endif %}">
+        {% if program_sessions_panel %}
+          <option value="">Select Department — all programs</option>
+          {% for pk, name in department_options %}<option value="{{ pk }}"{% if pk|stringformat:"s" == program_filter %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        {% else %}
+          <option value="">Select Orientation — all programs</option>
+          {% for program in catalog %}<option value="{{ program.pk }}"{% if program.pk|stringformat:"s" == program_filter %} selected{% endif %}>{{ program.display_title }}</option>{% endfor %}
+        {% endif %}
       </select>
       <input type="hidden" name="active" value="{{ active }}">
       <button type="submit" hidden>Search</button>
@@ -46,13 +51,13 @@
                   <input type="hidden" name="session" value="{{ row.token }}">
                   {% if not row.admin_verify and request.user.user_type == 13 %}<button type="submit" class="tp-mini-btn" name="action" value="approve">Approve</button>{% endif %}
                   <button type="submit" class="tp-mini-btn" name="action" value="{{ row.active|yesno:'deactivate,activate' }}">{{ row.active|yesno:"Deactivate,Activate" }}</button>
-                  <button type="submit" class="tp-mini-btn" name="action" value="delete" data-orientation-confirm="Delete this orientation session?">Delete</button>
+                  <button type="submit" class="tp-mini-btn" name="action" value="delete" data-orientation-confirm="Delete this session?">Delete</button>
                   </form>
                 </details>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="9">No orientation sessions match these filters.</td></tr>
+            <tr><td colspan="9">No sessions match these filters.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -99,7 +104,7 @@
           <label><span class="tp-field-label">Reference</span><input class="op-input" name="ref" value="{{ current.ref|default_if_none:'' }}" maxlength="250" placeholder="Internal reference (optional)"></label>
           <label><span class="tp-field-label">Session title <span class="req">*</span></span><input class="op-input" name="title" value="{{ title }}" required maxlength="250" placeholder="e.g. Founder’s welcome to Done"></label>
           {% if not current %}
-            <label><span class="tp-field-label">Orientation program</span><select class="op-select" name="program">
+            <label><span class="tp-field-label">{% if program_sessions_panel %}Department / Program{% else %}Orientation program{% endif %}</span><select class="op-select" name="program">
               <option value="">No program yet</option>{% for program in catalog %}<option value="{{ program.pk }}">{{ program.display_title }}</option>{% endfor %}
             </select></label>
           {% endif %}

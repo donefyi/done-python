@@ -79,7 +79,7 @@
     buttons.forEach(button => { button.disabled = true; });
     status.hidden = false;
     const names = { 'set-view-onboardingbuilder': 'Onboarding Checklist', 'set-view-orientsessions': 'Orientation Sessions',
-      'set-view-deptprograms': 'Departments & Programs' };
+      'set-view-programsessions': 'Program Sessions', 'set-view-deptprograms': 'Departments & Programs' };
     const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
     try {

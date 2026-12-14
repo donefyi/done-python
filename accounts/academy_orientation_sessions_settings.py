@@ -2,6 +2,7 @@
 
 import json
 import os
+from dataclasses import dataclass
 from html import escape
 from pathlib import PurePosixPath
 from urllib.error import URLError
@@ -33,33 +34,94 @@ QUESTION_TYPES = {"single": ("Multiple choice", 1), "multiple": ("Multiple answe
                   "tf": ("True / False", 4), "yn": ("Yes / No", 4), "text": ("Text", 2)}
 
 
-def allowed(user):
-    routes = {"orientations", "orientations/list_all_sessions", "bootcamps", "bootcamps/list_all_sessions"}
+@dataclass(frozen=True)
+class SessionSettings:
+    track: str
+    panel: str
+    label: str
+    scope: str
+    sessions: type
+    links: type
+    link_field: str
+    questions: tuple
+    view_type: int
+    minimum_field: str
+
+
+ORIENTATION = SessionSettings(
+    "orientation", "orientsessions", "Orientation Sessions", SCOPE, models.BootcampSessions,
+    models.BootcampLinkedSessions, "bootcamp_id", (models.BootcampQuestions, models.BootcampQuestionsAnswers),
+    1, "session_min_questions",
+)
+PROGRAM = SessionSettings(
+    "program", "programsessions", "Program Sessions", "program-sessions-settings", models.ProgramSessions,
+    models.LinkedSessions, "program_id", (models.SessionsQuestions, models.SessionsQuestionsAnswers),
+    2, "prog_session_min_questions",
+)
+
+
+def allowed(user, settings=ORIENTATION):
+    routes = ({"departments", "departments/list_all_sessions"} if settings == PROGRAM else
+              {"orientations", "orientations/list_all_sessions", "bootcamps", "bootcamps/list_all_sessions"})
     return bool(user.account_id and (can_list_users(user) or any(
         url.strip("/").casefold().removeprefix("app/") in routes
         for url in models.RequestPermissions.objects.filter(role_id=user.user_type, permission=1).values_list("url", flat=True)
     )))
 
 
-def panel_url(**params):
-    url = reverse("done_ui_settings_panel", args=["orientsessions"])
+def panel_url(settings=ORIENTATION, **params):
+    url = reverse("done_ui_settings_panel", args=[settings.panel])
     return f"{url}?{urlencode(params)}" if params else url
 
 
-def sessions_at(brand_id, location_id):
-    assignments = models.AssignSessionsByLocations.objects.filter(location_id=location_id, type="orientation")
-    return models.BootcampSessions.objects.filter(brand_id=brand_id, deleted=0, pk__in=assignments.values("session_id"))
+def sessions_at(brand_id, location_id, settings=ORIENTATION):
+    assignments = models.AssignSessionsByLocations.objects.filter(location_id=location_id, type=settings.track)
+    return settings.sessions.objects.filter(brand_id=brand_id, deleted=0, pk__in=assignments.values("session_id"))
 
 
-def context(brand_id, location_id, params, token=None, tab=""):
-    sessions = sessions_at(brand_id, location_id)
-    current = get_object_or_404(sessions, pk=decode_id("session", token, SCOPE)) if token else None
-    catalog = list(programs.programs_at(location_id).order_by("title", "pk"))
+def program_catalog(actor, brand, location):
+    from .academy_departments_settings import department_programs, departments_at
+
+    departments = departments_at(actor, brand, location).order_by("dep_name", "pk")
+    return departments, department_programs(departments.values("pk"))
+
+
+def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIENTATION, actor=None):
+    sessions = sessions_at(brand_id, location_id, settings)
+    current = get_object_or_404(sessions, pk=decode_id("session", token, settings.scope)) if token else None
+    question_model, answer_model = settings.questions
+    department_options = []
+    program_departments = {}
+    if settings == PROGRAM:
+        from .academy_departments_settings import department_programs
+
+        departments, available = program_catalog(actor, {"id": brand_id}, {"id": location_id})
+        department_options = [(row.pk, plain_text(row.dep_name)) for row in departments]
+        names = dict(department_options)
+        catalog = list(available.order_by("program_name", "pk"))
+        for row in catalog:
+            row.display_title = plain_text(row.program_name)
+            program_departments[row.pk] = {names[row.dep_id]} if row.dep_id in names else set()
+        for program_id, dep_id in models.LinkedProgram.objects.filter(
+            dep_id__in=names, program_id__in=program_departments,
+        ).values_list("program_id", "dep_id"):
+            program_departments[program_id].add(names[dep_id])
+        for row in catalog:
+            groups = ", ".join(sorted(program_departments[row.pk]))
+            if groups:
+                row.display_title = f"{groups} / {row.display_title}"
+    else:
+        catalog = list(programs.programs_at(location_id).order_by("title", "pk"))
+        for row in catalog:
+            row.display_title = plain_text(row.title)
     query, active, program_filter = params.get("q", "").strip()[:100], params.get("active", ""), params.get("program_filter", "")
     if query:
         sessions = sessions.filter(Q(title__icontains=query) | Q(ref__icontains=query))
-    if program_filter and any(str(program.pk) == program_filter for program in catalog):
-        links = models.BootcampLinkedSessions.objects.filter(bootcamp_id=program_filter)
+    if settings == PROGRAM and any(str(pk) == program_filter for pk, _ in department_options):
+        links = settings.links.objects.filter(program_id__in=department_programs([int(program_filter)]).values("pk"))
+        sessions = sessions.filter(pk__in=links.values("sess_id"))
+    elif settings == ORIENTATION and any(str(program.pk) == program_filter for program in catalog):
+        links = settings.links.objects.filter(bootcamp_id=program_filter)
         sessions = sessions.filter(pk__in=links.values("sess_id"))
     filters = {"q": query, "active": active, "program_filter": program_filter}
     all_count = sessions.count()
@@ -73,36 +135,35 @@ def context(brand_id, location_id, params, token=None, tab=""):
         sessions = sessions.filter(active=int(active))
     rows = list(sessions.order_by("-pk"))
     ids = [row.pk for row in rows]
-    counts = dict(models.BootcampQuestions.objects.filter(session_id__in=ids).order_by()
+    counts = dict(question_model.objects.filter(session_id__in=ids).order_by()
                   .values("session_id").annotate(total=Count("pk")).values_list("session_id", "total"))
-    views = dict(models.SessionVideoViews.objects.filter(session_id__in=ids, type=1).order_by()
+    views = dict(models.SessionVideoViews.objects.filter(session_id__in=ids, type=settings.view_type).order_by()
                  .values("session_id").annotate(total=Sum("count")).values_list("session_id", "total"))
-    program_names = {program.pk: plain_text(program.title) for program in catalog}
+    program_names = {program.pk: program.display_title for program in catalog}
     linked_names = {}
-    for session_id, program_id in models.BootcampLinkedSessions.objects.filter(
-        sess_id__in=ids, bootcamp_id__in=program_names,
-    ).order_by("bootcamp_id").values_list("sess_id", "bootcamp_id").distinct():
-        linked_names.setdefault(session_id, []).append(program_names[program_id])
+    for session_id, program_id in settings.links.objects.filter(
+        sess_id__in=ids, **{f"{settings.link_field}__in": program_names},
+    ).order_by(settings.link_field).values_list("sess_id", settings.link_field).distinct():
+        labels = sorted(program_departments.get(program_id, ())) or [program_names[program_id]]
+        linked_names.setdefault(session_id, []).extend(labels)
     for row in rows:
-        row.token = encode_id("session", row.pk, SCOPE)
+        row.token = encode_id("session", row.pk, settings.scope)
         row.display_title = plain_text(row.title)
-        row.edit_url = panel_url(**filters, session=row.token, tab="edit")
-        row.questions_url = panel_url(**filters, session=row.token, tab="questions")
+        row.edit_url = panel_url(settings, **filters, session=row.token, tab="edit")
+        row.questions_url = panel_url(settings, **filters, session=row.token, tab="questions")
         row.program_names = ", ".join(dict.fromkeys(linked_names.get(row.pk, ())))
         row.question_count = counts.get(row.pk, 0)
         row.views = views.get(row.pk, 0)
-    for program in catalog:
-        program.display_title = plain_text(program.title)
     questions = []
     minimum = 0
     if current and tab == "questions":
         if current.verification_type == 2:
             questions = [(plain_text(row.question), plain_text(row.answer)) for row in
-                         models.LiveVerificationQuestion.objects.filter(session_id=current.pk, type="orientation").order_by("pk")]
+                         models.LiveVerificationQuestion.objects.filter(session_id=current.pk, type=settings.track).order_by("pk")]
         else:
-            rows_q = list(models.BootcampQuestions.objects.filter(session_id=current.pk).order_by("pk"))
+            rows_q = list(question_model.objects.filter(session_id=current.pk).order_by("pk"))
             answers = {}
-            for answer in models.BootcampQuestionsAnswers.objects.filter(
+            for answer in answer_model.objects.filter(
                 question_id__in=[row.pk for row in rows_q], deleted=0,
             ).order_by("pk"):
                 answers.setdefault(answer.question_id, []).append(answer)
@@ -128,15 +189,17 @@ def context(brand_id, location_id, params, token=None, tab=""):
                         "options": question["options"],
                     }
             minimum = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values_list(
-                "session_min_questions", flat=True,
+                settings.minimum_field, flat=True,
             ).first() or 7
     return {**filters, "sessions": rows, "catalog": catalog, "current": current, "token": token,
-            "status_tabs": [(label, count, value == active, panel_url(**{**filters, "active": value}))
+            "status_tabs": [(label, count, value == active, panel_url(settings, **{**filters, "active": value}))
                             for value, label, count in status_tabs],
-            "export_url": panel_url(**filters, export="csv"),
-            "tab": tab, "panel_url": panel_url(), "questions": questions,
+            "export_url": panel_url(settings, **filters, export="csv"),
+            "tab": tab, "panel_url": panel_url(settings), "questions": questions,
+            "panel_id": settings.panel, "session_page_label": settings.label,
+            "program_sessions_panel": settings == PROGRAM, "department_options": department_options,
             "remaining_questions": max(0, minimum - len(questions)), "minimum_questions": minimum,
-            "return_url": panel_url(**filters),
+            "return_url": panel_url(settings, **filters),
             "title": plain_text(current.title) if current else "",
             "description": "\n".join(content_lines(current.description)) if current else "",
             "objectives": "\n".join(content_lines(current.learning_objects)) if current else ""}
@@ -146,11 +209,11 @@ def html_text(value):
     return escape(value).replace("\r\n", "\n").replace("\n", "<br>")
 
 
-def save(actor, brand_id, location_id, post, uploads):
+def save(actor, brand_id, location_id, post, uploads, settings=ORIENTATION):
     stored = []
     try:
         with transaction.atomic():
-            return save_locked(actor, brand_id, location_id, post, uploads, stored)
+            return save_locked(actor, brand_id, location_id, post, uploads, stored, settings)
     except Exception:
         cleanup_uploads(stored)
         raise
@@ -164,18 +227,20 @@ def cleanup_uploads(stored):
             pass
 
 
-def save_locked(actor, brand_id, location_id, post, uploads, stored):
+def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=ORIENTATION):
     action, token = post.get("action"), post.get("session")
     if action not in {"create", "edit", "activate", "deactivate", "delete", "question", "question_edit", "approve",
                       "bulk_deactivate", "bulk_delete", "question_delete", "question_batch"}:
         raise ValueError("Choose a session action.")
     location = models.Locations.objects.select_for_update().only("admin_verification").get(pk=location_id)
+    question_model, answer_model = settings.questions
+    available = sessions_at(brand_id, location_id, settings)
     if action in {"bulk_deactivate", "bulk_delete"}:
         tokens = set(filter(None, post.get("selected_sessions", "").split(",")))
         if not tokens:
             raise ValueError("Select at least one session.")
-        ids = {decode_id("session", value, SCOPE) for value in tokens}
-        targets = sessions_at(brand_id, location_id).filter(pk__in=ids, is_corporate=0)
+        ids = {decode_id("session", value, settings.scope) for value in tokens}
+        targets = available.filter(pk__in=ids, is_corporate=0)
         records = list(targets.select_for_update().values_list("pk", flat=True))
         if len(records) != len(ids):
             raise ValueError("Some selected sessions are no longer available for bulk changes.")
@@ -183,26 +248,26 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored):
             targets.update(active=0, deleted=1)
             now = timezone.now()
             models.Logs.objects.bulk_create([
-                models.Logs(users_id=actor.pk, reftable="bootcamp_sessions", refid=pk, action="Session deleted",
+                models.Logs(users_id=actor.pk, reftable=settings.sessions._meta.db_table, refid=pk, action="Session deleted",
                             date_time=now, status=1, atype=0, data="") for pk in records
             ])
             return None, "", f"Deleted {len(records)} selected sessions."
         targets.update(active=0)
         return None, "", f"Deactivated {len(records)} selected sessions."
-    current = get_object_or_404(sessions_at(brand_id, location_id).select_for_update(),
-                               pk=decode_id("session", token, SCOPE)) if action != "create" else None
+    current = get_object_or_404(available.select_for_update(),
+                               pk=decode_id("session", token, settings.scope)) if action != "create" else None
     if action in {"question", "question_edit"}:
         question = None
         if action == "question_edit":
-            question = get_object_or_404(models.BootcampQuestions.objects.select_for_update(),
+            question = get_object_or_404(question_model.objects.select_for_update(),
                                          session_id=current.pk, qtype__in=(1, 2, 3, 4),
-                                         pk=decode_id("question", post.get("question_id"), SCOPE))
-        add_question(actor, current, post, uploads, stored, question=question)
+                                         pk=decode_id("question", post.get("question_id"), settings.scope))
+        add_question(actor, current, post, uploads, stored, question=question, tables=settings.questions, track=settings.track)
         return token, "questions", "Question updated." if question else "Question added."
     if action == "question_delete":
-        question = get_object_or_404(models.BootcampQuestions, session_id=current.pk,
-                                     pk=decode_id("question", post.get("question_id"), SCOPE))
-        models.BootcampQuestionsAnswers.objects.filter(question_id=question.pk).update(deleted=1)
+        question = get_object_or_404(question_model, session_id=current.pk,
+                                     pk=decode_id("question", post.get("question_id"), settings.scope))
+        answer_model.objects.filter(question_id=question.pk).update(deleted=1)
         question.delete()
         return token, "questions", "Question removed."
     if action == "question_batch":
@@ -212,7 +277,7 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored):
         if len(drafts) > 250000:
             raise ValueError("The draft is too large.")
         for draft in validate_drafts(json.loads(drafts)):
-            save_quiz_question(actor, current, draft)
+            save_quiz_question(actor, current, draft, tables=settings.questions)
         return token, "questions", "Generated questions saved."
     if action == "approve":
         if actor.user_type != 13:
@@ -225,7 +290,7 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored):
         current.deleted = int(action == "delete")
         current.save(update_fields=["active", "deleted"])
         if action == "delete":
-            models.Logs.objects.create(users_id=actor.pk, reftable="bootcamp_sessions", refid=current.pk,
+            models.Logs.objects.create(users_id=actor.pk, reftable=settings.sessions._meta.db_table, refid=current.pk,
                                        action="Session deleted", date_time=timezone.now(), status=1, atype=0, data="")
         return None, "", {"activate": "Session activated.", "deactivate": "Session deactivated.", "delete": "Session deleted."}[action]
 
@@ -238,8 +303,13 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored):
     if any(len(html_text(value).encode("utf-8")) > 65535 for value in (description, objectives)):
         raise ValueError("Shorten the description or learning objectives.")
     program_id = post.get("program", "") if current is None else ""
-    program = get_object_or_404(programs.programs_at(location_id).select_for_update(),
-                                pk=decode_id("program", program_id, SCOPE)) if program_id else None
+    program = None
+    if program_id:
+        catalog = (program_catalog(actor, {"id": brand_id}, {"id": location_id})[1]
+                   if settings == PROGRAM else programs.programs_at(location_id))
+        program = get_object_or_404(catalog.select_for_update(), pk=decode_id("program", program_id, settings.scope))
+        if settings == PROGRAM and not (program.msg_desc or program.description):
+            raise ValueError("Save the program’s job description before assigning sessions, or create the session without a program.")
     now = timezone.now()
     fields = dict(title=escape(title), description=html_text(description), learning_objects=html_text(objectives), ref=reference,
                   times=duration, verification_type=int(verification), show_answers_on_fail=int(post.get("show_answers") == "yes"),
@@ -283,29 +353,38 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored):
         stored.append(default_storage.save(f"orientation_{uuid4().hex}{suffix}", upload))
         fields[field] = stored[-1]
     if current:
-        models.BootcampSessions.objects.filter(pk=current.pk).update(updated_at=now, **fields)
-        save_galleries(current.pk, brand_id, location_id, fields)
+        settings.sessions.objects.filter(pk=current.pk).update(updated_at=now, **fields)
+        save_galleries(current.pk, brand_id, location_id, fields, settings.track)
         return token, "edit", "Session updated."
-    current = models.BootcampSessions.objects.create(
+    if settings == PROGRAM:
+        fields["type"] = 0
+    current = settings.sessions.objects.create(
         brand_id=brand_id, location_id=location_id, account_id=actor.account_id, user_id=actor.pk,
         active=1, deleted=0, step_nb=0,
         admin_verify=int(actor.user_type == 13 or location.admin_verification == 0), is_corporate=0, is_edit=0,
         is_video_subtitle=0, created_at=now, **fields,
     )
     models.AssignSessionsByLocations.objects.create(
-        session_id=current.pk, location_id=location_id, type="orientation", created_at=now,
+        session_id=current.pk, location_id=location_id, type=settings.track, created_at=now,
     )
-    save_galleries(current.pk, brand_id, location_id, fields)
+    save_galleries(current.pk, brand_id, location_id, fields, settings.track)
     if program:
-        links = models.BootcampLinkedSessions.objects.filter(bootcamp_id=program.pk)
-        ranks = [links.aggregate(last=Max("rank"))["last"], programs.sections(program).aggregate(last=Max("rank"))["last"]]
-        links.create(bootcamp_id=program.pk, sess_id=current.pk, rank=max(-1 if rank is None else rank for rank in ranks) + 1)
-        programs.seed_session_states(program.pk, [current.pk])
-    return encode_id("session", current.pk, SCOPE), "questions", "Session created."
+        link_data = {settings.link_field: program.pk}
+        links = settings.links.objects.filter(**link_data)
+        headings = models.ProgramSubHeading.objects.filter(program_id=program.pk, type=settings.track)
+        ranks = [links.aggregate(last=Max("rank"))["last"], headings.aggregate(last=Max("rank"))["last"]]
+        links.create(sess_id=current.pk, rank=max(-1 if rank is None else rank for rank in ranks) + 1, **link_data)
+        if settings == PROGRAM:
+            from .academy_departments_settings import seed_program_states
+
+            seed_program_states(program.pk, [current.pk])
+        else:
+            programs.seed_session_states(program.pk, [current.pk])
+    return encode_id("session", current.pk, settings.scope), "questions", "Session created."
 
 
-def save_galleries(session_id, brand_id, location_id, fields):
-    scope = {"session_id": session_id, "type": "orientation"}
+def save_galleries(session_id, brand_id, location_id, fields, track="orientation"):
+    scope = {"session_id": session_id, "type": track}
     defaults = {"brand_id": brand_id, "location_id": location_id, "title": fields["title"]}
     videos = models.VideoGallery.objects.filter(**scope)
     documents = models.DocumentGallery.objects.filter(**scope)
@@ -327,7 +406,7 @@ def save_galleries(session_id, brand_id, location_id, fields):
         documents.update(title=fields["title"])
 
 
-def add_question(actor, session, post, uploads, stored, *, question=None, tables=None):
+def add_question(actor, session, post, uploads, stored, *, question=None, tables=None, track="orientation"):
     text = post.get("question", "").strip()
     if not text or len(text) > 2000:
         raise ValueError("Enter a question of up to 2,000 characters.")
@@ -337,7 +416,7 @@ def add_question(actor, session, post, uploads, stored, *, question=None, tables
         if len(answer) > 2000 or weight not in {"1", "2", "3", "4", "5"}:
             raise ValueError("Choose a weight from 1 to 5 and keep the expected answer under 2,000 characters.")
         models.LiveVerificationQuestion.objects.create(
-            session_id=session.pk, type="orientation", question=escape(text), answer=escape(answer),
+            session_id=session.pk, type=track, question=escape(text), answer=escape(answer),
             rating=int(weight), created=timezone.now(),
         )
         return
@@ -441,9 +520,9 @@ def quiz_reply(result):
     return data.get("questions") if isinstance(data, dict) else data
 
 
-def generate_quiz(brand_id, location_id, params):
-    session = get_object_or_404(sessions_at(brand_id, location_id).exclude(verification_type=2),
-                                pk=decode_id("session", params.get("session"), SCOPE))
+def generate_quiz(brand_id, location_id, params, settings=ORIENTATION):
+    session = get_object_or_404(sessions_at(brand_id, location_id, settings).exclude(verification_type=2),
+                                pk=decode_id("session", params.get("session"), settings.scope))
     return generate_session_quiz(session, params)
 
 
