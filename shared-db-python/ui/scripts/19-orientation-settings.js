@@ -2,6 +2,26 @@
   const settings = document.getElementById('view-settings');
   if (!settings) return;
 
+  settings.addEventListener('mousedown', event => {
+    if (event.target.closest('[data-session-format]')) event.preventDefault();
+  });
+
+  settings.addEventListener('input', event => {
+    if (!event.target.matches('[data-session-description]')) return;
+    event.target.removeAttribute('aria-invalid');
+    event.target.closest('form').querySelector('#orientation-session-description-error').hidden = true;
+  });
+
+  settings.addEventListener('paste', event => {
+    if (!event.target.closest('[data-session-description]')) return;
+    event.preventDefault();
+    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+  });
+
+  settings.addEventListener('drop', event => {
+    if (event.target.closest('[data-session-description]')) event.preventDefault();
+  });
+
   function uploadMedia(url, body, progress) {
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
@@ -129,6 +149,19 @@
   }
 
   settings.addEventListener('click', event => {
+    const format = event.target.closest('[data-session-format]');
+    if (format) {
+      const editor = format.closest('.session-rich-editor').querySelector('[data-session-description]');
+      const command = format.dataset.sessionFormat;
+      if (command === 'attach') {
+        const files = [...format.closest('form').querySelectorAll('input[name="pdf_link"], input[name="pdf_link1"], input[name="pdf_link2"]')];
+        (files.find(input => !input.files.length) || files[0]).click();
+      } else {
+        editor.focus();
+        document.execCommand(command);
+      }
+      return;
+    }
     const merge = event.target.closest('[data-department-merge]');
     if (merge) {
       const dialog = merge.closest('.set-view').querySelector('[data-department-dialog]');
@@ -227,7 +260,15 @@
     const confirm = event.submitter?.dataset.orientationConfirm;
     if (confirm && !window.confirm(confirm)) return;
     const panel = form.closest('.set-view');
+    const editor = form.querySelector('[data-session-description]');
+    if (editor && !editor.textContent.trim()) {
+      form.querySelector('#orientation-session-description-error').hidden = false;
+      editor.setAttribute('aria-invalid', 'true');
+      editor.focus();
+      return;
+    }
     const data = new FormData(form);
+    if (editor) data.set('description_html', editor.innerHTML);
     if (form.matches('[data-session-bulk]')) {
       const selected = [...panel.querySelectorAll('[data-session-select]:checked')].map(input => input.value);
       data.set('selected_sessions', selected.join(','));

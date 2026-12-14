@@ -258,7 +258,8 @@ def player_content(session):
     video = video_url(content.video_link)
     url = urlsplit(video)
     return {
-        "description": plain_text(re.sub(r"<br\b[^>]*>", "\n", content.description or "", flags=re.I)),
+        "description": plain_text(re.sub(r"<br\b[^>]*>|</(?:p|div|li)\s*>", "\n",
+                                         content.description or "", flags=re.I)),
         "learning_objects": plain_text(re.sub(r"<br\b[^>]*>", "\n", content.learning_objects or "", flags=re.I)),
         "video": video,
         "youtube": youtube_video_id(video),

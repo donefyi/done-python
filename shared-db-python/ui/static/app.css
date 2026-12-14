@@ -3250,6 +3250,14 @@ body{
 #view-settings .op-rte-toolbar{ background:linear-gradient(180deg,#F5F0E4,#E9E2D0); border-bottom:1px solid var(--line); padding:8px 10px; display:flex; gap:6px; flex-wrap:wrap; }
 #view-settings .op-rte-btn{ width:26px; height:26px; border-radius:6px; background:#fff; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--ink-600); cursor:default; }
 #view-settings .op-rte textarea{ width:100%; min-height:130px; border:none; outline:none; padding:14px; font-family:'Inter',sans-serif; font-size:13px; resize:vertical; }
+#view-settings .session-rich-editor .op-rte-toolbar{ padding:10px 12px; gap:7px; }
+#view-settings .session-rich-editor .op-rte-btn{ width:33px; height:33px; font-size:14px; cursor:pointer; }
+#view-settings .session-rich-editor .op-rte-btn:hover{ background:var(--cream-100, #f8f5ee); }
+#view-settings .session-rich-input{ min-height:168px; padding:16px; overflow:auto; resize:vertical; overflow-wrap:anywhere; white-space:pre-wrap; }
+#view-settings .session-rich-input:empty::before{ content:attr(data-placeholder); color:var(--ink-400); pointer-events:none; }
+#view-settings .session-rich-input:focus-visible{ outline:2px solid var(--gold-500); outline-offset:-2px; }
+#view-settings .session-rich-input ul{ padding-inline-start:1.5em; }
+#view-settings .session-objectives-field textarea{ display:block; width:100%; resize:vertical; }
 #view-settings .op-radio-row{ display:flex; gap:18px; align-items:center; }
 #view-settings .op-radio-opt{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-600); font-weight:600; }
 #view-settings .op-radio-opt input{ accent-color:var(--gold-600); }
@@ -5056,9 +5064,6 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .orientation-session-inventory th{ background:var(--cream-50); }
 #view-settings .orientation-session-media span{ display:inline-block; margin-inline-end:6px; color:var(--gold-600); }
 #view-settings .orientation-session-meta{ grid-template-columns:repeat(3,minmax(0,1fr)); }
-#view-settings .orientation-session-objectives{ border-top:1px solid var(--line); }
-#view-settings .orientation-session-objectives .op-field-label{ padding:10px 14px 0; }
-#view-settings .orientation-session-objectives textarea{ min-height:70px; }
 #view-settings .orientation-program-form .orientation-session-drop{ display:grid; justify-items:center; width:100%; margin-bottom:0; border-color:var(--gold-500); background:var(--cream-50); }
 #view-settings .orientation-session-drop .ic{ margin-bottom:0; }
 #view-settings .orientation-assessment-type{ border:0; margin:0; padding:0; min-width:0; }

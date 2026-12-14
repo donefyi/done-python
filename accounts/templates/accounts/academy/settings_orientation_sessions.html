@@ -122,12 +122,25 @@
           {% endif %}
         </div>
         <div>
-          <label class="op-field-label" for="orientation-session-description">Description &amp; Learning Objectives <span class="req">*</span></label>
-          <div class="op-rte">
-            <div class="op-rte-toolbar"><button class="op-rte-ai-btn" type="button" data-orientation-session-ai>✨ AI Assist</button></div>
-            <textarea id="orientation-session-description" rows="5" name="description" placeholder="What will the learner know or be able to do after this session?" required>{{ description }}</textarea>
-            <label class="orientation-session-objectives"><span class="op-field-label">Learning objectives</span><textarea rows="2" name="objectives">{{ objectives }}</textarea></label>
+          <span class="op-field-label" id="orientation-session-description-label">Description &amp; Learning Objectives <span class="req">*</span></span>
+          <div class="op-rte session-rich-editor">
+            <div class="op-rte-toolbar" role="group" aria-label="Description formatting">
+              <button class="op-rte-btn" type="button" data-session-format="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+              <button class="op-rte-btn" type="button" data-session-format="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+              <button class="op-rte-btn" type="button" data-session-format="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+              <button class="op-rte-btn" type="button" data-session-format="undo" title="Undo" aria-label="Undo">↶</button>
+              <button class="op-rte-btn" type="button" data-session-format="redo" title="Redo" aria-label="Redo">↷</button>
+              <button class="op-rte-btn" type="button" data-session-format="attach" title="Attach a resource" aria-label="Attach a resource">▣</button>
+              <button class="op-rte-btn" type="button" data-session-format="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list">≣</button>
+              <button class="op-rte-ai-btn" type="button" data-orientation-session-ai>✨ AI Assist</button>
+            </div>
+            <div class="session-rich-input" contenteditable="true" role="textbox" aria-multiline="true" aria-required="true"
+                 aria-labelledby="orientation-session-description-label" aria-describedby="orientation-session-description-error"
+                 data-session-description data-placeholder="What will the learner know or be able to do after this session?">{{ description_html|safe }}</div>
+            <input type="hidden" name="description">
           </div>
+          <p id="orientation-session-description-error" role="alert" hidden>Enter a session description.</p>
+          <label class="session-objectives-field"><span class="op-field-label">Learning objectives</span><textarea class="op-input" rows="2" name="objectives">{{ objectives }}</textarea></label>
         </div>
         <div class="op-form-grid">
           <fieldset class="orientation-assessment-type"><legend class="op-field-label">Type</legend><div class="op-radio-row">

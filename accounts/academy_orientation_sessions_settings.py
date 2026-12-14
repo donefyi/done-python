@@ -4,6 +4,7 @@ import json
 import os
 from dataclasses import dataclass
 from html import escape
+from html.parser import HTMLParser
 from pathlib import PurePosixPath
 from urllib.error import URLError
 from urllib.parse import urlencode, urlsplit
@@ -212,12 +213,48 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
             "return_url": panel_url(settings, **page_filters),
             "create_url": panel_url(settings, **page_filters, tab="create"),
             "title": plain_text(current.title) if current else "",
-            "description": "\n".join(content_lines(current.description)) if current else "",
+            "description_html": session_description_html(current.description) if current else "",
             "objectives": "\n".join(content_lines(current.learning_objects)) if current else ""}
 
 
 def html_text(value):
     return escape(value).replace("\r\n", "\n").replace("\n", "<br>")
+
+
+class SessionDescriptionParser(HTMLParser):
+    """Keep editor formatting without allowing attributes or embedded content."""
+
+    tags = {"b", "strong", "i", "em", "u", "p", "div", "br", "ul", "ol", "li"}
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.open_tags = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.tags:
+            self.parts.append(f"<{tag}>")
+            if tag != "br":
+                self.open_tags.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag in self.open_tags:
+            while self.open_tags:
+                opened = self.open_tags.pop()
+                self.parts.append(f"</{opened}>")
+                if opened == tag:
+                    break
+
+    def handle_data(self, data):
+        if not self.cdata_elem:
+            self.parts.append(escape(data))
+
+
+def session_description_html(value):
+    parser = SessionDescriptionParser()
+    parser.feed(value or "")
+    parser.close()
+    return "".join(parser.parts + [f"</{tag}>" for tag in reversed(parser.open_tags)])
 
 
 def save(actor, brand_id, location_id, post, uploads, settings=ORIENTATION):
@@ -306,12 +343,14 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
         return None, "", {"activate": "Session activated.", "deactivate": "Session deactivated.", "delete": "Session deleted."}[action]
 
     title, description, objectives, reference = (post.get(field, "").strip() for field in ("title", "description", "objectives", "ref"))
+    rich_description = post.get("description_html")
+    description_html = html_text(description) if rich_description is None else session_description_html(rich_description)
     duration, verification = post.get("times", "").strip(), post.get("verification")
-    if not title or not description or len(title) > 250 or len(reference) > 250 or verification not in {"1", "2"}:
+    if not title or not content_lines(description_html) or len(title) > 250 or len(reference) > 250 or verification not in {"1", "2"}:
         raise ValueError("Enter a title, description, and assessment type.")
     if not duration or len(duration) > 255:
         raise ValueError("Enter a session duration, such as 30 mins.")
-    if any(len(html_text(value).encode("utf-8")) > 65535 for value in (description, objectives)):
+    if any(len(markup.encode("utf-8")) > 65535 for markup in (description_html, html_text(objectives))):
         raise ValueError("Shorten the description or learning objectives.")
     program_id = post.get("program", "") if current is None else ""
     program = None
@@ -322,13 +361,17 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
         if settings == PROGRAM and not (program.msg_desc or program.description):
             raise ValueError("Save the program’s job description before assigning sessions, or create the session without a program.")
     now = timezone.now()
-    fields = dict(title=escape(title), description=html_text(description), learning_objects=html_text(objectives), ref=reference,
+    fields = dict(title=escape(title), description=description_html, learning_objects=html_text(objectives), ref=reference,
                   times=duration, verification_type=int(verification), show_answers_on_fail=int(post.get("show_answers") == "yes"),
                   intro_video_check=int(post.get("intro") == "yes"), outro_video_check=int(post.get("outro") == "yes"))
     if current:
-        for field, value in (("description", description), ("learning_objects", objectives)):
-            if value.replace("\r\n", "\n") == "\n".join(content_lines(getattr(current, field))):
-                fields.pop(field)
+        if rich_description is not None:
+            if description_html == session_description_html(current.description):
+                fields.pop("description")
+        elif description.replace("\r\n", "\n") == "\n".join(content_lines(current.description)):
+            fields.pop("description")
+        if objectives.replace("\r\n", "\n") == "\n".join(content_lines(current.learning_objects)):
+            fields.pop("learning_objects")
     video_link = post.get("video_link", "").strip()
     video = video_upload(uploads.get("video"))
     if video and video_link:

@@ -276,6 +276,11 @@ Respond ONLY with valid JSON, no markdown code fences, no other text, in exactly
       if(form){
         form.elements.objectives.value = parsed.objective;
         descEl.value = parsed.narrative + '\n\nKey Points:\n' + parsed.keyPoints.map(point => '• ' + point).join('\n');
+        const editor = form.querySelector('[data-session-description]');
+        if (editor) {
+          editor.textContent = descEl.value;
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       } else if(descEl) descEl.value = formatDescription(parsed);
       if(activeContext.titleId === 'in-title'){ const flag = document.getElementById('in-ai-used'); if(flag) flag.value = '1'; }
 
