@@ -5046,3 +5046,17 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .orientation-session-resources{ display:grid; gap:14px; min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; }
 #view-settings .orientation-session-resources input[type=file]{ max-width:100%; }
 #view-settings [data-orientation-session-ai]{ margin-left:0; }
+#view-settings .orientation-session-filter{ width:auto; max-width:min(100%,245px); }
+#view-settings .orientation-session-inventory{ min-width:860px; }
+#view-settings .orientation-session-inventory th{ background:var(--cream-50); }
+#view-settings .orientation-session-media span{ display:inline-block; margin-inline-end:6px; color:var(--gold-600); }
+#view-settings .orientation-session-meta{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+#view-settings .orientation-session-objectives{ border-top:1px solid var(--line); }
+#view-settings .orientation-session-objectives .op-field-label{ padding:10px 14px 0; }
+#view-settings .orientation-session-objectives textarea{ min-height:70px; }
+#view-settings .orientation-program-form .orientation-session-drop{ justify-items:center; margin-bottom:0; border-color:var(--gold-500); background:var(--cream-50); }
+#view-settings .orientation-session-drop .ic{ margin-bottom:0; }
+#view-settings .orientation-assessment-type{ border:0; margin:0; padding:0; min-width:0; }
+#view-settings .orientation-assessment-type .op-radio-opt{ display:flex; align-items:center; }
+#view-settings .orientation-program-form .op-rte-ai-btn{ margin-inline-start:auto; }
+@media(max-width:720px){ #view-settings .orientation-session-meta{ grid-template-columns:1fr; } }

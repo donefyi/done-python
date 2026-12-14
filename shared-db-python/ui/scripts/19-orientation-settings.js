@@ -52,7 +52,13 @@
     const link = event.target.closest('[data-orientation-link]');
     if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      load(link.closest('.set-view'), link.href);
+      const panel = link.closest('.set-view');
+      const editor = panel.querySelector('[data-orientation-session-editor]');
+      if (link.matches('[data-session-create]') && editor?.elements.action.value === 'create') {
+        editor.elements.title.focus();
+      } else {
+        load(panel, link.href);
+      }
       return;
     }
 
