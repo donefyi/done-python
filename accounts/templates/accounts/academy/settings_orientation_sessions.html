@@ -122,11 +122,15 @@
             <label><span class="op-field-label">Session duration</span><input class="op-input" name="times" value="{{ current.times|default:'5 Mins' }}" maxlength="255" required></label>
           </div>
         </div>
-        <label class="op-drop orientation-session-drop">
+        <button type="button" class="op-drop orientation-session-drop" data-session-video-picker>
           <span class="ic" aria-hidden="true">🎥</span>
           <span class="lbl" data-session-video-label>Drop file here or click to upload</span>
-          <input type="file" name="video" accept=".mp4,.webm">
-        </label>
+        </button>
+        <input type="file" name="video" accept=".mp4,.webm" aria-label="Session video" hidden>
+        <div class="orientation-video-upload" data-session-upload hidden>
+          <progress max="100" aria-label="Video upload progress"></progress>
+          <span role="status" data-session-upload-status></span>
+        </div>
         <div class="orientation-settings-tools">
           <span><label><input type="checkbox" name="intro" value="yes"{% if current.intro_video_check %} checked{% endif %}> Add location intro video</label></span>
           <span><label><input type="checkbox" name="outro" value="yes"{% if current.outro_video_check %} checked{% endif %}> Add location outro video</label></span>

@@ -2,7 +2,29 @@
   const settings = document.getElementById('view-settings');
   if (!settings) return;
 
-  async function load(panel, url, body, focusTitle = false) {
+  function uploadMedia(url, body, progress) {
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('POST', url);
+      request.upload.addEventListener('progress', event => {
+        if (event.lengthComputable) progress(Math.min(100, Math.floor(event.loaded * 100 / event.total)));
+      });
+      request.upload.addEventListener('load', () => progress(100));
+      request.addEventListener('load', () => resolve({
+        ok: request.status >= 200 && request.status < 300,
+        redirected: Boolean(request.responseURL && new URL(request.responseURL).pathname !== new URL(url, location.href).pathname),
+        headers: { get: name => request.getResponseHeader(name) },
+        json: async () => JSON.parse(request.responseText),
+        text: async () => request.responseText,
+      }));
+      for (const event of ['error', 'abort', 'timeout']) {
+        request.addEventListener(event, () => reject(new Error('The upload was interrupted. Try saving again.')));
+      }
+      request.send(body);
+    });
+  }
+
+  async function load(panel, url, body, focusTitle = false, upload = null) {
     if (panel.getAttribute('aria-busy') === 'true') return;
     const status = panel.querySelector('[data-orientation-status]');
     const buttons = [...panel.querySelectorAll('button:not([disabled])')];
@@ -11,7 +33,13 @@
     status.hidden = false;
     status.textContent = body ? 'Saving…' : 'Loading programs…';
     try {
-      const response = await fetch(url, { method: body ? 'POST' : 'GET', body });
+      const response = upload ? await uploadMedia(url, body, percent => {
+        upload.querySelector('progress').value = percent;
+        const question = Boolean(upload.closest('[data-question-editor]'));
+        upload.querySelector('[data-session-upload-status]').textContent = percent === 100
+          ? (question ? 'Upload sent. Saving question…' : 'Upload sent. Saving video…')
+          : 'Uploading ' + (question ? 'attachment' : 'video') + '… ' + percent + '%';
+      }) : await fetch(url, { method: body ? 'POST' : 'GET', body });
       if (response.redirected) throw new Error('Your session expired. Sign in again to continue.');
       if (!response.ok) {
         const result = response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : {};
@@ -31,6 +59,7 @@
       }
     } catch (error) {
       status.textContent = error.message;
+      if (upload) upload.querySelector('[data-session-upload-status]').textContent = 'Save failed. ' + error.message;
       const form = panel.querySelector('[data-orientation-editor]');
       if (form) {
         form.prepend(status);
@@ -43,6 +72,12 @@
   }
 
   settings.addEventListener('click', event => {
+    const picker = event.target.closest('[data-session-video-picker]');
+    if (picker) {
+      event.preventDefault();
+      picker.form.elements.video.click();
+      return;
+    }
     const assist = event.target.closest('[data-orientation-session-ai]');
     if (assist) {
       const form = assist.form;
@@ -135,12 +170,23 @@
       url.search = new URLSearchParams(data);
       load(panel, url);
     } else {
-      load(panel, url, data);
+      if (panel.getAttribute('aria-busy') === 'true') return;
+      const file = form.elements.video?.files[0] || form.elements.question_media?.files[0];
+      const upload = file ? form.querySelector('[data-session-upload]') : null;
+      if (upload) {
+        upload.hidden = false;
+        upload.querySelector('progress').removeAttribute('value');
+        upload.querySelector('[data-session-upload-status]').textContent = 'Preparing upload…';
+      }
+      load(panel, url, data, false, upload);
     }
   });
 
   settings.addEventListener('change', event => {
     const input = event.target;
+    if (input.matches('[data-question-editor] input[name="question_media"], [data-question-media]')) {
+      input.form.querySelector('[data-session-upload]').hidden = true;
+    }
     if (input.matches('[data-session-filter] select')) input.form.requestSubmit();
     if (input.matches('[data-session-select]')) {
       const panel = input.closest('.set-view');
@@ -149,9 +195,10 @@
       bulk.querySelector('[data-session-count]').textContent = count + ' selected';
       bulk.querySelectorAll('button').forEach(button => { button.disabled = !count; });
     }
-    if (input.matches('.orientation-session-drop input')) {
-      const drop = input.closest('.orientation-session-drop');
+    if (input.matches('[data-orientation-session-editor] input[name="video"]')) {
+      const drop = input.form.querySelector('[data-session-video-picker]');
       const file = input.files[0];
+      input.form.querySelector('[data-session-upload]').hidden = true;
       drop.classList.toggle('has-file', Boolean(file));
       drop.querySelector('[data-session-video-label]').textContent = file?.name || 'Drop file here or click to upload';
     }
@@ -168,7 +215,8 @@
     if (!file) return;
     const transfer = new DataTransfer();
     transfer.items.add(file);
-    const input = drop.querySelector('input');
+    if (drop.disabled) return;
+    const input = drop.form.elements.video;
     input.files = transfer.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });

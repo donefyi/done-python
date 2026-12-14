@@ -948,6 +948,8 @@ def orientation_sessions_settings(request, brand, location, selection):
             return response
     except (ValueError, ValidationError) as error:
         return JsonResponse({"error": error.messages[0] if isinstance(error, ValidationError) else str(error)}, status=422)
+    except service.IncompleteQuizError as error:
+        return JsonResponse({"error": str(error)}, status=502)
     except RuntimeError as error:
         return JsonResponse({"error": str(error)}, status=503)
     except (DatabaseError, BotoCoreError, ClientError, OSError):

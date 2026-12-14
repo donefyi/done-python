@@ -19,7 +19,6 @@
       const visible = !text && (!fixed || index < 2);
       row.hidden = !visible;
       answer.disabled = correct.disabled = !visible;
-      if (fixed && index < 2) answer.value = (kind === 'tf' ? ['True', 'False'] : ['Yes', 'No'])[index];
       answer.readOnly = fixed;
       correct.value = index;
       row.querySelector('[data-question-remove]').disabled = fixed || rows.length <= 2;
@@ -31,6 +30,62 @@
   }
 
   settings.addEventListener('click', event => {
+    const recordButton = event.target.closest('[data-question-view], [data-question-edit], [data-question-cancel]');
+    if (recordButton) {
+      const panel = recordButton.closest('.set-view');
+      const form = panel.querySelector('[data-question-editor]');
+      const id = recordButton.dataset.questionView || recordButton.dataset.questionEdit;
+      const question = id && JSON.parse(panel.querySelector('#orientation-quiz-question-data').textContent)
+        .find(item => String(item.id) === id);
+      if (recordButton.matches('[data-question-view]')) {
+        if (!question) return;
+        const dialog = panel.querySelector('[data-question-dialog="answers"]');
+        dialog.querySelector('[data-question-view-title]').textContent = question.text;
+        const options = dialog.querySelector('[data-question-view-options]');
+        options.replaceChildren(...question.options.map(option => {
+          const item = document.createElement('li');
+          item.textContent = option.text;
+          if (option.correct) {
+            const badge = document.createElement('strong');
+            badge.className = 'si-status-badge active';
+            badge.textContent = 'Correct';
+            item.append(' ', badge);
+          }
+          return item;
+        }));
+        dialog.querySelector('[data-question-view-expected]').textContent = question.options.length
+          ? '' : (question.answer ? 'Expected answer: ' + question.answer : 'No answer recorded.');
+        dialog.showModal();
+        return;
+      }
+      const edit = question?.edit;
+      form.reset();
+      form.elements.action.value = edit ? 'question_edit' : 'question';
+      form.elements.question_id.value = edit?.id || '';
+      form.elements.question.value = edit?.question || '';
+      form.elements.question_type.value = edit?.type || 'single';
+      form.elements.question_type.dataset.previous = form.elements.question_type.value;
+      form.elements.minutes.value = ['0.5', '1', '2', '5'].includes(edit?.minutes) ? edit.minutes : '0.5';
+      form.elements.expected.value = edit?.expected || '';
+      const media = form.elements.question_media;
+      media.hidden = media.disabled = true;
+      media.required = false;
+      const list = form.querySelector('[data-question-answers]');
+      const template = form.querySelector('[data-question-answer-template]');
+      const choices = edit?.options || [];
+      list.replaceChildren();
+      for (let index = 0; index < Math.max(2, choices.length); index++) {
+        const row = template.content.firstElementChild.cloneNode(true);
+        row.querySelector('[name="answer"]').value = choices[index]?.text || '';
+        row.querySelector('[name="correct"]').checked = choices[index]?.correct || (!edit && index === 0);
+        list.append(row);
+      }
+      form.querySelector('[data-question-submit]').textContent = edit ? 'Save changes' : 'Save question';
+      form.querySelector('[data-question-cancel]').hidden = !edit;
+      setRows(form);
+      form.elements.question.focus();
+      return;
+    }
     const button = event.target.closest('[data-question-open], [data-question-add], [data-question-remove], [data-question-ai-save]');
     if (!button) return;
     if (button.dataset.questionOpen) {
@@ -69,6 +124,10 @@
     if (input.matches('[data-question-type]')) {
       if (input.dataset.previous === 'tf' || input.dataset.previous === 'yn') {
         [...form.querySelectorAll('[name="answer"]')].slice(0, 2).forEach(answer => { answer.value = ''; });
+      }
+      if (input.value === 'tf' || input.value === 'yn') {
+        const labels = input.value === 'tf' ? ['True', 'False'] : ['Yes', 'No'];
+        [...form.querySelectorAll('[name="answer"]')].slice(0, 2).forEach((answer, index) => { answer.value = labels[index]; });
       }
       input.dataset.previous = input.value;
       setRows(form);

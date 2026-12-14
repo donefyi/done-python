@@ -5054,7 +5054,7 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .orientation-session-objectives{ border-top:1px solid var(--line); }
 #view-settings .orientation-session-objectives .op-field-label{ padding:10px 14px 0; }
 #view-settings .orientation-session-objectives textarea{ min-height:70px; }
-#view-settings .orientation-program-form .orientation-session-drop{ justify-items:center; margin-bottom:0; border-color:var(--gold-500); background:var(--cream-50); }
+#view-settings .orientation-program-form .orientation-session-drop{ display:grid; justify-items:center; width:100%; margin-bottom:0; border-color:var(--gold-500); background:var(--cream-50); }
 #view-settings .orientation-session-drop .ic{ margin-bottom:0; }
 #view-settings .orientation-assessment-type{ border:0; margin:0; padding:0; min-width:0; }
 #view-settings .orientation-assessment-type .op-radio-opt{ display:flex; align-items:center; }
@@ -5072,7 +5072,9 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .orientation-session-status summary::-webkit-details-marker{ display:none; }
 #view-settings .orientation-session-status form{ padding-top:8px; }
 #view-settings .orientation-program-form .orientation-session-drop{ min-height:156px; align-content:center; border-color:#2fa394; background:var(--surface,#fff); }
-#view-settings .orientation-session-drop input{ position:absolute; width:1px; height:1px; opacity:0; }
+#view-settings .orientation-video-upload{ display:grid; gap:6px; font-size:.85rem; }
+#view-settings .orientation-video-upload[hidden]{ display:none; }
+#view-settings .orientation-video-upload progress{ width:100%; accent-color:var(--gold-600); }
 #view-settings .orientation-session-drop:focus-within{ outline:2px solid var(--gold-500); outline-offset:2px; }
 #view-settings .orientation-session-resources input[type=file]{ width:100%; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--cream-50); }
 #view-settings .orientation-session-resources .op-form-grid{ grid-template-columns:minmax(0,1fr); }

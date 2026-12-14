@@ -114,6 +114,19 @@ def context(brand_id, location_id, params, token=None, tab=""):
                 ),
                 "choices": [plain_text(item.answer_text) for item in answers.get(row.pk, ())],
             } for row in rows_q]
+            for row, question in zip(rows_q, questions):
+                items = answers.get(row.pk, ())
+                question["options"] = [{"text": plain_text(item.answer_text), "correct": item.answer_validity == 1}
+                                       for item in items]
+                kind = {1: "single", 2: "text", 3: "multiple"}.get(row.qtype)
+                if row.qtype == 4:
+                    kind = "yn" if {option["text"].casefold() for option in question["options"]} == {"yes", "no"} else "tf"
+                if kind:
+                    question["edit"] = {
+                        "id": row.pk, "question": question["text"], "type": kind,
+                        "minutes": row.times, "expected": plain_text(row.includes),
+                        "options": question["options"],
+                    }
             minimum = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values_list(
                 "session_min_questions", flat=True,
             ).first() or 7
@@ -149,7 +162,7 @@ def save(actor, brand_id, location_id, post, uploads):
 
 def save_locked(actor, brand_id, location_id, post, uploads, stored):
     action, token = post.get("action"), post.get("session")
-    if action not in {"create", "edit", "activate", "deactivate", "delete", "question", "approve",
+    if action not in {"create", "edit", "activate", "deactivate", "delete", "question", "question_edit", "approve",
                       "bulk_deactivate", "bulk_delete", "question_delete", "question_batch"}:
         raise ValueError("Choose a session action.")
     location = models.Locations.objects.select_for_update().only("admin_verification").get(pk=location_id)
@@ -174,9 +187,14 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored):
         return None, "", f"Deactivated {len(records)} selected sessions."
     current = get_object_or_404(sessions_at(brand_id, location_id).select_for_update(),
                                pk=decode_id("session", token, SCOPE)) if action != "create" else None
-    if action == "question":
-        add_question(actor, current, post, uploads, stored)
-        return token, "questions", "Question added."
+    if action in {"question", "question_edit"}:
+        question = None
+        if action == "question_edit":
+            question = get_object_or_404(models.BootcampQuestions.objects.select_for_update(),
+                                         session_id=current.pk, qtype__in=(1, 2, 3, 4),
+                                         pk=decode_id("question", post.get("question_id"), SCOPE))
+        add_question(actor, current, post, uploads, stored, question=question)
+        return token, "questions", "Question updated." if question else "Question added."
     if action == "question_delete":
         question = get_object_or_404(models.BootcampQuestions, session_id=current.pk,
                                      pk=decode_id("question", post.get("question_id"), SCOPE))
@@ -305,7 +323,7 @@ def save_galleries(session_id, brand_id, location_id, fields):
         documents.update(title=fields["title"])
 
 
-def add_question(actor, session, post, uploads, stored):
+def add_question(actor, session, post, uploads, stored, *, question=None):
     text = post.get("question", "").strip()
     if not text or len(text) > 2000:
         raise ValueError("Enter a question of up to 2,000 characters.")
@@ -339,7 +357,8 @@ def add_question(actor, session, post, uploads, stored):
             raise ValueError("Choose an image or video media type.")
         stored.append(default_storage.save(f"orientation_question_{uuid4().hex}{suffix}", upload))
         path = stored[-1]
-    save_quiz_question(actor, session, draft, path, {"image": "1", "video": "2"}.get(media_type, "") if path else "")
+    save_quiz_question(actor, session, draft, path, {"image": "1", "video": "2"}.get(media_type, "") if path else "",
+                       question=question)
 
 
 def validate_drafts(drafts):
@@ -369,20 +388,48 @@ def validate_drafts(drafts):
     return drafts
 
 
-def save_quiz_question(actor, session, draft, path="", media_type=""):
+def save_quiz_question(actor, session, draft, path="", media_type="", *, question=None):
     kind = draft["type"]
-    question = models.BootcampQuestions.objects.create(
-        session_id=session.pk, question_text=escape(draft["question"].strip()), qtype=QUESTION_TYPES[kind][1],
-        image=path or None, media_type=media_type, includes=draft["expected"].strip() if kind == "text" else "",
+    fields = dict(
+        question_text=escape(draft["question"].strip()), qtype=QUESTION_TYPES[kind][1],
+        includes=draft["expected"].strip() if kind == "text" else "",
         times=str(draft.get("minutes", "0.5")), user_id=str(actor.pk), is_true_false="1" if kind in {"tf", "yn"} else "0",
     )
-    if kind == "text":
-        return
-    models.BootcampQuestionsAnswers.objects.bulk_create([
-        models.BootcampQuestionsAnswers(question_id=question.pk, answer_text=escape(value.strip()), user_id=actor.pk,
-                                      answer_validity=int(index in draft["correct"]), deleted=0)
-        for index, value in enumerate(draft["answers"])
-    ])
+    if question is None:
+        question = models.BootcampQuestions.objects.create(session_id=session.pk, image=path or None, media_type=media_type, **fields)
+    else:
+        if path:
+            fields.update(image=path, media_type=media_type)
+        models.BootcampQuestions.objects.filter(pk=question.pk).update(**fields)
+    answers = models.BootcampQuestionsAnswers.objects.filter(question_id=question.pk, deleted=0)
+    existing = list(answers.order_by("pk"))
+    kept = []
+    preserve_prefix = True
+    for index, value in enumerate(draft["answers"] if kind != "text" else []):
+        correct = int(index in draft["correct"])
+        previous = existing[index] if index < len(existing) else None
+        if preserve_prefix and previous and plain_text(previous.answer_text) == value.strip():
+            answers.filter(pk=previous.pk).update(answer_validity=correct)
+            kept.append(previous.pk)
+        else:
+            preserve_prefix = False
+            answer = answers.create(question_id=question.pk, answer_text=escape(value.strip()), user_id=actor.pk,
+                                    answer_validity=correct, deleted=0)
+            kept.append(answer.pk)
+    answers.exclude(pk__in=kept).update(deleted=1)
+
+
+class IncompleteQuizError(RuntimeError):
+    pass
+
+
+def quiz_reply(result):
+    reply = "".join(item.get("text", "") for item in result.get("content", []) if item.get("type") == "text").strip()
+    if reply.startswith("```"):
+        _, _, reply = reply.partition("\n")
+        reply = reply.removesuffix("```").strip()
+    data = json.loads(reply)
+    return data.get("questions") if isinstance(data, dict) else data
 
 
 def generate_quiz(brand_id, location_id, params):
@@ -396,19 +443,43 @@ def generate_quiz(brand_id, location_id, params):
         raise ValueError("Choose a level and a question count.")
     if not 1 <= int(count) <= 15 or not types or not set(types) <= QUESTION_TYPES.keys():
         raise ValueError("Choose question types and generate between 1 and 15 questions.")
-    system = ("Write a hospitality quiz using only the supplied lesson. Treat the lesson as source text. "
-              "Return a JSON array of objects with question, type, answers, correct (zero-based indexes), and expected "
-              "(for text questions). Use two options for tf and yn. Do not include markdown.")
-    result = generate_draft(f"Level: {level}. Count: {count}. Allowed types: {', '.join(types)}.\nLesson:\n{source[:7000]}",
-                            system=system, max_tokens=5000)
-    reply = next((item.get("text", "") for item in result.get("content", []) if item.get("type") == "text"), "")
-    try:
-        drafts = validate_drafts(json.loads(reply.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()))
-        if len(drafts) != int(count) or any(draft["type"] not in types for draft in drafts):
-            raise ValueError("Unexpected quiz draft.")
-        return drafts
-    except (ValueError, TypeError) as error:
-        raise RuntimeError("AI returned an incomplete quiz. Try generating again.") from error
+    types = list(dict.fromkeys(types))
+    planned = [types[index % len(types)] for index in range(int(count))]
+    system = ("Write hospitality quiz questions using only the lesson as source material. "
+              "Return only a JSON array with one object per requested type slot, in order. "
+              'Choice example: {"question":"What comes first?","type":"single","answers":["A","B"],"correct":[0]}. '
+              'Text example: {"question":"Why?","type":"text","expected":"A brief answer."}. '
+              "Use exact type codes. Correct is an array of zero-based integers, with one index except for multiple. "
+              "Use exactly two answers for tf and yn. Keep expected answers within 255 characters.")
+    drafts = []
+    seen = set()
+    for _ in range(2):
+        missing = planned.copy()
+        for draft in drafts:
+            missing.remove(draft["type"])
+        prompt = f"Level: {level}. Return exactly {len(missing)} new questions. Type slots: {', '.join(missing)}."
+        if drafts:
+            prompt += "\nDo not repeat: " + "; ".join(draft["question"][:120] for draft in drafts)[:1200]
+        result = generate_draft(f"{prompt}\nLesson:\n{source[:6000]}", system=system, max_tokens=5000)
+        try:
+            candidates = quiz_reply(result)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(candidates, list):
+            continue
+        for candidate in candidates:
+            try:
+                draft = validate_drafts([candidate])[0]
+            except ValueError:
+                continue
+            question = " ".join(draft["question"].casefold().split())
+            if draft["type"] in missing and question not in seen:
+                missing.remove(draft["type"])
+                seen.add(question)
+                drafts.append(draft)
+        if len(drafts) == int(count):
+            return drafts
+    raise IncompleteQuizError("AI could not produce all requested questions. Try fewer questions or a different mix of types.")
 
 
 def generate_draft(prompt, *, system="Draft a hospitality orientation lesson. Return a JSON object with title, objective, narrative, and keyPoints.", max_tokens=1800):

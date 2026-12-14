@@ -9,6 +9,7 @@
   <form method="post" action="{{ panel_url }}" enctype="multipart/form-data" class="orientation-program-form" data-orientation-form data-question-editor>
     {% include "accounts/academy/settings_orientation_session_fields.html" %}
     <input type="hidden" name="session" value="{{ token }}"><input type="hidden" name="action" value="question">
+    <input type="hidden" name="question_id">
     <div class="op-form-grid">
       <label><span class="op-field-label">Question Type</span><select class="op-select" name="question_type" data-question-type>
         <option value="single">Multiple choice single answer</option><option value="multiple">Multiple choice multi answers</option><option value="tf">True / False</option><option value="yn">Yes / No</option><option value="text">Text</option>
@@ -19,6 +20,10 @@
     <div><h2 class="op-section-title">Add an image or video to your question</h2>
       <label><span class="op-field-label">Media type</span><select class="op-select" name="media_type" data-question-media><option value="">— Image / video —</option><option value="image">Image</option><option value="video">Video</option></select></label>
       <input type="file" name="question_media" aria-label="Question media" hidden disabled>
+      <div class="orientation-video-upload" data-session-upload hidden>
+        <progress max="100" aria-label="Question attachment upload progress"></progress>
+        <span role="status" data-session-upload-status></span>
+      </div>
     </div>
     <div data-question-choice-group>
       <h2 class="op-section-title">Answers</h2>
@@ -30,26 +35,35 @@
     </div>
     <div data-question-text-group hidden><label><span class="op-field-label">Expected answer</span><input class="op-input" name="expected" maxlength="255" disabled required></label></div>
     <template data-question-answer-template>{% include "accounts/academy/settings_orientation_question_answer.html" with index=0 %}</template>
-    <div class="op-form-foot"><button class="op-btn-primary" type="submit">Save question</button></div>
+    <div class="op-form-foot">
+      <button class="op-btn-primary" type="submit" data-question-submit>Save question</button>
+      <button class="tp-mini-btn" type="button" data-question-cancel hidden>Cancel edit</button>
+    </div>
   </form>
 </section>
 <a class="op-btn-primary" href="{{ return_url }}" data-orientation-link>Return to session</a>
 <div class="op-section-title op-question-list-head"><h2>Questions</h2><button class="op-btn-secondary" type="button" data-question-open="preview"{% if not questions %} disabled{% endif %}>Preview Quiz</button></div>
 {% if remaining_questions %}<p class="orientation-session-detail">This session needs {{ minimum_questions }} questions — {{ remaining_questions }} to go.</p>{% endif %}
 <div class="card rtable-wrap"><table class="op-table">
-  <thead><tr><th>#</th><th>Question</th><th>Answer</th><th>Type</th><th>Remove</th></tr></thead>
+  <thead><tr><th>#</th><th>Question</th><th>Answers</th><th>Type</th><th>Actions</th></tr></thead>
   <tbody>{% for question in questions %}
-    <tr><td>{{ forloop.counter }}</td><td>{{ question.text }}</td><td>{{ question.answer }}</td><td>{{ question.type }}</td><td>
+    <tr><td>{{ forloop.counter }}</td><td>{{ question.text }}</td><td><button class="tp-mini-btn" type="button" data-question-view="{{ question.id }}">View answers</button></td><td>{{ question.type }}</td><td>
       <form method="post" action="{{ panel_url }}" data-orientation-form>
         {% include "accounts/academy/settings_orientation_session_fields.html" %}
         <input type="hidden" name="session" value="{{ token }}"><input type="hidden" name="question_id" value="{{ question.id }}">
+        {% if question.edit %}<button class="tp-mini-btn" type="button" data-question-edit="{{ question.id }}">Edit</button>{% endif %}
         <button class="tp-mini-btn" type="submit" name="action" value="question_delete" data-orientation-confirm="Remove this question?">Remove</button>
       </form>
     </td></tr>
   {% empty %}<tr><td colspan="5">No questions added yet.</td></tr>{% endfor %}</tbody>
 </table></div>
+{{ questions|json_script:"orientation-quiz-question-data" }}
 <p><a class="op-btn-primary" href="{{ return_url }}" data-orientation-link>Return to session</a></p>
 
+<dialog class="op-question-dialog" data-question-dialog="answers" aria-labelledby="orientation-question-answer-title">
+  <div class="qbai-head"><h2 id="orientation-question-answer-title">Question answers</h2><form method="dialog"><button class="aia-close" aria-label="Close answers">✕</button></form></div>
+  <div class="qbai-body"><h3 data-question-view-title></h3><ol data-question-view-options></ol><p data-question-view-expected></p></div>
+</dialog>
 <dialog class="op-question-dialog" data-question-dialog="preview" aria-label="Preview Quiz">
   <div class="qbai-head"><h2>Preview Quiz</h2><form method="dialog"><button class="aia-close" aria-label="Close preview">✕</button></form></div>
   <div class="qbai-body"><ol>{% for question in questions %}<li><strong>{{ question.text }}</strong>
@@ -83,6 +97,7 @@
       </div>
       <label class="qbai-select-all"><input type="checkbox" data-question-ai-select-all checked> Select all</label>
       <label class="qbai-count-row"><span>Number of questions</span><input type="number" name="count" value="7" min="1" max="15" required></label>
+      <p class="orientation-session-detail">When you request fewer questions than selected types, the quiz uses a subset of those types.</p>
       <p role="status" data-question-ai-status></p>
       <ol data-question-ai-drafts></ol>
     </div>
