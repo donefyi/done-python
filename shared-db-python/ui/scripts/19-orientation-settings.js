@@ -107,11 +107,12 @@
         const target = questionBuilder ? replacement : replacement.querySelector(focusTitle ? '.orientation-program-form' : '[data-orientation-editor]') || replacement;
         target.scrollIntoView({ block: 'nearest' });
         if (!questionBuilder) target.querySelector('input[name="title"], select')?.focus({ preventScroll: true });
+        replacement.querySelector('[data-department-open-dialog]')?.showModal();
       }
     } catch (error) {
       status.textContent = error.message;
       if (upload) upload.querySelector('[data-session-upload-status]').textContent = 'Save failed. ' + error.message;
-      const mergeStatus = panel.querySelector('[data-department-dialog][open] [data-department-merge-status]');
+      const mergeStatus = panel.querySelector('[data-department-dialog][open] [data-department-merge-status], dialog[open] [data-department-job-status]');
       if (mergeStatus) {
         mergeStatus.hidden = false;
         mergeStatus.textContent = error.message;

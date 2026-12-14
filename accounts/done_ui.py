@@ -927,10 +927,21 @@ def departments_settings(request, brand, location, selection):
         if request.method == "POST":
             if request.POST.get("selection") != selection:
                 return JsonResponse({"error": "The selected location changed. Reopen Departments & Programs."}, status=409)
+            if request.POST.get("action") == "job_ai":
+                key = f"academy-orientation-ai:{request.user.pk}"
+                cache.add(key, 0, 60)
+                if cache.incr(key) > 10:
+                    return JsonResponse({"error": "Wait a minute before requesting another draft."}, status=429)
+                scoped = service.context(request.user, brand, location, request.POST)
+                if not scoped["job_program"]:
+                    return JsonResponse({"error": "Choose a program first."}, status=422)
+                return JsonResponse(service.draft_job(request.POST.get("prompt", "").strip()))
             params, notice = service.save(request.user, brand, location, request.POST)
         context = service.context(request.user, brand, location, params)
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=422)
+    except RuntimeError as error:
+        return JsonResponse({"error": str(error)}, status=503)
     except DatabaseError:
         logger.exception("Unable to manage Departments & Programs at location %s", location["id"])
         return JsonResponse({"error": "Departments & Programs could not be loaded or saved."}, status=503)

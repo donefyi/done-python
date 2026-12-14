@@ -1,6 +1,7 @@
 ﻿"""Upload Central department and induction program management."""
 
 from collections import defaultdict
+import json
 from html import escape
 from urllib.parse import urlencode
 
@@ -12,7 +13,8 @@ from django.utils import timezone
 
 from legacydb import models
 
-from . import academy_orientation_settings, academy_settings
+from . import academy_orientation_sessions_settings, academy_orientation_settings, academy_settings
+from .academy_dashboard import read_json
 from .academy_home_labels import plain_text
 from .academy_mvv import content_lines
 
@@ -55,7 +57,7 @@ def context(actor, brand, location, data):
     choices = list(departments.order_by("dep_name", "pk"))
     dep_id = data.get("department")
     department = get_object_or_404(departments, pk=numeric_id(dep_id)) if dep_id else None
-    all_programs = data.get("view") == "programs"
+    expanded = data.get("view") == "programs"
     query = data.get("q", "").strip()[:100]
     users = academy_settings.scoped_users(actor, brand, location).filter(active=1)
     users_by_dept = dict(users.order_by().values("dep_id").annotate(total=Count("pk")).values_list("dep_id", "total"))
@@ -70,25 +72,33 @@ def context(actor, brand, location, data):
         dep_id__in=ids, program_id__in=item_ids,
     ).values_list("program_id", "dep_id"):
         program_departments[program_id].add(department_id)
-    counts = defaultdict(int)
+    by_department = defaultdict(list)
     for item in items:
+        item.display_name = plain_text(item.program_name)
         if item.dep_id in ids:
             program_departments[item.pk].add(item.dep_id)
         for identifier in program_departments[item.pk]:
-            counts[identifier] += 1
+            by_department[identifier].append((item.display_name, panel_url(department=identifier, program=item.pk, modal="job")))
     for row in choices:
         row.display_name = plain_text(row.dep_name)
-        row.program_count = counts[row.pk]
+        row.program_links = by_department[row.pk]
+        row.program_count = len(row.program_links)
         row.heads = ", ".join(filter(None, heads[row.pk]))
         row.user_count = users_by_dept.get(row.pk, 0)
         row.url = panel_url(department=row.pk)
     visible = [row for row in choices if not query or query.casefold() in row.display_name.casefold()]
     edit_program = None
+    job_program = session_program = None
+    job = {}
+    program_sessions = []
     orientations = []
-    if department or all_programs:
-        names = {row.pk: row.display_name for row in choices}
+    if department:
         enrollment = models.UsersProgramsState.objects.filter(user_id__in=users.values("pk"), program_id__in=item_ids)
-        enrolled = dict(enrollment.order_by().values("program_id").annotate(total=Count("user_id", distinct=True)).values_list("program_id", "total"))
+        user_names = {pk: " ".join(filter(None, (first, last))) for pk, first, last in
+                      users.values_list("pk", "first_name", "last_name")}
+        enrolled = defaultdict(list)
+        for program_id, user_id in enrollment.order_by("user_id").values_list("program_id", "user_id").distinct():
+            enrolled[program_id].append(user_names[user_id])
         sessions = models.LinkedSessions.objects.filter(
             program_id__in=item_ids, sess_id__in=models.ProgramSessions.objects.filter(deleted=0).values("pk"),
         )
@@ -102,39 +112,76 @@ def context(actor, brand, location, data):
         selected = data.get("program")
         for item in items:
             parents = sorted(program_departments[item.pk])
-            item.department_id = department.pk if department else (item.dep_id if item.dep_id in parents else parents[0])
+            item.department_id = department.pk
             if item.department_id not in parents:
                 continue
             item.display_name = plain_text(item.program_name)
             if query and query.casefold() not in item.display_name.casefold():
                 continue
-            item.department_names = ", ".join(names[pk] for pk in parents)
             item.orientation_name = plain_text(names_orientation.get(item.bootcamp_id))
             item.creator_name = creators.get(item.creator_id, "")
-            item.user_count = enrolled.get(item.pk, 0)
+            item.user_names = ", ".join(filter(None, enrolled[item.pk]))
             item.session_count = session_counts.get(item.pk, 0)
             item.edit_url = panel_url(department=item.department_id, program=item.pk)
+            item.job_url = panel_url(department=item.department_id, program=item.pk, modal="job")
+            item.sessions_url = panel_url(department=item.department_id, program=item.pk, modal="sessions")
+            item.has_job = bool(item.msg_desc or item.description)
             item.exam_enabled = item.exam1 == "1"
             listing.append(item)
         if selected:
-            edit_program = get_object_or_404(department_programs([department.pk] if department else ids), pk=numeric_id(selected))
+            edit_program = get_object_or_404(department_programs([department.pk]), pk=numeric_id(selected))
             edit_program.display_name = plain_text(edit_program.program_name)
             edit_program.display_description = "\n".join(content_lines(edit_program.description))
-        if department:
-            orientations = list(academy_orientation_settings.programs_at(location["id"]).filter(
-                Q(brand_id=brand["id"]) | Q(pk=getattr(edit_program, "bootcamp_id", None)),
-            ).order_by("title"))
-            if edit_program and edit_program.bootcamp_id and all(row.pk != edit_program.bootcamp_id for row in orientations):
-                current = models.BootcampData.objects.filter(pk=edit_program.bootcamp_id, brand_id=brand["id"], deleted=0).first()
-                if current:
-                    orientations.append(current)
-            for orientation in orientations:
-                orientation.display_title = plain_text(orientation.title)
+            if data.get("modal") == "job":
+                job_program, edit_program = edit_program, None
+                job = job_fields(job_program)
+            if data.get("modal") == "sessions":
+                session_program, edit_program = edit_program, None
+                linked_ids = list(dict.fromkeys(sessions.filter(program_id=session_program.pk).order_by("rank", "pk").values_list("sess_id", flat=True)))
+                titles = dict(models.ProgramSessions.objects.filter(pk__in=linked_ids).values_list("pk", "title"))
+                program_sessions = [plain_text(titles[pk]) for pk in linked_ids if pk in titles]
+        orientations = list(academy_orientation_settings.programs_at(location["id"]).filter(brand_id=brand["id"]).order_by("title"))
+        if edit_program and edit_program.bootcamp_id and all(row.pk != edit_program.bootcamp_id for row in orientations):
+            current = models.BootcampData.objects.filter(pk=edit_program.bootcamp_id, brand_id=brand["id"], deleted=0).first()
+            if current:
+                orientations.append(current)
+        for orientation in orientations:
+            orientation.display_title = plain_text(orientation.title)
+        available_orientation_ids = {orientation.pk for orientation in orientations}
+        for item in listing:
+            item.orientation_available = item.bootcamp_id in available_orientation_ids
         items = listing
     return {"panel_url": panel_url(), "department": department, "departments": visible, "department_choices": choices,
-            "department_name": plain_text(department.dep_name) if department else "", "all_programs": all_programs,
+            "department_name": plain_text(department.dep_name) if department else "",
             "active_programs": [item for item in items if item.active], "inactive_programs": [item for item in items if not item.active],
-            "edit_program": edit_program, "orientations": orientations, "query": query}
+            "edit_program": edit_program, "orientations": orientations, "query": query, "expanded": expanded,
+            "job_program": job_program, "job": job, "session_program": session_program, "program_sessions": program_sessions}
+
+
+PERIODS = ("daily", "weekly", "monthly", "quarterly")
+
+
+def job_fields(program):
+    value = read_json(program.msg_desc, dict)
+    activities = value.get("activities_of_this_job")
+    activities = activities if isinstance(activities, dict) else {}
+    qualities = value.get("qualities_of_the_person_in_this_position")
+    return {
+        "title": value.get("job_title") or plain_text(program.program_name),
+        "reports_to": value.get("reports_to"), "works_with": value.get("works_with"),
+        "quote": value.get("job_summary"),
+        "qualities": ", ".join(item for item in qualities if isinstance(item, str)) if isinstance(qualities, list) else "",
+        "description": "\n".join(content_lines(program.description) or (content_lines(program.msg_desc) if not value else [])),
+        "periods": [(period.title(), period, "\n".join(item for item in activities.get(f"{period}_activities", [])
+                   if isinstance(item, str))) if isinstance(activities.get(f"{period}_activities"), list)
+                    else (period.title(), period, "") for period in PERIODS],
+    }
+
+
+def draft_job(prompt):
+    return academy_orientation_sessions_settings.generate_draft(
+        prompt, system="Draft a hospitality job description. Return only the requested JSON.", max_tokens=2500,
+    )
 
 
 def create_department(actor, brand_id, location_ids, name):
@@ -219,7 +266,7 @@ def save(actor, brand, location, data):
         department.save(update_fields=["deleted"])
         log_change(actor, "brand_departments", department.pk, "Department Deleted")
         return {}, "Department deleted."
-    if action not in {"create_program", "edit_program", "program_status", "delete_program"}:
+    if action not in {"create_program", "edit_program", "program_status", "delete_program", "program_inline", "save_job"}:
         raise ValueError("Choose a department or program action.")
     selected = {"department": str(department.pk)}
     program = None if action == "create_program" else get_object_or_404(
@@ -238,6 +285,45 @@ def save(actor, brand, location, data):
         models.LinkedProgram.objects.filter(program_id=program.pk).update(assign_evaluation_id=0)
         log_change(actor, "department_programs", program.pk, "Program Deleted")
         return selected, "Program deleted."
+    if action == "save_job":
+        value = read_json(program.msg_desc, dict)
+        for key, field in (("job_title", "job_title"), ("reports_to", "reports_to"), ("works_with", "works_with"),
+                           ("job_summary", "quote")):
+            text = data.get(field, "").strip()
+            if len(text) > 250 or (key == "job_title" and not text):
+                raise ValueError("Enter a job title and keep each short field within 250 characters.")
+            value[key] = text
+        activities = value.get("activities_of_this_job")
+        activities = activities if isinstance(activities, dict) else {}
+        for period in PERIODS:
+            activities[f"{period}_activities"] = [line.strip() for line in data.get(period, "").splitlines() if line.strip()]
+        value["activities_of_this_job"] = activities
+        value["qualities_of_the_person_in_this_position"] = [part.strip() for part in data.get("qualities", "").split(",") if part.strip()]
+        description = escape(data.get("description", "").strip()).replace("\r\n", "\n").replace("\n", "<br>")
+        serialized = json.dumps(value, ensure_ascii=False)
+        if any(len(text.encode("utf-8")) > 65535 for text in (description, serialized)):
+            raise ValueError("Shorten the job description before saving.")
+        models.DepartmentPrograms.objects.filter(pk=program.pk).update(msg_desc=serialized, description=description)
+        return selected, "Job description saved."
+    if action == "program_inline":
+        field = data.get("field")
+        if field == "orientation":
+            value = data.get("orientation", "")
+            identifier = numeric_id(value) if value else None
+            if identifier is not None:
+                get_object_or_404(academy_orientation_settings.programs_at(location["id"]).filter(brand_id=brand["id"]), pk=identifier)
+            changes = {"bootcamp_id": identifier}
+        elif field == "exam":
+            changes = {"exam1": "0" if program.exam1 == "1" else "1"}
+        elif field == "days":
+            value = data.get("experience", "")
+            if not value.isascii() or not value.isdecimal() or len(value) > 4:
+                raise ValueError("Enter a valid number of days for the program.")
+            changes = {"experience": int(value)}
+        else:
+            raise ValueError("Choose a program setting.")
+        models.DepartmentPrograms.objects.filter(pk=program.pk).update(**changes)
+        return selected, "Program setting saved."
     name = escape(name_field(data, 64))
     raw = data.get("orientation", "")
     orientation_id = numeric_id(raw) if raw else None

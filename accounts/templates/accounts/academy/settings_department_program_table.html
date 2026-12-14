@@ -1,14 +1,31 @@
 ﻿<h2 class="op-section-title">{{ heading }}</h2>
 <div class="card orientation-settings-card rtable-wrap">
   <table class="rtable">
-    <thead><tr><th>Program</th>{% if all_programs %}<th>Departments</th>{% endif %}<th>Orientation</th><th>Sessions</th><th>Exam 1</th><th>Days for program</th><th>Users</th><th>Creator</th><th>Active</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Program</th><th>Orientation</th><th>Sessions</th><th>Exam 1</th><th>Days for program</th><th>Users</th><th>Creator</th><th>Active</th><th>Actions</th></tr></thead>
     <tbody>
       {% for row in programs %}
         <tr>
-          <td><a class="department-program-count" href="{{ row.edit_url }}" data-orientation-link>{{ row.display_name }}</a></td>
-          {% if all_programs %}<td>{{ row.department_names }}</td>{% endif %}
-          <td>{{ row.orientation_name|default:"—" }}</td><td>{{ row.session_count }}</td><td>{{ row.exam_enabled|yesno:"Yes,No" }}</td>
-          <td>{{ row.experience }}</td><td>{{ row.user_count }}</td><td>{{ row.creator_name|default:"—" }}</td>
+          <td><a class="department-program-name" href="{{ row.job_url }}" data-orientation-link>{{ row.display_name }}</a>
+            {% if not row.has_job %}<span class="set-status-pill warn">⚠ No JD</span>{% endif %}
+          </td>
+          <td><form method="post" action="{{ panel_url }}" data-orientation-form>
+            {% include "accounts/academy/settings_department_inline_fields.html" with field="orientation" %}
+            <select class="op-select department-orientation-select" name="orientation" data-department-autosave aria-label="Orientation for {{ row.display_name }}">
+              <option value="">—</option>
+              {% for option in orientations %}<option value="{{ option.pk }}"{% if option.pk == row.bootcamp_id %} selected{% endif %}>{{ option.display_title }}</option>{% endfor %}
+              {% if row.bootcamp_id and not row.orientation_available %}<option value="{{ row.bootcamp_id }}" selected hidden>{{ row.orientation_name|default:"Existing orientation" }}</option>{% endif %}
+            </select>
+          </form></td>
+          <td><a class="ra-mini" href="{{ row.sessions_url }}" data-orientation-link aria-label="View {{ row.session_count }} sessions">⚙ {{ row.session_count }}</a></td>
+          <td><form method="post" action="{{ panel_url }}" data-orientation-form>
+            {% include "accounts/academy/settings_department_inline_fields.html" with field="exam" %}
+            <button type="submit" class="department-status-switch{% if row.exam_enabled %} on{% endif %}" role="switch" aria-checked="{{ row.exam_enabled|yesno:'true,false' }}" aria-label="Exam 1 for {{ row.display_name }}"></button>
+          </form></td>
+          <td><form method="post" action="{{ panel_url }}" data-orientation-form>
+            {% include "accounts/academy/settings_department_inline_fields.html" with field="days" %}
+            <input class="op-input department-days-input" type="number" min="0" max="9999" name="experience" value="{{ row.experience }}" data-department-autosave required aria-label="Days for {{ row.display_name }}">
+          </form></td>
+          <td>{{ row.user_names|default:"—" }}</td><td>{{ row.creator_name|default:"—" }}</td>
           <td><form method="post" action="{{ panel_url }}" data-orientation-form>
             {% include "accounts/academy/settings_department_fields.html" %}
             <input type="hidden" name="department" value="{{ row.department_id }}"><input type="hidden" name="program" value="{{ row.pk }}">
@@ -23,7 +40,7 @@
             </form>
           </div></td>
         </tr>
-      {% empty %}<tr><td colspan="{% if all_programs %}10{% else %}9{% endif %}">No {{ heading|lower }}.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="9">No {{ heading|lower }}.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

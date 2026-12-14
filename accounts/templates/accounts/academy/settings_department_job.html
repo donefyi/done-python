@@ -1,0 +1,28 @@
+﻿<dialog class="op-question-dialog department-job-dialog" data-department-open-dialog aria-labelledby="department-job-title">
+  <header class="qbai-head">
+    <h2 id="department-job-title">Job Description — {{ job_program.display_name }}</h2>
+    <button class="op-rte-ai-btn" type="button" data-department-job-assist>✨ AI Assist</button>
+    <form method="dialog"><button class="aia-close" aria-label="Close job description">✕</button></form>
+  </header>
+  <form method="post" action="{{ panel_url }}" class="qbai-body orientation-program-form" data-orientation-form data-department-job-form>
+    {% include "accounts/academy/settings_department_fields.html" %}
+    <input type="hidden" name="action" value="save_job">
+    <input type="hidden" name="department" value="{{ department.pk }}"><input type="hidden" name="program" value="{{ job_program.pk }}">
+    <div class="department-job-assist" data-department-job-draft hidden>
+      <label><span class="tp-field-label">What should this role cover?</span><textarea class="tp-field-input" name="ai_prompt" rows="3" placeholder="Describe the role and its duties"></textarea></label>
+      <button class="tp-mini-btn" type="button" data-department-generate-job>Generate draft</button>
+      <p role="status" data-department-job-ai-status></p>
+    </div>
+    <p role="status" data-department-job-status hidden></p>
+    <label><span class="tp-field-label">Job title</span><input class="tp-field-input" name="job_title" maxlength="250" value="{{ job.title }}" required></label>
+    <label><span class="tp-field-label">Reports to</span><input class="tp-field-input" name="reports_to" maxlength="250" value="{{ job.reports_to|default_if_none:'' }}" placeholder="e.g. Head Chef"></label>
+    <label><span class="tp-field-label">Works with</span><input class="tp-field-input" name="works_with" maxlength="250" value="{{ job.works_with|default_if_none:'' }}" placeholder="e.g. Kitchen team, Front of House"></label>
+    <label><span class="tp-field-label">Qualities of the person in this position</span><input class="tp-field-input" name="qualities" value="{{ job.qualities }}" placeholder="Comma-separated"></label>
+    <label><span class="tp-field-label">Job summary — one memorable line</span><input class="tp-field-input" name="quote" maxlength="250" value="{{ job.quote|default_if_none:'' }}"></label>
+    {% for label, period, value in job.periods %}
+      <label><span class="tp-field-label">{{ label }}{% if period == 'daily' %} — mindset &amp; presence{% endif %}</span><textarea class="tp-field-input" name="{{ period }}" rows="3" placeholder="One activity per line…">{{ value }}</textarea></label>
+    {% endfor %}
+    <label><span class="tp-field-label">Job description</span><textarea class="tp-field-input" name="description" rows="5">{{ job.description }}</textarea></label>
+    <div><button class="op-btn-primary" type="submit">Save job description</button></div>
+  </form>
+</dialog>

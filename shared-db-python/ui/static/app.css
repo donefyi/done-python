@@ -5133,3 +5133,11 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .department-status-switch::before{ content:""; width:14px; height:14px; background:#fff; border-radius:50%; box-shadow:0 1px 3px rgb(0 0 0 / .2); }
 #view-settings .department-status-switch.on{ justify-content:flex-end; background:var(--gold-600); }
 #view-settings .orientation-program-form .department-inline-check{ display:flex; align-items:center; gap:8px; }
+#view-settings #set-view-deptprograms [hidden]{ display:none; }
+#view-settings .department-expanded-programs{ margin:0; padding-inline-start:16px; }
+#view-settings .department-program-name{ color:var(--navy-950); font-weight:700; }
+#view-settings .department-orientation-select{ width:100%; min-width:74px; max-width:160px; }
+#view-settings .department-days-input{ width:70px; }
+#view-settings .department-job-dialog{ width:min(680px,calc(100% - 24px)); }
+#view-settings .department-job-dialog .qbai-head{ position:sticky; top:0; z-index:1; }
+#view-settings .department-job-dialog .department-job-assist{ border:1px solid var(--line); border-radius:10px; padding:12px; }

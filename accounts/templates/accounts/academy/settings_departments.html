@@ -2,19 +2,15 @@
   <div class="page-crumb">Settings / Upload Central{% if department %} / Departments{% endif %}</div>
   <div class="page-title-row">
     {% if department %}
-      <div><h1>{{ department_name }}</h1><p>Manage the programs assigned to this department.</p></div>
+      <div><h1>{{ department_name }}: Programs</h1><p>The programs assigned to this department, their orientation link, and who’s using them.</p></div>
       <a class="op-btn-cancel" href="{{ panel_url }}" data-orientation-link>‹ Back to Departments</a>
-    {% elif all_programs %}
-      <div><h1>Programs</h1><p>All programs linked to departments at {{ location_name }}.</p></div>
-      <a class="department-program-toggle" href="{{ panel_url }}" role="switch" aria-checked="true" data-orientation-link>Show all programs <span class="department-status-switch on" aria-hidden="true"></span></a>
     {% else %}
       <div><h1>Departments</h1><p>Every department and the programs inside it. Click a department or its settings button to manage its programs.</p></div>
     {% endif %}
   </div>
   <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
 
-  {% if department or all_programs %}
-    {% if department %}
+  {% if department %}
       <details class="department-settings-create"{% if edit_program %} open{% endif %} data-orientation-editor>
         <summary class="op-btn-primary">{% if edit_program %}Edit Program{% else %}+ Create Program{% endif %}</summary>
         <form class="card orientation-settings-card orientation-program-form" method="post" action="{{ panel_url }}" data-orientation-form>
@@ -38,9 +34,15 @@
           </div>
         </form>
       </details>
-    {% endif %}
     {% include "accounts/academy/settings_department_program_table.html" with heading="Active programs" programs=active_programs %}
     {% include "accounts/academy/settings_department_program_table.html" with heading="Inactive programs" programs=inactive_programs %}
+    {% if job_program %}{% include "accounts/academy/settings_department_job.html" %}{% endif %}
+    {% if session_program %}
+      <dialog class="op-question-dialog" data-department-open-dialog aria-label="Program sessions">
+        <div class="qbai-head"><h2>Sessions — {{ session_program.display_name }}</h2><form method="dialog"><button class="aia-close" aria-label="Close">✕</button></form></div>
+        <div class="qbai-body"><ol>{% for title in program_sessions %}<li>{{ title }}</li>{% empty %}<li>No sessions are linked to this program.</li>{% endfor %}</ol></div>
+      </dialog>
+    {% endif %}
   {% else %}
     <div class="department-settings-toolbar">
       <details class="department-settings-create">
@@ -53,7 +55,7 @@
         </form>
       </details>
       <div class="orientation-settings-tools">
-        <a class="department-program-toggle" href="{{ panel_url }}?view=programs" role="switch" aria-checked="false" data-orientation-link>Show all programs <span class="switch"><span class="slider"></span></span></a>
+        <a class="department-program-toggle" href="{{ panel_url }}{% if not expanded %}?view=programs{% endif %}" role="switch" aria-checked="{{ expanded|yesno:'true,false' }}" data-department-expand>Show all programs <span class="department-status-switch{% if expanded %} on{% endif %}" aria-hidden="true"></span></a>
         <button type="button" class="tp-mini-btn" data-department-merge>⇄ Merge Departments</button>
       </div>
     </div>
@@ -70,7 +72,13 @@
               <tr data-department-row="{{ row.display_name }}">
                 <td><a href="{{ row.url }}" data-orientation-link>{{ row.display_name }}</a></td>
                 <td>{{ location_name }}</td>
-                <td><a class="department-program-count" href="{{ row.url }}" data-orientation-link>{{ row.program_count }} program{{ row.program_count|pluralize }}</a></td>
+                <td>
+                  <a class="department-program-count" href="{{ row.url }}" data-orientation-link data-department-count{% if expanded %} hidden{% endif %}>{{ row.program_count }} program{{ row.program_count|pluralize }}</a>
+                  <ol class="department-expanded-programs" data-department-program-list{% if not expanded %} hidden{% endif %}>
+                    {% for name, url in row.program_links %}<li><a class="department-program-count" href="{{ url }}" data-orientation-link>{{ name }}</a></li>
+                    {% empty %}<li>No programs</li>{% endfor %}
+                  </ol>
+                </td>
                 <td>{{ row.heads|default:"—" }}</td><td>{{ row.user_count }}</td>
                 <td><a class="ra-mini" href="{{ row.url }}" aria-label="Manage {{ row.display_name }}" title="Manage department" data-orientation-link>⚙</a></td>
                 <td><form method="post" action="{{ panel_url }}" data-orientation-form>
