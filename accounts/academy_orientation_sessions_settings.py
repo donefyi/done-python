@@ -424,6 +424,10 @@ class IncompleteQuizError(RuntimeError):
 
 
 def quiz_reply(result):
+    for item in result.get("content", []):
+        if item.get("type") == "tool_use" and item.get("name") == "submit_quiz":
+            payload = item.get("input")
+            return payload.get("questions") if isinstance(payload, dict) else None
     reply = "".join(item.get("text", "") for item in result.get("content", []) if item.get("type") == "text").strip()
     if reply.startswith("```"):
         _, _, reply = reply.partition("\n")
@@ -446,11 +450,11 @@ def generate_quiz(brand_id, location_id, params):
     types = list(dict.fromkeys(types))
     planned = [types[index % len(types)] for index in range(int(count))]
     system = ("Write hospitality quiz questions using only the lesson as source material. "
-              "Return only a JSON array with one object per requested type slot, in order. "
-              'Choice example: {"question":"What comes first?","type":"single","answers":["A","B"],"correct":[0]}. '
-              'Text example: {"question":"Why?","type":"text","expected":"A brief answer."}. '
-              "Use exact type codes. Correct is an array of zero-based integers, with one index except for multiple. "
-              "Use exactly two answers for tf and yn. Keep expected answers within 255 characters.")
+              "Submit one question per requested slot. Use exact type codes. "
+              "For multiple, provide four distinct options, at least two correct choices, and at least one incorrect choice. "
+              "Explicitly ask the learner to select all that apply. Use zero-based correct indexes such as [0, 2]. "
+              "For single, tf, and yn, provide exactly one correct index. Use exactly two answers for tf and yn. "
+              "For text, supply an expected answer of at most 255 characters.")
     drafts = []
     seen = set()
     for _ in range(2):
@@ -460,7 +464,26 @@ def generate_quiz(brand_id, location_id, params):
         prompt = f"Level: {level}. Return exactly {len(missing)} new questions. Type slots: {', '.join(missing)}."
         if drafts:
             prompt += "\nDo not repeat: " + "; ".join(draft["question"][:120] for draft in drafts)[:1200]
-        result = generate_draft(f"{prompt}\nLesson:\n{source[:6000]}", system=system, max_tokens=5000)
+        tool = {
+            "name": "submit_quiz",
+            "description": "Return the requested quiz questions and answer keys.",
+            "input_schema": {
+                "type": "object",
+                "required": ["questions"],
+                "properties": {"questions": {"type": "array", "items": {
+                    "type": "object",
+                    "required": ["type", "question"],
+                    "properties": {
+                        "type": {"type": "string", "enum": list(dict.fromkeys(missing))},
+                        "question": {"type": "string"},
+                        "answers": {"type": "array", "items": {"type": "string"}},
+                        "correct": {"type": "array", "items": {"type": "integer"}},
+                        "expected": {"type": "string"},
+                    },
+                }}},
+            },
+        }
+        result = generate_draft(f"{prompt}\nLesson:\n{source[:6000]}", system=system, max_tokens=5000, tool=tool)
         try:
             candidates = quiz_reply(result)
         except (ValueError, TypeError):
@@ -472,6 +495,8 @@ def generate_quiz(brand_id, location_id, params):
                 draft = validate_drafts([candidate])[0]
             except ValueError:
                 continue
+            if draft["type"] == "multiple" and not 2 <= len(set(draft["correct"])) < len(draft["answers"]):
+                continue
             question = " ".join(draft["question"].casefold().split())
             if draft["type"] in missing and question not in seen:
                 missing.remove(draft["type"])
@@ -482,17 +507,21 @@ def generate_quiz(brand_id, location_id, params):
     raise IncompleteQuizError("AI could not produce all requested questions. Try fewer questions or a different mix of types.")
 
 
-def generate_draft(prompt, *, system="Draft a hospitality orientation lesson. Return a JSON object with title, objective, narrative, and keyPoints.", max_tokens=1800):
+def generate_draft(prompt, *, system="Draft a hospitality orientation lesson. Return a JSON object with title, objective, narrative, and keyPoints.", max_tokens=1800, tool=None):
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise RuntimeError("AI Assist is unavailable because the server API key is missing.")
     if not prompt or len(prompt) > 8000:
         raise ValueError("Describe what the session should cover in up to 8,000 characters.")
-    request = Request("https://api.anthropic.com/v1/messages", data=json.dumps({
+    payload = {
         "model": os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6"), "max_tokens": max_tokens,
         "system": system,
         "messages": [{"role": "user", "content": prompt}],
-    }).encode(), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
+    }
+    if tool:
+        payload.update(tools=[tool], tool_choice={"type": "tool", "name": tool["name"]})
+    request = Request("https://api.anthropic.com/v1/messages", data=json.dumps(payload).encode(),
+                      headers={"x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
     try:
         with urlopen(request, timeout=30) as response:
             return json.load(response)
