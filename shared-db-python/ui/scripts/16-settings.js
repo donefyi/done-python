@@ -138,7 +138,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && ajaxPanels.has(name) && (name === 'userslist' || name === 'adduser' || !loadedPanels.has(name))){
+    if(usersEndpoint && ajaxPanels.has(name) && (name === 'userslist' || name === 'adduser' || name === 'orientsessions' || !loadedPanels.has(name))){
       loadPanel(name);
       return;
     }

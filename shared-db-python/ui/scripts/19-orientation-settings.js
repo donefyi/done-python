@@ -24,9 +24,10 @@
       replacement.classList.toggle('active', active);
       panel.replaceWith(replacement);
       if (active) {
-        const target = replacement.querySelector(focusTitle ? '.orientation-program-form' : '[data-orientation-editor]') || replacement;
+        const questionBuilder = replacement.querySelector('[data-question-editor]');
+        const target = questionBuilder ? replacement : replacement.querySelector(focusTitle ? '.orientation-program-form' : '[data-orientation-editor]') || replacement;
         target.scrollIntoView({ block: 'nearest' });
-        target.querySelector('input[name="title"], select')?.focus({ preventScroll: true });
+        if (!questionBuilder) target.querySelector('input[name="title"], select')?.focus({ preventScroll: true });
       }
     } catch (error) {
       status.textContent = error.message;
@@ -124,6 +125,10 @@
     if (confirm && !window.confirm(confirm)) return;
     const panel = form.closest('.set-view');
     const data = new FormData(form);
+    if (form.matches('[data-session-bulk]')) {
+      const selected = [...panel.querySelectorAll('[data-session-select]:checked')].map(input => input.value);
+      data.set('selected_sessions', selected.join(','));
+    }
     if (event.submitter?.name) data.set(event.submitter.name, event.submitter.value);
     const url = new URL(form.getAttribute('action'), location.href);
     if (form.method === 'get') {
@@ -132,5 +137,39 @@
     } else {
       load(panel, url, data);
     }
+  });
+
+  settings.addEventListener('change', event => {
+    const input = event.target;
+    if (input.matches('[data-session-filter] select')) input.form.requestSubmit();
+    if (input.matches('[data-session-select]')) {
+      const panel = input.closest('.set-view');
+      const count = panel.querySelectorAll('[data-session-select]:checked').length;
+      const bulk = panel.querySelector('[data-session-bulk]');
+      bulk.querySelector('[data-session-count]').textContent = count + ' selected';
+      bulk.querySelectorAll('button').forEach(button => { button.disabled = !count; });
+    }
+    if (input.matches('.orientation-session-drop input')) {
+      const drop = input.closest('.orientation-session-drop');
+      const file = input.files[0];
+      drop.classList.toggle('has-file', Boolean(file));
+      drop.querySelector('[data-session-video-label]').textContent = file?.name || 'Drop file here or click to upload';
+    }
+  });
+
+  settings.addEventListener('dragover', event => {
+    if (event.target.closest('.orientation-session-drop')) event.preventDefault();
+  });
+  settings.addEventListener('drop', event => {
+    const drop = event.target.closest('.orientation-session-drop');
+    if (!drop) return;
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (!file) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const input = drop.querySelector('input');
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 })();

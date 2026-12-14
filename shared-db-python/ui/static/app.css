@@ -5060,3 +5060,32 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .orientation-assessment-type .op-radio-opt{ display:flex; align-items:center; }
 #view-settings .orientation-program-form .op-rte-ai-btn{ margin-inline-start:auto; }
 @media(max-width:720px){ #view-settings .orientation-session-meta{ grid-template-columns:1fr; } }
+#view-settings #set-view-orientsessions .si-search{ flex:1 1 220px; }
+#view-settings #set-view-orientsessions .si-status-filter{ flex-wrap:wrap; }
+#view-settings #set-view-orientsessions .orientation-session-inventory td{ padding-block:15px; vertical-align:middle; }
+#view-settings .orientation-session-detail{ display:block; margin-top:3px; color:var(--ink-400); }
+#view-settings .orientation-session-media{ white-space:nowrap; }
+#view-settings .orientation-session-media span{ display:inline-grid; place-items:center; width:23px; height:23px; margin-inline-end:3px; border-radius:7px; color:var(--ink-400); background:var(--cream-100); }
+#view-settings .orientation-session-media .present{ background:var(--success-100); color:var(--success-600); }
+#view-settings .orientation-session-assessment{ color:var(--gold-600); font-weight:700; }
+#view-settings .orientation-session-status summary{ width:max-content; cursor:pointer; list-style:none; }
+#view-settings .orientation-session-status summary::-webkit-details-marker{ display:none; }
+#view-settings .orientation-session-status form{ padding-top:8px; }
+#view-settings .orientation-program-form .orientation-session-drop{ min-height:156px; align-content:center; border-color:#2fa394; background:var(--surface,#fff); }
+#view-settings .orientation-session-drop input{ position:absolute; width:1px; height:1px; opacity:0; }
+#view-settings .orientation-session-drop:focus-within{ outline:2px solid var(--gold-500); outline-offset:2px; }
+#view-settings .orientation-session-resources input[type=file]{ width:100%; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--cream-50); }
+#view-settings .orientation-session-resources .op-form-grid{ grid-template-columns:minmax(0,1fr); }
+#view-settings .orientation-session-resources input::file-selector-button{ float:inline-end; background:var(--navy-950); color:white; border:0; padding:11px 16px; margin-inline:12px 0; cursor:pointer; }
+#view-settings #set-view-orientsessions .si-bulk-btn:disabled{ opacity:.55; cursor:default; }
+#view-settings .op-question-answers{ overflow:hidden; margin-bottom:12px; }
+#view-settings .op-question-answer-head{ background:var(--cream-50); font-weight:700; font-size:.83rem; }
+#view-settings .op-question-answers [hidden]{ display:none; }
+#view-settings .op-question-list-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+#view-settings .op-question-list-head h2{ font:inherit; margin:0; }
+#view-settings .op-question-dialog{ padding:0; margin:auto; width:min(700px,calc(100% - 24px)); max-height:90dvh; border:1px solid var(--line); border-radius:16px; background:var(--cream-50); color:var(--navy-950); }
+#view-settings .op-question-dialog::backdrop{ background:rgb(10 23 42 / .6); }
+#view-settings .op-question-dialog .qbai-head h2{ margin:0; font-size:1.15rem; }
+#view-settings .op-question-dialog .qbai-body li{ margin-bottom:12px; }
+#view-settings .op-question-options label{ cursor:pointer; }
+#view-settings [data-question-editor] [hidden], #view-settings .op-question-dialog [hidden]{ display:none; }

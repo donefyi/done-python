@@ -1,0 +1,5 @@
+﻿<div class="qb-ans-row" data-question-answer>
+  <div><input type="text" name="answer" aria-label="Answer text" placeholder="Answer text…" maxlength="500" required></div>
+  <div><input type="checkbox" name="correct" value="{{ index }}" aria-label="Correct answer"{% if index == 0 %} checked{% endif %}></div>
+  <div><button class="tp-mini-btn" type="button" data-question-remove aria-label="Remove answer" disabled>✕</button></div>
+</div>

@@ -1,5 +1,6 @@
 """Serve the DONE academy prototype to authenticated academy users."""
 
+import csv
 import logging
 import re
 from functools import wraps
@@ -923,14 +924,28 @@ def orientation_sessions_settings(request, brand, location, selection):
             params = request.POST
             if params.get("selection") != selection:
                 return JsonResponse({"error": "The selected location changed. Reopen Orientation Sessions."}, status=409)
-            if params.get("action") == "ai":
+            if params.get("action") in {"ai", "quiz_ai"}:
                 key = f"academy-orientation-ai:{request.user.pk}"
                 cache.add(key, 0, 60)
                 if cache.incr(key) > 10:
                     return JsonResponse({"error": "Wait a minute before requesting another draft."}, status=429)
+                if params.get("action") == "quiz_ai":
+                    return JsonResponse({"drafts": service.generate_quiz(brand["id"], location["id"], params)})
                 return JsonResponse(service.generate_draft(params.get("prompt", "").strip()))
             token, tab, notice = service.save(request.user, brand["id"], location["id"], params, request.FILES)
         context = service.context(brand["id"], location["id"], params, token, tab)
+        if request.method == "GET" and params.get("export") == "csv":
+            response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="orientation-sessions.csv"'
+            writer = csv.writer(response)
+            writer.writerow(["Ref", "Session", "Program", "Views", "Quiz questions", "Learning time", "Status"])
+            for row in context["sessions"]:
+                text = [str(value or "") for value in (row.ref, row.display_title, row.program_names, row.times)]
+                ref, title, program, times = [f"'{value}" if value.lstrip().startswith(("=", "+", "-", "@")) else value
+                                               for value in text]
+                status = "Pending approval" if not row.admin_verify else "Active" if row.active else "Inactive"
+                writer.writerow([ref, title, program, row.views, row.question_count, times, status])
+            return response
     except (ValueError, ValidationError) as error:
         return JsonResponse({"error": error.messages[0] if isinstance(error, ValidationError) else str(error)}, status=422)
     except RuntimeError as error:

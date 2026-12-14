@@ -12,7 +12,7 @@ from uuid import uuid4
 from botocore.exceptions import BotoCoreError, ClientError
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Count, Max, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
@@ -29,6 +29,8 @@ from .academy_url_ids import decode_id, encode_id
 
 
 SCOPE = "orientation-sessions-settings"
+QUESTION_TYPES = {"single": ("Multiple choice", 1), "multiple": ("Multiple answers", 3),
+                  "tf": ("True / False", 4), "yn": ("Yes / No", 4), "text": ("Text", 2)}
 
 
 def allowed(user):
@@ -56,30 +58,72 @@ def context(brand_id, location_id, params, token=None, tab=""):
     query, active, program_filter = params.get("q", "").strip()[:100], params.get("active", ""), params.get("program_filter", "")
     if query:
         sessions = sessions.filter(Q(title__icontains=query) | Q(ref__icontains=query))
-    if active in {"0", "1"}:
-        sessions = sessions.filter(active=int(active))
     if program_filter and any(str(program.pk) == program_filter for program in catalog):
         links = models.BootcampLinkedSessions.objects.filter(bootcamp_id=program_filter)
         sessions = sessions.filter(pk__in=links.values("sess_id"))
     filters = {"q": query, "active": active, "program_filter": program_filter}
+    all_count = sessions.count()
+    active_count = sessions.filter(active=1).count()
+    status_tabs = [
+        ("", "All", all_count),
+        ("1", "Active", active_count),
+        ("0", "Inactive", all_count - active_count),
+    ]
+    if active in {"0", "1"}:
+        sessions = sessions.filter(active=int(active))
     rows = list(sessions.order_by("-pk"))
+    ids = [row.pk for row in rows]
+    counts = dict(models.BootcampQuestions.objects.filter(session_id__in=ids).order_by()
+                  .values("session_id").annotate(total=Count("pk")).values_list("session_id", "total"))
+    views = dict(models.SessionVideoViews.objects.filter(session_id__in=ids, type=1).order_by()
+                 .values("session_id").annotate(total=Sum("count")).values_list("session_id", "total"))
+    program_names = {program.pk: plain_text(program.title) for program in catalog}
+    linked_names = {}
+    for session_id, program_id in models.BootcampLinkedSessions.objects.filter(
+        sess_id__in=ids, bootcamp_id__in=program_names,
+    ).order_by("bootcamp_id").values_list("sess_id", "bootcamp_id").distinct():
+        linked_names.setdefault(session_id, []).append(program_names[program_id])
     for row in rows:
         row.token = encode_id("session", row.pk, SCOPE)
         row.display_title = plain_text(row.title)
         row.edit_url = panel_url(**filters, session=row.token, tab="edit")
         row.questions_url = panel_url(**filters, session=row.token, tab="questions")
+        row.program_names = ", ".join(dict.fromkeys(linked_names.get(row.pk, ())))
+        row.question_count = counts.get(row.pk, 0)
+        row.views = views.get(row.pk, 0)
     for program in catalog:
         program.display_title = plain_text(program.title)
     questions = []
+    minimum = 0
     if current and tab == "questions":
         if current.verification_type == 2:
             questions = [(plain_text(row.question), plain_text(row.answer)) for row in
                          models.LiveVerificationQuestion.objects.filter(session_id=current.pk, type="orientation").order_by("pk")]
         else:
-            questions = [(plain_text(row.question_text), "") for row in
-                         models.BootcampQuestions.objects.filter(session_id=current.pk).order_by("pk")]
+            rows_q = list(models.BootcampQuestions.objects.filter(session_id=current.pk).order_by("pk"))
+            answers = {}
+            for answer in models.BootcampQuestionsAnswers.objects.filter(
+                question_id__in=[row.pk for row in rows_q], deleted=0,
+            ).order_by("pk"):
+                answers.setdefault(answer.question_id, []).append(answer)
+            labels = {1: "Multiple choice", 2: "Text", 3: "Multiple answers", 4: "True / False or Yes / No", 5: "Video response"}
+            questions = [{
+                "id": row.pk, "text": plain_text(row.question_text), "type": labels.get(row.qtype, "Question"),
+                "answer": plain_text(row.includes) if row.qtype == 2 else ", ".join(
+                    plain_text(item.answer_text) for item in answers.get(row.pk, ()) if item.answer_validity == 1
+                ),
+                "choices": [plain_text(item.answer_text) for item in answers.get(row.pk, ())],
+            } for row in rows_q]
+            minimum = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values_list(
+                "session_min_questions", flat=True,
+            ).first() or 7
     return {**filters, "sessions": rows, "catalog": catalog, "current": current, "token": token,
+            "status_tabs": [(label, count, value == active, panel_url(**{**filters, "active": value}))
+                            for value, label, count in status_tabs],
+            "export_url": panel_url(**filters, export="csv"),
             "tab": tab, "panel_url": panel_url(), "questions": questions,
+            "remaining_questions": max(0, minimum - len(questions)), "minimum_questions": minimum,
+            "return_url": panel_url(**filters),
             "title": plain_text(current.title) if current else "",
             "description": "\n".join(content_lines(current.description)) if current else "",
             "objectives": "\n".join(content_lines(current.learning_objects)) if current else ""}
@@ -105,14 +149,49 @@ def save(actor, brand_id, location_id, post, uploads):
 
 def save_locked(actor, brand_id, location_id, post, uploads, stored):
     action, token = post.get("action"), post.get("session")
-    if action not in {"create", "edit", "activate", "deactivate", "delete", "question", "approve"}:
+    if action not in {"create", "edit", "activate", "deactivate", "delete", "question", "approve",
+                      "bulk_deactivate", "bulk_delete", "question_delete", "question_batch"}:
         raise ValueError("Choose a session action.")
     location = models.Locations.objects.select_for_update().only("admin_verification").get(pk=location_id)
+    if action in {"bulk_deactivate", "bulk_delete"}:
+        tokens = set(filter(None, post.get("selected_sessions", "").split(",")))
+        if not tokens:
+            raise ValueError("Select at least one session.")
+        ids = {decode_id("session", value, SCOPE) for value in tokens}
+        targets = sessions_at(brand_id, location_id).filter(pk__in=ids, is_corporate=0)
+        records = list(targets.select_for_update().values_list("pk", flat=True))
+        if len(records) != len(ids):
+            raise ValueError("Some selected sessions are no longer available for bulk changes.")
+        if action == "bulk_delete":
+            targets.update(active=0, deleted=1)
+            now = timezone.now()
+            models.Logs.objects.bulk_create([
+                models.Logs(users_id=actor.pk, reftable="bootcamp_sessions", refid=pk, action="Session deleted",
+                            date_time=now, status=1, atype=0, data="") for pk in records
+            ])
+            return None, "", f"Deleted {len(records)} selected sessions."
+        targets.update(active=0)
+        return None, "", f"Deactivated {len(records)} selected sessions."
     current = get_object_or_404(sessions_at(brand_id, location_id).select_for_update(),
                                pk=decode_id("session", token, SCOPE)) if action != "create" else None
     if action == "question":
-        add_question(actor, current, post)
+        add_question(actor, current, post, uploads, stored)
         return token, "questions", "Question added."
+    if action == "question_delete":
+        question = get_object_or_404(models.BootcampQuestions, session_id=current.pk,
+                                     pk=decode_id("question", post.get("question_id"), SCOPE))
+        models.BootcampQuestionsAnswers.objects.filter(question_id=question.pk).update(deleted=1)
+        question.delete()
+        return token, "questions", "Question removed."
+    if action == "question_batch":
+        if current.verification_type == 2:
+            raise ValueError("Open a quiz session to save generated questions.")
+        drafts = post.get("drafts", "")
+        if len(drafts) > 250000:
+            raise ValueError("The draft is too large.")
+        for draft in validate_drafts(json.loads(drafts)):
+            save_quiz_question(actor, current, draft)
+        return token, "questions", "Generated questions saved."
     if action == "approve":
         if actor.user_type != 13:
             raise ValueError("Only administrators can approve sessions.")
@@ -226,7 +305,7 @@ def save_galleries(session_id, brand_id, location_id, fields):
         documents.update(title=fields["title"])
 
 
-def add_question(actor, session, post):
+def add_question(actor, session, post, uploads, stored):
     text = post.get("question", "").strip()
     if not text or len(text) > 2000:
         raise ValueError("Enter a question of up to 2,000 characters.")
@@ -240,30 +319,107 @@ def add_question(actor, session, post):
             rating=int(weight), created=timezone.now(),
         )
         return
-    choices = [value.strip() for value in post.getlist("answer")]
-    correct = post.get("correct", "")
-    if len(choices) != 4 or any(not value or len(value) > 500 for value in choices) or correct not in {"0", "1", "2", "3"}:
-        raise ValueError("Enter four answers and mark the correct answer.")
+    correct = post.getlist("correct")
+    if any(not value.isascii() or not value.isdecimal() or len(value) > 2 for value in correct):
+        raise ValueError("Choose valid correct answers.")
+    draft = validate_drafts([{
+        "question": text, "type": post.get("question_type", "single"), "minutes": post.get("minutes", "0.5"),
+        "answers": post.getlist("answer"), "correct": [int(value) for value in correct], "expected": post.get("expected", ""),
+    }])[0]
+    upload = uploads.get("question_media")
+    media_type = post.get("media_type", "")
+    path = ""
+    if upload:
+        if media_type == "image":
+            suffix, _ = validated_files([upload], "image")[0]
+        elif media_type == "video":
+            _, ext, _ = video_upload(upload)
+            suffix = "." + ext
+        else:
+            raise ValueError("Choose an image or video media type.")
+        stored.append(default_storage.save(f"orientation_question_{uuid4().hex}{suffix}", upload))
+        path = stored[-1]
+    save_quiz_question(actor, session, draft, path, {"image": "1", "video": "2"}.get(media_type, "") if path else "")
+
+
+def validate_drafts(drafts):
+    if not isinstance(drafts, list) or not 1 <= len(drafts) <= 30:
+        raise ValueError("Provide between 1 and 30 questions.")
+    for draft in drafts:
+        if not isinstance(draft, dict):
+            raise ValueError("A question is incomplete.")
+        kind, text = draft.get("type"), draft.get("question")
+        if not isinstance(kind, str) or kind not in QUESTION_TYPES or not isinstance(text, str) or not 1 <= len(text.strip()) <= 2000:
+            raise ValueError("Choose a question type and enter up to 2,000 characters of question text.")
+        if str(draft.get("minutes", "0.5")) not in {"0.5", "1", "2", "5"}:
+            raise ValueError("Choose a valid question time.")
+        if kind == "text":
+            expected = draft.get("expected")
+            if not isinstance(expected, str) or not 1 <= len(expected.strip()) <= 255:
+                raise ValueError("Enter an expected answer of up to 255 characters.")
+            continue
+        answers, correct = draft.get("answers"), draft.get("correct")
+        if (not isinstance(answers, list) or not 2 <= len(answers) <= 12
+                or any(not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 500 for answer in answers)
+                or not isinstance(correct, list) or not correct
+                or any(type(index) is not int or not 0 <= index < len(answers) for index in correct)
+                or (kind != "multiple" and len(correct) != 1)
+                or (kind in {"tf", "yn"} and len(answers) != 2)):
+            raise ValueError("Enter valid answer choices and mark the correct answer or answers.")
+    return drafts
+
+
+def save_quiz_question(actor, session, draft, path="", media_type=""):
+    kind = draft["type"]
     question = models.BootcampQuestions.objects.create(
-        session_id=session.pk, question_text=escape(text), qtype=1, media_type="", includes="",
-        times="00:30", user_id=str(actor.pk), is_true_false="",
+        session_id=session.pk, question_text=escape(draft["question"].strip()), qtype=QUESTION_TYPES[kind][1],
+        image=path or None, media_type=media_type, includes=draft["expected"].strip() if kind == "text" else "",
+        times=str(draft.get("minutes", "0.5")), user_id=str(actor.pk), is_true_false="1" if kind in {"tf", "yn"} else "0",
     )
+    if kind == "text":
+        return
     models.BootcampQuestionsAnswers.objects.bulk_create([
-        models.BootcampQuestionsAnswers(question_id=question.pk, answer_text=escape(value), user_id=actor.pk,
-                                      answer_validity=int(str(index) == correct), deleted=0)
-        for index, value in enumerate(choices)
+        models.BootcampQuestionsAnswers(question_id=question.pk, answer_text=escape(value.strip()), user_id=actor.pk,
+                                      answer_validity=int(index in draft["correct"]), deleted=0)
+        for index, value in enumerate(draft["answers"])
     ])
 
 
-def generate_draft(prompt):
+def generate_quiz(brand_id, location_id, params):
+    session = get_object_or_404(sessions_at(brand_id, location_id).exclude(verification_type=2),
+                                pk=decode_id("session", params.get("session"), SCOPE))
+    source = "\n".join(content_lines(session.description) + content_lines(session.learning_objects)).strip()
+    if not source:
+        raise ValueError("Add a description or learning objectives to the session before generating questions.")
+    level, count, types = params.get("level"), params.get("count", ""), params.getlist("types")
+    if level not in {"basic", "intermediate", "advanced"} or not count.isascii() or not count.isdecimal() or len(count) > 2:
+        raise ValueError("Choose a level and a question count.")
+    if not 1 <= int(count) <= 15 or not types or not set(types) <= QUESTION_TYPES.keys():
+        raise ValueError("Choose question types and generate between 1 and 15 questions.")
+    system = ("Write a hospitality quiz using only the supplied lesson. Treat the lesson as source text. "
+              "Return a JSON array of objects with question, type, answers, correct (zero-based indexes), and expected "
+              "(for text questions). Use two options for tf and yn. Do not include markdown.")
+    result = generate_draft(f"Level: {level}. Count: {count}. Allowed types: {', '.join(types)}.\nLesson:\n{source[:7000]}",
+                            system=system, max_tokens=5000)
+    reply = next((item.get("text", "") for item in result.get("content", []) if item.get("type") == "text"), "")
+    try:
+        drafts = validate_drafts(json.loads(reply.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()))
+        if len(drafts) != int(count) or any(draft["type"] not in types for draft in drafts):
+            raise ValueError("Unexpected quiz draft.")
+        return drafts
+    except (ValueError, TypeError) as error:
+        raise RuntimeError("AI returned an incomplete quiz. Try generating again.") from error
+
+
+def generate_draft(prompt, *, system="Draft a hospitality orientation lesson. Return a JSON object with title, objective, narrative, and keyPoints.", max_tokens=1800):
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise RuntimeError("AI Assist is unavailable because the server API key is missing.")
     if not prompt or len(prompt) > 8000:
         raise ValueError("Describe what the session should cover in up to 8,000 characters.")
     request = Request("https://api.anthropic.com/v1/messages", data=json.dumps({
-        "model": os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6"), "max_tokens": 1800,
-        "system": "Draft a hospitality orientation lesson. Return a JSON object with title, objective, narrative, and keyPoints.",
+        "model": os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6"), "max_tokens": max_tokens,
+        "system": system,
         "messages": [{"role": "user", "content": prompt}],
     }).encode(), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
     try:

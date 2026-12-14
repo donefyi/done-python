@@ -1,4 +1,5 @@
-﻿<div class="set-view" id="set-view-orientsessions">
+<div class="set-view" id="set-view-orientsessions">
+  {% if current and tab == "questions" and current.verification_type != 2 %}{% include "accounts/academy/settings_orientation_question_builder.html" %}{% else %}
   <div class="page-crumb">Settings / Upload Central / Orientation Programs</div>
   <div class="page-title-row">
     <div><h1>Orientation Sessions</h1><p>{{ location_name }}</p></div>
@@ -6,46 +7,64 @@
   </div>
   <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
   <section class="card orientation-settings-card" aria-label="Orientation sessions">
-    <form class="si-toolbar" method="get" action="{{ panel_url }}" data-orientation-form>
+    <form class="si-toolbar" method="get" action="{{ panel_url }}" data-orientation-form data-session-filter>
       <label class="si-search"><span aria-hidden="true">⌕</span><input name="q" value="{{ query }}" maxlength="100" placeholder="Search sessions…" aria-label="Search sessions"></label>
       <select class="op-select orientation-session-filter" name="program_filter" aria-label="Orientation program">
         <option value="">Select Orientation — all programs</option>
         {% for program in catalog %}<option value="{{ program.pk }}"{% if program.pk|stringformat:"s" == program_filter %} selected{% endif %}>{{ program.display_title }}</option>{% endfor %}
       </select>
-      <select class="op-select orientation-session-filter" name="active" aria-label="Status">
-        <option value="">All statuses</option><option value="1"{% if active == '1' %} selected{% endif %}>Active</option><option value="0"{% if active == '0' %} selected{% endif %}>Inactive</option>
-      </select>
-      <button type="submit" class="tp-mini-btn">Filter</button>
+      <input type="hidden" name="active" value="{{ active }}">
+      <button type="submit" hidden>Search</button>
+      <a class="tp-mini-btn" href="{{ export_url }}" title="Download an Excel-compatible CSV">↓ Excel</a>
+      <nav class="si-status-filter" aria-label="Session status">
+        {% for label, count, selected, url in status_tabs %}<a class="si-status-pill{% if selected %} active{% endif %}" href="{{ url }}" data-orientation-link{% if selected %} aria-current="true"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}
+      </nav>
     </form>
     <div class="rtable-wrap">
       <table class="op-table orientation-session-inventory">
-        <thead><tr><th scope="col">Ref</th><th scope="col">Session</th><th scope="col">Video · Attach · Slides</th><th scope="col">Manage Questions</th><th scope="col">Live Verification</th><th scope="col">Learning Time</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr><th scope="col" aria-label="Select"></th><th scope="col">Ref</th><th scope="col">Session</th><th scope="col">Video · Attach · Slides</th><th scope="col">Views</th><th scope="col">Manage Questions</th><th scope="col">Live Verification</th><th scope="col">Learning Time</th><th scope="col">Status</th></tr></thead>
         <tbody>
           {% for row in sessions %}
             <tr>
+              <td>{% if row.is_corporate %}<span title="Corporate session" aria-label="Corporate session">🔒</span>{% else %}<input type="checkbox" value="{{ row.token }}" data-session-select aria-label="Select {{ row.display_title }}">{% endif %}</td>
               <td>{{ row.ref|default:"—" }}</td>
-              <td><a class="op-title-link" href="{{ row.edit_url }}" data-orientation-link>{{ row.display_title }}</a></td>
-              <td class="orientation-session-media">{% if row.video_link %}<span title="Video" aria-label="Video">▶</span>{% endif %}{% if row.audio_link %}<span title="Audio" aria-label="Audio">♫</span>{% endif %}{% if row.pdf_link or row.pdf_link1 or row.pdf_link2 %}<span title="Attachments" aria-label="Attachments">📎</span>{% endif %}{% if row.pdf_link3 %}<span title="Slides" aria-label="Slides">▤</span>{% endif %}</td>
-              <td>{% if row.verification_type != 2 %}<a href="{{ row.questions_url }}" class="tp-mini-btn" data-orientation-link>Questions</a>{% else %}—{% endif %}</td>
+              <td><a class="op-title-link" href="{{ row.edit_url }}" data-orientation-link>{{ row.display_title }}</a><small class="orientation-session-detail">ID {{ row.pk }}{% if row.program_names %} · {{ row.program_names }}{% endif %}</small></td>
+              <td class="orientation-session-media">
+                <span class="{% if row.video_link %}present{% endif %}" title="{% if row.video_link %}Video attached{% else %}No video{% endif %}">{% if row.video_link %}✓{% else %}–{% endif %}</span>
+                <span class="{% if row.pdf_link or row.pdf_link1 or row.pdf_link2 or row.audio_link %}present{% endif %}" title="Attachments">{% if row.pdf_link or row.pdf_link1 or row.pdf_link2 or row.audio_link %}✓{% else %}–{% endif %}</span>
+                <span class="{% if row.pdf_link3 %}present{% endif %}" title="Slides">{% if row.pdf_link3 %}✓{% else %}–{% endif %}</span>
+              </td>
+              <td>{{ row.views }}</td>
+              <td>{% if row.verification_type != 2 %}<a href="{{ row.questions_url }}" class="orientation-session-assessment" data-orientation-link aria-label="Manage quiz questions for {{ row.display_title }}">✎ {{ row.question_count }}</a>{% else %}—{% endif %}</td>
               <td>{% if row.verification_type == 2 %}<a href="{{ row.questions_url }}" class="tp-mini-btn" data-orientation-link>Manage</a>{% else %}—{% endif %}</td>
               <td>{{ row.times }}</td>
-              <td><span class="set-status-pill {% if row.admin_verify and row.active %}ok{% elif not row.admin_verify %}warn{% endif %}">{% if not row.admin_verify %}Pending approval{% elif row.active %}Active{% else %}Inactive{% endif %}</span></td>
               <td>
-                <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
+                <details class="orientation-session-status">
+                  <summary class="si-status-badge {% if row.admin_verify and row.active %}active{% else %}inactive{% endif %}">{% if not row.admin_verify %}Pending approval{% elif row.active %}Active{% else %}Inactive{% endif %}</summary>
+                  <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
                   {% include "accounts/academy/settings_orientation_session_fields.html" %}
                   <input type="hidden" name="session" value="{{ row.token }}">
                   {% if not row.admin_verify and request.user.user_type == 13 %}<button type="submit" class="tp-mini-btn" name="action" value="approve">Approve</button>{% endif %}
                   <button type="submit" class="tp-mini-btn" name="action" value="{{ row.active|yesno:'deactivate,activate' }}">{{ row.active|yesno:"Deactivate,Activate" }}</button>
                   <button type="submit" class="tp-mini-btn" name="action" value="delete" data-orientation-confirm="Delete this orientation session?">Delete</button>
-                </form>
+                  </form>
+                </details>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="8">No orientation sessions match these filters.</td></tr>
+            <tr><td colspan="9">No orientation sessions match these filters.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    <form class="si-bulk-bar" method="post" action="{{ panel_url }}" data-orientation-form data-session-bulk>
+      {% include "accounts/academy/settings_orientation_session_fields.html" %}
+      <span class="si-bulk-left" data-session-count aria-live="polite">0 selected</span>
+      <div class="si-bulk-actions">
+        <button class="si-bulk-btn" name="action" value="bulk_deactivate" type="submit" disabled>Deactivate selected</button>
+        <button class="si-bulk-btn danger" name="action" value="bulk_delete" type="submit" data-orientation-confirm="Delete the selected orientation sessions?" disabled>Delete selected</button>
+      </div>
+    </form>
   </section>
 
   {% if current and tab == "questions" %}
@@ -77,8 +96,8 @@
         <input type="hidden" name="action" value="{% if current %}edit{% else %}create{% endif %}">
         {% if current %}<input type="hidden" name="session" value="{{ token }}">{% endif %}
         <div class="op-form-grid orientation-session-meta">
-          <label><span class="tp-field-label">Reference</span><input class="op-input" name="ref" value="{{ current.ref|default_if_none:'' }}" maxlength="250"></label>
-          <label><span class="tp-field-label">Session title <span class="req">*</span></span><input class="op-input" name="title" value="{{ title }}" required maxlength="250"></label>
+          <label><span class="tp-field-label">Reference</span><input class="op-input" name="ref" value="{{ current.ref|default_if_none:'' }}" maxlength="250" placeholder="Internal reference (optional)"></label>
+          <label><span class="tp-field-label">Session title <span class="req">*</span></span><input class="op-input" name="title" value="{{ title }}" required maxlength="250" placeholder="e.g. Founder’s welcome to Done"></label>
           {% if not current %}
             <label><span class="tp-field-label">Orientation program</span><select class="op-select" name="program">
               <option value="">No program yet</option>{% for program in catalog %}<option value="{{ program.pk }}">{{ program.display_title }}</option>{% endfor %}
@@ -89,7 +108,7 @@
           <label class="op-field-label" for="orientation-session-description">Description &amp; Learning Objectives <span class="req">*</span></label>
           <div class="op-rte">
             <div class="op-rte-toolbar"><button class="op-rte-ai-btn" type="button" data-orientation-session-ai>✨ AI Assist</button></div>
-            <textarea id="orientation-session-description" rows="5" name="description" required>{{ description }}</textarea>
+            <textarea id="orientation-session-description" rows="5" name="description" placeholder="What will the learner know or be able to do after this session?" required>{{ description }}</textarea>
             <label class="orientation-session-objectives"><span class="op-field-label">Learning objectives</span><textarea rows="2" name="objectives">{{ objectives }}</textarea></label>
           </div>
         </div>
@@ -105,7 +124,7 @@
         </div>
         <label class="op-drop orientation-session-drop">
           <span class="ic" aria-hidden="true">🎥</span>
-          <span class="lbl">Upload a video (MP4 or WebM)</span>
+          <span class="lbl" data-session-video-label>Drop file here or click to upload</span>
           <input type="file" name="video" accept=".mp4,.webm">
         </label>
         <div class="orientation-settings-tools">
@@ -130,5 +149,6 @@
         </div>
       </form>
     </section>
+  {% endif %}
   {% endif %}
 </div>
