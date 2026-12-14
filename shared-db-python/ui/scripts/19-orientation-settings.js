@@ -42,6 +42,13 @@
   }
 
   settings.addEventListener('click', event => {
+    const assist = event.target.closest('[data-orientation-session-ai]');
+    if (assist) {
+      const form = assist.form;
+      const choice = form.elements.program?.selectedOptions[0];
+      AIAssist.open('orientation', { form, program: choice?.value ? choice.textContent : '' });
+      return;
+    }
     const link = event.target.closest('[data-orientation-link]');
     if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();

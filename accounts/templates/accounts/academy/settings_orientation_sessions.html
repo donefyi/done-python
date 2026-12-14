@@ -1,0 +1,124 @@
+﻿<div class="set-view" id="set-view-orientsessions">
+  <div class="page-crumb">Settings / Upload Central</div>
+  <div class="page-title-row">
+    <div><h1>Orientation Sessions</h1><p>{{ location_name }}</p></div>
+    <a class="op-btn-primary" href="{{ panel_url }}?q={{ query|urlencode }}&amp;active={{ active|urlencode }}&amp;program_filter={{ program_filter|urlencode }}&amp;tab=create" data-orientation-link>+ Create session</a>
+  </div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  <section class="card orientation-settings-card" aria-label="Orientation sessions">
+    <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+      <label><span class="tp-field-label">Search</span><input class="op-input" name="q" value="{{ query }}" maxlength="100" placeholder="Search by title or reference"></label>
+      <label><span class="tp-field-label">Program</span><select class="op-select" name="program_filter">
+        <option value="">All programs</option>
+        {% for program in catalog %}<option value="{{ program.pk }}"{% if program.pk|stringformat:"s" == program_filter %} selected{% endif %}>{{ program.display_title }}</option>{% endfor %}
+      </select></label>
+      <label><span class="tp-field-label">Status</span><select class="op-select" name="active">
+        <option value="">All statuses</option><option value="1"{% if active == '1' %} selected{% endif %}>Active</option><option value="0"{% if active == '0' %} selected{% endif %}>Inactive</option>
+      </select></label>
+      <button type="submit" class="tp-mini-btn">Filter</button>
+    </form>
+    <div class="rtable-wrap">
+      <table class="op-table">
+        <thead><tr><th scope="col">Reference</th><th scope="col">Session</th><th scope="col">Resources</th><th scope="col">Assessment</th><th scope="col">Duration</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {% for row in sessions %}
+            <tr>
+              <td>{{ row.ref|default:"—" }}</td>
+              <td><a class="op-title-link" href="{{ row.edit_url }}" data-orientation-link>{{ row.display_title }}</a></td>
+              <td>{% if row.video_link %}Video {% endif %}{% if row.audio_link %}Audio {% endif %}{% if row.pdf_link or row.pdf_link1 or row.pdf_link2 %}Attachments {% endif %}{% if row.pdf_link3 %}Slides{% endif %}</td>
+              <td><a href="{{ row.questions_url }}" data-orientation-link>{% if row.verification_type == 2 %}Live verification{% else %}Quiz questions{% endif %}</a></td>
+              <td>{{ row.times }}</td>
+              <td>{% if not row.admin_verify %}Pending approval{% elif row.active %}Active{% else %}Inactive{% endif %}</td>
+              <td>
+                <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
+                  {% include "accounts/academy/settings_orientation_session_fields.html" %}
+                  <input type="hidden" name="session" value="{{ row.token }}">
+                  {% if not row.admin_verify and request.user.user_type == 13 %}<button type="submit" class="tp-mini-btn" name="action" value="approve">Approve</button>{% endif %}
+                  <button type="submit" class="tp-mini-btn" name="action" value="{{ row.active|yesno:'deactivate,activate' }}">{{ row.active|yesno:"Deactivate,Activate" }}</button>
+                  <button type="submit" class="tp-mini-btn" name="action" value="delete" data-orientation-confirm="Delete this orientation session?">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">No orientation sessions match these filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if current and tab == "questions" %}
+    <section class="card orientation-settings-card" data-orientation-editor>
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">?</div><div><h4>{% if current.verification_type == 2 %}Live verification{% else %}Quiz questions{% endif %}</h4><span>{{ title }}</span></div></div>
+      <ol>{% for question, answer in questions %}<li>{{ question }}{% if answer %}<p>{{ answer }}</p>{% endif %}</li>{% empty %}<li>No questions added yet.</li>{% endfor %}</ol>
+      <form class="orientation-program-form" method="post" action="{{ panel_url }}" data-orientation-form>
+        {% include "accounts/academy/settings_orientation_session_fields.html" %}
+        <input type="hidden" name="session" value="{{ token }}">
+        <input type="hidden" name="action" value="question">
+        <label><span class="tp-field-label">Question</span><textarea class="tp-field-input" name="question" rows="2" maxlength="2000" required></textarea></label>
+        {% if current.verification_type == 2 %}
+          <label><span class="tp-field-label">Expected answer</span><textarea class="tp-field-input" name="expected" rows="2" maxlength="2000"></textarea></label>
+          <label><span class="tp-field-label">Weight</span><select class="op-select" name="weight"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+        {% else %}
+          {% for number in "ABCD" %}
+            <label><span class="tp-field-label">Answer {{ number }}</span><input class="op-input" name="answer" maxlength="500" required></label>
+          {% endfor %}
+          <label><span class="tp-field-label">Correct answer</span><select class="op-select" name="correct" required><option value="">Choose</option><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+        {% endif %}
+        <div><button class="op-btn-primary" type="submit">Add question</button></div>
+      </form>
+    </section>
+  {% elif current or tab == "create" %}
+    <section class="card orientation-settings-card" data-orientation-editor>
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">✎</div><div><h4>{% if current %}Edit session{% else %}Create orientation session{% endif %}</h4></div></div>
+      <form class="orientation-program-form" method="post" action="{{ panel_url }}" enctype="multipart/form-data" data-orientation-form data-orientation-session-editor>
+        {% include "accounts/academy/settings_orientation_session_fields.html" %}
+        <input type="hidden" name="action" value="{% if current %}edit{% else %}create{% endif %}">
+        {% if current %}<input type="hidden" name="session" value="{{ token }}">{% endif %}
+        <div class="op-form-grid">
+          <label><span class="tp-field-label">Session title</span><input class="op-input" name="title" value="{{ title }}" required maxlength="250"></label>
+          <label><span class="tp-field-label">Reference</span><input class="op-input" name="ref" value="{{ current.ref|default_if_none:'' }}" maxlength="250"></label>
+          {% if not current %}
+            <label><span class="tp-field-label">Orientation program</span><select class="op-select" name="program">
+              <option value="">No program yet</option>{% for program in catalog %}<option value="{{ program.pk }}">{{ program.display_title }}</option>{% endfor %}
+            </select></label>
+          {% endif %}
+        </div>
+        <div class="orientation-settings-tools">
+          <span class="tp-field-label">Description &amp; learning objectives</span>
+          <button class="op-rte-ai-btn" type="button" data-orientation-session-ai>✨ AI Assist</button>
+        </div>
+        <label><span class="tp-field-label">Description</span><textarea class="tp-field-input" rows="6" name="description" required>{{ description }}</textarea></label>
+        <label><span class="tp-field-label">Learning objectives</span><textarea class="tp-field-input" rows="3" name="objectives">{{ objectives }}</textarea></label>
+        <div class="op-form-grid">
+          <label><span class="tp-field-label">Assessment type</span><select class="op-select" name="verification"><option value="1">Quiz</option><option value="2"{% if current.verification_type == 2 %} selected{% endif %}>Live verification</option></select></label>
+          <label><span class="tp-field-label">Duration</span><input class="op-input" name="times" value="{{ current.times|default:'5 Mins' }}" maxlength="255" required></label>
+        </div>
+        <div class="orientation-settings-tools">
+          <span><label><input type="checkbox" name="show_answers" value="yes"{% if current.show_answers_on_fail %} checked{% endif %}> Show answers on failure</label></span>
+          <span><label><input type="checkbox" name="intro" value="yes"{% if current.intro_video_check %} checked{% endif %}> Add location intro video</label></span>
+          <span><label><input type="checkbox" name="outro" value="yes"{% if current.outro_video_check %} checked{% endif %}> Add location outro video</label></span>
+        </div>
+        <fieldset class="orientation-session-resources">
+          <legend class="tp-field-label">Video &amp; attachments</legend>
+          <div class="op-form-grid">
+            <label><span class="tp-field-label">Upload video (MP4 or WebM)</span><input type="file" name="video" accept=".mp4,.webm"></label>
+            <label><span class="tp-field-label">Or enter a video link</span><input class="op-input" type="url" name="video_link" placeholder="https://…"></label>
+          </div>
+          {% if current.video_link %}<label><span><input type="checkbox" name="remove_video" value="yes"> Remove existing video</span></label>{% endif %}
+          <div class="op-form-grid">
+            <label><span class="tp-field-label">Attachment 1{% if current.pdf_link %} · uploaded{% endif %}</span><input type="file" name="pdf_link" accept=".pdf,.jpg,.jpeg,.png"></label>
+            <label><span class="tp-field-label">Attachment 2{% if current.pdf_link1 %} · uploaded{% endif %}</span><input type="file" name="pdf_link1" accept=".pdf,.jpg,.jpeg,.png"></label>
+            <label><span class="tp-field-label">Attachment 3{% if current.pdf_link2 %} · uploaded{% endif %}</span><input type="file" name="pdf_link2" accept=".pdf,.jpg,.jpeg,.png"></label>
+            <label><span class="tp-field-label">Audio{% if current.audio_link %} · uploaded{% endif %}</span><input type="file" name="audio_link" accept=".mp3,.wav,.ogg"></label>
+            <label><span class="tp-field-label">Slides (PDF){% if current.pdf_link3 %} · uploaded{% endif %}</span><input type="file" name="pdf_link3" accept=".pdf"></label>
+          </div>
+        </fieldset>
+        <div class="orientation-settings-tools">
+          <button class="op-btn-primary" type="submit">{% if current %}Save changes{% else %}Save and add questions{% endif %}</button>
+          <a class="tp-mini-btn" href="{{ panel_url }}" data-orientation-link>Cancel</a>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+</div>

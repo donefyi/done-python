@@ -64,7 +64,7 @@ def session_rows(user, location_id, track, program_id, links, content, states, p
 def session_row(key, title, state, content=None, *, completion_states=(1,)):
     end_date = getattr(state, "end_date", None) if content else getattr(state, "date", None)
     return {
-        "key": key, "title": strip_tags(title), "content": content,
+        "key": key, "title": plain_text(title), "content": content,
         "complete": getattr(state, "success", 0) in completion_states if content else bool(getattr(state, "success", 0)),
         "flagged": getattr(state, "flagit", 0) == 2,
         "reviewed": getattr(state, "reviewd", 0),
@@ -254,8 +254,8 @@ def player_content(session):
     video = video_url(content.video_link)
     url = urlsplit(video)
     return {
-        "description": strip_tags(content.description or ""),
-        "learning_objects": strip_tags(content.learning_objects or ""),
+        "description": plain_text(re.sub(r"<br\b[^>]*>", "\n", content.description or "", flags=re.I)),
+        "learning_objects": plain_text(re.sub(r"<br\b[^>]*>", "\n", content.learning_objects or "", flags=re.I)),
         "video": video,
         "youtube": youtube_video_id(video),
         "inline_video": url.path.lower().endswith(VIDEO_EXTENSIONS),

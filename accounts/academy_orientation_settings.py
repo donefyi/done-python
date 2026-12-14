@@ -122,16 +122,20 @@ def save_sessions(program, brand_id, location_id, post):
     sections(program).delete()
     models.ProgramSubHeading.objects.bulk_create(headings)
     if added:
-        states = models.UsersBootcampsSessionsState.objects.filter(bootcamp_id=program.pk)
-        users = list(states.order_by().values_list("user_id", flat=True).distinct())
-        for session_id in added:
-            present = set(states.filter(session_id=session_id).values_list("user_id", flat=True))
-            models.UsersBootcampsSessionsState.objects.bulk_create([
-                models.UsersBootcampsSessionsState(
-                    bootcamp_id=program.pk, user_id=user_id, session_id=session_id, success=0, start_date=0, end_date=0,
-                    attempts=0, score=0, pending=0, reviewd=0, userstamp="0", userstampr="0", flagtime=0, by_app=0,
-                ) for user_id in users if user_id not in present
-            ], batch_size=500)
+        seed_session_states(program.pk, added)
+
+
+def seed_session_states(program_id, session_ids):
+    states = models.UsersBootcampsSessionsState.objects.filter(bootcamp_id=program_id)
+    users = list(states.order_by().values_list("user_id", flat=True).distinct())
+    for session_id in session_ids:
+        present = set(states.filter(session_id=session_id).values_list("user_id", flat=True))
+        models.UsersBootcampsSessionsState.objects.bulk_create([
+            models.UsersBootcampsSessionsState(
+                bootcamp_id=program_id, user_id=user_id, session_id=session_id, success=0, start_date=0, end_date=0,
+                attempts=0, score=0, pending=0, reviewd=0, userstamp="0", userstampr="0", flagtime=0, by_app=0,
+            ) for user_id in users if user_id not in present
+        ], batch_size=500)
 
 
 @transaction.atomic

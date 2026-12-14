@@ -33,10 +33,10 @@ from .academy_dashboard import COURSES, REQUIRED, load_dashboard
 from .academy_certification import journey
 from . import academy_checklists, academy_commendations, academy_flags, academy_hadachat, academy_ideas, academy_notes
 from .academy_locations import assigned_brands, load_location
-from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
+from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content, video_url
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from . import academy_handbook_settings, academy_manuals_settings
-from . import academy_orientation_settings
+from . import academy_orientation_settings, academy_orientation_sessions_settings
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -277,13 +277,15 @@ def customize_description(request, brand, location, selection):
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
-    if panel not in {"userslist", "orientprograms"} and panel not in GENERAL_SETTINGS_PANELS:
+    if panel not in {"userslist", "orientprograms", "orientsessions"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
     selection = current_selection(request, choices)
     if selection is None:
         return HttpResponseForbidden("Choose an Academy location to open Settings.")
+    if panel == "orientsessions":
+        return orientation_sessions_settings(request, *choices[selection], selection)
     if panel == "orientprograms":
         if not academy_orientation_settings.can_manage(request.user):
             return HttpResponseForbidden("You do not have permission to manage Orientation Programs.")
@@ -910,6 +912,36 @@ def mission_vision(request):
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
 
 
+def orientation_sessions_settings(request, brand, location, selection):
+    service = academy_orientation_sessions_settings
+    if not service.allowed(request.user):
+        return HttpResponseForbidden("You do not have permission to manage Orientation Sessions.")
+    token, tab, notice = request.GET.get("session"), request.GET.get("tab"), ""
+    params = request.GET
+    try:
+        if request.method == "POST":
+            params = request.POST
+            if params.get("selection") != selection:
+                return JsonResponse({"error": "The selected location changed. Reopen Orientation Sessions."}, status=409)
+            if params.get("action") == "ai":
+                key = f"academy-orientation-ai:{request.user.pk}"
+                cache.add(key, 0, 60)
+                if cache.incr(key) > 10:
+                    return JsonResponse({"error": "Wait a minute before requesting another draft."}, status=429)
+                return JsonResponse(service.generate_draft(params.get("prompt", "").strip()))
+            token, tab, notice = service.save(request.user, brand["id"], location["id"], params, request.FILES)
+        context = service.context(brand["id"], location["id"], params, token, tab)
+    except (ValueError, ValidationError) as error:
+        return JsonResponse({"error": error.messages[0] if isinstance(error, ValidationError) else str(error)}, status=422)
+    except RuntimeError as error:
+        return JsonResponse({"error": str(error)}, status=503)
+    except (DatabaseError, BotoCoreError, ClientError, OSError):
+        logger.exception("Unable to manage Orientation Sessions for location %s", location["id"])
+        return JsonResponse({"error": "Orientation Sessions could not be loaded or saved."}, status=503)
+    context.update(selection=selection, location_name=location["name"], notice=notice)
+    return render(request, "accounts/academy/settings_orientation_sessions.html", context)
+
+
 def franchise_settings(request, brand, location, selection):
     if request.user.user_type != 13 or not academy_settings.can_list_users(request.user):
         return HttpResponseForbidden("Only administrators can manage Franchise Manuals.")
@@ -1168,6 +1200,17 @@ def orientation(request, advanced=False, accreditation=False):
         exam = session["key"] in academy_quiz.EXAMS.get(track_key, {})
         quiz_page = quiz_page or exam
         media = player_content(session)
+        if track_key == "orientation" and session["content"] is not None:
+            content = session["content"]
+            use_intro = getattr(content, "intro_video_check", False)
+            use_outro = getattr(content, "outro_video_check", False)
+            if use_intro or use_outro:
+                videos = academy_template_settings.location_videos(location_id)
+                if videos:
+                    if use_intro:
+                        media["intro_video"] = video_url(videos.intro_video)
+                    if use_outro:
+                        media["outro_video"] = video_url(videos.outro_video)
         self_completion = accreditation and session["content"].quiz == 1 and not media.get("live_verification")
         if accreditation and (self_completion or not media.get("live_verification")):
             media["has_quiz"] = not self_completion

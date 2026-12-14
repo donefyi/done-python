@@ -5043,3 +5043,6 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings [data-orientation-catalog]{ max-width:min(100%,460px); }
 #view-settings [data-orientation-status]:not([hidden]){ padding:10px 14px; border-inline-start:3px solid var(--gold-500); background:var(--cream-50); }
 #view-orientation .academy-orientation-section-heading{ margin:0; padding:12px 16px; background:var(--cream-50); color:var(--navy-950); font-size:.95rem; }
+#view-settings .orientation-session-resources{ display:grid; gap:14px; min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; }
+#view-settings .orientation-session-resources input[type=file]{ max-width:100%; }
+#view-settings [data-orientation-session-ai]{ margin-left:0; }

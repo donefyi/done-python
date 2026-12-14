@@ -38,6 +38,7 @@ window.AIAssist = (function(){
     advanced:     { label:'Advanced',     min:220, max:500 },
   };
   let activeContext = null;
+  let activeForm = null;
   let activeLevel = 'intermediate';
 
   function ensureModal(){
@@ -81,6 +82,7 @@ window.AIAssist = (function(){
     const ctx = CONTEXTS[contextKey];
     if(!ctx){ App.stub('AI Assist for this form'); return; }
     activeContext = ctx;
+    activeForm = data?.form || null;
     ensureModal();
     document.getElementById('aia-prompt').value = '';
     document.getElementById('aia-prompt').placeholder = ctx.buildPlaceholder ? ctx.buildPlaceholder(data) : (ctx.placeholder || '');
@@ -160,19 +162,26 @@ Respond ONLY with valid JSON, no markdown code fences, no other text, in exactly
 {"title": "...", "reportsTo": "...", "worksWith": "...", "qualities": ["...", "..."], "quote": "...", "cadence": {"daily": ["..."], "weekly": ["...", "..."], "monthly": ["..."], "quarterly": ["..."]}, "summary": "..."}`;
   }
 
-  async function callSessionAPI(promptText){
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+  async function callSessionAPI(promptText, form){
+    const data = form && new FormData();
+    if (form) {
+      data.set('csrfmiddlewaretoken', form.elements.csrfmiddlewaretoken.value);
+      data.set('selection', form.elements.selection.value);
+      data.set('action', 'ai');
+      data.set('prompt', promptText);
+    }
+    const response = await fetch(form ? form.getAttribute('action') : 'https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      headers: form ? {} : { 'Content-Type': 'application/json' },
+      body: form ? data : JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 1200,
         messages: [{ role: 'user', content: promptText }],
       }),
     });
-    if(!response.ok) throw new Error('API request failed (' + response.status + ')');
-    const data = await response.json();
-    const textBlock = (data.content || []).find(b=>b.type === 'text');
+    const result = await response.json();
+    if(!response.ok) throw new Error(result.error || 'API request failed (' + response.status + ')');
+    const textBlock = (result.content || []).find(b=>b.type === 'text');
     if(!textBlock) throw new Error('No text in the response');
     const parsed = parseJsonReply(textBlock.text);
     if(!parsed.title || !parsed.objective || !parsed.narrative || !Array.isArray(parsed.keyPoints)){
@@ -214,6 +223,8 @@ Respond ONLY with valid JSON, no markdown code fences, no other text, in exactly
     if(!userPrompt){ showError('Describe what this should cover first.'); return; }
     if(!activeContext) return;
     const level = LEVELS[activeLevel];
+    const form = activeForm;
+    const context = activeContext;
 
     setLoading(true);
     try{
@@ -248,7 +259,7 @@ Respond ONLY with valid JSON, no markdown code fences, no other text, in exactly
         return;
       }
 
-      let parsed = await callSessionAPI(buildSessionPrompt(userPrompt, level));
+      let parsed = await callSessionAPI(buildSessionPrompt(userPrompt, level), form);
       let count = wordCount(parsed.narrative);
 
       // The model doesn't always hit an exact count on the first try —
@@ -256,13 +267,16 @@ Respond ONLY with valid JSON, no markdown code fences, no other text, in exactly
       // whatever comes back rather than looping indefinitely.
       if(count < level.min || count > level.max){
         const retryNote = `\nYour last attempt was ${count} words, which is ${count < level.min ? 'too short' : 'too long'}. Write between ${level.min} and ${level.max} words this time — no more, no less.\n`;
-        parsed = await callSessionAPI(buildSessionPrompt(userPrompt, level, retryNote));
+        parsed = await callSessionAPI(buildSessionPrompt(userPrompt, level, retryNote), form);
       }
 
-      const titleEl = document.getElementById(activeContext.titleId);
-      const descEl = document.getElementById(activeContext.descId);
+      const titleEl = form ? form.elements.title : document.getElementById(context.titleId);
+      const descEl = form ? form.elements.description : document.getElementById(context.descId);
       if(titleEl && !titleEl.value.trim()) titleEl.value = parsed.title;
-      if(descEl) descEl.value = formatDescription(parsed);
+      if(form){
+        form.elements.objectives.value = parsed.objective;
+        descEl.value = parsed.narrative + '\n\nKey Points:\n' + parsed.keyPoints.map(point => '• ' + point).join('\n');
+      } else if(descEl) descEl.value = formatDescription(parsed);
       if(activeContext.titleId === 'in-title'){ const flag = document.getElementById('in-ai-used'); if(flag) flag.value = '1'; }
 
       setLoading(false);

@@ -63,6 +63,7 @@
             {% if media.description %}<p>{{ media.description|linebreaksbr }}</p>{% endif %}
             {% if media.learning_objects %}<p>{{ media.learning_objects|linebreaksbr }}</p>{% endif %}
           </div>
+          {% if media.intro_video %}<div class="video-player"><video controls playsinline preload="metadata" src="{{ media.intro_video }}" aria-label="Location introduction"></video></div>{% endif %}
           {% if media.youtube %}
             <div class="video-player"><iframe id="academy-youtube-video" src="https://www.youtube-nocookie.com/embed/{{ media.youtube }}{% if quiz.token or live.token %}?enablejsapi=1&amp;origin={{ player_origin|urlencode }}{% endif %}" title="{{ session.title }}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p><a href="https://www.youtube.com/watch?v={{ media.youtube }}" target="_blank" rel="noopener">Watch on YouTube ↗</a></p>
@@ -76,6 +77,7 @@
               <h2>{{ session.title }}</h2>
             </div>
           {% endif %}
+          {% if media.outro_video %}<div class="video-player"><video controls playsinline preload="metadata" src="{{ media.outro_video }}" aria-label="Location closing video"></video></div>{% endif %}
           {% if media.audio %}<audio controls preload="none" src="{{ media.audio }}"></audio>{% endif %}
           {% if media.documents %}
             <section class="card academy-orient-resources">
