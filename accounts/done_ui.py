@@ -37,7 +37,7 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content, video_url
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from . import academy_handbook_settings, academy_manuals_settings
-from . import academy_orientation_settings, academy_orientation_sessions_settings
+from . import academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -924,6 +924,18 @@ def orientation_sessions_settings(request, brand, location, selection):
             params = request.POST
             if params.get("selection") != selection:
                 return JsonResponse({"error": "The selected location changed. Reopen Orientation Sessions."}, status=409)
+            upload = academy_orientation_video_upload
+            action = params.get("action")
+            if action == "video_start":
+                return JsonResponse({"token": upload.start(request.user.pk, selection, params.get("size", "")),
+                                     "chunk_size": upload.CHUNK_SIZE})
+            if action == "video_part":
+                upload.write_part(params.get("upload_token", ""), request.user.pk, selection,
+                                  params.get("part_index", ""), request.FILES.get("part"))
+                return JsonResponse({"saved": True})
+            if action == "video_cancel":
+                upload.clear(*upload.details(params.get("upload_token", ""), request.user.pk, selection))
+                return JsonResponse({"saved": True})
             if params.get("action") in {"ai", "quiz_ai"}:
                 key = f"academy-orientation-ai:{request.user.pk}"
                 cache.add(key, 0, 60)
@@ -932,7 +944,16 @@ def orientation_sessions_settings(request, brand, location, selection):
                 if params.get("action") == "quiz_ai":
                     return JsonResponse({"drafts": service.generate_quiz(brand["id"], location["id"], params)})
                 return JsonResponse(service.generate_draft(params.get("prompt", "").strip()))
-            token, tab, notice = service.save(request.user, brand["id"], location["id"], params, request.FILES)
+            staged = params.get("staged_video")
+            if staged:
+                if action not in {"create", "edit"} or "video" in request.FILES:
+                    raise ValueError("Choose a single video for the session.")
+                with upload.assemble(staged, request.user.pk, selection) as video:
+                    files = request.FILES.copy()
+                    files["video"] = video
+                    token, tab, notice = service.save(request.user, brand["id"], location["id"], params, files)
+            else:
+                token, tab, notice = service.save(request.user, brand["id"], location["id"], params, request.FILES)
         context = service.context(brand["id"], location["id"], params, token, tab)
         if request.method == "GET" and params.get("export") == "csv":
             response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")

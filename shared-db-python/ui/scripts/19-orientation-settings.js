@@ -12,6 +12,7 @@
       request.upload.addEventListener('load', () => progress(100));
       request.addEventListener('load', () => resolve({
         ok: request.status >= 200 && request.status < 300,
+        status: request.status,
         redirected: Boolean(request.responseURL && new URL(request.responseURL).pathname !== new URL(url, location.href).pathname),
         headers: { get: name => request.getResponseHeader(name) },
         json: async () => JSON.parse(request.responseText),
@@ -24,6 +25,52 @@
     });
   }
 
+  async function checkResponse(response, fallback) {
+    if (response.redirected) throw new Error('Your session expired. Sign in again to continue.');
+    if (response.ok) return;
+    const result = response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : {};
+    const message = response.status === 413 ? 'The server rejected the upload size. Try a smaller attachment.' : fallback;
+    throw new Error(result.error || message + ' (HTTP ' + response.status + ')');
+  }
+
+  async function stageVideo(url, body, video, progress) {
+    const requestData = action => {
+      const data = new FormData();
+      data.set('action', action);
+      data.set('selection', body.get('selection'));
+      data.set('csrfmiddlewaretoken', body.get('csrfmiddlewaretoken'));
+      return data;
+    };
+    const start = requestData('video_start');
+    start.set('size', video.size);
+    const response = await fetch(url, { method: 'POST', body: start });
+    await checkResponse(response, 'The video upload could not start.');
+    const { token, chunk_size: size } = await response.json();
+    try {
+      for (let offset = 0; offset < video.size; offset += size) {
+        const filePart = video.slice(offset, offset + size);
+        const part = requestData('video_part');
+        part.set('upload_token', token);
+        part.set('part_index', offset / size);
+        part.set('part', filePart, 'video-part');
+        const result = await uploadMedia(url, part, percent => {
+          const total = Math.floor((offset + filePart.size * percent / 100) * 100 / video.size);
+          progress(Math.min(99, total));
+        });
+        await checkResponse(result, 'A video upload part could not be saved.');
+      }
+    } catch (error) {
+      const cancel = requestData('video_cancel');
+      cancel.set('upload_token', token);
+      fetch(url, { method: 'POST', body: cancel }).catch(() => {});
+      throw error;
+    }
+    body.delete('video');
+    body.set('staged_video', token);
+    progress(100);
+    return fetch(url, { method: 'POST', body });
+  }
+
   async function load(panel, url, body, focusTitle = false, upload = null) {
     if (panel.getAttribute('aria-busy') === 'true') return;
     const status = panel.querySelector('[data-orientation-status]');
@@ -31,23 +78,25 @@
     panel.setAttribute('aria-busy', 'true');
     buttons.forEach(button => { button.disabled = true; });
     status.hidden = false;
-    status.textContent = body ? 'Saving…' : 'Loading programs…';
+    const area = panel.id === 'set-view-orientsessions' ? 'Orientation Sessions' : 'Orientation Programs';
+    status.textContent = body ? 'Saving…' : 'Loading…';
     try {
-      const response = upload ? await uploadMedia(url, body, percent => {
+      const progress = percent => {
         upload.querySelector('progress').value = percent;
         const question = Boolean(upload.closest('[data-question-editor]'));
         upload.querySelector('[data-session-upload-status]').textContent = percent === 100
           ? (question ? 'Upload sent. Saving question…' : 'Upload sent. Saving video…')
           : 'Uploading ' + (question ? 'attachment' : 'video') + '… ' + percent + '%';
-      }) : await fetch(url, { method: body ? 'POST' : 'GET', body });
-      if (response.redirected) throw new Error('Your session expired. Sign in again to continue.');
-      if (!response.ok) {
-        const result = response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : {};
-        throw new Error(result.error || 'Orientation Programs could not be loaded or saved.');
-      }
+      };
+      const video = body?.get('video');
+      const response = upload && video?.size > 4 * 1024 * 1024
+        ? await stageVideo(url, body, video, progress)
+        : upload ? await uploadMedia(url, body, progress)
+        : await fetch(url, { method: body ? 'POST' : 'GET', body });
+      await checkResponse(response, area + ' could not be loaded or saved.');
       const html = new DOMParser().parseFromString(await response.text(), 'text/html');
       const replacement = html.getElementById(panel.id);
-      if (!replacement) throw new Error('Orientation Programs could not be refreshed.');
+      if (!replacement) throw new Error(area + ' could not be refreshed.');
       const active = panel.classList.contains('active');
       replacement.classList.toggle('active', active);
       panel.replaceWith(replacement);
