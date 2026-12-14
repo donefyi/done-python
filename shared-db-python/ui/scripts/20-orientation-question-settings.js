@@ -177,16 +177,40 @@
       draftsByForm.set(form, result.drafts);
       result.drafts.forEach((draft, index) => {
         const item = document.createElement('li');
+        item.className = 'quiz-draft-card';
         const label = document.createElement('label');
+        label.className = 'quiz-draft-question';
         const check = document.createElement('input');
         check.type = 'checkbox';
         check.checked = true;
         check.value = index;
         check.dataset.questionDraft = '';
-        label.append(check, ' ' + draft.question);
-        const answer = document.createElement('p');
-        answer.textContent = draft.type === 'text' ? draft.expected : draft.answers.join(' · ') + ' | Correct: ' + draft.correct.map(i => draft.answers[i]).join(', ');
-        item.append(label, answer);
+        const prompt = document.createElement('span');
+        prompt.textContent = (index + 1) + '. ' + draft.question;
+        label.append(check, prompt);
+        const answers = document.createElement('ul');
+        answers.className = 'quiz-draft-options';
+        const choices = draft.type === 'text' ? [draft.expected] : draft.answers;
+        choices.forEach((value, choiceIndex) => {
+          const answer = document.createElement('li');
+          const correct = draft.type === 'text' || draft.correct.includes(choiceIndex);
+          answer.className = correct ? 'quiz-draft-option is-correct' : 'quiz-draft-option';
+          const marker = document.createElement('span');
+          marker.className = 'quiz-draft-option-marker';
+          marker.textContent = draft.type === 'text' ? '✓' : String.fromCharCode(65 + choiceIndex);
+          marker.setAttribute('aria-hidden', 'true');
+          const text = document.createElement('span');
+          text.textContent = value;
+          answer.append(marker, text);
+          if (correct) {
+            const badge = document.createElement('strong');
+            badge.className = 'quiz-draft-correct';
+            badge.textContent = draft.type === 'text' ? 'Expected answer' : '✓ Correct';
+            answer.append(badge);
+          }
+          answers.append(answer);
+        });
+        item.append(label, answers);
         list.append(item);
       });
       status.textContent = 'Review the drafts and select the questions to save.';

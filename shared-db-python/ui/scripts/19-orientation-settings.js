@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const settings = document.getElementById('view-settings');
   if (!settings) return;
 
@@ -78,7 +78,7 @@
     panel.setAttribute('aria-busy', 'true');
     buttons.forEach(button => { button.disabled = true; });
     status.hidden = false;
-    const area = panel.id === 'set-view-orientsessions' ? 'Orientation Sessions' : 'Orientation Programs';
+    const area = panel.id === 'set-view-onboardingbuilder' ? 'Onboarding Checklist' : panel.id === 'set-view-orientsessions' ? 'Orientation Sessions' : 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
     try {
       const progress = percent => {

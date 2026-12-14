@@ -1,4 +1,4 @@
-﻿{% csrf_token %}
+{% csrf_token %}{% if checklist_quiz %}<input type="hidden" name="program" value="{{ checklist_id }}">{% endif %}
 <input type="hidden" name="selection" value="{{ selection }}">
 <input type="hidden" name="q" value="{{ query }}">
 <input type="hidden" name="active" value="{{ active }}">

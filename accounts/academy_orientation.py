@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone as utc
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from django.core.files.storage import default_storage
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
@@ -99,7 +100,7 @@ def onboarding_programs(program_id, brand_id):
     return models.OnboardingPrograms.objects.filter(pk__in=ids, brand_id=brand_id, active=1, deleted=0)
 
 
-def load_onboarding(user, brand_id):
+def load_onboarding(user, brand_id, location_id=None):
     enrollment = models.UsersProgramsState.objects.filter(
         user_id=user.pk, program_id__in=models.DepartmentPrograms.objects.filter(active=1, deleted=0).values("pk"),
     ).order_by("-start_date", "-pk").first()
@@ -112,7 +113,10 @@ def load_onboarding(user, brand_id):
         ids = list(dict.fromkeys(models.AssignOnboardingSessions.objects.filter(
             program_id=checklist.pk,
         ).order_by("rank", "pk").values_list("session_id", flat=True)))
-        sessions = models.OnboardingChecklistSessions.objects.filter(pk__in=ids, active=1, deleted=0).in_bulk()
+        sessions = models.OnboardingChecklistSessions.objects.filter(pk__in=ids, active=1, deleted=0)
+        if location_id is not None:
+            sessions = sessions.filter(Q(location_id__isnull=True) | Q(location_id__in=(0, location_id)))
+        sessions = sessions.in_bulk()
         states = {}
         for state in models.UsersOnboardingSessionsState.objects.filter(
             user_id=user.pk, program_id=checklist.pk, session_id__in=sessions,
@@ -136,7 +140,7 @@ def load_onboarding(user, brand_id):
         if rows:
             checklists.append({
                 **sequence(rows, "onboarding"), "id": checklist.pk, "name": "Onboarding Checklist",
-                "title": strip_tags(checklist.title), "description": strip_tags(checklist.description or ""),
+                "title": plain_text(checklist.title), "description": plain_text(checklist.description),
                 "verified_count": sum(
                     row["complete"] and not row["pending_verification"] and not row["flagged"]
                     for row in rows

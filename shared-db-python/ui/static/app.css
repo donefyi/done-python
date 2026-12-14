@@ -5091,3 +5091,33 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .op-question-dialog .qbai-body li{ margin-bottom:12px; }
 #view-settings .op-question-options label{ cursor:pointer; }
 #view-settings [data-question-editor] [hidden], #view-settings .op-question-dialog [hidden]{ display:none; }
+#view-settings .op-question-dialog [data-question-ai-drafts]{ display:grid; gap:14px; margin:12px 0 0; padding:0; list-style:none; }
+#view-settings .op-question-dialog .quiz-draft-card{ margin:0; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--surface,#fff); }
+#view-settings .quiz-draft-question{ display:flex; align-items:flex-start; gap:10px; font-weight:700; font-size:.95rem; line-height:1.45; cursor:pointer; }
+#view-settings .quiz-draft-question input{ margin-top:4px; flex:none; }
+#view-settings .quiz-draft-options{ display:grid; gap:7px; list-style:none; padding:0; margin:12px 0 0; }
+#view-settings .op-question-dialog .quiz-draft-option{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:8px; margin:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:.875rem; line-height:1.45; overflow-wrap:anywhere; }
+#view-settings .quiz-draft-option.is-correct{ background:var(--success-100,#e2f2e9); border-color:var(--success-600,#26734f); }
+#view-settings .quiz-draft-option-marker{ display:grid; place-items:center; min-width:22px; min-height:22px; border-radius:5px; background:var(--cream-100); font-weight:700; }
+#view-settings .quiz-draft-correct{ color:var(--success-600,#26734f); font-size:.75rem; }
+@media(max-width:520px){ #view-settings .op-question-dialog .quiz-draft-option{ grid-template-columns:auto minmax(0,1fr); } #view-settings .quiz-draft-correct{ grid-column:2; } }
+#view-settings .onboarding-settings-create{ margin:0 0 12px auto; width:fit-content; max-width:100%; }
+#view-settings .onboarding-settings-create summary{ width:fit-content; margin-inline-start:auto; cursor:pointer; }
+#view-settings .onboarding-settings-create form{ margin-top:10px; }
+#view-settings .onboarding-settings-header{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+#view-settings .onboarding-settings-header h2{ margin:0; font-family:var(--font-display); font-size:1.25rem; color:var(--navy-950); }
+#view-settings .onboarding-item-form{ display:grid; gap:12px; }
+#view-settings .onboarding-item-form label span{ display:block; }
+#view-settings .onboarding-item-form .tp-save-btn{ width:auto; }
+#view-settings .onboarding-job-list{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:8px; border:0; padding:8px 0 12px; }
+#view-settings .onboarding-settings-card [hidden]{ display:none; }
+#view-settings .onboarding-settings-card{ padding:20px 22px; margin-bottom:14px; }
+#view-settings .onboarding-settings-title{ display:flex; align-items:center; gap:8px; }
+#view-settings .onboarding-settings-header .onboarding-remove-program{ color:var(--danger-600); }
+#view-settings .onboarding-settings-card button.ra-mini{ cursor:pointer; }
+#view-settings .onboarding-settings-card .rtable td{ padding-block:12px; }
+#view-settings .onboarding-item-form{ padding:24px 18px; margin-top:10px; }
+#view-settings .onboarding-item-fields{ display:grid; grid-template-columns:minmax(0,185px) minmax(0,140px) minmax(0,150px); gap:10px; }
+#view-settings .onboarding-item-fields .tp-field-input{ width:100%; }
+#view-settings .onboarding-item-form .op-radio-row{ gap:16px; flex-wrap:wrap; }
+@media(max-width:720px){ #view-settings .onboarding-item-fields{ grid-template-columns:minmax(0,1fr); } }

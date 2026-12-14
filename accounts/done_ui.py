@@ -37,7 +37,7 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content, video_url
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from . import academy_handbook_settings, academy_manuals_settings
-from . import academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
+from . import academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -278,7 +278,7 @@ def customize_description(request, brand, location, selection):
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
-    if panel not in {"userslist", "orientprograms", "orientsessions"} and panel not in GENERAL_SETTINGS_PANELS:
+    if panel not in {"userslist", "orientprograms", "orientsessions", "onboardingbuilder"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -287,6 +287,8 @@ def settings_panel(request, panel):
         return HttpResponseForbidden("Choose an Academy location to open Settings.")
     if panel == "orientsessions":
         return orientation_sessions_settings(request, *choices[selection], selection)
+    if panel == "onboardingbuilder":
+        return onboarding_checklist_settings(request, *choices[selection], selection)
     if panel == "orientprograms":
         if not academy_orientation_settings.can_manage(request.user):
             return HttpResponseForbidden("You do not have permission to manage Orientation Programs.")
@@ -913,6 +915,46 @@ def mission_vision(request):
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
 
 
+def onboarding_checklist_settings(request, brand, location, selection):
+    service = academy_onboarding_settings
+    quiz_service = academy_orientation_sessions_settings
+    if not quiz_service.allowed(request.user):
+        return HttpResponseForbidden("You do not have permission to manage Onboarding Checklists.")
+    brand_id, location_id = brand["id"], location["id"]
+    program_id, item_id = request.GET.get("program"), request.GET.get("session")
+    notice = ""
+    try:
+        if request.method == "POST":
+            data = request.POST
+            if data.get("selection") != selection:
+                return JsonResponse({"error": "The selected location changed. Reopen Onboarding Checklist."}, status=409)
+            action = data.get("action")
+            if action == "quiz_ai":
+                _, item = service.get_item(brand_id, location_id, data.get("program"), data.get("session"))
+                if item.verification_type != 1:
+                    return JsonResponse({"error": "Choose a checklist item that uses a quiz."}, status=422)
+                key = f"academy-orientation-ai:{request.user.pk}"
+                cache.add(key, 0, 60)
+                if cache.incr(key) > 10:
+                    return JsonResponse({"error": "Wait a minute before requesting another draft."}, status=429)
+                return JsonResponse({"drafts": quiz_service.generate_session_quiz(item, data)})
+            notice = service.save(request.user, brand_id, location_id, data, request.FILES)
+            if action and action.startswith("question"):
+                program_id, item_id = data.get("program"), data.get("session")
+        context = service.panel_context(brand_id, location_id, program_id, item_id)
+    except (ValueError, ValidationError) as error:
+        return JsonResponse({"error": error.messages[0] if isinstance(error, ValidationError) else str(error)}, status=422)
+    except quiz_service.IncompleteQuizError as error:
+        return JsonResponse({"error": str(error)}, status=502)
+    except RuntimeError as error:
+        return JsonResponse({"error": str(error)}, status=503)
+    except (DatabaseError, BotoCoreError, ClientError, OSError):
+        logger.exception("Unable to manage Onboarding Checklist for location %s", location_id)
+        return JsonResponse({"error": "Onboarding Checklist could not be loaded or saved."}, status=503)
+    context.update(selection=selection, notice=notice, location_name=location["name"])
+    return render(request, "accounts/academy/settings_onboarding_checklist.html", context)
+
+
 def orientation_sessions_settings(request, brand, location, selection):
     service = academy_orientation_sessions_settings
     if not service.allowed(request.user):
@@ -1192,7 +1234,7 @@ def orientation(request, advanced=False, accreditation=False):
         if track_key != "onboarding":
             data = load_learning(request.user, brand["id"], location["id"])
             return data, data.get(track_key)
-        data = load_onboarding(request.user, brand["id"])
+        data = load_onboarding(request.user, brand["id"], location_id)
         tracks = data["onboarding"]
         if checklist_id is None:
             return data, next(iter(tracks), None)
@@ -1257,7 +1299,8 @@ def orientation(request, advanced=False, accreditation=False):
                 media["live_verification"] = True
                 media["has_quiz"] = False
             elif not media["live_verification"]:
-                media["has_quiz"] = OnboardingQuestions.objects.filter(session_id=session["key"]).exists()
+                self_completion = session["content"].verification_type == 0 and session["content"].quiz == 0
+                media["has_quiz"] = not self_completion and OnboardingQuestions.objects.filter(session_id=session["key"]).exists()
         if media.get("live_verification") or self_completion:
             if quiz_page:
                 return redirect(session["url"])
@@ -1442,7 +1485,7 @@ def verify_session(request, token):
         return HttpResponseForbidden("This learner's location is outside your verification access.")
     brand, location = scope
     if track_key == "onboarding":
-        learning = load_onboarding(learner, brand["id"])
+        learning = load_onboarding(learner, brand["id"], location["id"])
         track = next((item for item in learning["onboarding"] if item["id"] == course_id), {})
     elif track_key == "advance":
         learning = academy_advanced.load_advanced(learner, brand["id"], location["id"])

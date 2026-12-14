@@ -25,7 +25,7 @@ window.Settings = (function(){
 
   const settings = document.getElementById('view-settings');
   const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
-  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions']);
+  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','onboardingbuilder']);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;
@@ -138,7 +138,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && ajaxPanels.has(name) && (name === 'userslist' || name === 'adduser' || name === 'orientsessions' || !loadedPanels.has(name))){
+    if(usersEndpoint && ajaxPanels.has(name) && (name === 'userslist' || name === 'adduser' || name === 'orientsessions' || name === 'onboardingbuilder' || !loadedPanels.has(name))){
       loadPanel(name);
       return;
     }

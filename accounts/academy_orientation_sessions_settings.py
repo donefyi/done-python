@@ -152,12 +152,16 @@ def save(actor, brand_id, location_id, post, uploads):
         with transaction.atomic():
             return save_locked(actor, brand_id, location_id, post, uploads, stored)
     except Exception:
-        for key in stored:
-            try:
-                default_storage.delete(key)
-            except (BotoCoreError, ClientError, OSError):
-                pass
+        cleanup_uploads(stored)
         raise
+
+
+def cleanup_uploads(stored):
+    for key in stored:
+        try:
+            default_storage.delete(key)
+        except (BotoCoreError, ClientError, OSError):
+            pass
 
 
 def save_locked(actor, brand_id, location_id, post, uploads, stored):
@@ -323,7 +327,7 @@ def save_galleries(session_id, brand_id, location_id, fields):
         documents.update(title=fields["title"])
 
 
-def add_question(actor, session, post, uploads, stored, *, question=None):
+def add_question(actor, session, post, uploads, stored, *, question=None, tables=None):
     text = post.get("question", "").strip()
     if not text or len(text) > 2000:
         raise ValueError("Enter a question of up to 2,000 characters.")
@@ -358,7 +362,7 @@ def add_question(actor, session, post, uploads, stored, *, question=None):
         stored.append(default_storage.save(f"orientation_question_{uuid4().hex}{suffix}", upload))
         path = stored[-1]
     save_quiz_question(actor, session, draft, path, {"image": "1", "video": "2"}.get(media_type, "") if path else "",
-                       question=question)
+                       question=question, tables=tables)
 
 
 def validate_drafts(drafts):
@@ -388,7 +392,8 @@ def validate_drafts(drafts):
     return drafts
 
 
-def save_quiz_question(actor, session, draft, path="", media_type="", *, question=None):
+def save_quiz_question(actor, session, draft, path="", media_type="", *, question=None, tables=None):
+    questions, choices = tables or (models.BootcampQuestions, models.BootcampQuestionsAnswers)
     kind = draft["type"]
     fields = dict(
         question_text=escape(draft["question"].strip()), qtype=QUESTION_TYPES[kind][1],
@@ -396,12 +401,12 @@ def save_quiz_question(actor, session, draft, path="", media_type="", *, questio
         times=str(draft.get("minutes", "0.5")), user_id=str(actor.pk), is_true_false="1" if kind in {"tf", "yn"} else "0",
     )
     if question is None:
-        question = models.BootcampQuestions.objects.create(session_id=session.pk, image=path or None, media_type=media_type, **fields)
+        question = questions.objects.create(session_id=session.pk, image=path or None, media_type=media_type, **fields)
     else:
         if path:
             fields.update(image=path, media_type=media_type)
-        models.BootcampQuestions.objects.filter(pk=question.pk).update(**fields)
-    answers = models.BootcampQuestionsAnswers.objects.filter(question_id=question.pk, deleted=0)
+        questions.objects.filter(pk=question.pk).update(**fields)
+    answers = choices.objects.filter(question_id=question.pk, deleted=0)
     existing = list(answers.order_by("pk"))
     kept = []
     preserve_prefix = True
@@ -439,6 +444,10 @@ def quiz_reply(result):
 def generate_quiz(brand_id, location_id, params):
     session = get_object_or_404(sessions_at(brand_id, location_id).exclude(verification_type=2),
                                 pk=decode_id("session", params.get("session"), SCOPE))
+    return generate_session_quiz(session, params)
+
+
+def generate_session_quiz(session, params):
     source = "\n".join(content_lines(session.description) + content_lines(session.learning_objects)).strip()
     if not source:
         raise ValueError("Add a description or learning objectives to the session before generating questions.")

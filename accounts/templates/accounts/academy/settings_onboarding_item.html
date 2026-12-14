@@ -1,0 +1,20 @@
+﻿<form class="hb-add-form open onboarding-item-form" method="post" action="{{ panel_url }}" data-orientation-form>
+  {% include "accounts/academy/settings_onboarding_fields.html" %}
+  <input type="hidden" name="action" value="{% if item %}edit_item{% else %}add_item{% endif %}">
+  {% if item %}<input type="hidden" name="session" value="{{ item.pk }}">{% endif %}
+  <div class="onboarding-item-fields">
+    <label><span class="tp-field-label">Item title</span><input class="tp-field-input" name="title" value="{{ item.display_title }}" placeholder="e.g. Kitchen safety walkthrough" maxlength="250" required></label>
+    <label><span class="tp-field-label">Duration</span><input class="tp-field-input" name="duration" value="{{ item.times }}" placeholder="e.g. 10 minutes" maxlength="255"></label>
+    <label><span class="tp-field-label">Complete within (days)</span><input class="tp-field-input" type="number" name="days" min="1" max="3650" value="{{ item.days|default_if_none:'' }}" placeholder="e.g. 10"></label>
+  </div>
+  <fieldset class="orientation-assessment-type">
+    <legend class="tp-field-label">Verification</legend>
+    <div class="op-radio-row">
+      <label><input type="radio" name="verification" value="none"{% if not item or item.mode == 'none' %} checked{% endif %}> None</label>
+      <label><input type="radio" name="verification" value="quiz"{% if item.mode == 'quiz' %} checked{% endif %}> Includes a quiz</label>
+      <label><input type="radio" name="verification" value="qr"{% if item.mode == 'qr' %} checked{% endif %}> QR code verification</label>
+    </div>
+  </fieldset>
+  <label data-onboarding-note{% if not item.note and item.mode != 'quiz' and item.mode != 'qr' %} hidden{% endif %}><span class="tp-field-label">Instructions or verification note</span><textarea class="tp-field-input" name="note" rows="2" maxlength="4000">{{ item.note }}</textarea></label>
+  <div><button class="tp-save-btn" type="submit">Save item</button></div>
+</form>

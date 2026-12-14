@@ -1,0 +1,74 @@
+﻿<div class="set-view" id="set-view-onboardingbuilder">
+  {% if checklist_quiz %}
+    {% include "accounts/academy/settings_orientation_question_builder.html" %}
+  {% else %}
+    <div class="page-crumb">Settings / Upload Central</div>
+    <div class="page-title-row">
+      <div><h1>Onboarding Checklist</h1><p>Build the programs and items every new hire sees on their Onboarding Checklist. Changes appear live in Training.</p></div>
+      <a class="op-btn-primary" href="{% url 'done_ui_orientation' %}?track=onboarding">Preview as employee →</a>
+    </div>
+    <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+    <details class="onboarding-settings-create">
+      <summary class="tp-mini-btn">+ Add program</summary>
+      <form method="post" action="{{ panel_url }}" class="orientation-settings-tools" data-orientation-form>
+        {% csrf_token %}
+        <input type="hidden" name="selection" value="{{ selection }}"><input type="hidden" name="action" value="create_program">
+        <label><span class="tp-field-label">Program name</span><input class="tp-field-input" name="title" placeholder="New program name" maxlength="250" required></label>
+        <button class="tp-mini-btn" type="submit">Add</button>
+      </form>
+    </details>
+    {% for program in programs %}
+      <section class="card orientation-settings-card onboarding-settings-card">
+        <header class="onboarding-settings-header">
+          <div class="onboarding-settings-title">
+            <h2>{{ program.display_title }}</h2>
+            <button class="ra-mini" type="button" data-onboarding-toggle="onboarding-assign-{{ program.pk }}" aria-expanded="false" title="Assign job programs" aria-label="Assign job programs ({{ program.job_count }} assigned)">⚙</button>
+          </div>
+          <div class="orientation-settings-tools">
+            <button class="tp-mini-btn" type="button" data-onboarding-toggle="onboarding-add-{{ program.pk }}" aria-expanded="false">+ Add item</button>
+            <form method="post" action="{{ panel_url }}" data-orientation-form>
+              {% include "accounts/academy/settings_onboarding_fields.html" %}
+              <button type="submit" class="tp-mini-btn danger onboarding-remove-program" name="action" value="delete_program" data-orientation-confirm="Remove this onboarding program from Training?"><span aria-hidden="true">🗑</span> Remove program</button>
+            </form>
+          </div>
+        </header>
+        <div class="rtable-wrap">
+          <table class="rtable">
+            <thead><tr><th>Item</th><th>Duration</th><th>Verification</th><th>Complete within</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for item in program.items %}
+                <tr>
+                  <td>{{ item.display_title }}</td><td>{{ item.times|default:"—" }}</td>
+                  <td>{% if item.mode == 'quiz' %}<a class="si-mq-link" href="{{ panel_url }}?program={{ program.pk }}&amp;session={{ item.pk }}" data-orientation-link>✎ Quiz</a>{% else %}{{ item.mode_label }}{% endif %}</td>
+                  <td>{% if item.days %}{{ item.days }} day{{ item.days|pluralize }}{% if item.due_date %} — {{ item.due_date|date:"M-d-y" }}{% endif %}{% else %}—{% endif %}</td>
+                  <td><span class="set-status-pill {% if item.active %}ok{% endif %}">{{ item.active|yesno:"Active,Inactive" }}</span></td>
+                  <td><div class="orientation-settings-tools">
+                    <button class="ra-mini" type="button" data-onboarding-toggle="onboarding-edit-{{ program.pk }}-{{ item.pk }}" aria-expanded="false" aria-label="Edit {{ item.display_title }}" title="Edit item">✎</button>
+                    <form method="post" action="{{ panel_url }}" data-orientation-form>
+                      {% include "accounts/academy/settings_onboarding_fields.html" %}
+                      <input type="hidden" name="session" value="{{ item.pk }}">
+                      <button class="ra-mini danger" name="action" value="remove_item" type="submit" aria-label="Remove {{ item.display_title }}" title="Remove item" data-orientation-confirm="Remove this item from the checklist?">🗑</button>
+                    </form>
+                  </div></td>
+                </tr>
+                <tr id="onboarding-edit-{{ program.pk }}-{{ item.pk }}" hidden><td colspan="6">{% include "accounts/academy/settings_onboarding_item.html" %}</td></tr>
+              {% empty %}<tr><td colspan="6">No items yet.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div id="onboarding-add-{{ program.pk }}" hidden>{% include "accounts/academy/settings_onboarding_item.html" with item=None %}</div>
+        <div id="onboarding-assign-{{ program.pk }}" hidden>
+          <form class="hb-add-form open" method="post" action="{{ panel_url }}" data-orientation-form>
+            {% include "accounts/academy/settings_onboarding_fields.html" %}
+            <fieldset class="onboarding-job-list">
+              <legend class="tp-field-label">Assign to job programs</legend>
+              {% for pk, name, selected in program.jobs %}<label><input type="checkbox" name="job" value="{{ pk }}"{% if selected %} checked{% endif %}> {{ name }}</label>
+              {% empty %}<p>No active job programs for this brand.</p>{% endfor %}
+            </fieldset>
+            <button class="tp-mini-btn" type="submit" name="action" value="assign">Save assignments</button>
+          </form>
+        </div>
+      </section>
+    {% empty %}<div class="card orientation-settings-card">No programs yet. Add a program to build your first checklist.</div>{% endfor %}
+  {% endif %}
+</div>
