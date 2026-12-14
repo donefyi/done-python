@@ -1,4 +1,5 @@
-﻿<div class="set-view" id="set-view-deptprograms">
+<div class="set-view" id="set-view-deptprograms">
+  {% if session_program %}{% include "accounts/academy/settings_department_session_manager.html" %}{% else %}
   <div class="page-crumb">Settings / Upload Central{% if department %} / Departments{% endif %}</div>
   <div class="page-title-row">
     {% if department %}
@@ -37,12 +38,6 @@
     {% include "accounts/academy/settings_department_program_table.html" with heading="Active programs" programs=active_programs %}
     {% include "accounts/academy/settings_department_program_table.html" with heading="Inactive programs" programs=inactive_programs %}
     {% if job_program %}{% include "accounts/academy/settings_department_job.html" %}{% endif %}
-    {% if session_program %}
-      <dialog class="op-question-dialog" data-department-open-dialog aria-label="Program sessions">
-        <div class="qbai-head"><h2>Sessions — {{ session_program.display_name }}</h2><form method="dialog"><button class="aia-close" aria-label="Close">✕</button></form></div>
-        <div class="qbai-body"><ol>{% for title in program_sessions %}<li>{{ title }}</li>{% empty %}<li>No sessions are linked to this program.</li>{% endfor %}</ol></div>
-      </dialog>
-    {% endif %}
   {% else %}
     <div class="department-settings-toolbar">
       <details class="department-settings-create">
@@ -114,5 +109,6 @@
         <p role="status" data-department-merge-status hidden></p>
       </form>
     </dialog>
+  {% endif %}
   {% endif %}
 </div>

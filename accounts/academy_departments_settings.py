@@ -46,6 +46,13 @@ def department_programs(ids):
     )
 
 
+def program_session_catalog(brand_id, location_id):
+    assigned = models.AssignSessionsByLocations.objects.filter(location_id=location_id, type="program")
+    return models.ProgramSessions.objects.filter(
+        brand_id=brand_id, deleted=0, admin_verify=1, pk__in=assigned.values("session_id"),
+    )
+
+
 def numeric_id(value):
     if not value or not value.isascii() or not value.isdecimal() or len(value) > 10:
         raise ValueError("Choose an item from this location.")
@@ -90,7 +97,7 @@ def context(actor, brand, location, data):
     edit_program = None
     job_program = session_program = None
     job = {}
-    program_sessions = []
+    session_manager = {}
     orientations = []
     if department:
         enrollment = models.UsersProgramsState.objects.filter(user_id__in=users.values("pk"), program_id__in=item_ids)
@@ -137,9 +144,10 @@ def context(actor, brand, location, data):
                 job = job_fields(job_program)
             if data.get("modal") == "sessions":
                 session_program, edit_program = edit_program, None
-                linked_ids = list(dict.fromkeys(sessions.filter(program_id=session_program.pk).order_by("rank", "pk").values_list("sess_id", flat=True)))
-                titles = dict(models.ProgramSessions.objects.filter(pk__in=linked_ids).values_list("pk", "title"))
-                program_sessions = [plain_text(titles[pk]) for pk in linked_ids if pk in titles]
+                session_manager = session_manager_context(session_program, brand["id"], location["id"])
+                session_manager["users"] = enrolled[session_program.pk]
+                session_manager["job_url"] = panel_url(department=department.pk, program=session_program.pk, modal="job")
+                session_manager["back_url"] = panel_url(department=department.pk)
         orientations = list(academy_orientation_settings.programs_at(location["id"]).filter(brand_id=brand["id"]).order_by("title"))
         if edit_program and edit_program.bootcamp_id and all(row.pk != edit_program.bootcamp_id for row in orientations):
             current = models.BootcampData.objects.filter(pk=edit_program.bootcamp_id, brand_id=brand["id"], deleted=0).first()
@@ -155,7 +163,77 @@ def context(actor, brand, location, data):
             "department_name": plain_text(department.dep_name) if department else "",
             "active_programs": [item for item in items if item.active], "inactive_programs": [item for item in items if not item.active],
             "edit_program": edit_program, "orientations": orientations, "query": query, "expanded": expanded,
-            "job_program": job_program, "job": job, "session_program": session_program, "program_sessions": program_sessions}
+            "job_program": job_program, "job": job, "session_program": session_program, "session_manager": session_manager}
+
+
+def session_manager_context(program, brand_id, location_id):
+    catalog = program_session_catalog(brand_id, location_id)
+    links = models.LinkedSessions.objects.filter(program_id=program.pk).order_by("rank", "pk")
+    ranks = {}
+    for session_id, rank in links.values_list("sess_id", "rank"):
+        ranks.setdefault(session_id, rank)
+    titles = dict(models.ProgramSessions.objects.filter(pk__in=ranks).values_list("pk", "title"))
+    entries = [
+        {"kind": "session", "value": pk, "title": plain_text(titles.get(pk)) or "Unavailable session", "rank": rank}
+        for pk, rank in ranks.items()
+    ]
+    entries.extend(
+        {"kind": "heading", "value": plain_text(title), "rank": rank or 0}
+        for title, rank in models.ProgramSubHeading.objects.filter(
+            program_id=program.pk, type="program",
+        ).order_by("pk").values_list("title", "rank")
+    )
+    return {
+        "catalog": [(pk, plain_text(title)) for pk, title in catalog.order_by("step_nb", "pk").values_list("pk", "title")],
+        "entries": sorted(entries, key=lambda entry: entry["rank"]),
+        "count": len(ranks), "has_job": bool(program.msg_desc or program.description),
+    }
+
+
+def save_program_sessions(program, brand_id, location_id, data):
+    kinds, values = data.getlist("entry_kind"), data.getlist("entry_value")
+    if len(kinds) != len(values):
+        raise ValueError("The session list is incomplete. Reopen the program and try again.")
+    links = models.LinkedSessions.objects.filter(program_id=program.pk)
+    existing = set(links.values_list("sess_id", flat=True))
+    ranked, headings = {}, []
+    for rank, (kind, value) in enumerate(zip(kinds, values)):
+        if kind == "session":
+            pk = numeric_id(value)
+            if pk in ranked:
+                raise ValueError("Each session can appear only once.")
+            ranked[pk] = rank
+        elif kind == "heading" and 1 <= len(value.strip()) <= 250:
+            headings.append(models.ProgramSubHeading(
+                title=escape(value.strip()), program_id=program.pk, type="program", rank=rank,
+            ))
+        else:
+            raise ValueError("Enter a section heading of up to 250 characters.")
+    added = set(ranked) - existing
+    if added and not (program.msg_desc or program.description):
+        raise ValueError("Save the program’s job description before adding sessions.")
+    if program_session_catalog(brand_id, location_id).filter(pk__in=added).count() != len(added):
+        raise ValueError("Some sessions are no longer available at this location.")
+    links.exclude(sess_id__in=ranked).delete()
+    for pk, rank in ranked.items():
+        if pk in added:
+            links.create(program_id=program.pk, sess_id=pk, rank=rank)
+        else:
+            links.filter(sess_id=pk).update(rank=rank)
+    models.ProgramSubHeading.objects.filter(program_id=program.pk, type="program").delete()
+    models.ProgramSubHeading.objects.bulk_create(headings)
+    if added:
+        states = models.UsersProgramsSessionsState.objects.filter(program_id=program.pk)
+        users = set(states.order_by().values_list("user_id", flat=True).distinct())
+        for pk in added:
+            present = set(states.filter(session_id=pk).values_list("user_id", flat=True))
+            models.UsersProgramsSessionsState.objects.bulk_create([
+                models.UsersProgramsSessionsState(
+                    program_id=program.pk, session_id=pk, user_id=user_id, success=0,
+                    start_date=0, end_date=0, attempts=0, score=0, pending=0, reviewd=0,
+                    userstamp="0", userstampr="0", flagtime=0, by_app=0,
+                ) for user_id in users - present
+            ], batch_size=500)
 
 
 PERIODS = ("daily", "weekly", "monthly", "quarterly")
@@ -266,12 +344,15 @@ def save(actor, brand, location, data):
         department.save(update_fields=["deleted"])
         log_change(actor, "brand_departments", department.pk, "Department Deleted")
         return {}, "Department deleted."
-    if action not in {"create_program", "edit_program", "program_status", "delete_program", "program_inline", "save_job"}:
+    if action not in {"create_program", "edit_program", "program_status", "delete_program", "program_inline", "save_job", "save_sessions"}:
         raise ValueError("Choose a department or program action.")
     selected = {"department": str(department.pk)}
     program = None if action == "create_program" else get_object_or_404(
         department_programs([department.pk]).select_for_update(), pk=numeric_id(data.get("program")),
     )
+    if action == "save_sessions":
+        save_program_sessions(program, brand["id"], location["id"], data)
+        return {**selected, "program": str(program.pk), "modal": "sessions"}, "Program sessions saved."
     if action == "program_status":
         program.active = int(not program.active)
         program.save(update_fields=["active"])

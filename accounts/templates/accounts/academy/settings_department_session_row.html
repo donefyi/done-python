@@ -1,0 +1,14 @@
+﻿{% firstof entry.kind kind as row_kind %}
+<div class="psm-{{ row_kind }}-row" data-department-session-entry="{{ row_kind }}" draggable="true">
+  <span class="psm-drag" aria-hidden="true">⠿</span>
+  <input type="checkbox" data-department-session-check aria-label="Select {% if row_kind == 'heading' %}section header{% else %}session{% endif %}">
+  <input type="hidden" name="entry_kind" value="{{ row_kind }}">
+  {% if row_kind == "heading" %}
+    <input class="department-session-heading-input" name="entry_value" value="{{ entry.value }}" placeholder="Section header" aria-label="Section header" maxlength="250" required>
+  {% else %}
+    <input type="hidden" name="entry_value" value="{{ entry.value }}">
+    <span class="psm-session-name" data-department-session-name>{% if entry %}ID - {{ entry.value }} | {{ entry.title }}{% endif %}</span>
+  {% endif %}
+  <button class="tp-mini-btn" type="button" data-department-session-move="up" aria-label="Move up">↑</button>
+  <button class="tp-mini-btn" type="button" data-department-session-move="down" aria-label="Move down">↓</button>
+</div>

@@ -1,0 +1,56 @@
+﻿<div class="page-crumb">Settings / Upload Central</div>
+<div class="page-title-row">
+  <div><h1>{{ session_program.display_name }}</h1><p>Every session assigned to this program, in the order learners see them.</p></div>
+  <a class="op-btn-cancel" href="{{ session_manager.back_url }}" data-orientation-link>‹ Back</a>
+</div>
+<p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+{% if not session_manager.has_job %}
+  <p class="department-session-warning">Save the <a class="department-program-count" href="{{ session_manager.job_url }}" data-orientation-link>job description</a> before adding sessions.</p>
+{% endif %}
+<div class="psm-layout" data-department-session-manager>
+  <section class="card department-session-library">
+    <div class="tp-section-head"><div class="ic" aria-hidden="true">📚</div><div><h4>All sessions</h4><span>Drag into the program, or click +</span></div></div>
+    <label class="si-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search sessions…" data-department-session-search aria-label="Search Program Sessions"></label>
+    <div class="psm-scroll" data-department-session-catalog>
+      {% for id, title in session_manager.catalog %}
+        <div class="psm-master-row" data-department-session-source="{{ id }}" data-session-title="{{ title }}" draggable="{{ session_manager.has_job|yesno:'true,false' }}">
+          <span class="psm-drag" aria-hidden="true">⠿</span><span class="psm-master-name">ID - {{ id }} | {{ title }}</span>
+          <button type="button" class="psm-add-btn" data-department-session-add aria-label="Add {{ title }}"{% if not session_manager.has_job %} disabled{% endif %}>+</button>
+        </div>
+      {% empty %}<p class="psm-empty">No eligible Program Sessions are assigned to this location.</p>{% endfor %}
+      <p class="psm-empty" data-department-session-no-match hidden>No sessions match your search.</p>
+    </div>
+  </section>
+  <form method="post" action="{{ panel_url }}" data-orientation-form data-department-session-form>
+    {% include "accounts/academy/settings_department_fields.html" %}
+    <input type="hidden" name="action" value="save_sessions">
+    <input type="hidden" name="department" value="{{ department.pk }}">
+    <input type="hidden" name="program" value="{{ session_program.pk }}">
+    <button class="tp-mini-btn department-session-add-heading" type="button" data-department-session-heading>+ Add section header to program</button>
+    <section class="psm-panel">
+      <div class="department-session-panel-head">
+        <h2>Sessions in this program</h2>
+        <span>No. of sessions: <strong data-department-session-count>{{ session_manager.count }}</strong></span>
+      </div>
+      <details class="department-session-users"><summary>Assigned users: <strong>{{ session_manager.users|length }}</strong> <span>View →</span></summary>
+        <ul>{% for user in session_manager.users %}<li>{{ user }}</li>{% empty %}<li>No active employees assigned at this location.</li>{% endfor %}</ul>
+      </details>
+      <button class="tp-save-btn department-session-save" type="submit">Save</button>
+      <div class="psm-scroll department-session-drop" data-department-session-entries>
+        {% for entry in session_manager.entries %}
+          {% include "accounts/academy/settings_department_session_row.html" %}
+        {% endfor %}
+        <p class="psm-empty" data-department-session-empty{% if session_manager.entries %} hidden{% endif %}>Drag sessions here, or click + on the left.</p>
+      </div>
+      <div class="department-session-panel-foot">
+        <span data-department-session-selection aria-live="polite">0 selected</span>
+        <div class="orientation-settings-tools">
+          <button class="tp-mini-btn" type="button" data-department-session-select-all>Select all</button>
+          <button class="si-bulk-btn danger" type="button" data-department-session-remove>Remove</button>
+        </div>
+      </div>
+    </section>
+    <template data-department-session-template="session">{% include "accounts/academy/settings_department_session_row.html" with entry=None kind="session" %}</template>
+    <template data-department-session-template="heading">{% include "accounts/academy/settings_department_session_row.html" with entry=None kind="heading" %}</template>
+  </form>
+</div>

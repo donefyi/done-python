@@ -5141,3 +5141,17 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .department-job-dialog{ width:min(680px,calc(100% - 24px)); }
 #view-settings .department-job-dialog .qbai-head{ position:sticky; top:0; z-index:1; }
 #view-settings .department-job-dialog .department-job-assist{ border:1px solid var(--line); border-radius:10px; padding:12px; }
+#view-settings .department-session-library{ padding:18px 20px; }
+#view-settings .department-session-library .si-search{ margin-bottom:10px; }
+#view-settings .department-session-add-heading{ margin-bottom:10px; }
+#view-settings .department-session-panel-head, #view-settings .department-session-panel-foot{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; }
+#view-settings .department-session-panel-head h2{ font:500 1.15rem var(--font-display); margin:0; }
+#view-settings .department-session-panel-head span, #view-settings .department-session-panel-foot, #view-settings .department-session-users{ font-size:.85rem; color:var(--ink-600); }
+#view-settings .department-session-users{ margin:4px 0 12px; }
+#view-settings .department-session-users summary{ cursor:pointer; }
+#view-settings .department-session-users summary span{ color:var(--gold-600); font-weight:700; }
+#view-settings .department-session-save{ width:auto; padding:9px 18px; margin-bottom:12px; }
+#view-settings .department-session-drop{ min-height:70px; }
+#view-settings .department-session-panel-foot{ margin-top:14px; }
+#view-settings .department-session-heading-input{ min-width:0; }
+#view-settings .department-session-warning{ padding:10px 14px; background:var(--cream-50); border-inline-start:3px solid var(--gold-500); }
