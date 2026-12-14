@@ -220,6 +220,7 @@
             <h2>{{ track.name }} sessions</h2>
             <div class="list-row academy-orient-columns" aria-hidden="true"><span>Session</span><span>Progress</span><span>Completed on</span><span>Status</span></div>
             {% for row in track.rows %}
+              {% for heading in row.section_headings %}<h3 class="academy-orientation-section-heading">{{ heading }}</h3>{% endfor %}
               <div class="list-row{% if row.locked %} course-locked{% endif %}{% if program_catalog and row.key == session.key %} academy-advanced-current{% endif %}">
                 <div class="lr-title">
                   <span class="academy-orient-row-icon{% if row.flagged %} academy-red-flag{% endif %}" aria-hidden="true">{% if row.flagged %}⚑{% elif row.complete %}✓{% else %}▶{% endif %}</span>

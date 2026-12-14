@@ -1,0 +1,105 @@
+﻿<div class="set-view" id="set-view-orientprograms">
+  <div class="page-crumb">Settings / Upload Central</div>
+  <div class="page-title-row">
+    <div><h1>Orientation Programs</h1><p>{{ location_name }}</p></div>
+    <button class="op-btn-primary" type="button" data-orientation-create>+ Create program</button>
+  </div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+
+  <section class="card orientation-settings-card" aria-label="Orientation programs">
+    <div class="op-toolbar">
+      <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+        <label class="op-search"><input name="q" value="{{ query }}" maxlength="100" placeholder="Search orientation programs…" aria-label="Search orientation programs"></label>
+        <button class="tp-mini-btn" type="submit">Search</button>
+      </form>
+      <span>{{ programs|length }} program{{ programs|length|pluralize }}</span>
+    </div>
+    <div class="rtable-wrap">
+      <table class="op-table">
+        <thead><tr><th scope="col">Orientation</th><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Sessions</th><th scope="col">Exam 1</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {% for row in programs %}
+            <tr>
+              <td><a class="op-title-link" href="{{ row.sessions_url }}" data-orientation-link>{{ row.display_title }}</a></td>
+              <td>{{ row.account_name }}</td>
+              <td><span class="set-status-pill {% if row.active %}ok{% endif %}">{{ row.active|yesno:"Active,Inactive" }}</span></td>
+              <td><a href="{{ row.sessions_url }}" data-orientation-link aria-label="Manage sessions for {{ row.display_title }}">{{ row.session_count }}</a></td>
+              <td>{{ row.exam1|yesno:"Yes,No" }}</td>
+              <td>
+                <div class="orientation-settings-tools">
+                  <a class="tp-mini-btn" href="{{ row.edit_url }}" data-orientation-link>Edit</a>
+                  <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
+                    {% csrf_token %}
+                    <input type="hidden" name="selection" value="{{ selection }}">
+                    <input type="hidden" name="program" value="{{ row.token }}">
+                    <input type="hidden" name="q" value="{{ query }}">
+                    <button class="tp-mini-btn" type="submit" name="action" value="{{ row.active|yesno:'deactivate,activate' }}">{{ row.active|yesno:"Deactivate,Activate" }}</button>
+                    <button class="tp-mini-btn" type="submit" name="action" value="delete" data-orientation-confirm="Delete this orientation program?">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">{% if query %}No programs match your search.{% else %}No orientation programs are assigned to this location.{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if program and tab == "sessions" %}
+    <section class="card orientation-settings-card" data-orientation-editor>
+      <div class="tp-section-head"><div class="ic" aria-hidden="true">☰</div><div><h4>{{ title }}</h4><span>Choose sessions and arrange them in the order employees will see.</span></div></div>
+      <form method="post" action="{{ panel_url }}" data-orientation-form>
+        {% csrf_token %}
+        <input type="hidden" name="selection" value="{{ selection }}">
+        <input type="hidden" name="program" value="{{ program_token }}">
+        <input type="hidden" name="q" value="{{ query }}">
+        <input type="hidden" name="action" value="sessions">
+        <div class="orientation-settings-tools">
+          <label><span class="tp-field-label">Available sessions</span><select class="op-select" data-orientation-catalog>
+            <option value="">Choose a session</option>
+            {% for id, label in catalog %}<option value="{{ id }}">{{ label }}</option>{% endfor %}
+          </select></label>
+          <button class="tp-mini-btn" type="button" data-orientation-add="session">Add session</button>
+          <button class="tp-mini-btn" type="button" data-orientation-add="heading">+ Section heading</button>
+        </div>
+        <ol class="orientation-session-list" data-orientation-entries>
+          {% for rank, kind, value, label in entries %}
+            {% include "accounts/academy/settings_orientation_session.html" %}
+          {% endfor %}
+        </ol>
+        <template data-orientation-template="session">{% include "accounts/academy/settings_orientation_session.html" with kind="session" value="" label="" %}</template>
+        <template data-orientation-template="heading">{% include "accounts/academy/settings_orientation_session.html" with kind="heading" value="" %}</template>
+        <button class="op-btn-primary" type="submit">Save sessions</button>
+        <a class="tp-mini-btn" href="{{ panel_url }}?q={{ query|urlencode }}" data-orientation-link>Close editor</a>
+      </form>
+    </section>
+  {% endif %}
+
+  <section class="card orientation-settings-card"{% if program and tab == "edit" %} data-orientation-editor{% endif %}>
+    <div class="tp-section-head"><div class="ic" aria-hidden="true">✎</div><div><h4>{% if program and tab == "edit" %}Edit orientation{% else %}Create new orientation{% endif %}</h4></div></div>
+    <form class="orientation-program-form" method="post" action="{{ panel_url }}" data-orientation-form>
+      {% csrf_token %}
+      <input type="hidden" name="selection" value="{{ selection }}">
+      <input type="hidden" name="q" value="{{ query }}">
+      {% if program and tab == "edit" %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="program" value="{{ program_token }}">
+      {% else %}
+        <input type="hidden" name="action" value="create">
+      {% endif %}
+      <label><span class="tp-field-label">Orientation title</span><input class="op-input" name="title" maxlength="64" required value="{% if tab == 'edit' %}{{ title }}{% endif %}"></label>
+      <label><span class="tp-field-label">Description</span><textarea class="tp-field-input" name="description" rows="4" required>{% if tab == 'edit' %}{{ description }}{% endif %}</textarea></label>
+      <label><span class="tp-field-label">Exam 1</span>
+        <select class="op-select" name="exam">
+          <option value="0">No</option><option value="1"{% if program.exam1 and tab == "edit" %} selected{% endif %}>Yes</option>
+        </select>
+      </label>
+      <div class="orientation-settings-tools">
+        <button class="op-btn-primary" type="submit">{% if program and tab == "edit" %}Save changes{% else %}Create program{% endif %}</button>
+        {% if program and tab == "edit" %}<a class="tp-mini-btn" href="{{ panel_url }}?q={{ query|urlencode }}" data-orientation-link>Cancel</a>{% endif %}
+      </div>
+    </form>
+  </section>
+</div>

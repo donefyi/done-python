@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 
 from legacydb import models
+from .academy_home_labels import plain_text
 from .academy_url_ids import encode_id
 
 
@@ -24,7 +25,10 @@ def session_rows(user, location_id, track, program_id, links, content, states, p
             location_id=location_id, type=track,
         ).values("session_id")
         linked = linked.filter(sess_id__in=available)
-    session_ids = list(dict.fromkeys(linked.order_by("rank", "pk").values_list("sess_id", flat=True)))
+    ranked_sessions = {}
+    for session_id, rank in linked.order_by("rank", "pk").values_list("sess_id", "rank"):
+        ranked_sessions.setdefault(session_id, rank)
+    session_ids = list(ranked_sessions)
     sessions = content.objects.filter(pk__in=session_ids, deleted=0)
     if approved_only:
         sessions = sessions.filter(admin_verify=1)
@@ -35,12 +39,26 @@ def session_rows(user, location_id, track, program_id, links, content, states, p
     ).order_by("-pk"):
         progress.setdefault(state.session_id, state)
 
-    return [
+    rows = [
         {**session_row(str(session_id), sessions[session_id].title, progress.get(session_id), sessions[session_id],
                        completion_states=(1, 2) if track == "accreditation" else (1,)),
          "program_id": program_id}
         for session_id in session_ids if session_id in sessions
     ]
+    if track == "orientation" and rows:
+        headings = iter(models.ProgramSubHeading.objects.filter(
+            program_id=program_id, type="orientation", rank__isnull=False,
+        ).order_by("rank", "pk").values_list("rank", "title"))
+        heading = next(headings, None)
+        for row in rows:
+            titles = []
+            while heading is not None and heading[0] <= ranked_sessions[int(row["key"])]:
+                title = plain_text(heading[1])
+                if title:
+                    titles.append(title)
+                heading = next(headings, None)
+            row["section_headings"] = titles
+    return rows
 
 
 def session_row(key, title, state, content=None, *, completion_states=(1,)):
@@ -166,8 +184,8 @@ def load_learning(user, brand_id, location_id):
     return {
         "orientation": {
             **sequence(orientation, "orientation"),
-            "name": "Orientation", "title": strip_tags(bootcamp.title),
-            "description": strip_tags(bootcamp.description or ""),
+            "name": "Orientation", "title": plain_text(bootcamp.title),
+            "description": plain_text(bootcamp.description),
             "id": bootcamp.pk,
         },
         "program": {

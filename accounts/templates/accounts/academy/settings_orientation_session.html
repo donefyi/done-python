@@ -1,0 +1,14 @@
+﻿<li class="orientation-session-row" data-orientation-entry>
+  <input type="hidden" name="entry_kind" value="{{ kind }}">
+  {% if kind == "heading" %}
+    <input class="op-input" name="entry_value" maxlength="250" value="{{ value }}" placeholder="Section heading" aria-label="Section heading" required>
+  {% else %}
+    <input type="hidden" name="entry_value" value="{{ value }}">
+    <span data-orientation-session-title>{{ label }}</span>
+  {% endif %}
+  <div class="orientation-settings-tools">
+    <button class="tp-mini-btn" type="button" data-orientation-move="up" aria-label="Move up">↑</button>
+    <button class="tp-mini-btn" type="button" data-orientation-move="down" aria-label="Move down">↓</button>
+    <button class="tp-mini-btn" type="button" data-orientation-remove aria-label="Remove from program">Remove</button>
+  </div>
+</li>

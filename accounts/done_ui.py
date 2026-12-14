@@ -36,6 +36,7 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from . import academy_handbook_settings, academy_manuals_settings
+from . import academy_orientation_settings
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -276,13 +277,34 @@ def customize_description(request, brand, location, selection):
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
-    if panel != "userslist" and panel not in GENERAL_SETTINGS_PANELS:
+    if panel not in {"userslist", "orientprograms"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
     selection = current_selection(request, choices)
     if selection is None:
         return HttpResponseForbidden("Choose an Academy location to open Settings.")
+    if panel == "orientprograms":
+        if not academy_orientation_settings.can_manage(request.user):
+            return HttpResponseForbidden("You do not have permission to manage Orientation Programs.")
+        brand, location = choices[selection]
+        query = (request.POST if request.method == "POST" else request.GET).get("q", "").strip()[:100]
+        token = request.GET.get("program")
+        tab = "sessions" if request.GET.get("tab") == "sessions" else "edit"
+        notice = ""
+        try:
+            if request.method == "POST":
+                if request.POST.get("selection") != selection:
+                    return JsonResponse({"error": "The selected location changed. Reopen Orientation Programs."}, status=409)
+                token, tab, notice = academy_orientation_settings.save(request.user, brand["id"], location["id"], request.POST)
+            context = academy_orientation_settings.context(brand, location, request.user, query, token, tab)
+        except ValueError as error:
+            return JsonResponse({"error": str(error)}, status=422)
+        except DatabaseError:
+            logger.exception("Unable to manage Orientation Programs for location %s", location["id"])
+            return JsonResponse({"error": "Orientation Programs could not be loaded or saved."}, status=503)
+        context.update(selection=selection, location_name=location["name"], notice=notice)
+        return render(request, "accounts/academy/settings_orientation_programs.html", context)
     if panel in {"userslist", "adduser"}:
         if not academy_settings.can_list_users(request.user):
             return HttpResponseForbidden("You do not have permission to manage the Users List.")

@@ -5032,3 +5032,14 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .franchise-preview-body img{ display:block; max-width:100%; max-height:calc(85dvh - 100px); height:auto; object-fit:contain; margin:auto; }
 #view-settings .franchise-preview-body iframe{ display:block; width:100%; height:calc(85dvh - 100px); border:0; }
 #view-settings .franchise-preview-body pre{ white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+#view-settings .orientation-settings-card{ padding:22px 24px; margin-bottom:16px; }
+#view-settings .orientation-settings-tools{ display:flex; flex-wrap:wrap; align-items:end; gap:8px; }
+#view-settings .orientation-program-form{ display:grid; gap:16px; }
+#view-settings .orientation-program-form label{ display:grid; gap:6px; }
+#view-settings .orientation-program-form select{ width:max-content; min-width:100px; }
+#view-settings .orientation-session-list{ margin:16px 0; padding:0; list-style:none; }
+#view-settings .orientation-session-row{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:6px; }
+#view-settings .orientation-session-row .op-input{ flex:1 1 200px; width:auto; }
+#view-settings [data-orientation-catalog]{ max-width:min(100%,460px); }
+#view-settings [data-orientation-status]:not([hidden]){ padding:10px 14px; border-inline-start:3px solid var(--gold-500); background:var(--cream-50); }
+#view-orientation .academy-orientation-section-heading{ margin:0; padding:12px 16px; background:var(--cream-50); color:var(--navy-950); font-size:.95rem; }
