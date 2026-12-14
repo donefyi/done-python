@@ -1,0 +1,29 @@
+﻿<h2 class="op-section-title">{{ heading }}</h2>
+<div class="card orientation-settings-card rtable-wrap">
+  <table class="rtable">
+    <thead><tr><th>Program</th>{% if all_programs %}<th>Departments</th>{% endif %}<th>Orientation</th><th>Sessions</th><th>Exam 1</th><th>Days for program</th><th>Users</th><th>Creator</th><th>Active</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for row in programs %}
+        <tr>
+          <td><a class="department-program-count" href="{{ row.edit_url }}" data-orientation-link>{{ row.display_name }}</a></td>
+          {% if all_programs %}<td>{{ row.department_names }}</td>{% endif %}
+          <td>{{ row.orientation_name|default:"—" }}</td><td>{{ row.session_count }}</td><td>{{ row.exam_enabled|yesno:"Yes,No" }}</td>
+          <td>{{ row.experience }}</td><td>{{ row.user_count }}</td><td>{{ row.creator_name|default:"—" }}</td>
+          <td><form method="post" action="{{ panel_url }}" data-orientation-form>
+            {% include "accounts/academy/settings_department_fields.html" %}
+            <input type="hidden" name="department" value="{{ row.department_id }}"><input type="hidden" name="program" value="{{ row.pk }}">
+            <button type="submit" class="department-status-switch{% if row.active %} on{% endif %}" name="action" value="program_status" role="switch" aria-checked="{{ row.active|yesno:'true,false' }}" aria-label="{{ row.display_name }} active"></button>
+          </form></td>
+          <td><div class="orientation-settings-tools">
+            <a class="ra-mini" href="{{ row.edit_url }}" title="Edit program" aria-label="Edit {{ row.display_name }}" data-orientation-link>✎</a>
+            <form method="post" action="{{ panel_url }}" data-orientation-form>
+              {% include "accounts/academy/settings_department_fields.html" %}
+              <input type="hidden" name="department" value="{{ row.department_id }}"><input type="hidden" name="program" value="{{ row.pk }}">
+              <button class="ra-mini danger" type="submit" name="action" value="delete_program" title="Remove program" aria-label="Remove {{ row.display_name }}" data-orientation-confirm="Remove this program?">🗑</button>
+            </form>
+          </div></td>
+        </tr>
+      {% empty %}<tr><td colspan="{% if all_programs %}10{% else %}9{% endif %}">No {{ heading|lower }}.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>

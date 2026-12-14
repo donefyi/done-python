@@ -1,0 +1,110 @@
+﻿<div class="set-view" id="set-view-deptprograms">
+  <div class="page-crumb">Settings / Upload Central{% if department %} / Departments{% endif %}</div>
+  <div class="page-title-row">
+    {% if department %}
+      <div><h1>{{ department_name }}</h1><p>Manage the programs assigned to this department.</p></div>
+      <a class="op-btn-cancel" href="{{ panel_url }}" data-orientation-link>‹ Back to Departments</a>
+    {% elif all_programs %}
+      <div><h1>Programs</h1><p>All programs linked to departments at {{ location_name }}.</p></div>
+      <a class="department-program-toggle" href="{{ panel_url }}" role="switch" aria-checked="true" data-orientation-link>Show all programs <span class="department-status-switch on" aria-hidden="true"></span></a>
+    {% else %}
+      <div><h1>Departments</h1><p>Every department and the programs inside it. Click a department or its settings button to manage its programs.</p></div>
+    {% endif %}
+  </div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+
+  {% if department or all_programs %}
+    {% if department %}
+      <details class="department-settings-create"{% if edit_program %} open{% endif %} data-orientation-editor>
+        <summary class="op-btn-primary">{% if edit_program %}Edit Program{% else %}+ Create Program{% endif %}</summary>
+        <form class="card orientation-settings-card orientation-program-form" method="post" action="{{ panel_url }}" data-orientation-form>
+          {% include "accounts/academy/settings_department_fields.html" %}
+          <input type="hidden" name="department" value="{{ department.pk }}">
+          {% if edit_program %}<input type="hidden" name="program" value="{{ edit_program.pk }}">{% endif %}
+          <input type="hidden" name="action" value="{% if edit_program %}edit_program{% else %}create_program{% endif %}">
+          <label><span class="tp-field-label">Program name</span><input class="tp-field-input" name="name" value="{{ edit_program.display_name }}" maxlength="64" required></label>
+          <label><span class="tp-field-label">Description</span><textarea class="tp-field-input" name="description" rows="3" maxlength="10000">{{ edit_program.display_description }}</textarea></label>
+          <div class="op-form-grid">
+            <label><span class="tp-field-label">Orientation program</span>
+              <select class="op-select" name="orientation"><option value="">Choose orientation</option>
+                {% for option in orientations %}<option value="{{ option.pk }}"{% if option.pk == edit_program.bootcamp_id %} selected{% endif %}>{{ option.display_title }}</option>{% endfor %}
+              </select>
+            </label>
+            <label><span class="tp-field-label">Days for program</span><input class="tp-field-input" type="number" min="0" max="9999" name="experience" value="{{ edit_program.experience|default:0 }}" required></label>
+          </div>
+          <label class="department-inline-check"><input type="checkbox" name="exam" value="yes"{% if edit_program.exam1 == '1' %} checked{% endif %}> Enable Exam 1</label>
+          <div><button type="submit" class="op-btn-primary">{% if edit_program %}Save changes{% else %}Create program{% endif %}</button>
+            {% if edit_program %}<a class="op-btn-cancel" href="{{ panel_url }}?department={{ department.pk }}" data-orientation-link>Cancel</a>{% endif %}
+          </div>
+        </form>
+      </details>
+    {% endif %}
+    {% include "accounts/academy/settings_department_program_table.html" with heading="Active programs" programs=active_programs %}
+    {% include "accounts/academy/settings_department_program_table.html" with heading="Inactive programs" programs=inactive_programs %}
+  {% else %}
+    <div class="department-settings-toolbar">
+      <details class="department-settings-create">
+        <summary class="op-btn-primary">+ Create</summary>
+        <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
+          {% include "accounts/academy/settings_department_fields.html" %}
+          <input type="hidden" name="action" value="create_department">
+          <label><span class="tp-field-label">Department name</span><input class="tp-field-input" name="name" maxlength="250" placeholder="Department name" required></label>
+          <button class="tp-mini-btn" type="submit">Add</button>
+        </form>
+      </details>
+      <div class="orientation-settings-tools">
+        <a class="department-program-toggle" href="{{ panel_url }}?view=programs" role="switch" aria-checked="false" data-orientation-link>Show all programs <span class="switch"><span class="slider"></span></span></a>
+        <button type="button" class="tp-mini-btn" data-department-merge>⇄ Merge Departments</button>
+      </div>
+    </div>
+    <section class="card orientation-settings-card">
+      <form class="department-settings-search si-search" method="get" action="{{ panel_url }}" data-department-search>
+        <span aria-hidden="true">⌕</span><input name="q" value="{{ query }}" maxlength="100" placeholder="Search departments…" aria-label="Search departments">
+        <button type="submit" hidden>Search</button>
+      </form>
+      <div class="rtable-wrap">
+        <table class="rtable">
+          <thead><tr><th>Department</th><th>Location</th><th>Programs</th><th>Dept Head</th><th>No. of Users</th><th>Manage</th><th>Active</th><th aria-label="Remove"></th></tr></thead>
+          <tbody>
+            {% for row in departments %}
+              <tr data-department-row="{{ row.display_name }}">
+                <td><a href="{{ row.url }}" data-orientation-link>{{ row.display_name }}</a></td>
+                <td>{{ location_name }}</td>
+                <td><a class="department-program-count" href="{{ row.url }}" data-orientation-link>{{ row.program_count }} program{{ row.program_count|pluralize }}</a></td>
+                <td>{{ row.heads|default:"—" }}</td><td>{{ row.user_count }}</td>
+                <td><a class="ra-mini" href="{{ row.url }}" aria-label="Manage {{ row.display_name }}" title="Manage department" data-orientation-link>⚙</a></td>
+                <td><form method="post" action="{{ panel_url }}" data-orientation-form>
+                  {% include "accounts/academy/settings_department_fields.html" %}
+                  <input type="hidden" name="department" value="{{ row.pk }}">
+                  <button type="submit" class="department-status-switch{% if row.active %} on{% endif %}" role="switch" aria-checked="{{ row.active|yesno:'true,false' }}" aria-label="{{ row.display_name }} active" name="action" value="department_status"></button>
+                </form></td>
+                <td><form method="post" action="{{ panel_url }}" data-orientation-form>
+                  {% include "accounts/academy/settings_department_fields.html" %}
+                  <input type="hidden" name="department" value="{{ row.pk }}">
+                  <button class="ra-mini danger" type="submit" name="action" value="delete_department" aria-label="Remove {{ row.display_name }}" title="Remove department" data-orientation-confirm="Remove this department?">🗑</button>
+                </form></td>
+              </tr>
+            {% endfor %}
+            <tr data-department-empty{% if departments %} hidden{% endif %}><td colspan="8">No departments match your search.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <dialog class="op-question-dialog" data-department-dialog aria-labelledby="department-merge-title">
+      <div class="qbai-head"><h2 id="department-merge-title">Merge Departments</h2><form method="dialog"><button class="aia-close" aria-label="Close merge dialog">✕</button></form></div>
+      <form class="qbai-body orientation-program-form" method="post" action="{{ panel_url }}" data-orientation-form>
+        {% include "accounts/academy/settings_department_fields.html" %}
+        <p>Combine two departments and move their users and programs to the new department.</p>
+        <label><span class="tp-field-label">First department</span><select class="op-select" name="source" required><option value="">Choose department</option>
+          {% for row in department_choices %}{% if not row.is_corporate %}<option value="{{ row.pk }}">{{ row.display_name }}</option>{% endif %}{% endfor %}
+        </select></label>
+        <label><span class="tp-field-label">Second department</span><select class="op-select" name="target" required><option value="">Choose department</option>
+          {% for row in department_choices %}{% if not row.is_corporate %}<option value="{{ row.pk }}">{{ row.display_name }}</option>{% endif %}{% endfor %}
+        </select></label>
+        <label><span class="tp-field-label">New department name</span><input class="tp-field-input" name="name" maxlength="250" required></label>
+        <div><button type="submit" class="op-btn-primary" name="action" value="merge" data-orientation-confirm="Merge the two departments and move their users and programs?">Merge Departments</button></div>
+        <p role="status" data-department-merge-status hidden></p>
+      </form>
+    </dialog>
+  {% endif %}
+</div>

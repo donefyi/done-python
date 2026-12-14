@@ -37,7 +37,7 @@ from .academy_locations import assigned_brands, load_location
 from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onboarding, media_url, player_content, video_url
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from . import academy_handbook_settings, academy_manuals_settings
-from . import academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
+from . import academy_departments_settings, academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -278,7 +278,7 @@ def customize_description(request, brand, location, selection):
 @academy_access
 @require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
-    if panel not in {"userslist", "orientprograms", "orientsessions", "onboardingbuilder"} and panel not in GENERAL_SETTINGS_PANELS:
+    if panel not in {"userslist", "orientprograms", "orientsessions", "onboardingbuilder", "deptprograms"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -289,6 +289,8 @@ def settings_panel(request, panel):
         return orientation_sessions_settings(request, *choices[selection], selection)
     if panel == "onboardingbuilder":
         return onboarding_checklist_settings(request, *choices[selection], selection)
+    if panel == "deptprograms":
+        return departments_settings(request, *choices[selection], selection)
     if panel == "orientprograms":
         if not academy_orientation_settings.can_manage(request.user):
             return HttpResponseForbidden("You do not have permission to manage Orientation Programs.")
@@ -913,6 +915,27 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+def departments_settings(request, brand, location, selection):
+    service = academy_departments_settings
+    if not service.allowed(request.user):
+        return HttpResponseForbidden("You do not have permission to manage Departments & Programs.")
+    params = request.GET
+    notice = ""
+    try:
+        if request.method == "POST":
+            if request.POST.get("selection") != selection:
+                return JsonResponse({"error": "The selected location changed. Reopen Departments & Programs."}, status=409)
+            params, notice = service.save(request.user, brand, location, request.POST)
+        context = service.context(request.user, brand, location, params)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except DatabaseError:
+        logger.exception("Unable to manage Departments & Programs at location %s", location["id"])
+        return JsonResponse({"error": "Departments & Programs could not be loaded or saved."}, status=503)
+    context.update(selection=selection, notice=notice, location_name=location["name"])
+    return render(request, "accounts/academy/settings_departments.html", context)
 
 
 def onboarding_checklist_settings(request, brand, location, selection):

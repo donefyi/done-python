@@ -25,7 +25,7 @@ window.Settings = (function(){
 
   const settings = document.getElementById('view-settings');
   const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
-  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','onboardingbuilder']);
+  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','onboardingbuilder','deptprograms']);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;
@@ -63,7 +63,7 @@ window.Settings = (function(){
         <div class="sub-item" onclick="Settings.selectSub(this,'orientprograms')"><span class="dot"></span>Orientation Programs</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'orientsessions')"><span class="dot"></span>Orientation Sessions</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'onboardingbuilder')"><span class="dot"></span>Onboarding Checklist</div>
-        <div class="sub-item" onclick="Settings.selectSub(this,'deptprograms'); Departments.renderList()"><span class="dot"></span>Departments &amp; Programs</div>
+        <div class="sub-item" onclick="Settings.selectSub(this,'deptprograms')"><span class="dot"></span>Departments &amp; Programs</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'programsessions')"><span class="dot"></span>Program Sessions</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'advprograms')"><span class="dot"></span>Advanced Programs</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'advsessions')"><span class="dot"></span>Advanced Program Sessions</div>
@@ -138,7 +138,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && ajaxPanels.has(name) && (name === 'userslist' || name === 'adduser' || name === 'orientsessions' || name === 'onboardingbuilder' || !loadedPanels.has(name))){
+    if(usersEndpoint && ajaxPanels.has(name) && (['userslist','adduser','orientsessions','onboardingbuilder','deptprograms'].includes(name) || !loadedPanels.has(name))){
       loadPanel(name);
       return;
     }

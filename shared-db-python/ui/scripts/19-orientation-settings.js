@@ -78,7 +78,9 @@
     panel.setAttribute('aria-busy', 'true');
     buttons.forEach(button => { button.disabled = true; });
     status.hidden = false;
-    const area = panel.id === 'set-view-onboardingbuilder' ? 'Onboarding Checklist' : panel.id === 'set-view-orientsessions' ? 'Orientation Sessions' : 'Orientation Programs';
+    const names = { 'set-view-onboardingbuilder': 'Onboarding Checklist', 'set-view-orientsessions': 'Orientation Sessions',
+      'set-view-deptprograms': 'Departments & Programs' };
+    const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
     try {
       const progress = percent => {
@@ -109,6 +111,11 @@
     } catch (error) {
       status.textContent = error.message;
       if (upload) upload.querySelector('[data-session-upload-status]').textContent = 'Save failed. ' + error.message;
+      const mergeStatus = panel.querySelector('[data-department-dialog][open] [data-department-merge-status]');
+      if (mergeStatus) {
+        mergeStatus.hidden = false;
+        mergeStatus.textContent = error.message;
+      }
       const form = panel.querySelector('[data-orientation-editor]');
       if (form) {
         form.prepend(status);
@@ -121,6 +128,13 @@
   }
 
   settings.addEventListener('click', event => {
+    const merge = event.target.closest('[data-department-merge]');
+    if (merge) {
+      const dialog = merge.closest('.set-view').querySelector('[data-department-dialog]');
+      dialog.querySelector('[data-department-merge-status]').hidden = true;
+      dialog.showModal();
+      return;
+    }
     const picker = event.target.closest('[data-session-video-picker]');
     if (picker) {
       event.preventDefault();
@@ -203,6 +217,10 @@
 
   settings.addEventListener('submit', event => {
     const form = event.target;
+    if (form.matches('[data-department-search]')) {
+      event.preventDefault();
+      return;
+    }
     if (!form.matches('[data-orientation-form]')) return;
     event.preventDefault();
     const confirm = event.submitter?.dataset.orientationConfirm;
@@ -229,6 +247,15 @@
       }
       load(panel, url, data, false, upload);
     }
+  });
+
+  settings.addEventListener('input', event => {
+    if (!event.target.matches('[data-department-search] input')) return;
+    const panel = event.target.closest('.set-view');
+    const query = event.target.value.trim().toLowerCase();
+    const rows = [...panel.querySelectorAll('[data-department-row]')];
+    rows.forEach(row => { row.hidden = !row.dataset.departmentRow.toLowerCase().includes(query); });
+    panel.querySelector('[data-department-empty]').hidden = rows.some(row => !row.hidden);
   });
 
   settings.addEventListener('change', event => {

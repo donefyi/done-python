@@ -5121,3 +5121,15 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .onboarding-item-fields .tp-field-input{ width:100%; }
 #view-settings .onboarding-item-form .op-radio-row{ gap:16px; flex-wrap:wrap; }
 @media(max-width:720px){ #view-settings .onboarding-item-fields{ grid-template-columns:minmax(0,1fr); } }
+#view-settings .department-settings-toolbar{ display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+#view-settings .department-settings-create{ margin-bottom:12px; }
+#view-settings .department-settings-toolbar .department-settings-create{ margin-bottom:0; }
+#view-settings .department-settings-create summary{ cursor:pointer; width:max-content; }
+#view-settings .department-settings-create form{ margin-top:10px; }
+#view-settings .department-settings-search{ max-width:320px; margin-bottom:14px; }
+#view-settings .department-program-toggle{ display:flex; align-items:center; gap:8px; color:var(--navy-950); font-weight:700; font-size:.875rem; }
+#view-settings .department-program-count{ color:var(--gold-600); font-weight:700; }
+#view-settings .department-status-switch{ width:36px; height:20px; border:1px solid var(--line); border-radius:999px; background:var(--cream-100); padding:2px; cursor:pointer; display:flex; align-items:center; }
+#view-settings .department-status-switch::before{ content:""; width:14px; height:14px; background:#fff; border-radius:50%; box-shadow:0 1px 3px rgb(0 0 0 / .2); }
+#view-settings .department-status-switch.on{ justify-content:flex-end; background:var(--gold-600); }
+#view-settings .orientation-program-form .department-inline-check{ display:flex; align-items:center; gap:8px; }
