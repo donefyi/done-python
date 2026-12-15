@@ -25,7 +25,7 @@ window.Settings = (function(){
 
   const settings = document.getElementById('view-settings');
   const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
-  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions']);
+  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder']);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;

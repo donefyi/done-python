@@ -38,7 +38,7 @@ from .academy_orientation import LEGACY_ORIENTATION_URL, load_learning, load_onb
 from . import academy_accreditation, academy_advanced, academy_feed, academy_handbook, academy_job_description, academy_manuals, academy_menu, academy_mvv, academy_quiz, academy_verification
 from . import academy_handbook_settings, academy_manuals_settings
 from . import academy_departments_settings, academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
-from . import academy_accreditation_settings, academy_advanced_settings
+from . import academy_accreditation_settings, academy_advanced_settings, academy_how_it_works
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -280,7 +280,7 @@ def customize_description(request, brand, location, selection):
 @require_http_methods(["GET", "HEAD", "POST"])
 def settings_panel(request, panel):
     session_settings = academy_orientation_sessions_settings.SESSION_PANELS.get(panel)
-    if not session_settings and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation"} and panel not in GENERAL_SETTINGS_PANELS:
+    if not session_settings and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -289,6 +289,20 @@ def settings_panel(request, panel):
         return HttpResponseForbidden("Choose an Academy location to open Settings.")
     if session_settings:
         return training_sessions_settings(request, *choices[selection], selection, session_settings)
+    if panel == "hiwguides":
+        if request.method == "POST":
+            return HttpResponseNotAllowed(["GET", "HEAD"])
+        _, location = choices[selection]
+        try:
+            guides = [academy_how_it_works.payload(guide) for guide in academy_how_it_works.guides_at(location["id"])]
+        except (DatabaseError, BotoCoreError, ClientError, OSError):
+            logger.exception("Unable to load How It Works guides for location %s", location["id"])
+            return JsonResponse({"error": "Guides could not be loaded."}, status=503)
+        response = JsonResponse({"guides": guides, "can_manage": academy_settings.can_list_users(request.user)})
+        response["Cache-Control"] = "private, no-store"
+        return response
+    if panel == "hiwbuilder":
+        return how_it_works_settings(request, *choices[selection], selection)
     if panel == "onboardingbuilder":
         return onboarding_checklist_settings(request, *choices[selection], selection)
     if panel == "deptprograms":
@@ -921,6 +935,27 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+def how_it_works_settings(request, brand, location, selection):
+    if not academy_settings.can_list_users(request.user):
+        return HttpResponseForbidden("You do not have permission to manage How It Works guides.")
+    params = request.POST if request.method == "POST" else request.GET
+    guide_id, notice = params.get("guide"), ""
+    query = params.get("q", "").strip()[:100]
+    try:
+        if request.method == "POST":
+            if params.get("selection") != selection:
+                return JsonResponse({"error": "The selected location changed. Reopen How It Works Builder."}, status=409)
+            guide_id, notice = academy_how_it_works.save(request.user, brand, location, params, request.FILES)
+        context = academy_how_it_works.context(request.user, brand, location, query, guide_id, notice)
+    except (ValueError, ValidationError) as error:
+        return JsonResponse({"error": error.messages[0] if isinstance(error, ValidationError) else str(error)}, status=422)
+    except (DatabaseError, BotoCoreError, ClientError, OSError):
+        logger.exception("Unable to manage How It Works guides at location %s", location["id"])
+        return JsonResponse({"error": "Guides could not be loaded or saved."}, status=503)
+    context.update(selection=selection, create=params.get("new") == "1")
+    return render(request, "accounts/academy/settings_how_it_works.html", context)
 
 
 def accreditation_settings(request, brand, location, selection):

@@ -1,0 +1,81 @@
+<div class="set-view" id="set-view-hiwbuilder">
+  <div class="page-crumb">Settings / Upload Central / How It Works Builder</div>
+  <div class="page-title-row">
+    <div><h1>How It Works Builder</h1><p>Publish walkthroughs and step-by-step guides for this location.</p></div>
+    <a class="op-btn-primary" href="{{ panel_url }}?new=1&amp;q={{ query|urlencode }}" data-orientation-link>+ Create</a>
+  </div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  <section class="card orientation-settings-card" aria-label="Published guides">
+    <div class="op-toolbar">
+      <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+        <div class="op-search"><input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search guides…" aria-label="Search guides"><button class="hiw-search-submit" type="submit" aria-label="Search">🔍</button></div>
+      </form>
+      <span>{{ guides|length }} guide{{ guides|length|pluralize }}{% if not query %} published{% endif %}</span>
+    </div>
+    <div class="rtable-wrap">
+      <table class="op-table">
+        <thead><tr><th>Guide</th><th>Department</th><th>Type</th><th>Sections</th><th>Last updated</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for row in guides %}
+            <tr>
+              <td><a class="op-title-link" href="{{ panel_url }}?guide={{ row.pk }}&amp;q={{ query|urlencode }}" data-orientation-link>{{ row.title }}</a></td>
+              <td>{{ row.department|default:"—" }}</td><td>{{ row.kind }}</td><td>{{ row.sections|length }}</td><td>{{ row.updated_at|date:"j M Y" }}</td>
+              <td>
+                <form class="orientation-settings-tools" action="{{ panel_url }}" method="post" data-orientation-form>
+                  {% csrf_token %}
+                  <input type="hidden" name="selection" value="{{ selection }}">
+                  <input type="hidden" name="q" value="{{ query }}">
+                  <input type="hidden" name="guide" value="{{ row.pk }}">
+                  <a class="hiw-builder-action" href="{{ panel_url }}?guide={{ row.pk }}&amp;q={{ query|urlencode }}" data-orientation-link aria-label="Edit {{ row.title }}">✎ Edit</a>
+                  <button class="hiw-builder-action" type="button" data-hiw-qr="{{ row.pk }}" data-title="{{ row.title }}" aria-label="QR code for {{ row.title }}">▦ QR</button>
+                  <button class="ra-mini danger" type="submit" name="action" value="delete" data-orientation-confirm="Delete this guide?" title="Delete guide" aria-label="Delete {{ row.title }}">🗑</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}<tr><td colspan="6">{% if query %}No guides match your search.{% else %}No guides published at this location.{% endif %}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <h2 class="op-section-title">{% if guide %}Edit Guide{% else %}Create New Guide{% endif %}</h2>
+  <section class="card orientation-settings-card"{% if guide or create %} data-orientation-editor{% endif %}>
+    <form class="orientation-program-form" action="{{ panel_url }}" method="post" enctype="multipart/form-data" data-orientation-form data-hiw-editor>
+      {% csrf_token %}
+      <input type="hidden" name="selection" value="{{ selection }}">
+      <input type="hidden" name="q" value="{{ query }}">
+      <input type="hidden" name="action" value="{% if guide %}edit{% else %}create{% endif %}">
+      {% if guide %}<input type="hidden" name="guide" value="{{ guide.pk }}">{% endif %}
+      <div class="op-form-grid hiw-builder-meta">
+        <label><span class="op-field-label">Guide title <span class="req">*</span></span><input class="op-input" name="title" value="{{ guide.title }}" placeholder="e.g. Ice Machine" maxlength="250" required></label>
+        <label><span class="op-field-label">Department</span><select class="op-select" name="department"><option value="">All departments</option>
+          {% for department in departments %}<option{% if department == guide.department %} selected{% endif %}>{{ department }}</option>{% endfor %}
+        </select></label>
+        <label><span class="op-field-label">Type</span><select class="op-select" name="kind"><option>Machine</option><option{% if guide.kind == "Task" %} selected{% endif %}>Task</option></select></label>
+      </div>
+      <div>
+        <span class="op-field-label" id="hiw-video-label">Walkthrough video</span>
+        <input type="file" name="guide_video" accept="video/mp4,video/webm" hidden>
+        <button class="op-drop hiw-builder-drop" type="button" data-hiw-video-picker aria-labelledby="hiw-video-label hiw-drop-label">
+          <span class="ic" aria-hidden="true">🎥</span>
+          <span class="lbl" id="hiw-drop-label" aria-live="polite">Drop a video here or click to upload</span>
+        </button>
+      </div>
+      {% if guide.video %}<label><input type="checkbox" name="remove_video" value="yes"> Remove current video</label>{% endif %}
+      <div>
+        <h3 class="op-field-label">Sections</h3>
+        <div data-hiw-sections>{% for section in sections %}{% include "accounts/academy/settings_how_it_works_section.html" %}{% endfor %}</div>
+        <template data-hiw-section-template>{% include "accounts/academy/settings_how_it_works_section.html" with section=None %}</template>
+        <button class="tp-mini-btn" type="button" data-hiw-add>+ Add section</button>
+      </div>
+      <div class="op-form-grid">
+        <label><span class="op-field-label">PPE</span><input class="op-input" name="ppe" value="{{ guide.ppe }}" maxlength="500"></label>
+        <label><span class="op-field-label">Materials</span><input class="op-input" name="materials" value="{{ guide.materials }}" maxlength="500"></label>
+      </div>
+      <div class="op-form-foot">
+        <button class="op-btn-primary" type="submit">{% if guide %}Save Changes{% else %}Publish Guide{% endif %}</button>
+        {% if guide %}<a class="op-btn-cancel" href="{{ panel_url }}?q={{ query|urlencode }}" data-orientation-link>Cancel</a>{% endif %}
+      </div>
+    </form>
+  </section>
+</div>

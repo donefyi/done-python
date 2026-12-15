@@ -116,10 +116,69 @@ window.HiwBuilder = (function(){
     App.stub((wasEditing ? 'Updated: ' : 'Published: ') + title + ' — now live in Training → How It Works');
   }
 
-  addSection();
+  if (document.getElementById('hiwb-sections')) addSection();
   setTimeout(renderTable, 200); // let HowItWorks finish loading its custom-guides Store read first
   return { addSection, publish, editGuide, cancelEdit };
 })();
+
+document.getElementById('view-settings')?.addEventListener('click', event => {
+  const picker = event.target.closest('[data-hiw-video-picker]');
+  if (picker) {
+    picker.form.elements.guide_video.click();
+    return;
+  }
+  const qr = event.target.closest('[data-hiw-qr]');
+  if (qr) {
+    GuideQR.openModal(qr.dataset.hiwQr, qr.dataset.title);
+    return;
+  }
+  const control = event.target.closest('[data-hiw-add], [data-hiw-move], [data-hiw-remove]');
+  if (!control) return;
+  const editor = control.closest('[data-hiw-editor]');
+  const list = editor.querySelector('[data-hiw-sections]');
+  if (control.matches('[data-hiw-add]')) {
+    if (list.children.length >= 30) return;
+    list.append(editor.querySelector('[data-hiw-section-template]').content.cloneNode(true));
+    list.lastElementChild.querySelector('input').focus();
+    return;
+  }
+  const section = control.closest('[data-hiw-section]');
+  if (control.matches('[data-hiw-remove]')) {
+    if (list.children.length === 1) return;
+    section.remove();
+    editor.querySelector('[data-hiw-add]').focus();
+  } else if (control.dataset.hiwMove === 'up') {
+    section.previousElementSibling?.before(section);
+    control.focus();
+  } else {
+    section.nextElementSibling?.after(section);
+    control.focus();
+  }
+});
+
+const guideSettings = document.getElementById('view-settings');
+guideSettings?.addEventListener('change', event => {
+  const input = event.target;
+  if (!input.matches('input[name="guide_video"]')) return;
+  const picker = input.form.querySelector('[data-hiw-video-picker]');
+  picker.classList.toggle('has-file', Boolean(input.files[0]));
+  picker.querySelector('.lbl').textContent = input.files[0]?.name || 'Drop a video here or click to upload';
+});
+guideSettings?.addEventListener('dragover', event => {
+  if (event.target.closest('[data-hiw-video-picker]')) event.preventDefault();
+});
+guideSettings?.addEventListener('drop', event => {
+  const picker = event.target.closest('[data-hiw-video-picker]');
+  if (!picker) return;
+  event.preventDefault();
+  const file = event.dataTransfer.files[0];
+  if (!file || picker.disabled) return;
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  const input = picker.form.elements.guide_video;
+  input.files = transfer.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+});
 
 // Shared helper: safely embed a string as a single-quoted JS argument
 // inside a double-quoted HTML attribute (e.g. onclick="fn('...')").

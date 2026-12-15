@@ -18,18 +18,9 @@ window.GuideQR = (function(){
     }
   }
 
-  function findCanvas(){
-    return document.querySelector('#hiw-qr-box canvas') || document.querySelector('#sqr-box canvas') || document.querySelector('#guideqr-scratch canvas');
-  }
-
   function ensureCanvas(id, cb){
-    // If the guide's QR is already visible somewhere (Training page or the
-    // Settings modal), reuse that canvas — otherwise render one into a
-    // hidden scratch element just long enough to grab the image from it.
-    let canvas = findCanvas();
-    if(canvas){ cb(canvas); return; }
     render('guideqr-scratch', window.HowItWorks ? HowItWorks.guideUrl(id) : location.href, 240);
-    setTimeout(()=>{ cb(findCanvas()); }, 30);
+    cb(document.querySelector('#guideqr-scratch canvas'));
   }
 
   function download(id, title){
@@ -46,8 +37,16 @@ window.GuideQR = (function(){
   function print(id, title){
     ensureCanvas(id, canvas=>{
       if(!canvas) return;
-      document.getElementById('guideqr-print-box').innerHTML =
-        `<img src="${canvas.toDataURL('image/png')}"><div class="pt">${title}</div><div class="ps">Scan to open this guide instantly</div>`;
+      const image = document.createElement('img');
+      image.src = canvas.toDataURL('image/png');
+      image.alt = 'Guide QR code';
+      const heading = document.createElement('div');
+      heading.className = 'pt';
+      heading.textContent = title;
+      const description = document.createElement('div');
+      description.className = 'ps';
+      description.textContent = 'Scan to open this guide';
+      document.getElementById('guideqr-print-box').replaceChildren(image, heading, description);
       window.print();
     });
   }

@@ -1,0 +1,14 @@
+<fieldset class="card orientation-settings-card hiw-builder-section" data-hiw-section>
+  <div class="op-form-grid orientation-session-meta">
+    <label><span class="op-field-label">Section name</span><input class="op-input" name="section_name" value="{{ section.name }}" maxlength="250" required></label>
+    <label><span class="op-field-label">Time label</span><input class="op-input" name="section_timeLabel" value="{{ section.timeLabel }}" maxlength="250"></label>
+    <label><span class="op-field-label">By</span><input class="op-input" name="section_by" value="{{ section.by }}" maxlength="250"></label>
+  </div>
+  <div class="hiw-builder-steps">
+    <label><span class="op-field-label">Steps, one per line</span><textarea class="op-input" name="section_steps" rows="4" maxlength="6000" required>{{ section.steps_text }}</textarea></label>
+    <label><span class="op-field-label">Notes</span><textarea class="op-input" name="section_notes" rows="2" maxlength="6000" placeholder="Notes for this section (optional)">{{ section.notes }}</textarea></label>
+  </div>
+  <button class="ra-mini" type="button" data-hiw-move="up" aria-label="Move section up">↑</button>
+  <button class="ra-mini" type="button" data-hiw-move="down" aria-label="Move section down">↓</button>
+  <button class="ra-mini danger" type="button" data-hiw-remove aria-label="Remove section">🗑</button>
+</fieldset>

@@ -31,6 +31,7 @@ window.Training = (function(){
     document.getElementById('train-'+name).classList.add('active');
     if(name === 'menu' && window.MenuProduct) MenuProduct.render();
     if(name === 'advanced' && window.AdvancedProgramsView) AdvancedProgramsView.renderProgramList();
+    if(name === 'howitworks') window.HowItWorks?.refresh();
   }
   function open(name){
     const btn = document.querySelector('#view-training > .train-tabs .ttab[data-tab="'+name+'"]');

@@ -150,3 +150,15 @@ class AccountPartnerAgreement(models.Model):
     partner_id = models.PositiveIntegerField(primary_key=True)
     filename = models.CharField(max_length=250)
     content = models.BinaryField()
+
+
+class HowItWorksGuide(models.Model):
+    location_id = models.PositiveBigIntegerField(db_index=True)
+    title = models.CharField(max_length=250)
+    department = models.CharField(max_length=250, blank=True)
+    kind = models.CharField(max_length=12)
+    video = models.FileField(upload_to="how-it-works/", blank=True, max_length=250)
+    sections = models.JSONField(default=list)
+    ppe = models.CharField(max_length=500, blank=True)
+    materials = models.CharField(max_length=500, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)

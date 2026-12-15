@@ -1,5 +1,7 @@
 window.HowItWorks = (function(){
-  const GUIDES = {
+  const academy = document.getElementById('done-logout')?.dataset;
+  const endpoint = academy?.settingsUsersUrl;
+  const GUIDES = endpoint ? Object.create(null) : {
     'dough-sheeter': {
       title:'Dough Sheeter', dept:'Bakery', icon:'🥖', tag:'Machine', lastUpdate:'Jun 2026', videoCaption:'2 min walkthrough · Dough Sheeter',
       sections:[
@@ -55,15 +57,26 @@ window.HowItWorks = (function(){
       ppe:'Gloves, eye protection', materials:'Bowl cleaner, disinfectant, toilet brush, microfiber cloths',
     },
   };
-  const DEPTS = ['All','Bakery','Kitchen','Front of House','Housekeeping'];
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
+    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 
   let currentGuide = null;
   let activeDept = 'All';
+  let pending;
+  let loadError = '';
 
   function renderDeptRow(){
     const el = document.getElementById('hiw-dept-row');
     if(!el) return;
-    el.innerHTML = DEPTS.map(d=>`<div class="hiw-dept-pill ${d===activeDept?'active':''}" onclick="HowItWorks.setDept('${d}')">${d}</div>`).join('');
+    const departments = [...new Set(Object.values(GUIDES).map(guide => guide.dept).filter(Boolean))].sort();
+    el.replaceChildren(...['All', ...departments].map(department => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'hiw-dept-pill' + (department === activeDept ? ' active' : '');
+      button.textContent = department;
+      button.onclick = () => setDept(department);
+      return button;
+    }));
   }
   function setDept(d){ activeDept = d; renderDeptRow(); renderGrid(); }
 
@@ -76,45 +89,51 @@ window.HowItWorks = (function(){
       if(q && !g.title.toLowerCase().includes(q)) return false;
       return true;
     });
-    if(!entries.length){ el.innerHTML = '<div class="hiw-empty">No guides match yet — check back soon.</div>'; return; }
+    if(!entries.length){ el.innerHTML = '<div class="hiw-empty">' + escape(loadError || 'No guides match.') + '</div>'; return; }
     el.innerHTML = entries.map(([id,g])=>`
-      <div class="hiw-card" onclick="HowItWorks.openGuide('${id}')">
-        <div class="hiw-card-img"><span class="hiw-card-tag">${g.tag}</span>${g.icon}</div>
-        <div class="hiw-card-body"><b>${g.title}</b><span>${g.dept} · Updated ${g.lastUpdate}</span></div>
-      </div>`).join('');
+      <button type="button" class="hiw-card" data-guide-id="${escape(id)}">
+        <div class="hiw-card-img"><span class="hiw-card-tag">${escape(g.tag)}</span>${escape(g.icon)}</div>
+        <div class="hiw-card-body"><b>${escape(g.title)}</b><span>${escape(g.dept || 'All departments')} · Updated ${escape(g.lastUpdate)}</span></div>
+      </button>`).join('');
+    el.querySelectorAll('[data-guide-id]').forEach(button => {
+      button.onclick = () => openGuide(button.dataset.guideId);
+    });
   }
 
   function filter(){ renderGrid(); }
 
   function guideUrl(id){
-    try { return location.origin + location.pathname + '#training/howitworks/' + id; }
-    catch(e){ return '#training/howitworks/' + id; }
+    const url = new URL(academy?.academyHomeUrl || location.pathname, location.href);
+    url.hash = 'training/howitworks/' + encodeURIComponent(id);
+    return url.href;
   }
 
-  function openGuide(id){
-    currentGuide = id;
+  async function openGuide(id){
+    if (endpoint) await refresh();
     const g = GUIDES[id];
+    if (!g) {
+      backToLanding();
+      return;
+    }
+    currentGuide = id;
     document.getElementById('hiw-state-landing').classList.remove('active');
     document.getElementById('hiw-state-detail').classList.add('active');
     document.getElementById('hiw-detail-mount').innerHTML = `
       <div class="hiw-hero">
         <div class="hiw-hero-top">
-          <div class="hiw-hero-ic">${g.icon}</div>
-          <div><div class="hiw-hero-tag">${g.tag} · ${g.dept}</div><h2>${g.title}</h2></div>
+          <div class="hiw-hero-ic">${escape(g.icon)}</div>
+          <div><div class="hiw-hero-tag">${escape(g.tag)} · ${escape(g.dept || 'All departments')}</div><h2>${escape(g.title)}</h2></div>
         </div>
-        <div class="hiw-hero-meta">Last updated ${g.lastUpdate}</div>
+        <div class="hiw-hero-meta">Last updated ${escape(g.lastUpdate)}</div>
       </div>
 
-      <div class="hiw-video" onclick="App.stub('Playing: ${g.videoCaption}')">
-        <div class="hiw-video-stage"><div class="hiw-video-play">▶</div></div>
-        <div class="hiw-video-cap">${g.videoCaption}</div>
-      </div>
+      ${g.video ? `<div class="hiw-video"><video controls preload="metadata" src="${escape(g.video)}" style="display:block;width:100%"></video></div>` : ''}
 
       <div id="hiw-sections">${g.sections.map((s,i)=>renderSection(s,i)).join('')}</div>
 
       <div class="hiw-foot-strip">
-        <div class="hiw-foot-chip"><span class="ic">🧤</span><div><b>PPE</b><span>${g.ppe}</span></div></div>
-        <div class="hiw-foot-chip"><span class="ic">🧽</span><div><b>Materials</b><span>${g.materials}</span></div></div>
+        <div class="hiw-foot-chip"><span class="ic">🧤</span><div><b>PPE</b><span>${escape(g.ppe || '—')}</span></div></div>
+        <div class="hiw-foot-chip"><span class="ic">🧽</span><div><b>Materials</b><span>${escape(g.materials || '—')}</span></div></div>
       </div>
 
       <div class="hiw-qr-card">
@@ -123,13 +142,16 @@ window.HowItWorks = (function(){
           <b>Scan for instant access</b>
           <span>Print this and post it by the machine — scanning it opens straight to this guide, no searching required.</span>
           <div class="hiw-qr-actions">
-            <button class="hiw-qr-btn" onclick="GuideQR.download('${id}','${g.title.replace(/'/g,"")}')">⬇ Download</button>
-            <button class="hiw-qr-btn ghost" onclick="GuideQR.print('${id}','${g.title.replace(/'/g,"")}')">🖨 Print</button>
+            <button class="hiw-qr-btn" data-guide-download>⬇ Download</button>
+            <button class="hiw-qr-btn ghost" data-guide-print>🖨 Print</button>
           </div>
         </div>
       </div>`;
+    const detail = document.getElementById('hiw-detail-mount');
+    detail.querySelector('[data-guide-download]').onclick = () => GuideQR.download(id, g.title);
+    detail.querySelector('[data-guide-print]').onclick = () => GuideQR.print(id, g.title);
     GuideQR.render('hiw-qr-box', guideUrl(id), 108);
-    try { history.replaceState(null, '', '#training/howitworks/' + id); } catch(e){}
+    try { history.replaceState(null, '', '#training/howitworks/' + encodeURIComponent(id)); } catch(e){}
     document.getElementById('app-main').scrollTo({top:0, behavior:'smooth'});
   }
 
@@ -137,13 +159,13 @@ window.HowItWorks = (function(){
     return `<div class="hiw-sect ${i===0?'open':''}" id="hiw-sect-${i}">
       <div class="hiw-sect-head" onclick="HowItWorks.toggleSection(${i})">
         <div class="hiw-sect-num">${i+1}</div>
-        <div class="hiw-sect-head-txt"><b>${s.name}</b>${s.timeLabel?`<span>${s.timeLabel}</span>`:''}</div>
-        <div class="hiw-sect-by">${s.by}</div>
+        <div class="hiw-sect-head-txt"><b>${escape(s.name)}</b>${s.timeLabel?`<span>${escape(s.timeLabel)}</span>`:''}</div>
+        <div class="hiw-sect-by">${escape(s.by)}</div>
         <div class="hiw-sect-chev">▾</div>
       </div>
       <div class="hiw-sect-body">
-        ${s.steps.map((st,j)=>`<div class="hiw-step"><div class="hiw-step-n">${j+1}</div><div class="hiw-step-txt">${st}</div></div>`).join('')}
-        ${s.notes?`<div class="hiw-notes"><b>Notes</b>${s.notes}</div>`:''}
+        ${s.steps.map((st,j)=>`<div class="hiw-step"><div class="hiw-step-n">${j+1}</div><div class="hiw-step-txt">${escape(st)}</div></div>`).join('')}
+        ${s.notes?`<div class="hiw-notes"><b>Notes</b>${escape(s.notes)}</div>`:''}
       </div>
     </div>`;
   }
@@ -171,6 +193,7 @@ window.HowItWorks = (function(){
   // Guides published from Settings → Upload Central → How It Works Builder
   // land here — same list, same landing page, same detail template.
   function addGuide(id, guide){
+    if (endpoint) return;
     GUIDES[id] = guide;
     Store.set('howitworks_custom_guides', Object.fromEntries(
       Object.entries(GUIDES).filter(([k])=>customIds.has(k) || k===id)
@@ -189,11 +212,38 @@ window.HowItWorks = (function(){
     const saved = await Store.get('howitworks_custom_guides');
     if(saved){ Object.entries(saved).forEach(([id,g])=>{ GUIDES[id]=g; customIds.add(id); }); renderGrid(); }
   }
-  loadCustomGuides();
+  async function refresh(){
+    if (!endpoint) return;
+    if (!pending) {
+      const url = new URL('../hiwguides/', new URL(endpoint, location.href));
+      pending = fetch(url).then(async response => {
+        if (!response.ok || response.redirected) throw new Error('Guides could not be loaded.');
+        const data = await response.json();
+        Object.keys(GUIDES).forEach(id => { delete GUIDES[id]; });
+        data.guides.forEach(guide => { GUIDES[guide.id] = guide; });
+        loadError = '';
+        if (!data.guides.some(guide => guide.dept === activeDept)) activeDept = 'All';
+        const create = document.getElementById('hiw-open-builder');
+        if (create) create.hidden = !data.can_manage;
+      }).catch(() => {
+        loadError = 'Guides could not be loaded. Reopen How It Works to retry.';
+      }).finally(() => {
+        pending = null;
+        renderDeptRow();
+        renderGrid();
+      });
+    }
+    return pending;
+  }
+  if (!endpoint) {
+    loadCustomGuides();
+    const create = document.getElementById('hiw-open-builder');
+    if (create) create.hidden = false;
+  }
 
   renderDeptRow();
   renderGrid();
 
-  return { setDept, filter, openGuide, toggleSection, backToLanding, addGuide, getGuideList, getGuide, guideUrl, openBuilder };
+  return { setDept, filter, openGuide, toggleSection, backToLanding, addGuide, getGuideList, getGuide, guideUrl, openBuilder, refresh };
 })();
 
