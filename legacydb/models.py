@@ -2256,6 +2256,28 @@ class EventQuizAnswers(models.Model):
         db_table = 'event_quiz_answers'
 
 
+class InstantQuiz(models.Model):
+    created_by = models.IntegerField(blank=True, null=True)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "iq_quizzes"
+
+
+class InstantQuizAttempt(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    quiz_id = models.PositiveIntegerField()
+    employee_id = models.IntegerField(blank=True, null=True)
+    score = models.PositiveIntegerField()
+    total = models.PositiveIntegerField()
+    submitted_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "iq_attempts"
+
+
 class EventQuizHistory(models.Model):
     user_id = models.IntegerField(blank=True, null=True)
     event_id = models.IntegerField(blank=True, null=True, db_comment='shedule table')

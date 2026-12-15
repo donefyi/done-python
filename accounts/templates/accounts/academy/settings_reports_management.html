@@ -27,7 +27,8 @@
 {% elif mgmt_view == "activity" %}
   <section class="card rp-table-card rp-management-activity">
     <div class="rp-table-head"><h2>⚡ Instant Quiz Engagement</h2></div>
-    <p class="academy-report-note">Recorded Live Training quiz results for the selected activity period. The leaderboard lists employee attempts.</p>
+    {% if activity_metrics is None %}<p class="academy-report-note">The CodeIgniter Instant Quiz tables are unavailable in this database.</p>
+    {% else %}<p class="academy-report-note">Instant Quiz results for employees in the current report scope and activity period.</p>{% endif %}
     <div class="rp-management-metrics">
       {% for label, value in activity_metrics %}<div><strong>{{ value }}</strong><span>{{ label }}</span></div>{% endfor %}
     </div>
@@ -51,7 +52,7 @@
   </div>
 {% elif mgmt_view == "contribution" %}
   <div class="rp-management-weights rp-management-contribution">
-    <div><h3>Department contribution</h3>
+    <div><h3>Department contribution preview</h3>
       <p>Compare departments using their quiz pass rate and the volume of quiz attempts during the selected period.</p>
       <p>Volume percentile is the share of departments with quiz activity whose attempt count is at or below this department’s count.</p>
     </div>
@@ -60,6 +61,29 @@
       <p>CVI = √(Quiz pass rate × Volume percentile)</p>
     </section>
   </div>
+  {% if contribution_points %}
+    <section class="card rp-table-card rp-contribution-chart">
+      <div class="rp-table-head"><h2>Quiz pass rate vs. contribution volume</h2></div>
+      <p class="academy-report-note">Each dot represents a department. Focus a dot to see its result.</p>
+      <div class="rp-legend-strip">
+        <span class="rp-legend-chip"><span class="rp-legend-dot green"></span> Elite (75 or higher)</span>
+        <span class="rp-legend-chip"><span class="rp-legend-dot amber"></span> Solid (45 to below 75)</span>
+        <span class="rp-legend-chip"><span class="rp-legend-dot red"></span> At risk (below 45)</span>
+      </div>
+      <div class="rp-contribution-axes">
+        <span>Volume percentile ↑</span>
+        <div class="rp-contribution-plot">
+          {% for name, x, y, score, tier in contribution_points %}
+            <button type="button" class="rp-contribution-dot {% if tier == 'Elite' %}green{% elif tier == 'Solid' %}amber{% else %}red{% endif %}"
+                    style="left:{{ x }}%;top:{{ y }}%" aria-label="{{ name }}, quiz contribution index {{ score }}">
+              <span>{{ name }} · {{ score }}</span>
+            </button>
+          {% endfor %}
+        </div>
+        <span>Quiz pass rate →</span>
+      </div>
+    </section>
+  {% endif %}
 {% elif mgmt_view == "weights" %}
   {% for role, settings, total in weight_groups %}
     <div class="rp-management-weights">

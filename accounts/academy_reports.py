@@ -10,8 +10,9 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.core.paginator import Paginator
-from django.db.models import Avg, BigIntegerField, Count, DurationField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum
-from django.db.models.functions import Cast, TruncDate
+from django.db import connections
+from django.db.models import Avg, BigIntegerField, Count, DurationField, ExpressionWrapper, F, FloatField, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Cast, NullIf, TruncDate
 from django.urls import reverse
 from django.utils import timezone
 
@@ -149,29 +150,34 @@ def quiz_activity(people, start, today):
     }
 
 
-def instant_quiz_report(people, brand, location, start, today, *, location_catalog):
-    events = models.Shedule.objects.filter(brand_id=brand["id"], location_id=location["id"], deleted=0)
+def instant_quiz_report(people, start, today):
     by_id = {person["pk"]: person for person in people}
     start_at = timezone.make_aware(datetime.combine(start, time.min))
     end_at = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
-    attempts = models.EventQuizHistory.objects.filter(
-        event_id__in=events.values("pk"), user_id__in=by_id, is_guest=0,
-        created__gte=start_at, created__lt=end_at, status__in=("completed", "failed"),
+    quizzes = models.InstantQuiz.objects.all()
+    attempts = models.InstantQuizAttempt.objects.filter(
+        quiz_id__in=quizzes.values("pk"), employee_id__in=by_id,
+        submitted_at__gte=start_at, submitted_at__lt=end_at,
+    ).annotate(
+        score_percent=ExpressionWrapper(100.0 * F("score") / NullIf(F("total"), 0), output_field=FloatField()),
     )
-    totals = attempts.aggregate(plays=Count("pk"), mean_score=Avg("score"), perfect=Count("pk", filter=Q(score=100)))
-    created = events.filter(created__gte=start_at, created__lt=end_at, pk__in=models.EventQuestions.objects.order_by(
-    ).values("event_id")).count() if location_catalog else None
+    tables = connections[attempts.db].introspection.table_names()
+    if not {models.InstantQuiz._meta.db_table, models.InstantQuizAttempt._meta.db_table}.issubset(tables):
+        return None, []
+    perfect = Count("pk", filter=Q(total__gt=0, score=F("total")))
+    totals = attempts.aggregate(plays=Count("pk"), mean_score=Avg("score_percent"), perfect=perfect)
+    created = quizzes.filter(created_by__in=by_id, created_at__gte=start_at, created_at__lt=end_at).count()
     metrics = [
-        ("Quizzes created", created if created is not None else "—"),
+        ("Quizzes created by members", created),
         ("Times played", totals["plays"]),
         ("Average score", f"{totals['mean_score']:.1f}%" if totals["mean_score"] is not None else "—"),
         ("Perfect scores", totals["perfect"]),
     ]
     rows = []
-    for entry in attempts.values("user_id").annotate(
-        plays=Count("pk"), mean_score=Avg("score"), perfect=Count("pk", filter=Q(score=100)),
-    ).order_by("-mean_score", "-plays", "user_id"):
-        person = by_id[entry["user_id"]]
+    for entry in attempts.values("employee_id").annotate(
+        plays=Count("pk"), mean_score=Avg("score_percent"), perfect=perfect,
+    ).order_by("-mean_score", "-plays", "employee_id"):
+        person = by_id[entry["employee_id"]]
         mean = entry["mean_score"]
         rows.append((person["name"], person["department"], entry["plays"], f"{mean:.1f}%" if mean is not None else "—",
                      entry["perfect"]))
@@ -201,13 +207,19 @@ def contribution_rows(people, quizzes):
             counts = by_department[person["department"]]
             counts[0] += activity["total"]
             counts[1] += activity["passed"]
-    rows = []
+    scores = []
     for department, (attempts, passed) in sorted(by_department.items()):
         attainment = 100 * passed / attempts
         volume_percentile = 100 * sum(count[0] <= attempts for count in by_department.values()) / len(by_department)
-        rows.append((department, attempts, f"{attainment:.1f}%", f"{volume_percentile:.1f}%",
-                     f"{sqrt(attainment * volume_percentile):.1f}"))
-    return rows
+        score = sqrt(attainment * volume_percentile)
+        tier = "Elite" if score >= 75 else "Solid" if score >= 45 else "At risk"
+        scores.append((department, attempts, attainment, volume_percentile, score, tier))
+    scores.sort(key=lambda row: (-row[4], row[0]))
+    rows = [(rank, name, f"{attainment:.1f}%", volume, f"{percentile:.1f}%", f"{score:.1f}", tier)
+            for rank, (name, volume, attainment, percentile, score, tier) in enumerate(scores, 1)]
+    points = [(name, f"{attainment:.2f}", f"{100 - percentile:.2f}", round(score, 1), tier)
+              for name, _, attainment, percentile, score, tier in scores]
+    return rows, points
 
 
 def flagged_people(people):
@@ -514,17 +526,14 @@ def report(actor, brand, location, params, *, export=False):
             extras["mgmt_tabs"] = [(key, title, report_url(**{**state, "mgmt_view": key})) for key, title in MANAGEMENT_TABS]
             if mgmt_view == "activity":
                 headers = ("Learner", "Department", "Times played", "Average score", "Perfect scores")
-                extras["activity_metrics"], rows = instant_quiz_report(
-                    people, brand, location, start, today,
-                    location_catalog=actor.user_type not in DEPARTMENT_ROLES and department is None,
-                )
+                extras["activity_metrics"], rows = instant_quiz_report(people, start, today)
             elif mgmt_view == "digest":
                 headers = ("Digest", "From", "Through", "Quiz attempts", "Quizzes passed", "Pass rate")
                 rows = digest_previews(people, today)
                 extras["digest_previews"] = rows
             elif mgmt_view == "contribution":
-                headers = ("Department", "Quiz attempts", "Quiz pass rate", "Volume percentile", "Contribution index")
-                rows = contribution_rows(active, quizzes)
+                headers = ("Rank", "Department", "Quiz pass rate", "Quiz attempts", "Volume percentile", "Quiz CVI", "Tier")
+                rows, extras["contribution_points"] = contribution_rows(active, quizzes)
             elif mgmt_view == "weights":
                 activities = dict(models.ManagementWeightageMaster.objects.values_list("pk", "activity_name"))
                 roles = dict(models.UsersTypes.objects.filter(pk__in=MANAGEMENT_ROLES).values_list("pk", "type_name"))
