@@ -66,16 +66,8 @@
             <label><input type="checkbox" name="certificate" value="yes"{% if certificate %} checked{% endif %}> Certificate required</label>
           </div>
           <div class="op-form-grid">
-            <fieldset><legend class="op-field-label">Departments</legend>
-              {% for id, name, selected in departments %}
-                <div><label><input type="checkbox" name="departments" value="{{ id }}"{% if selected %} checked{% endif %}> {{ name }}</label></div>
-              {% empty %}<p>No departments at this location.</p>{% endfor %}
-            </fieldset>
-            <fieldset><legend class="op-field-label">Programs</legend>
-              {% for id, name, selected in programs %}
-                <div><label><input type="checkbox" name="programs" value="{{ id }}"{% if selected %} checked{% endif %}> {{ name }}</label></div>
-              {% empty %}<p>No programs at this location.</p>{% endfor %}
-            </fieldset>
+            {% include "accounts/academy/settings_accreditation_picker.html" with label="Department" field="departments" choices=departments selected_count=department_count %}
+            {% include "accounts/academy/settings_accreditation_picker.html" with label="Program" field="programs" choices=programs selected_count=program_count %}
           </div>
           <div class="op-form-foot">
             <button class="op-btn-primary" type="submit">{% if tab == "edit" %}Save Changes{% else %}Save and Assign Sessions{% endif %}</button>

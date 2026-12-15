@@ -77,14 +77,17 @@ def context(actor, brand, location, query, token, tab):
     grade = models.ExamsConfig.objects.filter(brand_id=brand["id"]).order_by("pk").values_list(
         "accreditation_min_score", flat=True,
     ).first()
+    department_choices = [(pk, plain_text(name), pk in selected_departments)
+                          for pk, name in departments.order_by("dep_name", "pk").values_list("pk", "dep_name")]
+    program_choices = [(pk, plain_text(name), pk in selected_programs)
+                       for pk, name in programs.order_by("program_name", "pk").values_list("pk", "program_name")]
     return {
         "panel_url": panel_url(), "return_url": panel_url(q=query), "create_url": panel_url(q=query, tab="create"),
         "rows": [row for row in rows if query.casefold() in f"{row.display_name} {row.display_body}".casefold()],
         "query": query, "current": current, "token": token, "tab": tab, "grade": grade,
-        "departments": [(pk, plain_text(name), pk in selected_departments)
-                        for pk, name in departments.order_by("dep_name", "pk").values_list("pk", "dep_name")],
-        "programs": [(pk, plain_text(name), pk in selected_programs)
-                     for pk, name in programs.order_by("program_name", "pk").values_list("pk", "program_name")],
+        "departments": department_choices, "programs": program_choices,
+        "department_count": sum(selected for _, _, selected in department_choices),
+        "program_count": sum(selected for _, _, selected in program_choices),
         "legally": current and enabled(current.legally),
         "certificate": current and enabled(current.certificate_required),
         "session_manager": manager, "session_program": current, "accreditation_session_manager": True,

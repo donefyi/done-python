@@ -1,0 +1,14 @@
+<fieldset class="tp-field-group handbook-target-group" data-handbook-target>
+  <legend class="op-field-label" id="accreditation-{{ field }}-label">{{ label }}</legend>
+  <details class="handbook-target-picker">
+    <summary class="tp-field-input" aria-labelledby="accreditation-{{ field }}-label accreditation-{{ field }}-selection">
+      <span id="accreditation-{{ field }}-selection" data-handbook-selection data-placeholder="Select options">{% if selected_count %}{{ selected_count }} selected{% else %}Select options{% endif %}</span>
+    </summary>
+    <div class="handbook-target-options">
+      {% if choices %}<label class="handbook-select-all"><input type="checkbox" data-handbook-select-all{% if selected_count == choices|length %} checked{% endif %}> Select all</label>{% endif %}
+      {% for id, name, selected in choices %}
+        <label><input type="checkbox" name="{{ field }}" value="{{ id }}" data-handbook-choice{% if selected %} checked{% endif %}> {{ name }}</label>
+      {% empty %}<p>No {{ field }} at this location.</p>{% endfor %}
+    </div>
+  </details>
+</fieldset>

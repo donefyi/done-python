@@ -6,14 +6,22 @@
     const choices = [...group.querySelectorAll('[data-handbook-choice]')];
     const count = choices.filter(choice => choice.checked).length;
     const label = group.querySelector('legend').textContent.trim().toLowerCase();
-    group.querySelector('[data-handbook-selection]').textContent = count ? count + ' selected' : 'Choose ' + label;
+    const selection = group.querySelector('[data-handbook-selection]');
+    selection.textContent = count ? count + ' selected' : selection.dataset.placeholder || 'Choose ' + label;
     const selectAll = group.querySelector('[data-handbook-select-all]');
     if (selectAll) {
       selectAll.checked = count === choices.length;
       selectAll.indeterminate = count > 0 && count < choices.length;
     }
-    if (count) group.querySelector('[data-handbook-target-error]').hidden = true;
+    const error = group.querySelector('[data-handbook-target-error]');
+    if (count && error) error.hidden = true;
   }
+
+  settings.addEventListener('toggle', event => {
+    if (event.target.matches('.handbook-target-picker[open]')) {
+      updatePicker(event.target.closest('[data-handbook-target]'));
+    }
+  }, true);
 
   settings.addEventListener('click', event => {
     settings.querySelectorAll('.handbook-target-picker[open]').forEach(picker => {
