@@ -10,7 +10,7 @@
       <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
         <div class="op-search"><input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search guides…" aria-label="Search guides"><button class="hiw-search-submit" type="submit" aria-label="Search">🔍</button></div>
       </form>
-      <span>{{ guides|length }} guide{{ guides|length|pluralize }}{% if not query %} published{% endif %}</span>
+      <span>{{ guides|length }} guide{{ guides|length|pluralize }}</span>
     </div>
     <div class="rtable-wrap">
       <table class="op-table">
@@ -18,8 +18,8 @@
         <tbody>
           {% for row in guides %}
             <tr>
-              <td><a class="op-title-link" href="{{ panel_url }}?guide={{ row.pk }}&amp;q={{ query|urlencode }}" data-orientation-link>{{ row.title }}</a></td>
-              <td>{{ row.department|default:"—" }}</td><td>{{ row.kind }}</td><td>{{ row.sections|length }}</td><td>{{ row.updated_at|date:"j M Y" }}</td>
+              <td><a class="op-title-link" href="{{ panel_url }}?guide={{ row.pk }}&amp;q={{ query|urlencode }}" data-orientation-link>{{ row.title }}</a>{% if row.status == "draft" %} <small>Draft</small>{% endif %}</td>
+              <td>{{ row.department_name|default:"—" }}</td><td>{{ row.guide_type }}</td><td>{{ row.section_count }}</td><td>{{ row.updated_at|date:"j M Y" }}</td>
               <td>
                 <form class="orientation-settings-tools" action="{{ panel_url }}" method="post" data-orientation-form>
                   {% csrf_token %}
@@ -27,7 +27,7 @@
                   <input type="hidden" name="q" value="{{ query }}">
                   <input type="hidden" name="guide" value="{{ row.pk }}">
                   <a class="hiw-builder-action" href="{{ panel_url }}?guide={{ row.pk }}&amp;q={{ query|urlencode }}" data-orientation-link aria-label="Edit {{ row.title }}">✎ Edit</a>
-                  <button class="hiw-builder-action" type="button" data-hiw-qr="{{ row.pk }}" data-title="{{ row.title }}" aria-label="QR code for {{ row.title }}">▦ QR</button>
+                  {% if row.status == "published" %}<button class="hiw-builder-action" type="button" data-hiw-qr="{{ row.pk }}" data-title="{{ row.title }}" aria-label="QR code for {{ row.title }}">▦ QR</button>{% endif %}
                   <button class="ra-mini danger" type="submit" name="action" value="delete" data-orientation-confirm="Delete this guide?" title="Delete guide" aria-label="Delete {{ row.title }}">🗑</button>
                 </form>
               </td>
@@ -47,11 +47,11 @@
       <input type="hidden" name="action" value="{% if guide %}edit{% else %}create{% endif %}">
       {% if guide %}<input type="hidden" name="guide" value="{{ guide.pk }}">{% endif %}
       <div class="op-form-grid hiw-builder-meta">
-        <label><span class="op-field-label">Guide title <span class="req">*</span></span><input class="op-input" name="title" value="{{ guide.title }}" placeholder="e.g. Ice Machine" maxlength="250" required></label>
-        <label><span class="op-field-label">Department</span><select class="op-select" name="department"><option value="">All departments</option>
-          {% for department in departments %}<option{% if department == guide.department %} selected{% endif %}>{{ department }}</option>{% endfor %}
+        <label><span class="op-field-label">Guide title <span class="req">*</span></span><input class="op-input" name="title" value="{{ guide.title }}" placeholder="e.g. Ice Machine" maxlength="255" required></label>
+        <label><span class="op-field-label">Department <span class="req">*</span></span><select class="op-select" name="department" required><option value="">Choose a department</option>
+          {% for id, department in departments %}<option value="{{ id }}"{% if id == guide.department_id %} selected{% endif %}>{{ department }}</option>{% endfor %}
         </select></label>
-        <label><span class="op-field-label">Type</span><select class="op-select" name="kind"><option>Machine</option><option{% if guide.kind == "Task" %} selected{% endif %}>Task</option></select></label>
+        <label><span class="op-field-label">Type</span><select class="op-select" name="kind"><option>Machine</option><option{% if guide.guide_type == "Task" %} selected{% endif %}>Task</option></select></label>
       </div>
       <div>
         <span class="op-field-label" id="hiw-video-label">Walkthrough video</span>
@@ -61,7 +61,7 @@
           <span class="lbl" id="hiw-drop-label" aria-live="polite">Drop a video here or click to upload</span>
         </button>
       </div>
-      {% if guide.video %}<label><input type="checkbox" name="remove_video" value="yes"> Remove current video</label>{% endif %}
+      {% if guide.video_path %}<label><input type="checkbox" name="remove_video" value="yes"> Remove current video</label>{% endif %}
       <div>
         <h3 class="op-field-label">Sections</h3>
         <div data-hiw-sections>{% for section in sections %}{% include "accounts/academy/settings_how_it_works_section.html" %}{% endfor %}</div>

@@ -8,6 +8,52 @@
 from django.db import models
 
 
+class HowItWorksGuide(models.Model):
+    id = models.AutoField(primary_key=True)
+    title = models.CharField(max_length=255)
+    department_id = models.IntegerField()
+    guide_type = models.CharField(max_length=7, default="Task")
+    video_path = models.CharField(max_length=500, null=True, blank=True)
+    ppe = models.TextField(null=True, blank=True)
+    materials = models.TextField(null=True, blank=True)
+    status = models.CharField(max_length=9, default="published")
+    created_by = models.IntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    location_id = models.IntegerField(null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        managed = False
+        db_table = "hiw_guides"
+
+
+class HowItWorksSection(models.Model):
+    id = models.AutoField(primary_key=True)
+    guide = models.ForeignKey(HowItWorksGuide, on_delete=models.CASCADE, related_name="sections")
+    sort_order = models.PositiveIntegerField()
+    name = models.CharField(max_length=255)
+    time_label = models.CharField(max_length=100, null=True, blank=True)
+    responsible_by = models.CharField(max_length=150, null=True, blank=True)
+    notes = models.TextField(null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = "hiw_sections"
+        ordering = ["sort_order", "pk"]
+
+
+class HowItWorksStep(models.Model):
+    id = models.AutoField(primary_key=True)
+    section = models.ForeignKey(HowItWorksSection, on_delete=models.CASCADE, related_name="steps")
+    sort_order = models.PositiveIntegerField()
+    instruction = models.TextField()
+
+    class Meta:
+        managed = False
+        db_table = "hiw_steps"
+        ordering = ["sort_order", "pk"]
+
+
 class AcademyGuideUser(models.Model):
     name = models.CharField(max_length=250)
     email = models.CharField(max_length=250)

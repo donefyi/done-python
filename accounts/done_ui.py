@@ -294,7 +294,7 @@ def settings_panel(request, panel):
             return HttpResponseNotAllowed(["GET", "HEAD"])
         _, location = choices[selection]
         try:
-            guides = [academy_how_it_works.payload(guide) for guide in academy_how_it_works.guides_at(location["id"])]
+            guides = academy_how_it_works.published_guides(location["id"])
         except (DatabaseError, BotoCoreError, ClientError, OSError):
             logger.exception("Unable to load How It Works guides for location %s", location["id"])
             return JsonResponse({"error": "Guides could not be loaded."}, status=503)
