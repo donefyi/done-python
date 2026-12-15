@@ -2,16 +2,20 @@
 
 from collections import defaultdict
 from datetime import datetime, time, timedelta, timezone as utc
+from io import BytesIO
+import re
 from urllib.parse import urlencode
+from xml.etree.ElementTree import Element, SubElement, tostring
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, OuterRef, Q, Subquery
+from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum
 from django.urls import reverse
 from django.utils import timezone
 
 from legacydb import models
 
-from . import academy_feed
+from . import academy_feed, academy_hadachat
 from .academy_dashboard import read_json, snapshot_counts
 from .academy_departments_settings import departments_at, numeric_id
 from .academy_home_labels import plain_text
@@ -26,6 +30,7 @@ TABS = {
 PERIODS = {7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days"}
 MANAGEMENT_ROLES = {5, 7, 9, 10, 13, 15}
 DEPARTMENT_ROLES = {9, 10}
+TAB_ICONS = dict(command="⚡", users="♟", certification="🏅", mgmt="📊", consolidated="▣", communication="💬")
 
 
 def allowed(user):
@@ -37,6 +42,38 @@ def allowed(user):
 def report_url(**params):
     url = reverse("done_ui_settings_panel", args=["reports"])
     return f"{url}?{urlencode(params)}" if params else url
+
+
+def excel_report(headers, rows):
+    workbook = BytesIO()
+    sheet = Element("worksheet", xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main")
+    data = SubElement(sheet, "sheetData")
+    for values in (headers, *rows):
+        row = SubElement(data, "row")
+        for value in values:
+            if isinstance(value, int):
+                SubElement(SubElement(row, "c"), "v").text = str(value)
+            else:
+                cell = SubElement(SubElement(row, "c", t="inlineStr"), "is")
+                SubElement(cell, "t").text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(value))
+    package = "http://schemas.openxmlformats.org/package/2006"
+    document = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    content = "application/vnd.openxmlformats-officedocument.spreadsheetml"
+    with ZipFile(workbook, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", f'<Types xmlns="{package}/content-types">'
+                         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                         f'<Override PartName="/xl/workbook.xml" ContentType="{content}.sheet.main+xml"/>'
+                         f'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="{content}.worksheet+xml"/></Types>')
+        archive.writestr("_rels/.rels", f'<Relationships xmlns="{package}/relationships">'
+                         f'<Relationship Id="rId1" Type="{document}/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+        archive.writestr("xl/workbook.xml", f'<workbook xmlns="{spreadsheet}" xmlns:r="{document}">'
+                         '<sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        archive.writestr("xl/_rels/workbook.xml.rels", f'<Relationships xmlns="{package}/relationships">'
+                         f'<Relationship Id="rId1" Type="{document}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
+        archive.writestr("xl/worksheets/sheet1.xml", tostring(sheet, encoding="utf-8", xml_declaration=True))
+    workbook.seek(0)
+    return workbook
 
 
 def display_date(timestamp):
@@ -91,7 +128,7 @@ def training_records(people):
         if program_id != current[user_id]:
             continue
         old = evaluations.get(user_id, (0, 0))
-        evaluations[user_id] = (max(old[0], issued or 0), max(old[1], reviewed or 0))
+        evaluations[user_id] = (max(old[0], issued or 0) if reviewed else old[0], max(old[1], reviewed or 0))
     return snapshots, evaluations
 
 
@@ -100,8 +137,102 @@ def quiz_activity(people, start, today):
         row["user_id"]: row for row in models.SessionQuizHistory.objects.filter(
             user_id__in=[person["pk"] for person in people], created__range=(start, today),
             status__in=("completed", "failed"),
-        ).values("user_id").annotate(total=Count("pk"), passed=Count("pk", filter=Q(status="completed")), score=Avg("score"))
+        ).values("user_id").annotate(total=Count("pk"), passed=Count("pk", filter=Q(status="completed")),
+                                     score=Avg("score"), scored=Count("score"))
     }
+
+
+def flagged_people(people):
+    totals = defaultdict(int)
+    ids = [person["pk"] for person in people]
+    for model, item_field in (
+        (models.UsersBootcampsSessionsState, "session_id"), (models.UsersProgramsSessionsState, "session_id"),
+        (models.AdvanceProgress, "session_id"), (models.UsersMenuSectionState, "section_id"),
+        (models.UsersMenuSectionDetailState, "section_id"),
+    ):
+        for row in model.objects.filter(user_id__in=ids, flagit=2).order_by().values("user_id").annotate(
+            total=Count(item_field, distinct=True),
+        ):
+            totals[row["user_id"]] += row["total"]
+    return [(person["name"], person["department"], totals[person["pk"]])
+            for person in people if totals[person["pk"]]]
+
+
+def login_rankings(people, start, today):
+    members = {person["pk"]: person for person in people}
+    start_at = timezone.make_aware(datetime.combine(start, time.min))
+    end_at = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
+    duration = ExpressionWrapper(F("logoutdate") - F("createdon"), output_field=DurationField())
+    activity = models.UsersLogs.objects.filter(
+        user_id__in=members, createdon__gte=start_at, createdon__lt=end_at, logoutdate__gte=F("createdon"),
+    ).values("user_id").annotate(duration=Sum(duration)).order_by("-duration", "user_id")
+    ranked = []
+    departments = defaultdict(int)
+    for row in activity:
+        seconds = int(row["duration"].total_seconds()) if row["duration"] else 0
+        if seconds <= 0:
+            continue
+        member = members[row["user_id"]]
+        departments[member["department"]] += seconds
+        if len(ranked) < 6:
+            ranked.append((member["name"], member["department"], duration_label(seconds)))
+    total = max(departments.values(), default=0)
+    return ranked, [(name, duration_label(seconds), round(100 * seconds / total))
+                    for name, seconds in sorted(departments.items(), key=lambda row: (-row[1], row[0]))[:6]]
+
+
+def duration_label(seconds):
+    return f"{seconds // 3600}h {seconds // 60 % 60}m"
+
+
+def command_overview(active, snapshots, evaluations, quizzes, today, start, departments):
+    ids = [row["pk"] for row in active]
+    this_week = today - timedelta(days=6)
+    week_start = timezone.make_aware(datetime.combine(this_week, time.min)).timestamp()
+    issued = sum(bool(record[0]) for record in evaluations.values())
+    issued_week = sum(record[0] >= week_start for record in evaluations.values())
+    manager_pending = sum(not record[1] for record in evaluations.values())
+    passed_today = models.SessionQuizHistory.objects.filter(
+        user_id__in=ids, created=today, status="completed",
+    ).count()
+    passed_week = models.SessionQuizHistory.objects.filter(
+        user_id__in=ids, created__range=(this_week, today), status="completed",
+    ).count()
+    flags = flagged_people(active)
+    flagged = sum(row[2] for row in flags)
+    idle_before = timezone.make_aware(datetime.combine(today - timedelta(days=30), time.min)).timestamp()
+    inactive_logins = sum(0 < (row["last_login"] or 0) < idle_before for row in active)
+    enrollment = sum(bool(row["report_program"]) for row in active)
+    scored = sum(row["scored"] for row in quizzes.values())
+    mean = sum((row["score"] or 0) * row["scored"] for row in quizzes.values()) / scored if scored else None
+    orientation_done = sum(row["orientation"][0] > 0 and row["orientation"][2] >= 100 for row in snapshots.values())
+    program_done = sum(row["program"][0] > 0 and row["program"][2] >= 100 for row in snapshots.values())
+    reviewed = sum(bool(record[1]) for record in evaluations.values())
+    stage_counts = [("Enrolled", enrollment), ("Orientation complete", orientation_done),
+                    ("Program complete", program_done), ("Manager evaluated", reviewed), ("Certified", issued)]
+    ranked, department_activity = login_rankings(active, start, today)
+    return {
+        "certification_rate": round(100 * issued / len(active)) if active else 0,
+        "active_count": len(active), "average_score": f"{mean:.1f}%" if mean is not None else "—",
+        "ticker": [(passed_today, "quizzes passed today"), (issued_week, "certificates issued in the last 7 days"),
+                   (manager_pending, "awaiting manager evaluation")],
+        "operations": [
+            ("red", "Needs Attention", [(flagged, "Flagged sessions"), (inactive_logins, "Last login over 30 days ago")]),
+            ("amber", "In Progress", [(manager_pending, "Self evaluations awaiting manager review")]),
+            ("green", "Completed This Week", [(issued_week, "Certificates issued"), (passed_week, "Quizzes passed")]),
+        ],
+        "inventory": [("Departments", len(departments)), ("Current programs", len({row["report_program"] for row in active if row["report_program"]})),
+                      ("Active learners", len(active)), ("Quiz attempts", sum(row["total"] for row in quizzes.values()))],
+        "stages": [(label, count, round(100 * count / len(active)) if active else 0) for label, count in stage_counts],
+        "ranked": ranked, "department_activity": department_activity,
+    }
+
+
+def job_acceptances(people):
+    by_id = {row["pk"]: row for row in people}
+    history = models.JobDescriptionHistory.objects.filter(user_id__in=by_id, status=1).order_by("-created_at", "-pk")
+    return [(by_id[row.user_id]["program"], by_id[row.user_id]["department"], by_id[row.user_id]["name"],
+             timezone.localtime(row.created_at)) for row in history[:10]]
 
 
 def communication_rows(actor, brand, location, people, start, today):
@@ -122,9 +253,26 @@ def communication_rows(actor, brand, location, people, start, today):
         if kind in {"dm", "commendation"}:
             continue
         author = names[post.user_id]
-        rows.append((timezone.localtime(post.created_at).strftime("%d %b %Y %H:%M"), author["name"],
-                     author["department"], academy_feed.LABELS.get(kind, kind.title())))
-    return ("Date", "Author", "Department", "Feed activity"), rows
+        rows.append((post.created_at, author["name"], author["department"], "Feed · " + academy_feed.LABELS.get(kind, kind.title())))
+    location_members = models.UserLocations.objects.filter(location_id=location["id"]).values("user_id")
+    chats = academy_hadachat.conversations(actor).filter(
+        giver_user_id__in=names, recipient_user_id__in=location_members, conversation_date__range=(start, today),
+    ).values_list("giver_user_id", "conversation_date")
+    for author_id, date in chats:
+        author = names[author_id]
+        rows.append((timezone.make_aware(datetime.combine(date, time.min)), author["name"], author["department"], "Had A Chat"))
+    commendations = models.ConCom.objects.filter(
+        Q(sender=actor.pk) | Q(user_id=actor.pk), ctype="cm", rescind=0, sender__in=names, user_id__in=location_members,
+        sdate__gte=start_at, sdate__lt=end_at,
+    ).values_list("sender", "sdate")
+    for author_id, timestamp in commendations:
+        author = names[author_id]
+        rows.append((timestamp, author["name"], author["department"], "Commendation"))
+    rows.sort(key=lambda row: row[0], reverse=True)
+    return ("Date", "Author", "Department", "Channel"), [
+        (timezone.localtime(timestamp).strftime("%d %b %Y %H:%M"), name, department, channel)
+        for timestamp, name, department, channel in rows
+    ]
 
 
 def report(actor, brand, location, params, *, export=False):
@@ -152,31 +300,44 @@ def report(actor, brand, location, params, *, export=False):
     start = today - timedelta(days=days - 1)
     state = {"tab": tab, "days": days, **({"q": query} if query else {}),
              **({"department": department} if department else {})}
+    mgmt_view = params.get("mgmt_view", "hierarchy")
+    if mgmt_view not in {"hierarchy", "activity", "weights"}:
+        mgmt_view = "hierarchy"
+    if tab == "mgmt":
+        state["mgmt_view"] = mgmt_view
     metrics = []
+    extras = {}
     if tab == "users":
-        headers = ("Employee", "Email", "Role", "Department", "Program", "Last login", "Status")
-        rows = [(row["name"], row["email"], row["role"], row["department"], row["program"],
-                 display_date(row["last_login"]), "Active" if row["active"] else "Deactivated") for row in people]
+        headers = ("Employee", "Email", "Last login", "Type", "Department", "Program")
+        rows = [(row["name"], row["email"], display_date(row["last_login"]), row["role"],
+                 row["department"], row["program"]) for row in people if row["active"]]
     elif tab == "communication":
         headers, rows = communication_rows(actor, brand, location, people, start, today)
-        metrics = [("Visible feed posts", len(rows))]
+        metrics = [("Visible communications", len(rows))]
     else:
         active = [row for row in people if row["active"]]
         snapshots, evaluations = training_records(active)
         quizzes = quiz_activity(active, start, today) if tab != "certification" else {}
         if tab == "certification":
-            headers = ("Employee", "Department", "Program", "Orientation", "Self evaluation", "Manager evaluation", "Certificate issued")
+            headers = ("Employee", "Department", "Program", "Orientation", "Verified certificate", "Self evaluation", "Manager evaluation")
             rows = []
             for row in active:
                 pk = row["pk"]
                 progress = snapshots.get(pk, {}).get("orientation")
                 issued, reviewed = evaluations.get(pk, (0, 0))
+                if issued:
+                    continue
                 rows.append((row["name"], row["department"], row["program"],
-                             f"{progress[2]}%" if progress and progress[0] else "—",
-                             "Submitted" if pk in evaluations else "—", display_date(reviewed), display_date(issued)))
+                             "Complete" if progress and progress[0] and progress[2] >= 100 else
+                             "In progress" if progress and progress[2] > 0 else "Not complete",
+                             "Pending" if reviewed else "Not verified", "Submitted" if pk in evaluations else "Not submitted",
+                             "Complete" if reviewed else "Pending" if pk in evaluations else "Not complete"))
+            if not export:
+                extras.update(flagged=flagged_people(active), acceptances=job_acceptances(active))
         elif tab == "mgmt":
             headers = ("Employee", "Role", "Department", "Quiz attempts", "Pass rate", "Average quiz score")
             rows = []
+            hierarchy = defaultdict(list)
             for row in active:
                 if row["user_type"] not in MANAGEMENT_ROLES:
                     continue
@@ -185,6 +346,20 @@ def report(actor, brand, location, params, *, export=False):
                 score = activity.get("score")
                 rows.append((row["name"], row["role"], row["department"], count,
                              percent(activity.get("passed", 0), count), f"{score:.1f}%" if score is not None else "—"))
+                hierarchy[row["role"]].append((row["name"], row["department"]))
+            extras["hierarchy"] = list(hierarchy.items())
+            extras["mgmt_tabs"] = [(key, title, report_url(**{**state, "mgmt_view": key})) for key, title in (
+                ("hierarchy", "Hierarchy Overview"), ("activity", "Quiz Activity"), ("weights", "Weighting Settings"),
+            )]
+            if mgmt_view == "weights":
+                activities = dict(models.ManagementWeightageMaster.objects.values_list("pk", "activity_name"))
+                roles = dict(models.UsersTypes.objects.filter(pk__in=MANAGEMENT_ROLES).values_list("pk", "type_name"))
+                headers = ("Role", "Activity", "Monthly target", "Weight", "Enabled")
+                rows = [(roles.get(row.user_type_id, "—"), activities.get(row.activity_id) or "—",
+                         row.monthly_target, row.weight, "Yes" if row.enabled else "No")
+                        for row in models.ManagementUserTypeWeightage.objects.filter(
+                            location_id=location["id"], user_type_id__in=roles if actor.user_type not in DEPARTMENT_ROLES else [actor.user_type],
+                        ).order_by("user_type_id", "activity_id", "pk")]
         else:
             groups = defaultdict(list)
             for row in active:
@@ -203,14 +378,19 @@ def report(actor, brand, location, params, *, export=False):
             metrics = [("Active users", len(active)), ("Departments represented", len(groups)),
                        ("Certificates issued", sum(bool(value[0]) for value in evaluations.values())),
                        ("Quiz attempts", attempts), ("Quiz pass rate", percent(sum(row["passed"] for row in quizzes.values()), attempts))]
-    page = None if export else Paginator(rows, 25).get_page(params.get("page"))
+            if tab == "command" and not export:
+                extras["command"] = command_overview(active, snapshots, evaluations, quizzes, today, start, departments)
+    page = None if export else Paginator(rows, 5 if tab == "users" else 25).get_page(params.get("page"))
     return {
-        "tab": tab, "report_title": TABS[tab], "tabs": [(key, label, report_url(**{**state, "tab": key}))
-                                                       for key, label in TABS.items()],
+        "tab": tab, "report_title": TABS[tab], "tabs": [(key, TABS[key], TAB_ICONS[key], report_url(**{**state, "tab": key}))
+                                                       for key in ("command", "users", "certification", "mgmt", "consolidated", "communication")],
         "panel_url": report_url(), "query": query, "days": days, "periods": PERIODS.items(),
         "department": department, "departments": departments.items(), "today": today,
-        "metrics": metrics, "headers": headers, "rows": rows if export else page, "page": page,
+        "metrics": metrics, "headers": headers, "rows": rows if export else page, "page": page, "mgmt_view": mgmt_view,
         "export_url": report_url(**state, export="csv"),
+        "excel_url": report_url(**state, export="xlsx"),
+        "print_url": report_url(**state, export="print"),
         "previous_url": report_url(**state, page=page.previous_page_number()) if page and page.has_previous() else "",
         "next_url": report_url(**state, page=page.next_page_number()) if page and page.has_next() else "",
+        **extras,
     }

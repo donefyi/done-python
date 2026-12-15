@@ -1,19 +1,54 @@
 <div class="set-view" id="set-view-reports" data-report-view="{{ tab }}">
   <div class="page-crumb">Settings / Reports</div>
-  <div class="page-title-row">
-    <div><h1>{{ report_title }}</h1><p>{{ location.name }} · {{ today|date:"j M Y" }}</p></div>
-    <a class="tp-mini-btn" href="{{ export_url }}" download>↓ CSV</a>
-  </div>
+  <div class="page-title-row"><div><h1>Reports</h1></div></div>
   <p role="status" data-orientation-status hidden></p>
   <nav class="rp-view-tabs" aria-label="Reports">
-    {% for key, title, url in tabs %}
-      <a class="rp-vtab{% if key == tab %} active{% endif %}" href="{{ url }}" data-orientation-link{% if key == tab %} aria-current="page"{% endif %}>{{ title }}</a>
+    {% for key, title, icon, url in tabs %}
+      <a class="rp-vtab{% if key == tab %} active{% endif %}" href="{{ url }}" data-orientation-link{% if key == tab %} aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ title }}</a>
     {% endfor %}
   </nav>
 
-  <section class="card orientation-settings-card academy-report-filters" aria-label="Report filters">
+  {% if tab == "command" %}{% include "accounts/academy/settings_reports_command.html" %}{% endif %}
+  {% if tab == "certification" %}{% include "accounts/academy/settings_reports_certification.html" %}{% endif %}
+  {% if tab == "mgmt" %}
+    <div id="rp-view-mgmt" class="rp-view active">
+      <div class="page-head"><div><p class="eyebrow">Location · {{ location.name }}</p><h2 class="title">Management Performance</h2>
+        <p class="subtitle">Review training activity by role and the monthly goals configured for this location.</p></div></div>
+      <nav class="mp-tabs" aria-label="Management reports">
+        {% for key, title, url in mgmt_tabs %}<a class="mp-tab{% if key == mgmt_view %} active{% endif %}" href="{{ url }}" data-orientation-link{% if key == mgmt_view %} aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}
+      </nav>
+      {% if mgmt_view == "hierarchy" %}
+        <div class="academy-report-hierarchy">
+          {% for role, members in hierarchy %}<section class="card"><h3>{{ role }}</h3>
+            {% for name, department in members %}<p><strong>{{ name }}</strong><small class="rp-dept-mini">{{ department }}</small></p>{% endfor %}
+          </section>{% empty %}<p>No management users match these filters.</p>{% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <section class="card rp-table-card" data-report-print-table>
+    <div class="rp-table-head"><h2>
+      {% if tab == "command" %}Department summary
+      {% elif tab == "consolidated" %}Consolidated Management Report
+      {% elif tab == "communication" %}Communication log
+      {% elif tab == "mgmt" and mgmt_view == "weights" %}Weighting Settings
+      {% elif tab == "mgmt" %}Management training activity
+      {% elif tab == "certification" %}Uncertified users
+      {% else %}Active users{% endif %}
+      <span class="cnt-badge">{{ page.paginator.count }}</span>
+    </h2></div>
+    {% if tab == "communication" %}<p class="academy-report-note">Visible feed activity and records of your own conversations and commendations.</p>
+    {% elif tab == "consolidated" %}<p class="academy-report-note">User, certification, and quiz activity totals by department.</p>{% endif %}
+    <div class="rp-table-toolbar academy-report-filters">
+      <div class="rp-export-row">
+        <a class="rp-export-btn" href="{{ export_url }}" download>↓ CSV</a>
+        <a class="rp-export-btn" href="{{ excel_url }}" download>↓ Excel</a>
+        <a class="rp-export-btn" href="{{ print_url }}" target="_blank" rel="noopener">Print / PDF</a>
+      </div>
     <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
       <input type="hidden" name="tab" value="{{ tab }}">
+      {% if tab == "mgmt" %}<input type="hidden" name="mgmt_view" value="{{ mgmt_view }}">{% endif %}
       <label><span class="op-field-label">Department</span><select class="op-select" name="department">
         <option value="">All available departments</option>
         {% for id, name in departments %}<option value="{{ id }}"{% if id == department %} selected{% endif %}>{{ name }}</option>{% endfor %}
@@ -24,33 +59,27 @@
         </select></label>
       {% else %}<input type="hidden" name="days" value="{{ days }}">{% endif %}
       <label><span class="op-field-label">Employee</span><input class="op-input" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search by name"></label>
-      <button class="op-btn-primary" type="submit">Apply filters</button>
+      <button class="tp-mini-btn" type="submit">Search</button>
     </form>
-  </section>
-
-  {% if metrics %}
-    <dl class="checklist-report-metrics">
-      {% for label, value in metrics %}<div class="card"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
-    </dl>
-  {% endif %}
-
-  <section class="card rp-table-card">
-    <div class="rp-table-head">
-      <h2>
-        {% if tab == "command" or tab == "consolidated" %}Department summary
-        {% elif tab == "communication" %}Feed activity
-        {% elif tab == "mgmt" %}Management training activity
-        {% elif tab == "certification" %}Current program certification
-        {% else %}Employees{% endif %}
-      </h2>
     </div>
-    {% if tab == "communication" %}<p class="academy-report-note">Shows feed posts from location employees that are visible to you.</p>
-    {% elif tab == "mgmt" or tab == "consolidated" or tab == "command" %}<p class="academy-report-note">Quiz activity reflects recorded attempts by employees in the selected location during the chosen period.</p>{% endif %}
+    {% if tab == "certification" %}
+      <div class="rp-legend-strip">
+        <span class="rp-legend-chip"><span class="rp-legend-dot green"></span> Complete</span>
+        <span class="rp-legend-chip"><span class="rp-legend-dot amber"></span> Pending</span>
+        <span class="rp-legend-chip"><span class="rp-legend-dot red"></span> Not verified</span>
+      </div>
+    {% endif %}
     <div class="rp-rtable-wrap">
       <table class="rp-rtable">
         <thead><tr>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
         <tbody>
-          {% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+          {% for row in rows %}<tr>{% for cell in row %}<td>
+            {% if tab == "users" and forloop.first %}<span class="rp-name-chip"><span class="a" aria-hidden="true">{{ cell|slice:":2"|upper }}</span>{{ cell }}</span>
+            {% elif tab == "users" and forloop.counter == 4 %}<span class="rp-type-tag admin">{{ cell }}</span>
+            {% elif tab == "certification" and forloop.counter > 3 %}
+              <span class="rp-legend-chip"><span class="rp-legend-dot {% if cell == 'Complete' or cell == 'Submitted' %}green{% elif cell == 'Pending' or cell == 'In progress' %}amber{% else %}red{% endif %}" aria-hidden="true"></span>{{ cell }}</span>
+            {% else %}{{ cell }}{% endif %}
+          </td>{% endfor %}</tr>
           {% empty %}<tr><td colspan="{{ headers|length }}">No records match these filters.</td></tr>{% endfor %}
         </tbody>
       </table>

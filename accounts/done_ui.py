@@ -955,17 +955,22 @@ def reports_settings(request, brand, location):
         zone = ZoneInfo(location.get("timezone") or "UTC")
     except (ValueError, ZoneInfoNotFoundError):
         zone = timezone.get_default_timezone()
-    export = request.GET.get("export") == "csv"
+    export = request.GET.get("export")
     try:
         with timezone.override(zone):
-            report = academy_reports.report(request.user, brand, location, request.GET, export=export)
-            if not export:
+            report = academy_reports.report(request.user, brand, location, request.GET, export=export in {"csv", "xlsx", "print"})
+            if export == "print":
+                return render(request, "accounts/academy/settings_reports_print.html", {**report, "location": location})
+            if export not in {"csv", "xlsx"}:
                 return render(request, "accounts/academy/settings_reports.html", {**report, "location": location})
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=422)
     except DatabaseError:
         logger.exception("Unable to load reports at location %s", location["id"])
         return JsonResponse({"error": "Reports could not be loaded."}, status=503)
+    if export == "xlsx":
+        return FileResponse(academy_reports.excel_report(report["headers"], report["rows"]),
+                            as_attachment=True, filename=f'academy-{report["tab"]}.xlsx')
     response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="academy-{report["tab"]}.csv"'
     response["Cache-Control"] = "private, no-store"

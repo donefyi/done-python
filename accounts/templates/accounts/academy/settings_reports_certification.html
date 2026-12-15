@@ -1,0 +1,16 @@
+<section class="card rp-table-card">
+  <div class="rp-table-head"><h2>Learners Needing Attention <span class="cnt-badge">{{ flagged|length }}</span></h2></div>
+  {% for name, department, count in flagged %}
+    <div class="rp-ops-row"><span aria-hidden="true">🚩</span><span class="txt"><b>{{ name }}</b> · {{ department }} · {{ count }} flagged session{{ count|pluralize }}</span></div>
+  {% empty %}<p class="academy-report-note">No flagged sessions for these learners.</p>{% endfor %}
+</section>
+<section class="card rp-table-card">
+  <div class="rp-table-head"><h2>Job Description — Read &amp; Accept Log</h2></div>
+  <div class="rp-rtable-wrap"><table class="rp-rtable">
+    <thead><tr><th>Current program</th><th>Department</th><th>Accepted by</th><th>Date and time</th></tr></thead>
+    <tbody>{% for program, department, name, date in acceptances %}
+      <tr><td>{{ program }}</td><td>{{ department }}</td><td>{{ name }}</td><td>{{ date|date:"j M Y, H:i" }}</td></tr>
+      {% empty %}<tr><td colspan="4">No acceptances recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>

@@ -57,9 +57,7 @@ window.Settings = (function(){
         <div class="sub-item active" data-report-tab="command" onclick="Reports.open('command')"><span class="dot"></span>Command Center</div>
         <div class="sub-item" data-report-tab="consolidated" onclick="Reports.open('consolidated')"><span class="dot"></span>Consolidated Management Report</div>
         <div class="sub-item" data-report-tab="mgmt" onclick="Reports.open('mgmt')"><span class="dot"></span>Management Performance</div>
-        <div class="sub-item" data-report-tab="users" onclick="Reports.open('users')"><span class="dot"></span>Users</div>
-        <div class="sub-item" data-report-tab="communication" onclick="Reports.open('communication')"><span class="dot"></span>Communication</div>
-        <div class="sub-item" data-report-tab="certification" onclick="Reports.open('certification')"><span class="dot"></span>Certification</div>`;
+        <div class="sub-item" data-report-tab="communication" onclick="Reports.open('communication')"><span class="dot"></span>Communication</div>`;
       switchSub('reports');
     } else if(key === 'upload'){
       document.getElementById('set-sub-list').innerHTML = `
@@ -654,7 +652,8 @@ window.Settings = (function(){
     openCategory('reports');
   }
   function markReportTab(name){
-    settings.querySelectorAll('[data-report-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.reportTab === name));
+    const current = ['users', 'certification'].includes(name) ? 'command' : name;
+    settings.querySelectorAll('[data-report-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.reportTab === current));
   }
   function loadReport(name){
     markReportTab(name);
