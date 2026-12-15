@@ -28,6 +28,11 @@ window.Reports = (function(){
     }
   }
   function open(name){
+    if (document.getElementById('done-logout')?.dataset.settingsUsersUrl) {
+      Settings.loadReport(name);
+      return;
+    }
+    Settings.markReportTab(name);
     const btn = root().querySelector('.rp-vtab[data-view="'+name+'"]');
     if(btn) switchView(btn, name);
   }

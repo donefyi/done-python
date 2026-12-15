@@ -27,7 +27,7 @@ window.Settings = (function(){
   const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
   const productPanels = new Set(['productcentral','menubuilder','menustorage']);
   const checklistPanels = new Set(['checklistsdepts','checklistsreports']);
-  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder', ...productPanels, ...checklistPanels]);
+  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder','reports', ...productPanels, ...checklistPanels]);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;
@@ -54,10 +54,12 @@ window.Settings = (function(){
       switchSub('userslist');
     } else if(key === 'reports'){
       document.getElementById('set-sub-list').innerHTML = `
-        <div class="sub-item active" onclick="Settings.selectSub(this,'reports')"><span class="dot"></span>Command Center</div>
-        <div class="sub-item" onclick="Reports.open('consolidated')"><span class="dot"></span>Consolidated Management Report</div>
-        <div class="sub-item" onclick="Reports.open('mgmt')"><span class="dot"></span>Management Performance</div>
-        <div class="sub-item" onclick="Reports.open('communication')"><span class="dot"></span>Communication</div>`;
+        <div class="sub-item active" data-report-tab="command" onclick="Reports.open('command')"><span class="dot"></span>Command Center</div>
+        <div class="sub-item" data-report-tab="consolidated" onclick="Reports.open('consolidated')"><span class="dot"></span>Consolidated Management Report</div>
+        <div class="sub-item" data-report-tab="mgmt" onclick="Reports.open('mgmt')"><span class="dot"></span>Management Performance</div>
+        <div class="sub-item" data-report-tab="users" onclick="Reports.open('users')"><span class="dot"></span>Users</div>
+        <div class="sub-item" data-report-tab="communication" onclick="Reports.open('communication')"><span class="dot"></span>Communication</div>
+        <div class="sub-item" data-report-tab="certification" onclick="Reports.open('certification')"><span class="dot"></span>Certification</div>`;
       switchSub('reports');
     } else if(key === 'upload'){
       document.getElementById('set-sub-list').innerHTML = `
@@ -140,7 +142,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions'].includes(name) || !loadedPanels.has(name))){
+    if(usersEndpoint && ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','reports'].includes(name) || !loadedPanels.has(name))){
       loadPanel(name);
       return;
     }
@@ -197,6 +199,7 @@ window.Settings = (function(){
       document.getElementById('set-view-'+target).replaceWith(panel);
       loadedPanels.add(target);
       activatePanel(target);
+      if (target === 'reports') markReportTab(panel.dataset.reportView);
       const sub = settings.querySelector('[data-settings-sub="'+target+'"]');
       if(sub) settings.querySelectorAll('.sub-item').forEach(item=>item.classList.toggle('active', item === sub));
       const employee = panel.querySelector('[data-academy-employee]');
@@ -650,6 +653,13 @@ window.Settings = (function(){
     App.switchView('settings');
     openCategory('reports');
   }
+  function markReportTab(name){
+    settings.querySelectorAll('[data-report-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.reportTab === name));
+  }
+  function loadReport(name){
+    markReportTab(name);
+    return loadPanel('reports', new URLSearchParams({tab: name}).toString());
+  }
   function openBuilder(){
     App.switchView('settings');
     openCategory('upload');
@@ -806,6 +816,6 @@ window.Settings = (function(){
     `).join('') + '</div>';
   }
 
-  return { open, toggleCatCol, toggleSubCol, selectCategory, selectSub, switchSub, showUserTab, updatePreview, highlightCol, openCategory, openReports, openBuilder, openGeneralSub, submitAddUser, deleteSelectedUsers, openEditUser, saveEditUser, toggleTempPassFields, clearTempPassError, fillDeptOptions, fillProgramOptions, updateBdayPreview, saveBdayCard, cancelBdayEdit, editBdayCard, setCurrentBdayCard, deleteBdayCard, renderBdayCards };
+  return { open, toggleCatCol, toggleSubCol, selectCategory, selectSub, switchSub, showUserTab, updatePreview, highlightCol, openCategory, openReports, markReportTab, loadReport, openBuilder, openGeneralSub, submitAddUser, deleteSelectedUsers, openEditUser, saveEditUser, toggleTempPassFields, clearTempPassError, fillDeptOptions, fillProgramOptions, updateBdayPreview, saveBdayCard, cancelBdayEdit, editBdayCard, setCurrentBdayCard, deleteBdayCard, renderBdayCards };
 })();
 

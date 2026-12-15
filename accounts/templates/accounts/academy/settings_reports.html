@@ -1,0 +1,69 @@
+<div class="set-view" id="set-view-reports" data-report-view="{{ tab }}">
+  <div class="page-crumb">Settings / Reports</div>
+  <div class="page-title-row">
+    <div><h1>{{ report_title }}</h1><p>{{ location.name }} · {{ today|date:"j M Y" }}</p></div>
+    <a class="tp-mini-btn" href="{{ export_url }}" download>↓ CSV</a>
+  </div>
+  <p role="status" data-orientation-status hidden></p>
+  <nav class="rp-view-tabs" aria-label="Reports">
+    {% for key, title, url in tabs %}
+      <a class="rp-vtab{% if key == tab %} active{% endif %}" href="{{ url }}" data-orientation-link{% if key == tab %} aria-current="page"{% endif %}>{{ title }}</a>
+    {% endfor %}
+  </nav>
+
+  <section class="card orientation-settings-card academy-report-filters" aria-label="Report filters">
+    <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <label><span class="op-field-label">Department</span><select class="op-select" name="department">
+        <option value="">All available departments</option>
+        {% for id, name in departments %}<option value="{{ id }}"{% if id == department %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+      {% if tab != "users" and tab != "certification" %}
+        <label><span class="op-field-label">Activity period</span><select class="op-select" name="days">
+          {% for value, label in periods %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></label>
+      {% else %}<input type="hidden" name="days" value="{{ days }}">{% endif %}
+      <label><span class="op-field-label">Employee</span><input class="op-input" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search by name"></label>
+      <button class="op-btn-primary" type="submit">Apply filters</button>
+    </form>
+  </section>
+
+  {% if metrics %}
+    <dl class="checklist-report-metrics">
+      {% for label, value in metrics %}<div class="card"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    </dl>
+  {% endif %}
+
+  <section class="card rp-table-card">
+    <div class="rp-table-head">
+      <h2>
+        {% if tab == "command" or tab == "consolidated" %}Department summary
+        {% elif tab == "communication" %}Feed activity
+        {% elif tab == "mgmt" %}Management training activity
+        {% elif tab == "certification" %}Current program certification
+        {% else %}Employees{% endif %}
+      </h2>
+    </div>
+    {% if tab == "communication" %}<p class="academy-report-note">Shows feed posts from location employees that are visible to you.</p>
+    {% elif tab == "mgmt" or tab == "consolidated" or tab == "command" %}<p class="academy-report-note">Quiz activity reflects recorded attempts by employees in the selected location during the chosen period.</p>{% endif %}
+    <div class="rp-rtable-wrap">
+      <table class="rp-rtable">
+        <thead><tr>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+          {% empty %}<tr><td colspan="{{ headers|length }}">No records match these filters.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.paginator.count %}
+      <div class="rp-table-foot">
+        <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+        {% if previous_url or next_url %}<nav class="si-pagination-controls" aria-label="Report pages">
+          {% if previous_url %}<a class="si-bulk-btn" href="{{ previous_url }}" data-orientation-link>Previous</a>{% endif %}
+          <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if next_url %}<a class="si-bulk-btn" href="{{ next_url }}" data-orientation-link>Next</a>{% endif %}
+        </nav>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+</div>

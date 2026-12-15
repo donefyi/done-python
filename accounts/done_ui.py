@@ -39,7 +39,7 @@ from . import academy_accreditation, academy_advanced, academy_feed, academy_han
 from . import academy_handbook_settings, academy_manuals_settings
 from . import academy_departments_settings, academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
 from . import academy_accreditation_settings, academy_advanced_settings, academy_how_it_works
-from . import academy_product_settings
+from . import academy_product_settings, academy_reports
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -283,7 +283,7 @@ def settings_panel(request, panel):
     session_settings = academy_orientation_sessions_settings.SESSION_PANELS.get(panel)
     product_panel = panel in {"productcentral", "menubuilder", "menustorage"}
     checklist_panel = panel in {"checklistsdepts", "checklistsreports"}
-    if not session_settings and not product_panel and not checklist_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides"} and panel not in GENERAL_SETTINGS_PANELS:
+    if not session_settings and not product_panel and not checklist_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides", "reports"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -296,6 +296,8 @@ def settings_panel(request, panel):
         return product_settings(request, *choices[selection], selection, panel)
     if checklist_panel:
         return checklist_settings(request, choices[selection][1], selection, panel)
+    if panel == "reports":
+        return reports_settings(request, *choices[selection])
     if panel == "hiwguides":
         if request.method == "POST":
             return HttpResponseNotAllowed(["GET", "HEAD"])
@@ -942,6 +944,37 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+def reports_settings(request, brand, location):
+    if request.method == "POST":
+        return HttpResponseNotAllowed(["GET", "HEAD"])
+    if not academy_reports.allowed(request.user):
+        return HttpResponseForbidden("You do not have permission to view Academy reports.")
+    try:
+        zone = ZoneInfo(location.get("timezone") or "UTC")
+    except (ValueError, ZoneInfoNotFoundError):
+        zone = timezone.get_default_timezone()
+    export = request.GET.get("export") == "csv"
+    try:
+        with timezone.override(zone):
+            report = academy_reports.report(request.user, brand, location, request.GET, export=export)
+            if not export:
+                return render(request, "accounts/academy/settings_reports.html", {**report, "location": location})
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except DatabaseError:
+        logger.exception("Unable to load reports at location %s", location["id"])
+        return JsonResponse({"error": "Reports could not be loaded."}, status=503)
+    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="academy-{report["tab"]}.csv"'
+    response["Cache-Control"] = "private, no-store"
+    writer = csv.writer(response)
+    writer.writerow(report["headers"])
+    for row in report["rows"]:
+        writer.writerow(["'" + value if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")) else value
+                         for value in row])
+    return response
 
 
 def checklist_settings(request, location, selection, panel):

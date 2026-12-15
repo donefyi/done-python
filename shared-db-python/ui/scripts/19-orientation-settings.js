@@ -104,7 +104,8 @@
       'set-view-accreditation': 'Accreditation', 'set-view-accredsessions': 'Accreditation Sessions',
       'set-view-hiwbuilder': 'How It Works Builder', 'set-view-productcentral': 'Products',
       'set-view-menubuilder': 'Menu Builder', 'set-view-menustorage': 'Storage Overview',
-      'set-view-checklistsdepts': 'Checklists', 'set-view-checklistsreports': 'Checklist Reports' };
+      'set-view-checklistsdepts': 'Checklists', 'set-view-checklistsreports': 'Checklist Reports',
+      'set-view-reports': 'Reports' };
     const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
     try {
@@ -128,6 +129,7 @@
       const active = panel.classList.contains('active');
       replacement.classList.toggle('active', active);
       panel.replaceWith(replacement);
+      if (replacement.dataset.reportView) Settings.markReportTab(replacement.dataset.reportView);
       if (replacement.matches('#set-view-checklistsdepts')) window.updateAcademyChecklistBuilder?.(replacement);
       if (active) {
         const questionBuilder = replacement.querySelector('[data-question-editor]');
