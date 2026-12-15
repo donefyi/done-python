@@ -84,6 +84,12 @@ def menu_context(request, brand, location):
         steps = list(models.ItemSteps.objects.filter(item_id=item.pk).order_by("step_nb", "pk"))
         for step in steps:
             step.image_url = academy_quiz.question_media(step.photo, 1).get("image")
+            step.video_url = video_url(step.video_link)
+            step.youtube = youtube_video_id(step.video_url)
+        ingredients = list(models.ItemIngredients.objects.filter(item_id=item.pk).order_by("step_nb", "pk"))
+        for ingredient in ingredients:
+            ingredient.image_url = academy_quiz.question_media(ingredient.ingredient_image, 1).get("image")
+            ingredient.video_url = video_url(ingredient.video_link)
         page.update(
             item_photo=academy_quiz.question_media(item.photo, 1).get("image"),
             item_video=video, item_youtube=youtube_video_id(video), item_pdf=media_url(item.pdf_link),
@@ -93,7 +99,7 @@ def menu_context(request, brand, location):
                 for product in by_section[section.pk].values()
             ],
             prices=models.RestMenuItemPrices.objects.filter(item_id=item.pk).order_by("pk") if item.iitem_price else [],
-            ingredients=models.ItemIngredients.objects.filter(item_id=item.pk).order_by("step_nb", "pk"),
+            ingredients=ingredients,
             steps=steps,
         )
         if request.method == "GET" and request.headers.get("X-Menu-Detail") == "1" and not request.GET.get("quiz"):
@@ -105,6 +111,8 @@ def menu_context(request, brand, location):
         questions = models.SectionQuestions.objects.filter(section_id=section.pk, section_type=kind)
         if by_section[section.pk]:
             questions = questions.filter(item_id__in=by_section[section.pk])
+        else:
+            questions = questions.filter(item_id__isnull=True)
         count = questions.count()
         if not count:
             continue

@@ -102,7 +102,8 @@
       'set-view-programsessions': 'Program Sessions', 'set-view-deptprograms': 'Departments & Programs',
       'set-view-advprograms': 'Advanced Programs', 'set-view-advsessions': 'Advanced Program Sessions',
       'set-view-accreditation': 'Accreditation', 'set-view-accredsessions': 'Accreditation Sessions',
-      'set-view-hiwbuilder': 'How It Works Builder' };
+      'set-view-hiwbuilder': 'How It Works Builder', 'set-view-productcentral': 'Products',
+      'set-view-menubuilder': 'Menu Builder', 'set-view-menustorage': 'Storage Overview' };
     const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
     try {
@@ -129,7 +130,7 @@
         const questionBuilder = replacement.querySelector('[data-question-editor]');
         const target = questionBuilder ? replacement : replacement.querySelector(focusTitle ? '.orientation-program-form' : '[data-orientation-editor]') || replacement;
         target.scrollIntoView({ block: 'nearest' });
-        if (!questionBuilder) target.querySelector('input[name="title"], select')?.focus({ preventScroll: true });
+        if (!questionBuilder) target.querySelector('[autofocus], input[name="title"], select')?.focus({ preventScroll: true });
         replacement.querySelector('[data-department-open-dialog]')?.showModal();
       }
     } catch (error) {
@@ -152,6 +153,11 @@
   }
 
   settings.addEventListener('click', event => {
+    const jump = event.target.closest('[data-product-jump]');
+    if (jump) {
+      document.getElementById(jump.dataset.productJump)?.scrollIntoView({block: 'start', behavior: 'smooth'});
+      return;
+    }
     const format = event.target.closest('[data-session-format]');
     if (format) {
       const editor = format.closest('.session-rich-editor').querySelector('[data-session-description]');

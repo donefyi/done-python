@@ -1,0 +1,13 @@
+<div class="op-form-grid">
+  <label><span class="op-field-label">Photo</span><input class="op-input" type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp"></label>
+  {% if current_photo %}<label><input type="checkbox" name="remove_photo" value="yes"> Remove current photo</label>{% endif %}
+  {% if not photo_only %}
+    <label><span class="op-field-label">Video file</span><input class="op-input" type="file" name="walkthrough" accept="video/mp4,video/webm"></label>
+    <label><span class="op-field-label">Or video link</span><input class="op-input" type="url" name="walkthrough_url" placeholder="https://…"></label>
+    {% if current_video %}<label><input type="checkbox" name="remove_walkthrough" value="yes"> Remove current video</label>{% endif %}
+  {% endif %}
+  {% if include_document %}
+    <label><span class="op-field-label">PDF attachment</span><input class="op-input" type="file" name="document" accept="application/pdf"></label>
+    {% if current_document %}<label><input type="checkbox" name="remove_document" value="yes"> Remove current PDF</label>{% endif %}
+  {% endif %}
+</div>

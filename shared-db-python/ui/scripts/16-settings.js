@@ -25,7 +25,8 @@ window.Settings = (function(){
 
   const settings = document.getElementById('view-settings');
   const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
-  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder']);
+  const productPanels = new Set(['productcentral','menubuilder','menustorage']);
+  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder', ...productPanels]);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;
@@ -103,7 +104,7 @@ window.Settings = (function(){
     } else if(key === 'product'){
       document.getElementById('set-sub-list').innerHTML = `
         <div class="sub-item active" onclick="Settings.selectSub(this,'productcentral')"><span class="dot"></span>Products</div>
-        <div class="sub-item" onclick="Settings.selectSub(this,'menubuilder')"><span class="dot"></span>Menu Builder</div>
+        <div class="sub-item" data-product-builder-tab onclick="Settings.selectSub(this,'menubuilder')"><span class="dot"></span>Menu Builder</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'menustorage')"><span class="dot"></span>Storage Overview</div>`;
       switchSub('productcentral');
     } else if(key === 'checklists'){
@@ -138,7 +139,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && ajaxPanels.has(name) && (['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions'].includes(name) || !loadedPanels.has(name))){
+    if(usersEndpoint && ajaxPanels.has(name) && (productPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions'].includes(name) || !loadedPanels.has(name))){
       loadPanel(name);
       return;
     }
@@ -154,9 +155,9 @@ window.Settings = (function(){
     if(window.WikiHelp) WikiHelp.onSettingsSubChange(name);
     if(name === 'adduser') fillDeptOptions();
     if(name === 'bdaytemplates') { renderBdayCards(); updateBdayPreview(); }
-    if(name === 'menubuilder' && window.MenuBuilder) MenuBuilder.renderProducts();
-    if(name === 'menustorage' && window.MenuBuilder) MenuBuilder.renderStorageOverview();
-    if(name === 'productcentral' && window.MenuBuilder) MenuBuilder.renderProductsOverview();
+    if(!usersEndpoint && name === 'menubuilder' && window.MenuBuilder) MenuBuilder.renderProducts();
+    if(!usersEndpoint && name === 'menustorage' && window.MenuBuilder) MenuBuilder.renderStorageOverview();
+    if(!usersEndpoint && name === 'productcentral' && window.MenuBuilder) MenuBuilder.renderProductsOverview();
   }
 
   async function loadPanel(name, query = '', body = null, form = null){
@@ -205,6 +206,7 @@ window.Settings = (function(){
         }
       }
       if(name === 'template') ThemeEngine.refreshSettings();
+      if(name === 'menubuilder') panel.querySelector('[data-orientation-editor]')?.scrollIntoView({block:'nearest'});
       status.hidden = true;
     } catch(error){
       if(pending === request){
@@ -219,6 +221,13 @@ window.Settings = (function(){
   }
 
   settings.addEventListener('click', event=>{
+    const productLink = event.target.closest('[data-open-product-builder]');
+    if (usersEndpoint && productLink && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      settings.querySelectorAll('.sub-item').forEach(tab => tab.classList.toggle('active', tab.hasAttribute('data-product-builder-tab')));
+      loadPanel('menubuilder', new URL(productLink.href).search);
+      return;
+    }
     const column = event.target.closest('[data-permission-column]');
     if(column){
       highlightCol(column, Number(column.dataset.permissionColumn));

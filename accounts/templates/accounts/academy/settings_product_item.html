@@ -1,0 +1,41 @@
+{% if shared_item %}<p>This item is shared. Its quiz questions can be managed for this section.</p>{% endif %}
+<div class="orientation-settings-tools">
+  <button class="tp-mini-btn" type="button" data-product-jump="product-item-details">Details</button>
+  <button class="tp-mini-btn" type="button" data-product-jump="product-ingredients">Ingredients</button>
+  <button class="tp-mini-btn" type="button" data-product-jump="product-steps">Steps</button>
+  <button class="tp-mini-btn" type="button" data-product-jump="product-prices">Prices</button>
+  <button class="tp-mini-btn" type="button" data-product-jump="product-quiz">Quiz</button>
+</div>
+<section class="card orientation-settings-card" id="product-item-details">
+  <h2>Item details</h2>
+  <form class="orientation-program-form" method="post" action="{{ panel_url }}" enctype="multipart/form-data" data-orientation-form>
+    {% include "accounts/academy/settings_product_fields.html" %}
+    <fieldset{% if shared_item %} disabled{% endif %}>
+      <label><span class="op-field-label">Item name</span><input class="op-input" name="name" value="{{ item.item_name|default_if_none:'' }}" maxlength="250" required></label>
+      <div class="op-form-grid">
+        <label><span class="op-field-label">Description</span><textarea class="op-input" name="description" rows="3" maxlength="6000">{{ item.item_description|default_if_none:"" }}</textarea></label>
+        <label><span class="op-field-label">Preparation overview</span><textarea class="op-input" name="overview" rows="3" maxlength="6000">{{ item.overview|default_if_none:"" }}</textarea></label>
+        <label><span class="op-field-label">Allergens</span><textarea class="op-input" name="allergens" rows="2" maxlength="6000">{{ item.allergens|default_if_none:"" }}</textarea></label>
+        <label><span class="op-field-label">Additional notes</span><textarea class="op-input" name="others" rows="2" maxlength="6000">{{ item.others|default_if_none:"" }}</textarea></label>
+        <label><span class="op-field-label">Preparation time</span><input class="op-input" name="timetop" maxlength="255" value="{{ item.timetop|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Tableware</span><input class="op-input" name="tableware" maxlength="255" value="{{ item.tableware|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Serve with</span><input class="op-input" name="serverwith" maxlength="255" value="{{ item.serverwith|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Serving notes</span><input class="op-input" name="servings_with" maxlength="255" value="{{ item.servings_with|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Can add</span><input class="op-input" name="can_add" maxlength="255" value="{{ item.can_add|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Can remove</span><input class="op-input" name="can_remove" maxlength="255" value="{{ item.can_remove|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Yield</span><input class="op-input" name="yamount" maxlength="255" value="{{ item.yamount|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Yield unit</span><input class="op-input" name="yunit" maxlength="50" value="{{ item.yunit|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Base price label</span><input class="op-input" name="price_title" maxlength="250" value="{{ item.price_title|default_if_none:'' }}"></label>
+        <label><span class="op-field-label">Base price</span><input class="op-input" name="item_price" maxlength="50" value="{{ item.item_price|default_if_none:'' }}"></label>
+      </div>
+      {% include "accounts/academy/settings_product_media.html" with current_photo=item.photo current_video=item.video current_document=item.pdf_link include_document=True %}
+      <button class="op-btn-primary" type="submit" name="action" value="save_item">Save item details</button>
+      {% if item.archived %}<button class="tp-mini-btn" type="submit" name="action" value="restore_item" formnovalidate>Restore item</button>
+      {% else %}<button class="tp-mini-btn danger" type="submit" name="action" value="archive_item" formnovalidate data-orientation-confirm="Archive this item?">Archive item</button>{% endif %}
+    </fieldset>
+  </form>
+</section>
+{% include "accounts/academy/settings_product_child.html" with kind="ingredient" heading="Ingredients" anchor="product-ingredients" rows=ingredient %}
+{% include "accounts/academy/settings_product_child.html" with kind="step" heading="Steps" anchor="product-steps" rows=step %}
+{% include "accounts/academy/settings_product_child.html" with kind="price" heading="Prices" anchor="product-prices" rows=price %}
+{% include "accounts/academy/settings_product_quiz.html" %}

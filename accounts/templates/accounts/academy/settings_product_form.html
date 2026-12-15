@@ -1,0 +1,17 @@
+<section class="card orientation-settings-card"{% if mode == "create" and not product %} data-orientation-editor{% endif %}>
+  <h2>{% if product %}Product details{% else %}Create Product{% endif %}</h2>
+  <form class="orientation-program-form" method="post" action="{{ builder_url }}" enctype="multipart/form-data" data-orientation-form>
+    {% include "accounts/academy/settings_product_fields.html" %}
+    <div class="op-form-grid">
+      <label><span class="op-field-label">Product name</span><input class="op-input" name="name" value="{{ product.menu_name }}" maxlength="250" required></label>
+      <label><span class="op-field-label">Department</span><select class="op-select" name="department"><option value="">All departments</option>
+        {% for id, name in departments %}<option value="{{ id }}"{% if id == product.dep_id %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+    </div>
+    <label><span class="op-field-label">Description</span><textarea class="op-input" name="description" maxlength="6000" rows="3">{{ product.description|default_if_none:"" }}</textarea></label>
+    {% include "accounts/academy/settings_product_media.html" with current_photo=product.image current_video=product.video %}
+    <button class="op-btn-primary" type="submit" name="action" value="{% if product %}save_product{% else %}create_product{% endif %}">{% if product %}Save product{% else %}Create product{% endif %}</button>
+    {% if product.archived %}<button class="tp-mini-btn" type="submit" name="action" value="restore_product" formnovalidate>Restore product</button>
+    {% elif product %}<button class="tp-mini-btn danger" type="submit" name="action" value="archive_product" formnovalidate data-orientation-confirm="Archive this product?">Archive product</button>{% endif %}
+  </form>
+</section>

@@ -33,7 +33,7 @@
   </div>
   <dl class="product-modal-facts">
     {% if item.yamount %}<div><dt>Number of servings</dt><dd>{{ item.yamount }} {{ item.yunit|default_if_none:"" }}</dd></div>{% endif %}
-    {% if item.iitem_price and item.item_price %}<div><dt>Price</dt><dd>{{ item.item_price }}</dd></div>{% endif %}
+    {% if item.iitem_price and item.item_price %}<div><dt>{{ item.price_title|default:"Price" }}</dt><dd>{{ item.item_price }}</dd></div>{% endif %}
     {% for price in prices %}<div><dt>{{ price.title|default:"Price" }}</dt><dd>{{ price.price }}</dd></div>{% endfor %}
     {% if item.itimetop and item.timetop %}<div><dt>Preparation time</dt><dd>{{ item.timetop }}</dd></div>{% endif %}
     {% if item.iserverwith and item.serverwith %}<div><dt>Serve with</dt><dd>{{ item.serverwith }}</dd></div>{% endif %}
@@ -41,6 +41,8 @@
     {% if item.ican_add and item.can_add %}<div><dt>Can add</dt><dd>{{ item.can_add }}</dd></div>{% endif %}
     {% if item.ican_remove and item.can_remove %}<div><dt>Can remove</dt><dd>{{ item.can_remove }}</dd></div>{% endif %}
     {% if item.iallergens and item.allergens %}<div><dt>Allergens</dt><dd>{{ item.allergens|striptags }}</dd></div>{% endif %}
+    {% if item.iservings_with and item.servings_with %}<div><dt>Serving notes</dt><dd>{{ item.servings_with }}</dd></div>{% endif %}
+    {% if item.iothers and item.others %}<div><dt>Additional notes</dt><dd>{{ item.others|striptags|linebreaksbr }}</dd></div>{% endif %}
   </dl>
   {% if item.ioverview and item.overview %}<h4>How to create this item - overview</h4><p>{{ item.overview|striptags|linebreaksbr }}</p>{% endif %}
   {% if item_pdf %}<p><a class="mi-link-chip" href="{{ item_pdf }}" target="_blank" rel="noopener noreferrer">Open product document</a></p>{% endif %}
@@ -48,12 +50,19 @@
     <h4>Ingredient Name</h4>
     <table class="product-modal-ingredients">
       <thead><tr><th scope="col">Ingredient name</th><th scope="col">Quantity</th><th scope="col">Unit</th></tr></thead>
-      <tbody>{% for ingredient in ingredients %}<tr><td>{{ ingredient.ingredient_name }}</td><td>{{ ingredient.ingredient_quantity|default_if_none:"" }}</td><td>{{ ingredient.unit|default_if_none:"" }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for ingredient in ingredients %}<tr><td>{{ ingredient.ingredient_name }}
+        {% if ingredient.description %}<p>{{ ingredient.description|striptags }}</p>{% endif %}
+        {% if ingredient.image_url %}<p><a href="{{ ingredient.image_url }}" target="_blank" rel="noopener noreferrer">View photo</a></p>{% endif %}
+        {% if ingredient.video_url %}<p><a href="{{ ingredient.video_url }}" target="_blank" rel="noopener noreferrer">View video</a></p>{% endif %}
+      </td><td>{{ ingredient.ingredient_quantity|default_if_none:"" }}</td><td>{{ ingredient.unit|default_if_none:"" }}</td></tr>{% endfor %}</tbody>
     </table>
   {% endif %}
   {% if steps %}
     <h4>Step by Step</h4>
-    <ol class="product-modal-steps">{% for step in steps %}<li><b>Step {{ forloop.counter }}</b><span>{{ step.description|striptags|linebreaksbr }}</span>{% if step.image_url %}<img src="{{ step.image_url }}" alt="">{% endif %}</li>{% endfor %}</ol>
+    <ol class="product-modal-steps">{% for step in steps %}<li><b>Step {{ forloop.counter }}</b><span>{{ step.description|striptags|linebreaksbr }}</span>{% if step.image_url %}<img src="{{ step.image_url }}" alt="">{% endif %}
+      {% if step.youtube %}<div class="video-player"><iframe src="https://www.youtube-nocookie.com/embed/{{ step.youtube }}" title="Step {{ forloop.counter }} video" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+      {% elif step.video_url %}<div class="video-player"><video controls playsinline preload="metadata" src="{{ step.video_url }}" aria-label="Step {{ forloop.counter }} video"></video></div>{% endif %}
+    </li>{% endfor %}</ol>
   {% endif %}
 </div>
 <footer class="product-modal-footer"><button type="button" data-menu-print>Print</button></footer>

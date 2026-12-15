@@ -1,0 +1,25 @@
+<form class="orientation-program-form" method="post" action="{{ panel_url }}" enctype="multipart/form-data" data-orientation-form>
+  {% include "accounts/academy/settings_product_fields.html" %}
+  <input type="hidden" name="action" value="save_{{ kind }}">
+  {% if editing %}<input type="hidden" name="entry" value="{{ editing.pk }}">{% endif %}
+  {% if kind == "ingredient" %}
+    <div class="op-form-grid">
+      <label><span class="op-field-label">Ingredient</span><input class="op-input" name="ingredient_name" value="{{ editing.ingredient_name|default_if_none:'' }}" maxlength="128" required></label>
+      <label><span class="op-field-label">Quantity</span><input class="op-input" name="ingredient_quantity" value="{{ editing.ingredient_quantity|default_if_none:'' }}" maxlength="64"></label>
+      <label><span class="op-field-label">Unit</span><input class="op-input" name="unit" value="{{ editing.unit|default_if_none:'' }}" maxlength="255"></label>
+      <label><span class="op-field-label">Cost</span><input class="op-input" name="cost" value="{{ editing.cost|default_if_none:'' }}" maxlength="25"></label>
+    </div>
+    <label><span class="op-field-label">Notes</span><textarea class="op-input" name="description" maxlength="6000" rows="2">{{ editing.description|default_if_none:"" }}</textarea></label>
+    {% include "accounts/academy/settings_product_media.html" with current_photo=editing.ingredient_image current_video=editing.video_link %}
+  {% elif kind == "step" %}
+    <label><span class="op-field-label">Instruction</span><textarea class="op-input" name="description" maxlength="6000" rows="3" required>{{ editing.description|default_if_none:"" }}</textarea></label>
+    {% include "accounts/academy/settings_product_media.html" with current_photo=editing.photo current_video=editing.video_link %}
+  {% else %}
+    <div class="op-form-grid">
+      <label><span class="op-field-label">Label</span><input class="op-input" name="title" value="{{ editing.title|default_if_none:'' }}" maxlength="250"></label>
+      <label><span class="op-field-label">Price</span><input class="op-input" name="price" value="{{ editing.price|default_if_none:'' }}" maxlength="250" required></label>
+    </div>
+  {% endif %}
+  <button class="op-btn-primary" type="submit">Save {{ kind }}</button>
+  {% if editing %}<a class="op-btn-cancel" href="{{ item_url }}" data-orientation-link>Cancel</a>{% endif %}
+</form>

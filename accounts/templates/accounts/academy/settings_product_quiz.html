@@ -1,0 +1,34 @@
+<section class="card orientation-settings-card" id="product-quiz"{% if edit_kind == "question" %} data-orientation-editor{% endif %}>
+  <h2>Quiz questions</h2>
+  {% if not product.archived and not section.archived and not item.archived %}
+    <div class="orientation-settings-tools">
+      {% for title, url in quiz_previews %}<a class="tp-mini-btn" href="{{ url }}">Preview {{ title|lower }}</a>{% endfor %}
+    </div>
+  {% endif %}
+  <div class="rtable-wrap"><table class="op-table">
+    <thead><tr><th>Question</th><th>Quiz</th><th>Answers</th><th>Actions</th></tr></thead>
+    <tbody>{% for row in questions %}
+      <tr>
+        <td>{{ row.display_text }}</td>
+        <td>{% if row.section_type == 2 %}Product detail{% else %}Section{% endif %}</td>
+        <td><details><summary>View answers</summary>
+          {% if row.qtype == 2 %}<p>{{ row.includes }}</p>
+          {% else %}<ol>{% for text, correct in row.answer_rows %}<li>{{ text }}{% if correct %} <strong>✓ Correct</strong>{% endif %}</li>{% empty %}<li>No choices saved.</li>{% endfor %}</ol>{% endif %}
+        </details></td>
+        <td><form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
+          {% include "accounts/academy/settings_product_fields.html" %}
+          <input type="hidden" name="entry" value="{{ row.pk }}">
+          {% if row.kind %}<a class="ra-mini" href="{{ item_url }}&amp;edit=question&amp;entry={{ row.pk }}" data-orientation-link aria-label="Edit question {{ forloop.counter }}" title="Edit">✎</a>{% endif %}
+          <button class="ra-mini danger" type="submit" name="action" value="delete_question" data-orientation-confirm="Remove this question?" aria-label="Remove question {{ forloop.counter }}" title="Remove">🗑</button>
+        </form></td>
+      </tr>
+    {% empty %}<tr><td colspan="4">No questions for this item yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if edit_kind == "question" and entry %}
+    {% include "accounts/academy/settings_product_quiz_form.html" with editing=entry %}
+  {% else %}
+    <details><summary>Add question</summary>
+      {% include "accounts/academy/settings_product_quiz_form.html" with editing=None %}
+    </details>
+  {% endif %}
+</section>

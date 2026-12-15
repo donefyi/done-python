@@ -1,0 +1,28 @@
+<form class="orientation-program-form" method="post" action="{{ panel_url }}" enctype="multipart/form-data" data-orientation-form>
+  {% include "accounts/academy/settings_product_fields.html" %}
+  <input type="hidden" name="action" value="save_question">
+  {% if editing %}<input type="hidden" name="entry" value="{{ editing.pk }}">{% endif %}
+  <label><span class="op-field-label">Question</span><textarea class="op-input" name="question" rows="2" maxlength="2000" required>{{ editing.display_text }}</textarea></label>
+  <div class="op-form-grid orientation-session-meta">
+    <label><span class="op-field-label">Quiz</span><select class="op-select" name="quiz_type"><option value="1">Section quiz</option><option value="2"{% if editing.section_type == 2 %} selected{% endif %}>Product detail quiz</option></select></label>
+    <label><span class="op-field-label">Question type</span><select class="op-select" name="question_type">
+      <option value="single">Multiple choice – one answer</option>
+      <option value="multiple"{% if editing.kind == "multiple" %} selected{% endif %}>Multiple choice – several answers</option>
+      <option value="tf"{% if editing.kind == "tf" %} selected{% endif %}>True / False</option>
+      <option value="yn"{% if editing.kind == "yn" %} selected{% endif %}>Yes / No</option>
+      <option value="text"{% if editing.kind == "text" %} selected{% endif %}>Text</option>
+    </select></label>
+    <label><span class="op-field-label">Time limit</span><select class="op-select" name="minutes">
+      <option value="0.5">30 seconds</option>
+      <option value="1"{% if editing.times == "1" %} selected{% endif %}>1 minute</option>
+      <option value="2"{% if editing.times == "2" %} selected{% endif %}>2 minutes</option>
+      <option value="5"{% if editing.times == "5" %} selected{% endif %}>5 minutes</option>
+    </select></label>
+  </div>
+  <label><span class="op-field-label">Multiple-choice options, one per line</span><textarea class="op-input" name="options" rows="4" maxlength="6100">{{ editing.options_text }}</textarea></label>
+  <label><span class="op-field-label">Correct option numbers</span><input class="op-input" name="correct" value="{{ editing.correct_text }}" maxlength="40" placeholder="e.g. 1, 3"><small>For True / False and Yes / No, the first option is 1 and the second is 2.</small></label>
+  <label><span class="op-field-label">Expected answer for text questions</span><input class="op-input" name="expected" value="{{ editing.includes }}" maxlength="255"></label>
+  {% include "accounts/academy/settings_product_media.html" with photo_only=True current_photo=editing.image %}
+  <button class="op-btn-primary" type="submit">Save question</button>
+  {% if editing %}<a class="op-btn-cancel" href="{{ item_url }}" data-orientation-link>Cancel</a>{% endif %}
+</form>
