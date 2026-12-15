@@ -27,6 +27,9 @@
       {% if tab == "consolidated" %}Consolidated Management Report
       {% elif tab == "communication" %}Communication log
       {% elif tab == "mgmt" and mgmt_view == "weights" %}Weighting Settings
+      {% elif tab == "mgmt" and mgmt_view == "activity" %}Instant Quiz Leaderboard
+      {% elif tab == "mgmt" and mgmt_view == "digest" %}Digest figures
+      {% elif tab == "mgmt" and mgmt_view == "contribution" %}Contribution by department
       {% elif tab == "mgmt" %}Management training activity
       {% elif tab == "certification" %}Uncertified users
       {% else %}Active users{% endif %}
@@ -50,7 +53,7 @@
         <option value="">All available departments</option>
         {% for id, name in departments %}<option value="{{ id }}"{% if id == department %} selected{% endif %}>{{ name }}</option>{% endfor %}
       </select></label>
-      {% if tab != "users" and tab != "certification" %}
+      {% if tab != "users" and tab != "certification" and mgmt_view != "digest" %}
         <label><span class="op-field-label">Activity period</span><select class="op-select" name="days">
           {% for value, label in periods %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select></label>

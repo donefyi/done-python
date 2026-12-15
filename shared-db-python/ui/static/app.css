@@ -3353,6 +3353,14 @@ body{
 #set-view-reports .rp-management-weight-summary h3{ margin:0 0 16px; font:500 19px var(--font-display,serif); }
 #set-view-reports .rp-management-weight-track span{ background:var(--gold-300); }
 #set-view-reports .rp-management-weight-total{ padding-top:12px; border-top:1px solid rgba(255,255,255,.15); }
+#set-view-reports .rp-management-digests{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:18px; margin-bottom:22px; }
+#set-view-reports .rp-management-digest{ overflow:hidden; }
+#set-view-reports .rp-management-digest h3{ margin:0; padding:16px 20px; color:#fff; background:var(--navy-950); font-size:16px; }
+#set-view-reports .rp-management-digest-body{ padding:18px 20px; }
+#set-view-reports .rp-management-digest-body p{ margin:0 0 14px; color:var(--ink-600); }
+#set-view-reports .rp-management-digest .rp-management-metrics{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#set-view-reports .rp-management-contribution h3{ font-family:var(--font-display,serif); margin-top:0; }
+#set-view-reports .rp-management-contribution p:last-child{ margin-bottom:0; }
 #set-view-reports .academy-report-flagged{ display:grid; gap:6px; }
 #set-view-reports :is(.rp-cert-attention,.rp-cert-log,.rp-cert-results){ padding:clamp(18px,2vw,30px); margin-bottom:20px; }
 #set-view-reports :is(.rp-cert-attention,.rp-cert-log,.rp-cert-results) .rp-table-head{ margin:12px 0 24px; }

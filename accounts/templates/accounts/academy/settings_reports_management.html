@@ -26,11 +26,40 @@
   </div>
 {% elif mgmt_view == "activity" %}
   <section class="card rp-table-card rp-management-activity">
-    <div class="rp-table-head"><h2>⚡ Quiz Engagement</h2></div>
+    <div class="rp-table-head"><h2>⚡ Instant Quiz Engagement</h2></div>
+    <p class="academy-report-note">Recorded Live Training quiz results for the selected activity period. The leaderboard lists employee attempts.</p>
     <div class="rp-management-metrics">
       {% for label, value in activity_metrics %}<div><strong>{{ value }}</strong><span>{{ label }}</span></div>{% endfor %}
     </div>
   </section>
+{% elif mgmt_view == "digest" %}
+  <p class="academy-report-note">Email previews based on recorded training quiz activity.</p>
+  <div class="rp-management-digests">
+    {% for title, start, end, attempts, passed, rate in digest_previews %}
+      <section class="card rp-management-digest">
+        <h3>{{ title }}</h3>
+        <div class="rp-management-digest-body">
+          <p>{{ start|date:"j M Y" }} – {{ end|date:"j M Y" }}</p>
+          <div class="rp-management-metrics">
+            <div><strong>{{ attempts }}</strong><span>Quiz attempts</span></div>
+            <div><strong>{{ passed }}</strong><span>Quizzes passed</span></div>
+            <div><strong>{{ rate }}</strong><span>Pass rate</span></div>
+          </div>
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+{% elif mgmt_view == "contribution" %}
+  <div class="rp-management-weights rp-management-contribution">
+    <div><h3>Department contribution</h3>
+      <p>Compare departments using their quiz pass rate and the volume of quiz attempts during the selected period.</p>
+      <p>Volume percentile is the share of departments with quiz activity whose attempt count is at or below this department’s count.</p>
+    </div>
+    <section class="rp-management-weight-summary">
+      <h3>Quiz Contribution Value Index</h3>
+      <p>CVI = √(Quiz pass rate × Volume percentile)</p>
+    </section>
+  </div>
 {% elif mgmt_view == "weights" %}
   {% for role, settings, total in weight_groups %}
     <div class="rp-management-weights">

@@ -3,6 +3,7 @@
 from collections import defaultdict
 from datetime import datetime, time, timedelta, timezone as utc
 from io import BytesIO
+from math import sqrt
 import re
 from urllib.parse import urlencode
 from xml.etree.ElementTree import Element, SubElement, tostring
@@ -32,6 +33,11 @@ PERIODS = {7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days"}
 MANAGEMENT_ROLES = {5, 7, 9, 10, 13, 15}
 DEPARTMENT_ROLES = {9, 10}
 TAB_ICONS = dict(command="⚡", users="♟", certification="🏅", mgmt="📊", consolidated="▣", communication="💬")
+MANAGEMENT_TABS = (
+    ("hierarchy", "Hierarchy Overview"), ("activity", "Instant Quiz"),
+    ("weights", "Weighting Settings"), ("digest", "Email Digest"),
+    ("contribution", "Contribution Value"),
+)
 
 
 def allowed(user):
@@ -143,6 +149,67 @@ def quiz_activity(people, start, today):
     }
 
 
+def instant_quiz_report(people, brand, location, start, today, *, location_catalog):
+    events = models.Shedule.objects.filter(brand_id=brand["id"], location_id=location["id"], deleted=0)
+    by_id = {person["pk"]: person for person in people}
+    start_at = timezone.make_aware(datetime.combine(start, time.min))
+    end_at = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
+    attempts = models.EventQuizHistory.objects.filter(
+        event_id__in=events.values("pk"), user_id__in=by_id, is_guest=0,
+        created__gte=start_at, created__lt=end_at, status__in=("completed", "failed"),
+    )
+    totals = attempts.aggregate(plays=Count("pk"), mean_score=Avg("score"), perfect=Count("pk", filter=Q(score=100)))
+    created = events.filter(created__gte=start_at, created__lt=end_at, pk__in=models.EventQuestions.objects.order_by(
+    ).values("event_id")).count() if location_catalog else None
+    metrics = [
+        ("Quizzes created", created if created is not None else "—"),
+        ("Times played", totals["plays"]),
+        ("Average score", f"{totals['mean_score']:.1f}%" if totals["mean_score"] is not None else "—"),
+        ("Perfect scores", totals["perfect"]),
+    ]
+    rows = []
+    for entry in attempts.values("user_id").annotate(
+        plays=Count("pk"), mean_score=Avg("score"), perfect=Count("pk", filter=Q(score=100)),
+    ).order_by("-mean_score", "-plays", "user_id"):
+        person = by_id[entry["user_id"]]
+        mean = entry["mean_score"]
+        rows.append((person["name"], person["department"], entry["plays"], f"{mean:.1f}%" if mean is not None else "—",
+                     entry["perfect"]))
+    return metrics, rows
+
+
+def digest_previews(people, today):
+    month_start = today.replace(day=1)
+    prior_end = month_start - timedelta(days=1)
+    previews = []
+    for title, start, end in (
+        ("Month-to-date check-in", month_start, today),
+        ("Previous month recap", prior_end.replace(day=1), prior_end),
+    ):
+        activity = quiz_activity(people, start, end)
+        attempts = sum(row["total"] for row in activity.values())
+        passed = sum(row["passed"] for row in activity.values())
+        previews.append((title, start, end, attempts, passed, percent(passed, attempts)))
+    return previews
+
+
+def contribution_rows(people, quizzes):
+    by_department = defaultdict(lambda: [0, 0])
+    for person in people:
+        activity = quizzes.get(person["pk"])
+        if activity:
+            counts = by_department[person["department"]]
+            counts[0] += activity["total"]
+            counts[1] += activity["passed"]
+    rows = []
+    for department, (attempts, passed) in sorted(by_department.items()):
+        attainment = 100 * passed / attempts
+        volume_percentile = 100 * sum(count[0] <= attempts for count in by_department.values()) / len(by_department)
+        rows.append((department, attempts, f"{attainment:.1f}%", f"{volume_percentile:.1f}%",
+                     f"{sqrt(attainment * volume_percentile):.1f}"))
+    return rows
+
+
 def flagged_people(people):
     totals = defaultdict(int)
     ids = [person["pk"] for person in people]
@@ -218,11 +285,7 @@ def report_directory(state):
         return title, report_url(**{**state, "tab": tab, **params})
 
     return [
-        ("📊", "Management Performance", [
-            link("Hierarchy overview", "mgmt", mgmt_view="hierarchy"),
-            link("Quiz activity", "mgmt", mgmt_view="activity"),
-            link("Weighting settings", "mgmt", mgmt_view="weights"),
-        ]),
+        ("📊", "Management Performance", [link(title, "mgmt", mgmt_view=key) for key, title in MANAGEMENT_TABS]),
         ("♟", "Users", [link("Active users", "users")]),
         ("💬", "Communication", [link("Communication log", "communication")]),
         ("🏅", "Certification", [link("Uncertified users", "certification")]),
@@ -388,7 +451,7 @@ def report(actor, brand, location, params, *, export=False):
     state = {"tab": tab, "days": days, **({"q": query} if query else {}),
              **({"department": department} if department else {})}
     mgmt_view = params.get("mgmt_view", "hierarchy")
-    if mgmt_view not in {"hierarchy", "activity", "weights"}:
+    if mgmt_view not in dict(MANAGEMENT_TABS):
         mgmt_view = "hierarchy"
     if tab == "mgmt":
         state["mgmt_view"] = mgmt_view
@@ -404,7 +467,9 @@ def report(actor, brand, location, params, *, export=False):
     else:
         active = [row for row in people if row["active"]]
         snapshots, evaluations = training_records(active)
-        quizzes = quiz_activity(active, start, today) if tab != "certification" else {}
+        quizzes = quiz_activity(active, start, today) if tab != "certification" and (
+            tab != "mgmt" or mgmt_view in {"hierarchy", "contribution"}
+        ) else {}
         if tab == "certification":
             headers = ("Employee", "Department", "Program", "Orientation", "Verified certificate", "Self evaluation", "Manager evaluation")
             rows = []
@@ -446,17 +511,21 @@ def report(actor, brand, location, params, *, export=False):
                 certified = sum(bool(evaluations.get(row["pk"], (0,))[0]) for row in members)
                 extras["department_hierarchy"].append((name, managers, len(members), certified, len(members) - certified,
                                                         round(100 * certified / len(members))))
-            extras["mgmt_tabs"] = [(key, title, report_url(**{**state, "mgmt_view": key})) for key, title in (
-                ("hierarchy", "Hierarchy Overview"), ("activity", "Quiz Activity"), ("weights", "Weighting Settings"),
-            )]
+            extras["mgmt_tabs"] = [(key, title, report_url(**{**state, "mgmt_view": key})) for key, title in MANAGEMENT_TABS]
             if mgmt_view == "activity":
-                attempts = sum(quizzes.get(row["pk"], {}).get("total", 0) for row in active
-                               if row["user_type"] in MANAGEMENT_ROLES)
-                extras["activity_metrics"] = (
-                    ("Management users", len(rows)), ("Quiz attempts", attempts),
-                    ("Users with quiz activity", sum(row[3] > 0 for row in rows)),
+                headers = ("Learner", "Department", "Times played", "Average score", "Perfect scores")
+                extras["activity_metrics"], rows = instant_quiz_report(
+                    people, brand, location, start, today,
+                    location_catalog=actor.user_type not in DEPARTMENT_ROLES and department is None,
                 )
-            if mgmt_view == "weights":
+            elif mgmt_view == "digest":
+                headers = ("Digest", "From", "Through", "Quiz attempts", "Quizzes passed", "Pass rate")
+                rows = digest_previews(people, today)
+                extras["digest_previews"] = rows
+            elif mgmt_view == "contribution":
+                headers = ("Department", "Quiz attempts", "Quiz pass rate", "Volume percentile", "Contribution index")
+                rows = contribution_rows(active, quizzes)
+            elif mgmt_view == "weights":
                 activities = dict(models.ManagementWeightageMaster.objects.values_list("pk", "activity_name"))
                 roles = dict(models.UsersTypes.objects.filter(pk__in=MANAGEMENT_ROLES).values_list("pk", "type_name"))
                 headers = ("Role", "Activity", "Monthly target", "Weight", "Enabled")
