@@ -6,7 +6,16 @@
       <tbody>
         {% for row in rows %}
           <tr>
-            <td>{% if kind == "ingredient" %}{{ row.ingredient_name }}{% elif kind == "step" %}{{ row.description|striptags }}{% else %}{{ row.title|default_if_none:"" }}{% endif %}</td>
+            <td>
+              {% if kind == "ingredient" %}{{ row.ingredient_name }}{% elif kind == "step" %}{{ row.description|striptags }}{% else %}{{ row.title|default_if_none:"" }}{% endif %}
+              {% if row.preview_image or row.preview_video %}
+                <div class="product-attachment-previews">
+                  {% if row.preview_image %}<a href="{{ row.preview_image }}" target="_blank" rel="noopener noreferrer"><img src="{{ row.preview_image }}" alt="Photo for {{ kind }} {{ forloop.counter }}" loading="lazy"></a>{% endif %}
+                  {% if row.preview_youtube %}<iframe src="https://www.youtube-nocookie.com/embed/{{ row.preview_youtube }}" title="Video for {{ kind }} {{ forloop.counter }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                  {% elif row.preview_video %}<video src="{{ row.preview_video }}" controls playsinline preload="none" aria-label="Video for {{ kind }} {{ forloop.counter }}"></video>{% endif %}
+                </div>
+              {% endif %}
+            </td>
             {% if kind == "ingredient" %}<td>{{ row.ingredient_quantity|default_if_none:"" }} {{ row.unit|default_if_none:"" }}</td>{% elif kind == "price" %}<td>{{ row.price }}</td>{% endif %}
             <td>{% if not shared_item %}<form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
               {% include "accounts/academy/settings_product_fields.html" %}

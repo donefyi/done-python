@@ -110,8 +110,9 @@
       const progress = percent => {
         upload.querySelector('progress').value = percent;
         const question = Boolean(upload.closest('[data-question-editor]'));
+        const product = upload.hasAttribute('data-product-video-progress');
         upload.querySelector('[data-session-upload-status]').textContent = percent === 100
-          ? (question ? 'Upload sent. Saving question…' : 'Upload sent. Saving video…')
+          ? (product ? 'Upload sent. Saving changes…' : question ? 'Upload sent. Saving question…' : 'Upload sent. Saving video…')
           : 'Uploading ' + (question ? 'attachment' : 'video') + '… ' + percent + '%';
       };
       const video = body?.get('video');
@@ -289,7 +290,8 @@
       load(panel, url);
     } else {
       if (panel.getAttribute('aria-busy') === 'true') return;
-      const file = form.elements.video?.files[0] || form.elements.question_media?.files[0];
+      const file = form.elements.video?.files[0] || form.elements.question_media?.files[0] ||
+        (!event.submitter?.formNoValidate && form.elements.walkthrough?.files[0]);
       const upload = file ? form.querySelector('[data-session-upload]') : null;
       if (upload) {
         upload.hidden = false;
@@ -321,6 +323,10 @@
       return;
     }
     const input = event.target;
+    if (input.matches('input[name="walkthrough"]')) {
+      const progress = input.form.querySelector('[data-product-video-progress]');
+      if (progress) progress.hidden = true;
+    }
     if (input.matches('[data-question-editor] input[name="question_media"], [data-question-media]')) {
       input.form.querySelector('[data-session-upload]').hidden = true;
     }

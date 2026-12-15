@@ -63,11 +63,10 @@
     {% endif %}
     <section class="card orientation-settings-card">
       <h2>Section details</h2>
-      <form class="orientation-program-form" method="post" action="{{ panel_url }}" enctype="multipart/form-data" data-orientation-form>
+      <form class="orientation-program-form" method="post" action="{{ panel_url }}" data-orientation-form>
         {% include "accounts/academy/settings_product_fields.html" %}
         <label><span class="op-field-label">Section name</span><input class="op-input" name="name" value="{{ section.section_name }}" maxlength="128" required></label>
         <label><span class="op-field-label">Description</span><textarea class="op-input" name="description" maxlength="6000" rows="3">{{ section.section_description|default_if_none:"" }}</textarea></label>
-        {% include "accounts/academy/settings_product_media.html" with current_photo=section.image current_video=section.video %}
         <button class="op-btn-primary" type="submit" name="action" value="save_section">Save section</button>
         {% if section.archived %}<button class="tp-mini-btn" type="submit" name="action" value="restore_section" formnovalidate>Restore section</button>
         {% else %}<button class="tp-mini-btn danger" type="submit" name="action" value="archive_section" formnovalidate data-orientation-confirm="Archive this section?">Archive section</button>{% endif %}

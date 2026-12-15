@@ -13,12 +13,14 @@ from django.urls import reverse
 
 from legacydb import models
 
-from . import academy_menu
+from . import academy_menu, academy_quiz
 from .academy_departments_settings import department_programs, departments_at, numeric_id
 from .academy_handbook_settings import validated_files
 from .academy_home_labels import plain_text
+from .academy_orientation import video_url, youtube_video_id
 from .academy_orientation_sessions_settings import QUESTION_TYPES, validate_drafts
 from .academy_template_settings import video_upload
+from .academy_wiki import wiki_media_url
 
 
 DETAIL_FIELDS = {
@@ -185,6 +187,15 @@ def item_editor(section, item, data):
         kind: model.objects.filter(item_id=item.pk).order_by(*(("step_nb", "pk") if kind != "price" else ("pk",)))
         for kind, (model, _, _) in CHILDREN.items()
     }
+    for kind, image_field in (("ingredient", "ingredient_image"), ("step", "photo")):
+        rows = list(children[kind])
+        for row in rows:
+            row.preview_image = wiki_media_url(
+                getattr(row, image_field), lambda value: academy_quiz.question_media(value, 1).get("image", ""),
+            )
+            row.preview_video = wiki_media_url(row.video_link, video_url)
+            row.preview_youtube = youtube_video_id(row.preview_video)
+        children[kind] = rows
     questions = []
     for question in quiz_questions(section, item):
         options = question_options(question)
@@ -199,7 +210,9 @@ def item_editor(section, item, data):
     edit_kind = data.get("edit")
     edit_id = numeric_id(data["entry"]) if edit_kind in {*CHILDREN, "question"} and data.get("entry") else None
     entry = None
-    if edit_id and edit_kind in CHILDREN:
+    if edit_id and edit_kind in {"ingredient", "step"}:
+        entry = next((row for row in children[edit_kind] if row.pk == edit_id), None)
+    elif edit_id and edit_kind == "price":
         entry = get_object_or_404(children[edit_kind], pk=edit_id)
     elif edit_id and edit_kind == "question":
         entry = next((row for row in questions if row.pk == edit_id and row.kind), None)
@@ -297,15 +310,13 @@ def media(data, files, fields, stored):
     return changes
 
 
-def save_product(actor, brand, location, product, data, files, stored):
-    values = checked_fields(data, {"name": 250, "description": 6000} if product else {"name": 250})
+def save_product(actor, brand, location, product, data):
+    values = checked_fields(data, {"name": 250})
     if not values["name"]:
         raise ValueError("Enter a product name.")
     _, options = product_assignment_options(actor, brand, location)
     fields = {"menu_name": values["name"]}
     if product:
-        fields["description"] = values["description"]
-        fields.update(media(data, files, {"photo": ("image", "image"), "walkthrough": ("video", "video")}, stored))
         models.RestMenu.objects.filter(pk=product.pk).update(**fields)
     else:
         product = models.RestMenu.objects.create(
@@ -317,12 +328,11 @@ def save_product(actor, brand, location, product, data, files, stored):
     return product.pk
 
 
-def save_section(product, section, data, files, stored):
+def save_section(product, section, data):
     values = checked_fields(data, {"name": 128, "description": 6000})
     if not values["name"]:
         raise ValueError("Enter a section name.")
     fields = dict(section_name=values["name"], section_description=values["description"])
-    fields.update(media(data, files, {"photo": ("image", "image"), "walkthrough": ("video", "video")}, stored))
     rows = models.MenuSections.objects.filter(menu_id=product.pk)
     if section:
         rows.filter(pk=section.pk).update(**fields)
@@ -442,7 +452,7 @@ def save(actor, brand, location, data, files, stored):
     if kind == "product" and verb in {"create", "save"}:
         if verb == "save" and not product:
             raise ValueError("Choose a product.")
-        state = {"menu": save_product(actor, brand, location, product if verb == "save" else None, data, files, stored)}
+        state = {"menu": save_product(actor, brand, location, product if verb == "save" else None, data)}
         if verb == "create":
             state["mode"] = "create"
         return state, "Product saved."
@@ -451,7 +461,7 @@ def save(actor, brand, location, data, files, stored):
     if kind == "section" and verb in {"create", "save"}:
         if verb == "save" and not section:
             raise ValueError("Choose a section.")
-        state["section"] = save_section(product, section if verb == "save" else None, data, files, stored)
+        state["section"] = save_section(product, section if verb == "save" else None, data)
         if verb == "create":
             state["mode"] = "create"
         return state, "Section saved."

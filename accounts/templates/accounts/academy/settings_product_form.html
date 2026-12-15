@@ -1,12 +1,8 @@
 <section class="card orientation-settings-card"{% if mode == "create" and not product %} data-orientation-editor{% endif %}>
   <h2>{% if product %}Product details{% else %}Create Product{% endif %}</h2>
-  <form class="orientation-program-form" method="post" action="{{ builder_url }}" enctype="multipart/form-data" data-orientation-form>
+  <form class="orientation-program-form" method="post" action="{{ builder_url }}" data-orientation-form>
     {% include "accounts/academy/settings_product_fields.html" %}
     <label><span class="op-field-label">Product name</span><input class="op-input" name="name" value="{{ product.menu_name }}" maxlength="250" required></label>
-    {% if product %}
-      <label><span class="op-field-label">Description</span><textarea class="op-input" name="description" maxlength="6000" rows="3">{{ product.description|default_if_none:"" }}</textarea></label>
-      {% include "accounts/academy/settings_product_media.html" with current_photo=product.image current_video=product.video %}
-    {% endif %}
     <div class="rtable-wrap">
       <table class="op-table product-assignment-table" data-product-assignments aria-label="Department and program assignments">
         <thead><tr>

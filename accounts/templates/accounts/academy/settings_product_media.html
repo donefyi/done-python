@@ -11,3 +11,9 @@
     {% if current_document %}<label><input type="checkbox" name="remove_document" value="yes"> Remove current PDF</label>{% endif %}
   {% endif %}
 </div>
+{% if not photo_only %}
+  <div class="orientation-video-upload" data-session-upload data-product-video-progress hidden>
+    <progress max="100" aria-label="Video upload progress"></progress>
+    <p data-session-upload-status role="status" aria-live="polite"></p>
+  </div>
+{% endif %}
