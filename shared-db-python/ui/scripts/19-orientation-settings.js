@@ -310,6 +310,16 @@
   });
 
   settings.addEventListener('change', event => {
+    const assignmentTable = event.target.closest('[data-product-assignments]');
+    if (assignmentTable) {
+      const all = assignmentTable.querySelector('[data-product-select-all]');
+      const choices = [...assignmentTable.querySelectorAll('[name="program_assignment"]')];
+      if (event.target === all) choices.forEach(choice => { choice.checked = all.checked; });
+      const selected = choices.filter(choice => choice.checked).length;
+      all.checked = choices.length > 0 && selected === choices.length;
+      all.indeterminate = selected > 0 && selected < choices.length;
+      return;
+    }
     const input = event.target;
     if (input.matches('[data-question-editor] input[name="question_media"], [data-question-media]')) {
       input.form.querySelector('[data-session-upload]').hidden = true;

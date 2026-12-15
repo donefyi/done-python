@@ -14,7 +14,7 @@ from django.urls import reverse
 from legacydb import models
 
 from . import academy_menu
-from .academy_departments_settings import departments_at, numeric_id
+from .academy_departments_settings import department_programs, departments_at, numeric_id
 from .academy_handbook_settings import validated_files
 from .academy_home_labels import plain_text
 from .academy_orientation_sessions_settings import QUESTION_TYPES, validate_drafts
@@ -102,6 +102,76 @@ def list_products(brand, location, query, *, storage=False):
     return menus
 
 
+def product_assignment_options(actor, brand, location):
+    departments = dict(departments_at(actor, brand, location).order_by("dep_name", "pk").values_list("pk", "dep_name"))
+    programs = list(department_programs(departments.keys()).order_by("program_name", "pk"))
+    relations = defaultdict(set)
+    for program in programs:
+        if program.dep_id in departments:
+            relations[program.pk].add(program.dep_id)
+    for department_id, program_id in models.LinkedProgram.objects.filter(
+        dep_id__in=departments, program_id__in=[program.pk for program in programs],
+    ).values_list("dep_id", "program_id"):
+        relations[program_id].add(department_id)
+    options = defaultdict(dict)
+    for program in programs:
+        for department_id in relations[program.pk]:
+            options[department_id][program.pk] = plain_text(program.program_name)
+    return departments, options
+
+
+def assigned_ids(value):
+    return [entry.strip() for entry in (value or "").split(",") if entry.strip()]
+
+
+def assignment_groups(actor, brand, location, product):
+    departments, options = product_assignment_options(actor, brand, location)
+    selected = defaultdict(set)
+    if product:
+        for department_id, program_ids in models.MenuAssign.objects.filter(menu_id=product.pk).values_list("depid", "programs_id"):
+            selected[department_id].update(assigned_ids(program_ids))
+    groups = []
+    for department_id, name in departments.items():
+        choices = [(f"{department_id}:{pk}", title, str(pk) in selected[department_id])
+                   for pk, title in options[department_id].items()]
+        if choices:
+            groups.append((name, choices))
+    return groups
+
+
+def save_assignments(menu_id, options, submitted):
+    chosen = defaultdict(set)
+    for value in submitted:
+        department, separator, program = value.partition(":")
+        if not separator:
+            raise ValueError("Choose programs from the department table.")
+        department_id, program_id = numeric_id(department), numeric_id(program)
+        if program_id not in options.get(department_id, {}):
+            raise ValueError("Choose programs assigned to those departments at this location.")
+        chosen[department_id].add(str(program_id))
+    existing = defaultdict(list)
+    for row in models.MenuAssign.objects.filter(menu_id=menu_id).order_by("pk"):
+        existing[row.depid].append(row)
+    for department_id, programs in options.items():
+        editable = {str(pk) for pk in programs}
+        desired = chosen[department_id]
+        rows = existing[department_id]
+        if not rows:
+            if desired:
+                models.MenuAssign.objects.create(menu_id=menu_id, depid=department_id,
+                                                 programs_id=",".join(sorted(desired, key=int)))
+            continue
+        pending = desired - {pk for row in rows for pk in assigned_ids(row.programs_id)}
+        for index, row in enumerate(rows):
+            old = assigned_ids(row.programs_id)
+            updated = [pk for pk in old if pk not in editable or pk in desired]
+            if index == 0:
+                updated.extend(sorted(pending, key=int))
+            if updated != old:
+                row.programs_id = ",".join(updated) or None
+                row.save(update_fields=["programs_id"])
+
+
 def quiz_questions(section, item):
     return models.SectionQuestions.objects.filter(section_id=section.pk, item_id=item.pk).order_by("section_type", "pk")
 
@@ -168,11 +238,12 @@ def context(actor, brand, location, panel, data, notice=""):
         page["shared_item"] = item.is_corporate or models.MenuItemAssign.objects.filter(menu_item_id=item.pk).exclude(
             section_id=section.pk,
         ).exists()
-    if (not section and panel == "menubuilder") or panel == "productcentral":
-        departments = dict(departments_at(actor, brand, location).order_by("dep_name", "pk").values_list("pk", "dep_name"))
-        if product and product.dep_id and product.dep_id not in departments:
-            departments[product.dep_id] = "Existing department"
-        page["departments"] = departments.items()
+    if not section and panel == "menubuilder":
+        groups = assignment_groups(actor, brand, location, product)
+        page["assignment_groups"] = groups
+        page["all_programs_selected"] = bool(groups) and all(
+            checked for _, choices in groups for _, _, checked in choices
+        )
     return page
 
 
@@ -227,24 +298,23 @@ def media(data, files, fields, stored):
 
 
 def save_product(actor, brand, location, product, data, files, stored):
-    values = checked_fields(data, {"name": 250, "description": 6000})
+    values = checked_fields(data, {"name": 250, "description": 6000} if product else {"name": 250})
     if not values["name"]:
         raise ValueError("Enter a product name.")
-    department = numeric_id(data["department"]) if data.get("department") else 0
-    if department and department != getattr(product, "dep_id", None) and not departments_at(
-        actor, brand, location,
-    ).filter(pk=department).exists():
-        raise ValueError("Choose a department from this location.")
-    fields = dict(menu_name=values["name"], description=values["description"], dep_id=department)
-    fields.update(media(data, files, {"photo": ("image", "image"), "walkthrough": ("video", "video")}, stored))
+    _, options = product_assignment_options(actor, brand, location)
+    fields = {"menu_name": values["name"]}
     if product:
+        fields["description"] = values["description"]
+        fields.update(media(data, files, {"photo": ("image", "image"), "walkthrough": ("video", "video")}, stored))
         models.RestMenu.objects.filter(pk=product.pk).update(**fields)
-        return product.pk
-    return models.RestMenu.objects.create(
-        brand_id=brand["id"], location_id=location["id"], account_id=actor.account_id,
-        archived=0, step_nb=append_rank(products_at(brand, location), "step_nb"),
-        program_ids="", quiz="ON", is_created_by_master=0, **fields,
-    ).pk
+    else:
+        product = models.RestMenu.objects.create(
+            brand_id=brand["id"], location_id=location["id"], account_id=actor.account_id,
+            archived=0, step_nb=append_rank(products_at(brand, location), "step_nb"),
+            dep_id=0, program_ids="", quiz="ON", is_created_by_master=0, **fields,
+        )
+    save_assignments(product.pk, options, data.getlist("program_assignment"))
+    return product.pk
 
 
 def save_section(product, section, data, files, stored):

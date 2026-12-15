@@ -3266,6 +3266,12 @@ body{
 #view-settings .op-drop .lbl{ color:var(--ink-400); font-size:13px; }
 #view-settings .op-drop.has-file{ border-style:solid; border-color:var(--success-600); }
 #view-settings .hiw-builder-meta{ grid-template-columns:2fr 1fr 1fr; }
+#view-settings .product-assignment-table thead th{ background:var(--navy-950); color:#fff; }
+#view-settings .product-assignment-table tbody th{ text-align:start; vertical-align:top; font-weight:600; }
+#view-settings .product-assignment-table :is(td,th) + :is(td,th){ border-inline-start:1px solid var(--line); }
+#view-settings .product-assignment-table thead label{ white-space:nowrap; }
+#view-settings .product-assignment-table thead label span{ display:block; }
+#view-settings .product-assignment-table input[type="checkbox"]{ width:auto; height:auto; accent-color:var(--gold-600); }
 #view-settings .hiw-builder-drop{ width:100%; min-height:160px; margin-bottom:0; }
 #view-settings .hiw-builder-section{ min-width:0; margin-inline:0; background:var(--cream-50); }
 #view-settings .hiw-builder-steps{ display:grid; gap:10px; margin-bottom:10px; }
