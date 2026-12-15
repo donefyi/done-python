@@ -1,6 +1,6 @@
 <section class="rp-hero">
   <div class="rp-hero-top">
-    <div><p class="rp-eyebrow"><span class="rp-live-dot" aria-hidden="true"></span> Academy overview</p><h2 class="rp-headline"><b>{{ location.name }}</b><br>Training at a glance</h2></div>
+    <div><p class="rp-eyebrow"><span class="rp-live-dot" aria-hidden="true"></span> Live · Updated on load</p><h2 class="rp-headline">{{ location.name }}<br><b>Training at a glance</b></h2></div>
     <div class="rp-date"><div class="d1">{{ today|date:"l"|upper }}</div><div class="d2">{{ today|date:"j F Y" }}</div></div>
   </div>
   <div class="rp-ticker">
@@ -11,15 +11,19 @@
       <div class="rp-hero-ring academy-report-ring" style="--report-rate:{{ command.certification_rate }}%"><div class="num"><b>{{ command.certification_rate }}%</b><span>Certified</span></div></div>
       <div><h3>Team Certification Rate</h3><p>Active learners with a recorded certificate and manager evaluation for their current program.</p></div>
     </div>
-    <div class="rp-hero-stat-sm"><div class="lbl">Active learners</div><div class="val">{{ command.active_count }}</div></div>
-    <div class="rp-hero-stat-sm"><div class="lbl">Average quiz score</div><div class="val">{{ command.average_score }}</div></div>
+    <div class="rp-hero-stat-sm"><div class="lbl">Active learners</div><div class="val">{{ command.active_count }}</div>
+      <svg class="rp-sparkline" viewBox="0 0 140 28" role="img" aria-label="Daily logins over the last seven days"><polyline points="{{ command.login_sparkline }}" /></svg>
+    </div>
+    <div class="rp-hero-stat-sm"><div class="lbl">Average quiz score</div><div class="val">{{ command.average_score }}</div>
+      {% if command.score_sparkline %}<svg class="rp-sparkline rp-score-sparkline" viewBox="0 0 140 28" role="img" aria-label="Daily average scores for days with quiz results in the last week"><polyline points="{{ command.score_sparkline }}" /></svg>{% endif %}
+    </div>
   </div>
 </section>
 <div class="rp-sect-label"><h2>What’s done, what remains</h2></div>
 <div class="rp-ops-board">
-  {% for color, title, activities in command.operations %}
-    <section class="rp-ops-col"><div class="rp-ops-col-head {{ color }}"><b><span aria-hidden="true">{% cycle '⚑' '◷' '✓' %}</span>{{ title }}</b></div>
-      <div class="rp-ops-list">{% for count, label in activities %}<div class="rp-ops-row"><span class="ic" aria-hidden="true">{% cycle '▤' '◌' %}</span><span class="txt"><b>{{ count }}</b> {{ label }}</span></div>{% endfor %}</div>
+  {% for color, title, total, activities in command.operations %}
+    <section class="rp-ops-col"><div class="rp-ops-col-head {{ color }}"><b><span aria-hidden="true">{% cycle '🔴' '🟡' '🟢' %}</span>{{ title }}</b><span class="cnt">{{ total }}</span></div>
+      <div class="rp-ops-list">{% for icon, count, label in activities %}<div class="rp-ops-row"><span class="ic" aria-hidden="true">{{ icon }}</span><span class="txt"><b>{{ count }}</b> {{ label }}</span></div>{% endfor %}</div>
     </section>
   {% endfor %}
 </div>
@@ -46,7 +50,7 @@
 </section>
 <div class="rp-split-row">
   <section class="card rp-lb-card">
-    <h3>Most active learners</h3>
+    <h3>🏆 Most active learners</h3>
     {% for name, department, duration in command.ranked %}
       <div class="rp-lb-row{% if forloop.first %} top1{% endif %}">
         <span class="rp-lb-rank">{{ forloop.counter }}</span>
@@ -56,7 +60,7 @@
     {% empty %}<p>No completed login sessions in this period.</p>{% endfor %}
   </section>
   <section class="card rp-race-card">
-    <h3>Department activity</h3>
+    <h3>🏁 Department activity</h3>
     {% for name, duration, rate in command.department_activity %}
       <div class="rp-race-row"><div class="rp-race-top"><b>{{ name }}</b><span>{{ duration }}</span></div>
         <div class="rp-race-track" aria-hidden="true"><div class="rp-race-fill{% if forloop.first %} leader{% endif %}" style="width:{{ rate }}%"></div></div>
@@ -64,3 +68,33 @@
     {% empty %}<p>No department activity in this period.</p>{% endfor %}
   </section>
 </div>
+<section class="card rp-heat-card">
+  <div class="rp-heat-head">
+    <h3>Login activity · last 26 weeks</h3>
+    <div class="rp-heat-legend" aria-label="Login frequency from less to more">
+      Less {% for level in '01234' %}<span class="sq rp-heat-{{ level }}" aria-hidden="true"></span>{% endfor %} More
+    </div>
+  </div>
+  <div class="rp-heat-scroll"><div class="rp-heat-grid" role="list" aria-label="Daily logins by week">
+    {% for day, count, level in command.login_calendar %}
+      <span class="rp-heat-sq rp-heat-{{ level }}" role="listitem" title="{{ day|date:'j M Y' }} · {{ count }} login{{ count|pluralize }}" aria-label="{{ day|date:'j M Y' }}, {{ count }} login{{ count|pluralize }}"></span>
+    {% endfor %}
+  </div></div>
+</section>
+<section class="card rp-dir-card" data-report-directory>
+  <div class="rp-sect-label"><h2>Jump to a report</h2></div>
+  <label class="rp-dir-search-big"><span aria-hidden="true">🔍</span>
+    <input type="search" placeholder="Search reports…" aria-label="Search reports" data-report-directory-search>
+  </label>
+  <div class="rp-dir-grid">
+    {% for icon, category, links in report_directory %}
+      <div class="rp-dir-col">
+        <h3><span aria-hidden="true">{{ icon }}</span> {{ category }}</h3>
+        <div class="rp-dir-list">{% for title, url in links %}
+          <a class="rp-dir-link" href="{{ url }}" data-orientation-link>{{ title }}<span class="chev" aria-hidden="true">›</span></a>
+        {% endfor %}</div>
+      </div>
+    {% endfor %}
+  </div>
+  <p role="status" data-report-directory-empty hidden>No reports match your search.</p>
+</section>

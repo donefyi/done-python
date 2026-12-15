@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.core.paginator import Paginator
 from django.db.models import Avg, BigIntegerField, Count, DurationField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, TruncDate
 from django.urls import reverse
 from django.utils import timezone
 
@@ -186,6 +186,50 @@ def duration_label(seconds):
     return f"{seconds // 3600}h {seconds // 60 % 60}m"
 
 
+def login_calendar(user_ids, today):
+    first = today - timedelta(days=181)
+    start = timezone.make_aware(datetime.combine(first, time.min))
+    end = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
+    daily = dict(models.UsersLogs.objects.filter(
+        user_id__in=user_ids, createdon__gte=start, createdon__lt=end,
+    ).annotate(day=TruncDate("createdon")).values("day").annotate(
+        total=Count("pk"),
+    ).order_by().values_list("day", "total"))
+    peak = max(daily.values(), default=1)
+    cells = []
+    for weekday in range(7):
+        for week in range(26):
+            day = first + timedelta(days=week * 7 + weekday)
+            count = daily.get(day, 0)
+            cells.append((day, count, (count * 4 + peak - 1) // peak))
+    return cells, [daily.get(today - timedelta(days=offset), 0) for offset in range(6, -1, -1)]
+
+
+def sparkline_points(values):
+    if len(values) < 2:
+        return ""
+    low, high = min(values), max(values)
+    return " ".join(f"{i * 140 / (len(values) - 1):.1f},{24 - 20 * (value - low) / (high - low or 1):.1f}"
+                    for i, value in enumerate(values))
+
+
+def report_directory(state):
+    def link(title, tab, **params):
+        return title, report_url(**{**state, "tab": tab, **params})
+
+    return [
+        ("📊", "Management Performance", [
+            link("Hierarchy overview", "mgmt", mgmt_view="hierarchy"),
+            link("Quiz activity", "mgmt", mgmt_view="activity"),
+            link("Weighting settings", "mgmt", mgmt_view="weights"),
+        ]),
+        ("♟", "Users", [link("Active users", "users")]),
+        ("💬", "Communication", [link("Communication log", "communication")]),
+        ("🏅", "Certification", [link("Uncertified users", "certification")]),
+        ("▣", "Summary", [link("Consolidated Management Report", "consolidated")]),
+    ]
+
+
 def command_overview(active, snapshots, evaluations, quizzes, today, start, departments):
     ids = [row["pk"] for row in active]
     this_week = today - timedelta(days=6)
@@ -212,20 +256,26 @@ def command_overview(active, snapshots, evaluations, quizzes, today, start, depa
     stage_counts = [("Enrolled", enrollment), ("Orientation complete", orientation_done),
                     ("Program complete", program_done), ("Manager evaluated", reviewed), ("Certified", issued)]
     ranked, department_activity = login_rankings(active, start, today)
+    calendar, recent_logins = login_calendar(ids, today)
+    daily_scores = models.SessionQuizHistory.objects.filter(
+        user_id__in=ids, created__range=(this_week, today), score__isnull=False,
+    ).values("created").annotate(daily_average=Avg("score")).order_by("created")
     return {
         "certification_rate": round(100 * issued / len(active)) if active else 0,
         "active_count": len(active), "average_score": f"{mean:.1f}%" if mean is not None else "—",
         "ticker": [(passed_today, "quizzes passed today"), (issued_week, "certificates issued in the last 7 days"),
                    (manager_pending, "awaiting manager evaluation"), (len(active), "active learners")],
         "operations": [
-            ("red", "Needs Attention", [(flagged, "Flagged sessions"), (inactive_logins, "Last login over 30 days ago")]),
-            ("amber", "In Progress", [(manager_pending, "Self evaluations awaiting manager review")]),
-            ("green", "Completed This Week", [(issued_week, "Certificates issued"), (passed_week, "Quizzes passed")]),
+            ("red", "Needs Attention", flagged + inactive_logins, [("🚩", flagged, "Flagged sessions"), ("⚠", inactive_logins, "Last login over 30 days ago")]),
+            ("amber", "In Progress", manager_pending, [("📝", manager_pending, "Self evaluations awaiting manager review")]),
+            ("green", "Completed This Week", issued_week + passed_week, [("🏅", issued_week, "Certificates issued"), ("✓", passed_week, "Quizzes passed")]),
         ],
         "inventory": [("Departments", len(departments)), ("Current programs", len({row["report_program"] for row in active if row["report_program"]})),
                       ("Active learners", len(active)), ("Quiz attempts", sum(row["total"] for row in quizzes.values()))],
         "stages": [(label, count, round(100 * count / len(active)) if active else 0) for label, count in stage_counts],
-        "ranked": ranked, "department_activity": department_activity,
+        "ranked": ranked, "department_activity": department_activity, "login_calendar": calendar,
+        "login_sparkline": sparkline_points(recent_logins),
+        "score_sparkline": sparkline_points([float(row["daily_average"]) for row in daily_scores]),
     }
 
 
@@ -381,6 +431,7 @@ def report(actor, brand, location, params, *, export=False):
                        ("Quiz attempts", attempts), ("Quiz pass rate", percent(sum(row["passed"] for row in quizzes.values()), attempts))]
             if tab == "command" and not export:
                 extras["command"] = command_overview(active, snapshots, evaluations, quizzes, today, start, departments)
+                extras["report_directory"] = report_directory(state)
     page = None if export else Paginator(rows, 5 if tab == "users" else 25).get_page(params.get("page"))
     page_links = []
     if page and page.paginator.num_pages > 1:

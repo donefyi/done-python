@@ -263,6 +263,25 @@
     entry.querySelector('input:not([type="hidden"]), [data-orientation-move]').focus();
   });
 
+  settings.addEventListener('input', event => {
+    const search = event.target;
+    if (!search.matches('[data-report-directory-search]')) return;
+    const directory = search.closest('[data-report-directory]');
+    const query = search.value.trim().toLowerCase();
+    let hasMatches = false;
+    directory.querySelectorAll('.rp-dir-col').forEach(group => {
+      const categoryMatches = group.querySelector('h3').textContent.toLowerCase().includes(query);
+      let hasLinks = false;
+      group.querySelectorAll('.rp-dir-link').forEach(link => {
+        link.hidden = !categoryMatches && !link.textContent.toLowerCase().includes(query);
+        hasLinks ||= !link.hidden;
+      });
+      group.hidden = !hasLinks;
+      hasMatches ||= hasLinks;
+    });
+    directory.querySelector('[data-report-directory-empty]').hidden = hasMatches;
+  });
+
   settings.addEventListener('submit', event => {
     const form = event.target;
     if (form.matches('[data-department-search]')) {

@@ -32,10 +32,10 @@
     </div>
   {% endif %}
 
+  {% if tab != "command" %}
   <section class="card rp-table-card" data-report-print-table>
     <div class="rp-table-head"><h2>
-      {% if tab == "command" %}Department summary
-      {% elif tab == "consolidated" %}Consolidated Management Report
+      {% if tab == "consolidated" %}Consolidated Management Report
       {% elif tab == "communication" %}Communication log
       {% elif tab == "mgmt" and mgmt_view == "weights" %}Weighting Settings
       {% elif tab == "mgmt" %}Management training activity
@@ -112,4 +112,5 @@
       </div>
     {% endif %}
   </section>
+  {% endif %}
 </div>
