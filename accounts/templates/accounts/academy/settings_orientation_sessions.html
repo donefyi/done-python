@@ -1,6 +1,6 @@
 <div class="set-view" id="set-view-{{ panel_id }}">
   {% if current and tab == "questions" and current.verification_type != 2 %}{% include "accounts/academy/settings_orientation_question_builder.html" %}{% else %}
-  <div class="page-crumb">Settings / Upload Central / {% if program_sessions_panel %}Program Sessions{% else %}Orientation Programs{% endif %}</div>
+  <div class="page-crumb">Settings / Upload Central / {{ session_page_label }}</div>
   <div class="page-title-row">
     <div><h1>{{ session_page_label }}</h1><p>{% if program_sessions_panel %}Every session across your departments and programs, and where to build a new one.{% else %}{{ location_name }}{% endif %}</p></div>
     <a class="op-btn-primary" href="{{ create_url }}" data-orientation-link data-session-create>+ Create</a>
@@ -9,12 +9,12 @@
   <section class="card orientation-settings-card" aria-label="{{ session_page_label }}">
     <form class="si-toolbar" method="get" action="{{ panel_url }}" data-orientation-form data-session-filter>
       <label class="si-search"><span aria-hidden="true">⌕</span><input name="q" value="{{ query }}" maxlength="100" placeholder="Search sessions…" aria-label="Search sessions"></label>
-      <select class="op-select orientation-session-filter" name="program_filter" aria-label="{% if program_sessions_panel %}Department{% else %}Orientation program{% endif %}">
+      <select class="op-select orientation-session-filter" name="program_filter" aria-label="{% if program_sessions_panel %}Department{% else %}{{ session_program_label }}{% endif %}">
         {% if program_sessions_panel %}
           <option value="">Select Department — all programs</option>
           {% for pk, name in department_options %}<option value="{{ pk }}"{% if pk|stringformat:"s" == program_filter %} selected{% endif %}>{{ name }}</option>{% endfor %}
         {% else %}
-          <option value="">Select Orientation — all programs</option>
+          <option value="">All {{ session_program_label|lower }}s</option>
           {% for program in catalog %}<option value="{{ program.pk }}"{% if program.pk|stringformat:"s" == program_filter %} selected{% endif %}>{{ program.display_title }}</option>{% endfor %}
         {% endif %}
       </select>
@@ -67,7 +67,7 @@
       <span class="si-bulk-left" data-session-count aria-live="polite">0 selected</span>
       <div class="si-bulk-actions">
         <button class="si-bulk-btn" name="action" value="bulk_deactivate" type="submit" disabled>Deactivate selected</button>
-        <button class="si-bulk-btn danger" name="action" value="bulk_delete" type="submit" data-orientation-confirm="Delete the selected orientation sessions?" disabled>Delete selected</button>
+        <button class="si-bulk-btn danger" name="action" value="bulk_delete" type="submit" data-orientation-confirm="Delete the selected sessions?" disabled>Delete selected</button>
       </div>
     </form>
     {% if session_page.paginator.count %}
@@ -116,8 +116,8 @@
           <label><span class="tp-field-label">Reference</span><input class="op-input" name="ref" value="{{ current.ref|default_if_none:'' }}" maxlength="250" placeholder="Internal reference (optional)"></label>
           <label><span class="tp-field-label">Session title <span class="req">*</span></span><input class="op-input" name="title" value="{{ title }}" required maxlength="250" placeholder="e.g. Founder’s welcome to Done"></label>
           {% if not current %}
-            <label><span class="tp-field-label">{% if program_sessions_panel %}Department / Program{% else %}Orientation program{% endif %}</span><select class="op-select" name="program">
-              <option value="">No program yet</option>{% for program in catalog %}<option value="{{ program.pk }}">{{ program.display_title }}</option>{% endfor %}
+            <label><span class="tp-field-label">{{ session_program_label }}</span><select class="op-select" name="program">
+              <option value="">No program yet</option>{% for program in assignable_programs %}<option value="{{ program.pk }}">{{ program.display_title }}</option>{% endfor %}
             </select></label>
           {% endif %}
         </div>

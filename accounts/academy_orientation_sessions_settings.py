@@ -62,9 +62,20 @@ PROGRAM = SessionSettings(
 )
 
 
+ADVANCED = SessionSettings(
+    "advance", "advsessions", "Advanced Program Sessions", "advanced-sessions-settings", models.AdvanceSessions,
+    models.AdvanceLinkedSessions, "bootcamp_id", (models.BootcampQuestionsAdv, models.BootcampQuestionsAnswersAdv),
+    3, "adv_session_min_questions",
+)
+SESSION_PANELS = {settings.panel: settings for settings in (ORIENTATION, PROGRAM, ADVANCED)}
+
+
 def allowed(user, settings=ORIENTATION):
-    routes = ({"departments", "departments/list_all_sessions"} if settings == PROGRAM else
-              {"orientations", "orientations/list_all_sessions", "bootcamps", "bootcamps/list_all_sessions"})
+    routes = {
+        "program": {"departments", "departments/list_all_sessions"},
+        "orientation": {"orientations", "orientations/list_all_sessions", "bootcamps", "bootcamps/list_all_sessions"},
+        "advance": {"advance", "advance/list_all_sessions"},
+    }[settings.track]
     return bool(user.account_id and (can_list_users(user) or any(
         url.strip("/").casefold().removeprefix("app/") in routes
         for url in models.RequestPermissions.objects.filter(role_id=user.user_type, permission=1).values_list("url", flat=True)
@@ -88,12 +99,25 @@ def program_catalog(actor, brand, location):
     return departments, department_programs(departments.values("pk"))
 
 
+def linked_program_catalog(brand_id, location_id, settings, *, writable=False):
+    if settings == ADVANCED:
+        from .academy_advanced_settings import assignments, programs_at
+
+        catalog = programs_at(brand_id, location_id)
+        if writable:
+            shared = assignments().exclude(location_id=location_id).values("program_id")
+            catalog = catalog.filter(is_corporate=0).exclude(pk__in=shared)
+        return catalog
+    return programs.programs_at(location_id)
+
+
 def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIENTATION, actor=None, export=False):
     sessions = sessions_at(brand_id, location_id, settings)
     current = get_object_or_404(sessions, pk=decode_id("session", token, settings.scope)) if token else None
     question_model, answer_model = settings.questions
     department_options = []
     program_departments = {}
+    assignable_programs = None
     if settings == PROGRAM:
         from .academy_departments_settings import department_programs
 
@@ -113,17 +137,20 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
             if groups:
                 row.display_title = f"{groups} / {row.display_title}"
     else:
-        catalog = list(programs.programs_at(location_id).order_by("title", "pk"))
+        catalog = list(linked_program_catalog(brand_id, location_id, settings).order_by("title", "pk"))
         for row in catalog:
             row.display_title = plain_text(row.title)
+        if settings == ADVANCED:
+            writable_ids = set(linked_program_catalog(brand_id, location_id, settings, writable=True).values_list("pk", flat=True))
+            assignable_programs = [row for row in catalog if row.pk in writable_ids]
     query, active, program_filter = params.get("q", "").strip()[:100], params.get("active", ""), params.get("program_filter", "")
     if query:
         sessions = sessions.filter(Q(title__icontains=query) | Q(ref__icontains=query))
     if settings == PROGRAM and any(str(pk) == program_filter for pk, _ in department_options):
         links = settings.links.objects.filter(program_id__in=department_programs([int(program_filter)]).values("pk"))
         sessions = sessions.filter(pk__in=links.values("sess_id"))
-    elif settings == ORIENTATION and any(str(program.pk) == program_filter for program in catalog):
-        links = settings.links.objects.filter(bootcamp_id=program_filter)
+    elif settings != PROGRAM and any(str(program.pk) == program_filter for program in catalog):
+        links = settings.links.objects.filter(**{settings.link_field: program_filter})
         sessions = sessions.filter(pk__in=links.values("sess_id"))
     filters = {"q": query, "active": active, "program_filter": program_filter}
     all_count = sessions.count()
@@ -202,12 +229,15 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
                 settings.minimum_field, flat=True,
             ).first() or 7
     return {**filters, "sessions": rows, "catalog": catalog, "current": current, "token": token,
+            "assignable_programs": catalog if assignable_programs is None else assignable_programs,
             "status_tabs": [(label, count, value == active, panel_url(settings, **{**filters, "active": value}))
                             for value, label, count in status_tabs],
             "export_url": panel_url(settings, **filters, export="csv"),
             "tab": tab, "panel_url": panel_url(settings), "questions": questions,
             "panel_id": settings.panel, "session_page_label": settings.label,
             "program_sessions_panel": settings == PROGRAM, "department_options": department_options,
+            "session_program_label": {"orientation": "Orientation program", "program": "Department / Program",
+                                      "advance": "Advanced program"}[settings.track],
             "remaining_questions": max(0, minimum - len(questions)), "minimum_questions": minimum,
             "session_page": session_page, "previous_url": previous_url, "next_url": next_url,
             "return_url": panel_url(settings, **page_filters),
@@ -356,7 +386,7 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
     program = None
     if program_id:
         catalog = (program_catalog(actor, {"id": brand_id}, {"id": location_id})[1]
-                   if settings == PROGRAM else programs.programs_at(location_id))
+                   if settings == PROGRAM else linked_program_catalog(brand_id, location_id, settings, writable=True))
         program = get_object_or_404(catalog.select_for_update(), pk=decode_id("program", program_id, settings.scope))
         if settings == PROGRAM and not (program.msg_desc or program.description):
             raise ValueError("Save the program’s job description before assigning sessions, or create the session without a program.")
@@ -425,14 +455,16 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
     if program:
         link_data = {settings.link_field: program.pk}
         links = settings.links.objects.filter(**link_data)
-        headings = models.ProgramSubHeading.objects.filter(program_id=program.pk, type=settings.track)
-        ranks = [links.aggregate(last=Max("rank"))["last"], headings.aggregate(last=Max("rank"))["last"]]
+        ranks = [links.aggregate(last=Max("rank"))["last"]]
+        if settings != ADVANCED:
+            headings = models.ProgramSubHeading.objects.filter(program_id=program.pk, type=settings.track)
+            ranks.append(headings.aggregate(last=Max("rank"))["last"])
         links.create(sess_id=current.pk, rank=max(-1 if rank is None else rank for rank in ranks) + 1, **link_data)
         if settings == PROGRAM:
             from .academy_departments_settings import seed_program_states
 
             seed_program_states(program.pk, [current.pk])
-        else:
+        elif settings == ORIENTATION:
             programs.seed_session_states(program.pk, [current.pk])
     return encode_id("session", current.pk, settings.scope), "questions", "Session created."
 

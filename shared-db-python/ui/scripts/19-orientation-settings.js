@@ -9,7 +9,7 @@
   settings.addEventListener('input', event => {
     if (!event.target.matches('[data-session-description]')) return;
     event.target.removeAttribute('aria-invalid');
-    event.target.closest('form').querySelector('#orientation-session-description-error').hidden = true;
+    document.getElementById(event.target.getAttribute('aria-describedby')).hidden = true;
   });
 
   settings.addEventListener('paste', event => {
@@ -99,7 +99,8 @@
     buttons.forEach(button => { button.disabled = true; });
     status.hidden = false;
     const names = { 'set-view-onboardingbuilder': 'Onboarding Checklist', 'set-view-orientsessions': 'Orientation Sessions',
-      'set-view-programsessions': 'Program Sessions', 'set-view-deptprograms': 'Departments & Programs' };
+      'set-view-programsessions': 'Program Sessions', 'set-view-deptprograms': 'Departments & Programs',
+      'set-view-advprograms': 'Advanced Programs', 'set-view-advsessions': 'Advanced Program Sessions' };
     const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
     try {
@@ -262,7 +263,7 @@
     const panel = form.closest('.set-view');
     const editor = form.querySelector('[data-session-description]');
     if (editor && !editor.textContent.trim()) {
-      form.querySelector('#orientation-session-description-error').hidden = false;
+      document.getElementById(editor.getAttribute('aria-describedby')).hidden = false;
       editor.setAttribute('aria-invalid', 'true');
       editor.focus();
       return;
