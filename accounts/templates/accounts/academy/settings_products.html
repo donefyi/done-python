@@ -18,36 +18,55 @@
   <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
 
   {% if panel_id == "menustorage" %}
+    {% for product_group in product_groups %}
     <section class="card orientation-settings-card">
-      {% for row in products %}
+      <h2>{{ product_group.title }} Products</h2>
+      {% for row in product_group.pager.page %}
         <details>
           <summary>{{ row.menu_name }} · {{ row.sections|length }} sections{% if row.archived %} · Archived{% endif %}</summary>
+          {% include "accounts/academy/settings_product_row_actions.html" with kind="product" menu_id=row.pk row_name=row.menu_name edit_url=row.builder_url archived=row.archived removable=True %}
           {% for group in row.sections %}
             <details>
-              <summary>{{ group.section_name }} · {{ group.active_items|length }} items{% if group.archived %} · Archived{% endif %}</summary>
-              <ul>{% for entry, ingredients, steps, questions in group.storage_items %}
-                <li><a href="{{ builder_url }}?menu={{ row.pk }}&amp;section={{ group.pk }}&amp;item={{ entry.pk }}" data-open-product-builder>{{ entry.item_name }}</a>
-                  <small>{{ ingredients }} ingredients · {{ steps }} steps · {{ questions }} questions</small></li>
-              {% empty %}<li>No active items</li>{% endfor %}</ul>
+              <summary>{{ group.section_name }} · {{ group.storage_items|length }} items{% if group.archived %} · Archived{% endif %}</summary>
+              <a class="tp-mini-btn" href="{{ group.builder_url }}&amp;mode=questions" data-open-product-builder>{{ group.question_count }} question{{ group.question_count|pluralize }}</a>
+              {% include "accounts/academy/settings_product_row_actions.html" with kind="section" menu_id=row.pk section_id=group.pk row_name=group.section_name edit_url=group.builder_url archived=group.archived removable=True %}
+              <ul>{% for entry, ingredients, steps, questions, removable, edit_url in group.storage_items %}
+                <li>{{ entry.item_name }}{% if entry.archived %} · Archived{% endif %}
+                  <small>{{ ingredients }} ingredients · {{ steps }} steps · {{ questions }} questions</small>
+                  {% include "accounts/academy/settings_product_row_actions.html" with kind="item" menu_id=row.pk section_id=group.pk item_id=entry.pk row_name=entry.item_name edit_url=edit_url archived=entry.archived removable=removable %}
+                </li>
+              {% empty %}<li>No items</li>{% endfor %}</ul>
             </details>
           {% empty %}<p>No sections.</p>{% endfor %}
           <p><a class="tp-mini-btn" href="{{ row.builder_url }}" data-open-product-builder>Open in Menu Builder</a></p>
         </details>
-      {% empty %}<p>No products at this location.</p>{% endfor %}
+      {% empty %}<p>No {{ product_group.title|lower }} products match.</p>{% endfor %}
+      {% include "accounts/academy/settings_product_pager.html" with pager=product_group.pager label=product_group.title %}
     </section>
+    {% endfor %}
   {% elif item %}
     {% include "accounts/academy/settings_product_item.html" %}
+  {% elif section and mode == "questions" %}
+    {% include "accounts/academy/settings_product_section_questions.html" %}
   {% elif section %}
     <section class="card orientation-settings-card">
-      <div class="op-toolbar"><h2>Items</h2><a class="op-btn-primary" href="{{ section_url }}&amp;mode=create" data-orientation-link>+ Add item</a></div>
+      <div class="op-toolbar"><h2>Items</h2><div class="orientation-settings-tools">
+        <a class="tp-mini-btn" href="{{ section_questions_url }}" data-orientation-link>Section questions ({{ section_question_count }})</a>
+        <a class="op-btn-primary" href="{{ section_url }}&amp;mode=create" data-orientation-link>+ Add item</a>
+      </div></div>
+      {% for group in item_groups %}
+      <h3>{{ group.title }} Items</h3>
       <div class="rtable-wrap"><table class="op-table">
-        <thead><tr><th>Item</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>{% for row in items %}
+        <thead><tr><th>Item</th><th>Questions</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>{% for row in group.pager.page %}
           <tr><td><a class="op-title-link" href="{{ section_url }}&amp;item={{ row.pk }}" data-orientation-link>{{ row.item_name|default:"Untitled item" }}</a></td>
+            <td><a class="op-title-link" href="{{ row.builder_url }}&amp;mode=questions" data-orientation-link aria-label="View questions for {{ row.item_name }}">{{ row.question_count }}</a></td>
             <td>{{ row.archived|yesno:"Archived,Active" }}</td>
-            <td><a class="ra-mini" href="{{ section_url }}&amp;item={{ row.pk }}" data-orientation-link aria-label="Edit {{ row.item_name }}" title="Edit item">✎</a></td></tr>
-        {% empty %}<tr><td colspan="3">No items in this section.</td></tr>{% endfor %}</tbody>
+            <td>{% include "accounts/academy/settings_product_row_actions.html" with kind="item" menu_id=product.pk section_id=section.pk item_id=row.pk row_name=row.item_name edit_url=row.builder_url archived=row.archived removable=row.can_manage_row %}</td></tr>
+        {% empty %}<tr><td colspan="4">No {{ group.title|lower }} items in this section.</td></tr>{% endfor %}</tbody>
       </table></div>
+      {% include "accounts/academy/settings_product_pager.html" with pager=group.pager label=group.title %}
+      {% endfor %}
     </section>
     {% if mode == "create" %}
       <section class="card orientation-settings-card" data-orientation-editor>
@@ -70,19 +89,25 @@
         <button class="op-btn-primary" type="submit" name="action" value="save_section">Save section</button>
         {% if section.archived %}<button class="tp-mini-btn" type="submit" name="action" value="restore_section" formnovalidate>Restore section</button>
         {% else %}<button class="tp-mini-btn danger" type="submit" name="action" value="archive_section" formnovalidate data-orientation-confirm="Archive this section?">Archive section</button>{% endif %}
+        <button class="tp-mini-btn danger" type="submit" name="action" value="delete_section" formnovalidate data-orientation-confirm="Delete this section from Product Central?">Delete section</button>
       </form>
     </section>
   {% elif product %}
     <section class="card orientation-settings-card">
       <div class="op-toolbar"><h2>Sections</h2><a class="op-btn-primary" href="{{ product_url }}&amp;mode=create" data-orientation-link>+ Add section</a></div>
+      {% for group in section_groups %}
+      <h3>{{ group.title }} Sections</h3>
       <div class="rtable-wrap"><table class="op-table">
-        <thead><tr><th>Section</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>{% for row in sections %}
+        <thead><tr><th>Section</th><th>Questions</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>{% for row in group.pager.page %}
           <tr><td><a class="op-title-link" href="{{ product_url }}&amp;section={{ row.pk }}" data-orientation-link>{{ row.section_name }}</a></td>
+            <td><a class="op-title-link" href="{{ row.questions_url }}" data-orientation-link aria-label="View questions for {{ row.section_name }}">{{ row.question_count }}</a></td>
             <td>{{ row.archived|yesno:"Archived,Active" }}</td>
-            <td><a class="ra-mini" href="{{ product_url }}&amp;section={{ row.pk }}" data-orientation-link aria-label="Edit {{ row.section_name }}" title="Edit section">✎</a></td></tr>
-        {% empty %}<tr><td colspan="3">No sections yet.</td></tr>{% endfor %}</tbody>
+            <td>{% include "accounts/academy/settings_product_row_actions.html" with kind="section" menu_id=product.pk section_id=row.pk row_name=row.section_name edit_url=row.builder_url archived=row.archived removable=True %}</td></tr>
+        {% empty %}<tr><td colspan="4">No {{ group.title|lower }} sections.</td></tr>{% endfor %}</tbody>
       </table></div>
+      {% include "accounts/academy/settings_product_pager.html" with pager=group.pager label=group.title %}
+      {% endfor %}
     </section>
     {% if mode == "create" %}
       <section class="card orientation-settings-card" data-orientation-editor>
@@ -104,19 +129,24 @@
           <label class="op-search"><input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search products…" aria-label="Search products"></label>
           <button class="tp-mini-btn" type="submit">Search</button>
         </form>
-        <span>{{ products|length }} product{{ products|length|pluralize }}</span>
       </div>
+    </section>
+    {% for group in product_groups %}
+    <section class="card orientation-settings-card">
+      <h2>{{ group.title }} Products</h2>
       <div class="rtable-wrap"><table class="op-table">
         <thead><tr><th>Product</th><th>Sections</th><th>Active items</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>{% for row in products %}
+        <tbody>{% for row in group.pager.page %}
           <tr>
             <td><a class="op-title-link" href="{{ row.builder_url }}" {% if panel_id == "menubuilder" %}data-orientation-link{% else %}data-open-product-builder{% endif %}>{{ row.menu_name }}</a></td>
             <td>{{ row.sections|length }}</td><td>{{ row.item_count }}</td><td>{{ row.archived|yesno:"Archived,Active" }}</td>
-            <td><a class="ra-mini" href="{{ row.builder_url }}" {% if panel_id == "menubuilder" %}data-orientation-link{% else %}data-open-product-builder{% endif %} title="Edit product" aria-label="Edit {{ row.menu_name }}">✎</a></td>
+            <td>{% include "accounts/academy/settings_product_row_actions.html" with kind="product" menu_id=row.pk row_name=row.menu_name edit_url=row.builder_url archived=row.archived removable=True %}</td>
           </tr>
-        {% empty %}<tr><td colspan="5">No products match.</td></tr>{% endfor %}</tbody>
+        {% empty %}<tr><td colspan="5">No {{ group.title|lower }} products match.</td></tr>{% endfor %}</tbody>
       </table></div>
+      {% include "accounts/academy/settings_product_pager.html" with pager=group.pager label=group.title %}
     </section>
+    {% endfor %}
     {% if panel_id == "menubuilder" %}{% include "accounts/academy/settings_product_form.html" %}{% endif %}
   {% endif %}
 </div>

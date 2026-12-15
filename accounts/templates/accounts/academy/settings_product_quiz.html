@@ -1,4 +1,4 @@
-<section class="card orientation-settings-card" id="product-quiz"{% if edit_kind == "question" %} data-orientation-editor{% endif %}>
+<section class="card orientation-settings-card" id="product-quiz"{% if edit_kind == "question" or mode == "questions" %} data-orientation-editor{% endif %}>
   <h2>Quiz questions</h2>
   {% if not product.archived and not section.archived and not item.archived %}
     <div class="orientation-settings-tools">
@@ -24,6 +24,7 @@
       </tr>
     {% empty %}<tr><td colspan="4">No questions for this item yet.</td></tr>{% endfor %}</tbody>
   </table></div>
+  {% include "accounts/academy/settings_product_pager.html" with pager=questions_pager label="Quiz questions" %}
   {% if edit_kind == "question" and entry %}
     {% include "accounts/academy/settings_product_quiz_form.html" with editing=entry %}
   {% else %}

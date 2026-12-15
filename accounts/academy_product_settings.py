@@ -6,8 +6,9 @@ from urllib.parse import urlencode, urlsplit
 from uuid import uuid4
 
 from django.core.files.storage import default_storage
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Max
+from django.db.models import Count, Exists, Max, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 
@@ -37,6 +38,33 @@ CHILDREN = {
     "step": (models.ItemSteps, {"description": 6000}, "description"),
     "price": (models.RestMenuItemPrices, {"title": 250, "price": 250}, "price"),
 }
+ACTIVE, ARCHIVED, DELETED = 0, 1, 2
+PAGE_KEYS = ("active_page", "archived_page", "ingredient_page", "step_page", "price_page", "quiz_page")
+
+
+def listing_state(data):
+    return {key: data[key] for key in ("q", *PAGE_KEYS) if data.get(key)}
+
+
+def paginate(rows, panel, state, data, key):
+    page = Paginator(rows, 25).get_page(data.get(key))
+    url_state = {**state, **listing_state(data)}
+    if data.get("mode") == "questions":
+        url_state["mode"] = "questions"
+    return {
+        "page": page,
+        "previous_url": panel_url(panel, **{**url_state, key: page.previous_page_number()}) if page.has_previous() else "",
+        "next_url": panel_url(panel, **{**url_state, key: page.next_page_number()}) if page.has_next() else "",
+    }
+
+
+def status_groups(rows, panel, state, data):
+    return [
+        {"title": title, "pager": paginate(rows.filter(archived=status) if hasattr(rows, "filter") else
+                                          [row for row in rows if row.archived == status],
+                                          panel, state, data, key)}
+        for title, status, key in (("Active", ACTIVE, "active_page"), ("Archived", ARCHIVED, "archived_page"))
+    ]
 
 
 def panel_url(panel="menubuilder", **params):
@@ -45,12 +73,13 @@ def panel_url(panel="menubuilder", **params):
 
 
 def products_at(brand, location):
-    return models.RestMenu.objects.filter(brand_id=brand["id"], location_id=location["id"]).order_by("step_nb", "pk")
+    return models.RestMenu.objects.filter(brand_id=brand["id"], location_id=location["id"],
+                                          archived__in=(ACTIVE, ARCHIVED)).order_by("step_nb", "pk")
 
 
 def items_at(section):
     links = models.MenuItemAssign.objects.filter(section_id=section.pk)
-    return models.RestMenuItems.objects.filter(pk__in=links.values("menu_item_id"))
+    return models.RestMenuItems.objects.filter(pk__in=links.values("menu_item_id"), archived__in=(ACTIVE, ARCHIVED))
 
 
 def selected_objects(brand, location, data):
@@ -58,7 +87,8 @@ def selected_objects(brand, location, data):
     if data.get("menu"):
         product = get_object_or_404(products_at(brand, location), pk=numeric_id(data["menu"]))
     if product and data.get("section"):
-        section = get_object_or_404(models.MenuSections, menu_id=product.pk, pk=numeric_id(data["section"]))
+        section = get_object_or_404(models.MenuSections, menu_id=product.pk, pk=numeric_id(data["section"]),
+                                    archived__in=(ACTIVE, ARCHIVED))
     if section and data.get("item"):
         item = get_object_or_404(items_at(section), pk=numeric_id(data["item"]))
     return product, section, item
@@ -67,19 +97,34 @@ def selected_objects(brand, location, data):
 def ordered_items(section):
     item_map = items_at(section).in_bulk()
     ids = models.MenuItemAssign.objects.filter(section_id=section.pk).order_by("rank", "pk").values_list("menu_item_id", flat=True)
-    return [item_map[pk] for pk in dict.fromkeys(ids) if pk in item_map]
+    shared = set(models.MenuItemAssign.objects.filter(menu_item_id__in=item_map).exclude(
+        section_id=section.pk,
+    ).values_list("menu_item_id", flat=True))
+    rows = [item_map[pk] for pk in dict.fromkeys(ids) if pk in item_map]
+    for item in rows:
+        item.can_manage_row = not item.is_corporate and item.pk not in shared
+        item.builder_url = panel_url(menu=section.menu_id, section=section.pk, item=item.pk)
+    return rows
 
 
-def list_products(brand, location, query, *, storage=False):
-    menus = list(products_at(brand, location).filter(menu_name__icontains=query))
+def list_products(menus, *, storage=False):
     by_menu = defaultdict(list)
-    sections = list(models.MenuSections.objects.filter(menu_id__in=[menu.pk for menu in menus]).order_by("step_nb", "pk"))
+    sections = list(models.MenuSections.objects.filter(
+        menu_id__in=[menu.pk for menu in menus], archived__in=(ACTIVE, ARCHIVED),
+    ).order_by("archived", "step_nb", "pk"))
     ids = [section.pk for section in sections]
     assignments = defaultdict(set)
     for section_id, item_id in models.MenuItemAssign.objects.filter(section_id__in=ids).values_list("section_id", "menu_item_id"):
         assignments[section_id].add(item_id)
     items = models.RestMenuItems.objects.in_bulk({pk for group in assignments.values() for pk in group})
+    shared = set()
+    section_counts = {}
     if storage:
+        section_counts = section_question_counts(ids)
+        item_sections = defaultdict(set)
+        for item_id, section_id in models.MenuItemAssign.objects.filter(menu_item_id__in=items).values_list("menu_item_id", "section_id"):
+            item_sections[item_id].add(section_id)
+        shared = {pk for pk, linked_sections in item_sections.items() if len(linked_sections) > 1}
         ingredient_counts = dict(models.ItemIngredients.objects.filter(item_id__in=items).values("item_id").annotate(
             total=Count("pk"),
         ).values_list("item_id", "total"))
@@ -90,11 +135,17 @@ def list_products(brand, location, query, *, storage=False):
                        models.SectionQuestions.objects.filter(section_id__in=ids).values("section_id", "item_id")
                        .annotate(total=Count("pk")).values_list("section_id", "item_id", "total")}
     for section in sections:
+        section.builder_url = panel_url(menu=section.menu_id, section=section.pk)
+        if storage:
+            section.question_count = section_counts.get(section.pk, 0)
         section.active_items = [items[pk] for pk in sorted(assignments[section.pk]) if pk in items and not items[pk].archived]
         if storage:
             section.storage_items = [
-                (item, ingredient_counts.get(item.pk, 0), step_counts.get(item.pk, 0), quiz_counts.get((section.pk, item.pk), 0))
-                for item in section.active_items
+                (items[pk], ingredient_counts.get(pk, 0), step_counts.get(pk, 0), quiz_counts.get((section.pk, pk), 0),
+                 pk not in shared and not items[pk].is_corporate,
+                 panel_url(menu=section.menu_id, section=section.pk, item=pk))
+                for pk in sorted(assignments[section.pk], key=lambda pk: (getattr(items.get(pk), "archived", DELETED), pk))
+                if pk in items and items[pk].archived in (ACTIVE, ARCHIVED)
             ]
         by_menu[section.menu_id].append(section)
     for menu in menus:
@@ -178,6 +229,44 @@ def quiz_questions(section, item):
     return models.SectionQuestions.objects.filter(section_id=section.pk, item_id=item.pk).order_by("section_type", "pk")
 
 
+def section_questions(section_ids):
+    active_items = models.RestMenuItems.objects.filter(archived=ACTIVE).values("pk")
+    assigned = models.MenuItemAssign.objects.filter(
+        section_id=OuterRef("section_id"), menu_item_id=OuterRef("item_id"), menu_item_id__in=active_items,
+    )
+    return models.SectionQuestions.objects.filter(
+        Q(item_id__isnull=True) | Exists(assigned),
+        section_id__in=section_ids, section_type__in=academy_menu.QUIZ_TYPES,
+    )
+
+
+def section_question_counts(section_ids):
+    return dict(section_questions(section_ids).order_by().values("section_id").annotate(
+        total=Count("pk"),
+    ).values_list("section_id", "total"))
+
+
+def section_question_page(section, state, data):
+    questions = section_questions([section.pk]).order_by("section_type", "item_id", "pk")
+    pager = paginate(questions, "menubuilder", state, data, "quiz_page")
+    rows = list(pager["page"].object_list)
+    item_names = dict(items_at(section).filter(pk__in={row.item_id for row in rows if row.item_id}).values_list(
+        "pk", "item_name",
+    ))
+    answers = defaultdict(list)
+    for answer in models.SectionQuestionsAnswers.objects.filter(
+        question_id__in=[row.pk for row in rows], deleted=0,
+    ).order_by("pk"):
+        answers[answer.question_id].append((plain_text(answer.answer_text), answer.answer_validity == 1))
+    for row in rows:
+        row.display_text = plain_text(row.question_text)
+        row.answer_rows = answers[row.pk]
+        row.item_name = item_names.get(row.item_id, "")
+        row.item_url = panel_url(**state, item=row.item_id) if row.item_id in item_names else ""
+    pager["page"].object_list = rows
+    return pager
+
+
 def question_options(question):
     return list(models.SectionQuestionsAnswers.objects.filter(question_id=question.pk, deleted=0).order_by("pk"))
 
@@ -225,7 +314,7 @@ def context(actor, brand, location, panel, data, notice=""):
     state = {key: row.pk for key, row in (("menu", product), ("section", section), ("item", item)) if row}
     page = {
         "panel_id": panel, "panel_url": panel_url(panel), "product": product, "section": section, "item": item,
-        "query": query, "notice": notice, "state": state, "mode": data.get("mode"),
+        "query": query, "notice": notice, "state": state, "list_state": listing_state(data), "mode": data.get("mode"),
         "overview_url": panel_url("productcentral"), "builder_url": panel_url(),
         "product_url": panel_url(menu=product.pk) if product else panel_url(),
         "section_url": panel_url(menu=product.pk, section=section.pk) if section else "",
@@ -234,13 +323,42 @@ def context(actor, brand, location, panel, data, notice=""):
     if product:
         page["learner_url"] = academy_menu.menu_url(**state)
     if not product:
-        page["products"] = list_products(brand, location, query, storage=panel == "menustorage")
+        groups = status_groups(products_at(brand, location).filter(menu_name__icontains=query), panel, state, data)
+        for group in groups:
+            entries = group["pager"]["page"]
+            entries.object_list = list_products(list(entries.object_list), storage=panel == "menustorage")
+        page["product_groups"] = groups
     elif not section:
-        page["sections"] = models.MenuSections.objects.filter(menu_id=product.pk).order_by("step_nb", "pk")
+        rows = models.MenuSections.objects.filter(menu_id=product.pk, archived__in=(ACTIVE, ARCHIVED)).order_by("step_nb", "pk")
+        groups = status_groups(rows, panel, state, data)
+        counts = section_question_counts([row.pk for group in groups for row in group["pager"]["page"]])
+        for group in groups:
+            for row in group["pager"]["page"]:
+                row.builder_url = panel_url(menu=product.pk, section=row.pk)
+                row.questions_url = panel_url(menu=product.pk, section=row.pk, mode="questions")
+                row.question_count = counts.get(row.pk, 0)
+        page["section_groups"] = groups
     elif not item:
-        page["items"] = ordered_items(section)
+        page["section_questions_url"] = panel_url(**state, mode="questions")
+        if data.get("mode") == "questions":
+            page["section_question_pager"] = section_question_page(section, state, data)
+        else:
+            groups = status_groups(ordered_items(section), panel, state, data)
+            items = [row for group in groups for row in group["pager"]["page"]]
+            counts = dict(models.SectionQuestions.objects.filter(
+                section_id=section.pk, section_type__in=academy_menu.QUIZ_TYPES, item_id__in=[row.pk for row in items],
+            ).order_by().values("item_id").annotate(total=Count("pk")).values_list("item_id", "total"))
+            for row in items:
+                row.question_count = counts.get(row.pk, 0)
+            page["item_groups"] = groups
+            page["section_question_count"] = section_question_counts([section.pk]).get(section.pk, 0)
     else:
         page.update(item_editor(section, item, data))
+        for key, param in (("ingredient", "ingredient_page"), ("step", "step_page"),
+                           ("price", "price_page"), ("questions", "quiz_page")):
+            pager = paginate(page[key], panel, state, data, param)
+            page[f"{key}_pager"] = pager
+            page[key] = pager["page"]
         quiz_types = set(models.SectionQuestions.objects.filter(
             section_id=section.pk, item_id__in=items_at(section).filter(archived=0).values("pk"),
         ).values_list("section_type", flat=True))
@@ -465,13 +583,13 @@ def save(actor, brand, location, data, files, stored):
         if verb == "create":
             state["mode"] = "create"
         return state, "Section saved."
-    if kind in {"product", "section", "item"} and verb in {"archive", "restore"}:
+    if kind in {"product", "section", "item"} and verb in {"archive", "restore", "delete"}:
         target = {"product": product, "section": section, "item": item}[kind]
         if not target:
             raise ValueError("Choose an entry.")
         if kind == "item":
             require_local_item(section, item)
-        target.archived = int(verb == "archive")
+        target.archived = {"archive": ARCHIVED, "restore": ACTIVE, "delete": DELETED}[verb]
         target.save(update_fields=["archived"])
         if kind == "product":
             state = {}
@@ -479,7 +597,8 @@ def save(actor, brand, location, data, files, stored):
             state = {"menu": product.pk}
         else:
             state = {"menu": product.pk, "section": section.pk}
-        return state, f"{kind.title()} {'archived' if verb == 'archive' else 'restored'}."
+        result = {"archive": "archived", "restore": "restored", "delete": "deleted"}[verb]
+        return state, f"{kind.title()} {result}."
     if not section:
         raise ValueError("Choose a section first.")
     if kind == "item" and verb in {"create", "save"}:

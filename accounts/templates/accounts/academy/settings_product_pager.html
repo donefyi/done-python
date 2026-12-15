@@ -1,0 +1,12 @@
+{% if pager.page.paginator.count %}
+  <nav class="si-pagination" aria-label="{{ label }} pages">
+    <span>Showing {{ pager.page.start_index }}–{{ pager.page.end_index }} of {{ pager.page.paginator.count }}</span>
+    {% if pager.previous_url or pager.next_url %}
+      <div class="si-pagination-controls">
+        {% if pager.previous_url %}<a class="si-bulk-btn" href="{{ pager.previous_url }}" data-orientation-link>Previous</a>{% endif %}
+        <span>Page {{ pager.page.number }} of {{ pager.page.paginator.num_pages }}</span>
+        {% if pager.next_url %}<a class="si-bulk-btn" href="{{ pager.next_url }}" data-orientation-link>Next</a>{% endif %}
+      </div>
+    {% endif %}
+  </nav>
+{% endif %}

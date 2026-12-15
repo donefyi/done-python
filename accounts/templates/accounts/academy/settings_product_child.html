@@ -22,8 +22,8 @@
               <input type="hidden" name="entry" value="{{ row.pk }}">
               <a class="ra-mini" href="{{ item_url }}&amp;edit={{ kind }}&amp;entry={{ row.pk }}" data-orientation-link aria-label="Edit {{ kind }} {{ forloop.counter }}" title="Edit">✎</a>
               {% if kind != "price" %}
-                {% if not forloop.first %}<button class="ra-mini" type="submit" name="action" value="up_{{ kind }}" title="Move up" aria-label="Move {{ kind }} {{ forloop.counter }} up">↑</button>{% endif %}
-                {% if not forloop.last %}<button class="ra-mini" type="submit" name="action" value="down_{{ kind }}" title="Move down" aria-label="Move {{ kind }} {{ forloop.counter }} down">↓</button>{% endif %}
+                {% if not forloop.first or pager.previous_url %}<button class="ra-mini" type="submit" name="action" value="up_{{ kind }}" title="Move up" aria-label="Move {{ kind }} {{ forloop.counter }} up">↑</button>{% endif %}
+                {% if not forloop.last or pager.next_url %}<button class="ra-mini" type="submit" name="action" value="down_{{ kind }}" title="Move down" aria-label="Move {{ kind }} {{ forloop.counter }} down">↓</button>{% endif %}
               {% endif %}
               <button class="ra-mini danger" type="submit" name="action" value="delete_{{ kind }}" data-orientation-confirm="Remove this {{ kind }}?" aria-label="Remove {{ kind }} {{ forloop.counter }}" title="Remove">🗑</button>
             </form>{% endif %}</td>
@@ -32,6 +32,7 @@
       </tbody>
     </table></div>
   {% else %}<p>No {{ heading|lower }} yet.</p>{% endif %}
+  {% include "accounts/academy/settings_product_pager.html" with label=heading %}
   {% if not shared_item %}
     {% if edit_kind == kind %}
       {% include "accounts/academy/settings_product_child_form.html" with editing=entry %}

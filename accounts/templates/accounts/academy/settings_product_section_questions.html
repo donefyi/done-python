@@ -1,0 +1,26 @@
+<section class="card orientation-settings-card" aria-label="Section questions" data-orientation-editor>
+  <div class="op-toolbar">
+    <h2>Section questions ({{ section_question_pager.page.paginator.count }})</h2>
+    <a class="tp-mini-btn" href="{{ section_url }}" data-orientation-link>‹ Items</a>
+  </div>
+  <p>To add or edit a question, open its item.</p>
+  <div class="rtable-wrap">
+    <table class="op-table">
+      <thead><tr><th scope="col">Question</th><th scope="col">Item</th><th scope="col">Quiz</th><th scope="col">Answers</th></tr></thead>
+      <tbody>
+        {% for row in section_question_pager.page %}
+          <tr>
+            <td>{{ row.display_text }}</td>
+            <td>{% if row.item_url %}<a class="op-title-link" href="{{ row.item_url }}&amp;mode=questions" data-orientation-link>{{ row.item_name|default:"Open item" }}</a>{% else %}Section question{% endif %}</td>
+            <td>{% if row.section_type == 2 %}Product detail{% else %}Section{% endif %}</td>
+            <td><details><summary>View answers</summary>
+              {% if row.qtype == 2 %}<p>{{ row.includes }}</p>
+              {% else %}<ol>{% for text, correct in row.answer_rows %}<li>{{ text }}{% if correct %} <strong>✓ Correct</strong>{% endif %}</li>{% empty %}<li>No choices saved.</li>{% endfor %}</ol>{% endif %}
+            </details></td>
+          </tr>
+        {% empty %}<tr><td colspan="4">No questions for this section yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "accounts/academy/settings_product_pager.html" with pager=section_question_pager label="Section questions" %}
+</section>

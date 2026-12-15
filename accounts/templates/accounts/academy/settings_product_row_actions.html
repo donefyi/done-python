@@ -1,0 +1,17 @@
+<form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
+  {% csrf_token %}
+  <input type="hidden" name="selection" value="{{ selection }}">
+  <input type="hidden" name="menu" value="{{ menu_id }}">
+  {% if section_id %}<input type="hidden" name="section" value="{{ section_id }}">{% endif %}
+  {% if item_id %}<input type="hidden" name="item" value="{{ item_id }}">{% endif %}
+  {% for name, value in list_state.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <a class="ra-mini" href="{{ edit_url }}" {% if panel_id == "menubuilder" %}data-orientation-link{% else %}data-open-product-builder{% endif %} title="Edit {{ kind }}" aria-label="Edit {{ row_name }}">✎</a>
+  {% if removable %}
+    {% if archived %}
+      <button class="ra-mini" type="submit" name="action" value="restore_{{ kind }}" title="Restore {{ kind }}" aria-label="Restore {{ row_name }}">↶</button>
+    {% else %}
+      <button class="ra-mini" type="submit" name="action" value="archive_{{ kind }}" title="Archive {{ kind }}" aria-label="Archive {{ row_name }}" data-orientation-confirm="Archive this {{ kind }}?">↓</button>
+    {% endif %}
+    <button class="ra-mini danger" type="submit" name="action" value="delete_{{ kind }}" title="Delete {{ kind }}" aria-label="Delete {{ row_name }}" data-orientation-confirm="Delete this {{ kind }} from Product Central?">🗑</button>
+  {% endif %}
+</form>

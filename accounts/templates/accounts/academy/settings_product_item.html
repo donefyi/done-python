@@ -32,10 +32,11 @@
       <button class="op-btn-primary" type="submit" name="action" value="save_item">Save item details</button>
       {% if item.archived %}<button class="tp-mini-btn" type="submit" name="action" value="restore_item" formnovalidate>Restore item</button>
       {% else %}<button class="tp-mini-btn danger" type="submit" name="action" value="archive_item" formnovalidate data-orientation-confirm="Archive this item?">Archive item</button>{% endif %}
+      <button class="tp-mini-btn danger" type="submit" name="action" value="delete_item" formnovalidate data-orientation-confirm="Delete this item from Product Central?">Delete item</button>
     </fieldset>
   </form>
 </section>
-{% include "accounts/academy/settings_product_child.html" with kind="ingredient" heading="Ingredients" anchor="product-ingredients" rows=ingredient %}
-{% include "accounts/academy/settings_product_child.html" with kind="step" heading="Steps" anchor="product-steps" rows=step %}
-{% include "accounts/academy/settings_product_child.html" with kind="price" heading="Prices" anchor="product-prices" rows=price %}
+{% include "accounts/academy/settings_product_child.html" with kind="ingredient" heading="Ingredients" anchor="product-ingredients" rows=ingredient pager=ingredient_pager %}
+{% include "accounts/academy/settings_product_child.html" with kind="step" heading="Steps" anchor="product-steps" rows=step pager=step_pager %}
+{% include "accounts/academy/settings_product_child.html" with kind="price" heading="Prices" anchor="product-prices" rows=price pager=price_pager %}
 {% include "accounts/academy/settings_product_quiz.html" %}

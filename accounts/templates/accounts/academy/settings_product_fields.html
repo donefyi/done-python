@@ -1,3 +1,4 @@
 {% csrf_token %}
 <input type="hidden" name="selection" value="{{ selection }}">
 {% for name, value in state.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+{% for name, value in list_state.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}

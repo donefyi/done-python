@@ -952,13 +952,18 @@ def product_settings(request, brand, location, selection, panel):
     template = "accounts/academy/settings_products.html"
     try:
         if request.method == "POST":
-            if panel != "menubuilder":
+            action = request.POST.get("action")
+            if panel != "menubuilder" and action not in {
+                "delete_product", "archive_product", "restore_product",
+                "delete_section", "archive_section", "restore_section",
+                "delete_item", "archive_item", "restore_item",
+            }:
                 return HttpResponseNotAllowed(["GET", "HEAD"])
             if request.POST.get("selection") != selection:
                 return JsonResponse({"error": "The selected location changed. Reopen Product Central."}, status=409)
             with transaction.atomic():
                 state, notice = service.save(request.user, brand, location, request.POST, request.FILES, stored)
-                params = {key: str(value) for key, value in state.items()}
+                params = {**service.listing_state(request.POST), **{key: str(value) for key, value in state.items()}}
                 context = service.context(request.user, brand, location, panel, params, notice)
                 response = render(request, template, {**context, "selection": selection})
             committed = True

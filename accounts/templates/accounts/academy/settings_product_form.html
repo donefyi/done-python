@@ -25,5 +25,6 @@
     <button class="op-btn-primary" type="submit" name="action" value="{% if product %}save_product{% else %}create_product{% endif %}">{% if product %}Save product{% else %}Create product{% endif %}</button>
     {% if product.archived %}<button class="tp-mini-btn" type="submit" name="action" value="restore_product" formnovalidate>Restore product</button>
     {% elif product %}<button class="tp-mini-btn danger" type="submit" name="action" value="archive_product" formnovalidate data-orientation-confirm="Archive this product?">Archive product</button>{% endif %}
+    {% if product %}<button class="tp-mini-btn danger" type="submit" name="action" value="delete_product" formnovalidate data-orientation-confirm="Delete this product from Product Central?">Delete product</button>{% endif %}
   </form>
 </section>
