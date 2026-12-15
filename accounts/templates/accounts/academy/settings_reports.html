@@ -17,18 +17,7 @@
       <nav class="mp-tabs" aria-label="Management reports">
         {% for key, title, url in mgmt_tabs %}<a class="mp-tab{% if key == mgmt_view %} active{% endif %}" href="{{ url }}" data-orientation-link{% if key == mgmt_view %} aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}
       </nav>
-      {% if mgmt_view == "hierarchy" %}
-        <div class="academy-report-location"><small>Location</small><strong>{{ location.name }}</strong></div>
-        <div class="academy-report-hierarchy">
-          {% for role, members in hierarchy %}<section class="card"><h3>{{ role }}</h3>
-            {% for name, department in members %}
-              <div class="rp-lb-row"><span class="rp-lb-avatar" aria-hidden="true">{{ name|first|upper }}</span>
-                <span class="rp-lb-name"><b>{{ name }}</b><span>{{ department }}</span></span>
-              </div>
-            {% endfor %}
-          </section>{% empty %}<p>No management users match these filters.</p>{% endfor %}
-        </div>
-      {% endif %}
+      {% include "accounts/academy/settings_reports_management.html" %}
     </div>
   {% endif %}
 

@@ -425,8 +425,10 @@ def report(actor, brand, location, params, *, export=False):
         elif tab == "mgmt":
             headers = ("Employee", "Role", "Department", "Quiz attempts", "Pass rate", "Average quiz score")
             rows = []
-            hierarchy = defaultdict(list)
+            leadership = defaultdict(list)
+            department_members = defaultdict(list)
             for row in active:
+                department_members[row["department"]].append(row)
                 if row["user_type"] not in MANAGEMENT_ROLES:
                     continue
                 activity = quizzes.get(row["pk"], {})
@@ -434,11 +436,26 @@ def report(actor, brand, location, params, *, export=False):
                 score = activity.get("average_score")
                 rows.append((row["name"], row["role"], row["department"], count,
                              percent(activity.get("passed", 0), count), f"{score:.1f}%" if score is not None else "—"))
-                hierarchy[row["role"]].append((row["name"], row["department"]))
-            extras["hierarchy"] = list(hierarchy.items())
+                if row["user_type"] in {13, 15}:
+                    leadership[row["role"]].append(row["name"])
+            extras["leadership"] = list(leadership.items())
+            extras["department_hierarchy"] = []
+            for name, members in sorted(department_members.items()):
+                managers = [(row["role"], row["name"]) for row in members if row["user_type"] in MANAGEMENT_ROLES
+                            and row["user_type"] not in {13, 15}]
+                certified = sum(bool(evaluations.get(row["pk"], (0,))[0]) for row in members)
+                extras["department_hierarchy"].append((name, managers, len(members), certified, len(members) - certified,
+                                                        round(100 * certified / len(members))))
             extras["mgmt_tabs"] = [(key, title, report_url(**{**state, "mgmt_view": key})) for key, title in (
                 ("hierarchy", "Hierarchy Overview"), ("activity", "Quiz Activity"), ("weights", "Weighting Settings"),
             )]
+            if mgmt_view == "activity":
+                attempts = sum(quizzes.get(row["pk"], {}).get("total", 0) for row in active
+                               if row["user_type"] in MANAGEMENT_ROLES)
+                extras["activity_metrics"] = (
+                    ("Management users", len(rows)), ("Quiz attempts", attempts),
+                    ("Users with quiz activity", sum(row[3] > 0 for row in rows)),
+                )
             if mgmt_view == "weights":
                 activities = dict(models.ManagementWeightageMaster.objects.values_list("pk", "activity_name"))
                 roles = dict(models.UsersTypes.objects.filter(pk__in=MANAGEMENT_ROLES).values_list("pk", "type_name"))
@@ -448,6 +465,14 @@ def report(actor, brand, location, params, *, export=False):
                         for row in models.ManagementUserTypeWeightage.objects.filter(
                             location_id=location["id"], user_type_id__in=roles if actor.user_type not in DEPARTMENT_ROLES else [actor.user_type],
                         ).order_by("user_type_id", "activity_id", "pk")]
+                settings_by_role = defaultdict(list)
+                totals_by_role = defaultdict(int)
+                for role, activity, target, weight, enabled in rows:
+                    settings_by_role[role].append((activity, target, weight, enabled))
+                    if enabled == "Yes":
+                        totals_by_role[role] += weight
+                extras["weight_groups"] = [(role, settings, totals_by_role[role])
+                                           for role, settings in settings_by_role.items()]
         else:
             groups = defaultdict(list)
             for row in active:

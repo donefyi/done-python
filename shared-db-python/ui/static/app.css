@@ -3323,10 +3323,36 @@ body{
 #set-view-reports .academy-report-stage:nth-child(5) .academy-report-stage-track span{ background:var(--success-600); }
 #set-view-reports .academy-report-stage-count{ padding-inline-start:clamp(0px,3vw,34px); text-align:left; font-family:'IBM Plex Mono',monospace; font-weight:700; }
 #set-view-reports .rp-bento{ grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:minmax(90px,auto); }
-#set-view-reports .academy-report-hierarchy{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:14px; margin-bottom:18px; }
-#set-view-reports .academy-report-hierarchy .card{ padding:16px; }
-#set-view-reports .academy-report-hierarchy h3, #set-view-reports .academy-report-location small{ display:block; margin:0 0 6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-600); }
-#set-view-reports .academy-report-location{ width:fit-content; min-width:min(100%,200px); text-align:center; margin:16px auto; padding:12px 20px; background:var(--gold-100); border:1px solid var(--gold-300); border-radius:12px; color:var(--navy-950); }
+#set-view-reports #rp-view-mgmt .mp-tabs{ flex-wrap:wrap; }
+#set-view-reports #rp-view-mgmt .mp-tab{ text-decoration:none; }
+#set-view-reports .rp-management-leadership, #set-view-reports .academy-report-hierarchy{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); align-items:start; gap:16px; margin-bottom:24px; }
+#set-view-reports .rp-management-leadership .card, #set-view-reports .rp-management-person{ padding:16px 18px; }
+#set-view-reports .rp-management-leadership h3, #set-view-reports .rp-management-department h4{ margin:0 0 6px; font:700 11px 'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-600); }
+#set-view-reports .rp-management-leadership ul{ list-style:none; padding:0; margin:0; }
+#set-view-reports .rp-management-leadership .rp-management-location{ border-color:var(--gold-300); background:linear-gradient(#fff,var(--cream-100)); }
+#set-view-reports .rp-management-department{ position:relative; display:grid; gap:12px; isolation:isolate; }
+#set-view-reports .rp-management-department::before{ content:""; position:absolute; left:50%; top:30px; bottom:0; border-left:1px dashed var(--gold-500); z-index:-1; }
+#set-view-reports .rp-management-department h3{ text-align:center; margin:0 0 6px; font:italic 500 17px var(--font-display,serif); color:var(--navy-950); }
+#set-view-reports .rp-management-certification, #set-view-reports .rp-management-weight-summary{ background:var(--navy-950); color:#fff; padding:16px; border-radius:14px; }
+#set-view-reports .rp-management-certification h4{ color:var(--gold-300); }
+#set-view-reports .rp-management-certification > div:last-child, #set-view-reports .rp-management-weight-label, #set-view-reports .rp-management-weight-total{ display:flex; justify-content:space-between; gap:10px; font-size:12px; }
+#set-view-reports .rp-management-cert-track, #set-view-reports .rp-management-weight-track{ display:flex; height:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); margin:8px 0 10px; }
+#set-view-reports .rp-management-cert-track span{ background:#3f9c76; }
+#set-view-reports .rp-management-metrics{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:12px; }
+#set-view-reports .rp-management-metrics div{ text-align:center; padding:18px 12px; border:1px solid var(--line); border-radius:12px; background:var(--cream-50); }
+#set-view-reports .rp-management-metrics strong, #set-view-reports .rp-management-metrics span{ display:block; }
+#set-view-reports .rp-management-metrics strong{ font-size:24px; }
+#set-view-reports .rp-management-metrics span{ font-size:11px; color:var(--ink-600); }
+#set-view-reports .rp-management-weights{ display:grid; grid-template-columns:1.2fr 1fr; align-items:start; gap:18px; margin-bottom:18px; }
+#set-view-reports .rp-management-weights dl{ margin:0; }
+#set-view-reports .rp-management-weights dl div{ display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:14px; padding:12px 0; border-bottom:1px dotted var(--line); }
+#set-view-reports .rp-management-weights dd{ margin:0; font-weight:700; }
+#set-view-reports .rp-management-weights dd:first-of-type{ padding:6px 9px; border:1px solid var(--line); border-radius:8px; background:var(--cream-50); }
+#set-view-reports .rp-management-weights small{ color:var(--ink-400); }
+#set-view-reports .rp-management-weight-summary{ padding:22px; }
+#set-view-reports .rp-management-weight-summary h3{ margin:0 0 16px; font:500 19px var(--font-display,serif); }
+#set-view-reports .rp-management-weight-track span{ background:var(--gold-300); }
+#set-view-reports .rp-management-weight-total{ padding-top:12px; border-top:1px solid rgba(255,255,255,.15); }
 #set-view-reports .academy-report-flagged{ display:grid; gap:6px; }
 #set-view-reports :is(.rp-cert-attention,.rp-cert-log,.rp-cert-results){ padding:clamp(18px,2vw,30px); margin-bottom:20px; }
 #set-view-reports :is(.rp-cert-attention,.rp-cert-log,.rp-cert-results) .rp-table-head{ margin:12px 0 24px; }
@@ -3341,6 +3367,7 @@ body{
 #set-view-reports .rp-cert-results td .rp-legend-dot{ display:inline-block; width:13px; height:13px; vertical-align:middle; }
 #set-view-reports .rp-cert-empty{ text-align:center; color:var(--ink-400); }
 @media(max-width:850px){
+  #set-view-reports .rp-management-weights{ grid-template-columns:1fr; }
   #set-view-reports .rp-view-tabs{ flex-wrap:wrap; border-radius:16px; }
   #set-view-reports .rp-vtab{ flex:0 1 auto; }
   #set-view-reports .rp-hero-stats{ grid-template-columns:1fr; }

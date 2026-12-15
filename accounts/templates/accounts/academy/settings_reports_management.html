@@ -1,0 +1,59 @@
+{% if mgmt_view == "hierarchy" %}
+  <div class="rp-management-leadership">
+    <section class="card rp-management-location">
+      <h3>Location</h3><strong>{{ location.name }}</strong>
+    </section>
+    {% for role, names in leadership %}
+      <section class="card"><h3>{{ role }}</h3>
+        <ul>{% for name in names %}<li>{{ name }}</li>{% endfor %}</ul>
+      </section>
+    {% endfor %}
+  </div>
+  <div class="academy-report-hierarchy">
+    {% for department, managers, total, certified, remaining, rate in department_hierarchy %}
+      <section class="rp-management-department">
+        <h3>{{ department }}</h3>
+        {% for role, name in managers %}
+          <div class="card rp-management-person"><h4>{{ role }}</h4><strong>{{ name }}</strong></div>
+        {% endfor %}
+        <div class="rp-management-certification">
+          <h4>Learners · {{ total }}</h4>
+          <div class="rp-management-cert-track" aria-hidden="true"><span style="width:{{ rate }}%"></span></div>
+          <div><span>{{ remaining }} awaiting certification</span><span>{{ certified }} certified</span></div>
+        </div>
+      </section>
+    {% empty %}<p>No active learners match these filters.</p>{% endfor %}
+  </div>
+{% elif mgmt_view == "activity" %}
+  <section class="card rp-table-card rp-management-activity">
+    <div class="rp-table-head"><h2>⚡ Quiz Engagement</h2></div>
+    <div class="rp-management-metrics">
+      {% for label, value in activity_metrics %}<div><strong>{{ value }}</strong><span>{{ label }}</span></div>{% endfor %}
+    </div>
+  </section>
+{% elif mgmt_view == "weights" %}
+  {% for role, settings, total in weight_groups %}
+    <div class="rp-management-weights">
+      <section class="card rp-table-card">
+        <div class="rp-table-head"><h2>Settings for {{ role }}</h2></div>
+        <p class="academy-report-note">Monthly targets and weights configured for this location.</p>
+        <dl>
+          {% for activity, target, weight, enabled in settings %}
+            <div><dt>{{ activity }}{% if enabled != "Yes" %} <small>Disabled</small>{% endif %}</dt>
+              <dd aria-label="Monthly target {{ target }}">{{ target }}</dd><dd>{{ weight }}%</dd></div>
+          {% endfor %}
+        </dl>
+      </section>
+      <section class="rp-management-weight-summary">
+        <h3>Performance Weightage Summary</h3>
+        {% for activity, target, weight, enabled in settings %}
+          {% if enabled == "Yes" %}
+            <div class="rp-management-weight-label"><span>{{ activity }}</span><strong>{{ weight }}%</strong></div>
+            <div class="rp-management-weight-track" aria-hidden="true"><span style="width:{{ weight }}%"></span></div>
+          {% endif %}
+        {% endfor %}
+        <div class="rp-management-weight-total"><span>Total allocated</span><strong>{{ total }}%</strong></div>
+      </section>
+    </div>
+  {% empty %}<p>No weighting settings match your access at this location.</p>{% endfor %}
+{% endif %}
