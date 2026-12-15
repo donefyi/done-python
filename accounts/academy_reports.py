@@ -317,8 +317,9 @@ def command_overview(active, snapshots, evaluations, quizzes, today, start):
 def job_acceptances(people):
     by_id = {row["pk"]: row for row in people}
     history = models.JobDescriptionHistory.objects.filter(user_id__in=by_id, status=1).order_by("-created_at", "-pk")
-    return [(by_id[row.user_id]["program"], by_id[row.user_id]["department"], by_id[row.user_id]["name"],
-             timezone.localtime(row.created_at)) for row in history[:10]]
+    latest = [(by_id[row.user_id]["program"], by_id[row.user_id]["department"], by_id[row.user_id]["name"],
+               timezone.localtime(row.created_at)) for row in history[:10]]
+    return latest, history.count() if len(latest) == 10 else len(latest)
 
 
 def communication_rows(actor, brand, location, people, start, today):
@@ -419,7 +420,8 @@ def report(actor, brand, location, params, *, export=False):
                              "Pending" if reviewed else "Not verified", "Submitted" if pk in evaluations else "Not submitted",
                              "Complete" if reviewed else "Pending" if pk in evaluations else "Not complete"))
             if not export:
-                extras.update(flagged=flagged_people(active), acceptances=job_acceptances(active))
+                acceptances, acceptance_count = job_acceptances(active)
+                extras.update(flagged=flagged_people(active), acceptances=acceptances, acceptance_count=acceptance_count)
         elif tab == "mgmt":
             headers = ("Employee", "Role", "Department", "Quiz attempts", "Pass rate", "Average quiz score")
             rows = []
@@ -470,7 +472,8 @@ def report(actor, brand, location, params, *, export=False):
                     brand, location, users, departments, today, active, attempts,
                 )
                 extras["report_directory"] = report_directory(state)
-    page = None if export else Paginator(rows, 5 if tab == "users" else 25).get_page(params.get("page"))
+    page_size = {"users": 5, "certification": 3}.get(tab, 25)
+    page = None if export else Paginator(rows, page_size).get_page(params.get("page"))
     page_links = []
     if page and page.paginator.num_pages > 1:
         for number in page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1):

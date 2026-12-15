@@ -33,7 +33,7 @@
   {% endif %}
 
   {% if tab != "command" %}
-  <section class="card rp-table-card" data-report-print-table>
+  <section class="card rp-table-card{% if tab == 'certification' %} rp-cert-results{% endif %}" data-report-print-table>
     <div class="rp-table-head"><h2>
       {% if tab == "consolidated" %}Consolidated Management Report
       {% elif tab == "communication" %}Communication log
@@ -48,8 +48,8 @@
     <div class="rp-table-toolbar academy-report-filters">
       <div class="rp-export-row">
         <a class="rp-export-btn" href="{{ export_url }}" download>↓ CSV</a>
-        <a class="rp-export-btn" href="{{ excel_url }}" download>↓ Excel</a>
-        <a class="rp-export-btn" href="{{ print_url }}" target="_blank" rel="noopener">Print / PDF</a>
+        {% if tab != "certification" %}<a class="rp-export-btn" href="{{ excel_url }}" download>↓ Excel</a>{% endif %}
+        <a class="rp-export-btn" href="{{ print_url }}" target="_blank" rel="noopener">{% if tab == "certification" %}📄 PDF{% else %}Print / PDF{% endif %}</a>
       </div>
     <form class="academy-report-tools" method="get" action="{{ panel_url }}" data-orientation-form>
       <input type="hidden" name="tab" value="{{ tab }}">
@@ -77,23 +77,26 @@
     </div>
     {% if tab == "certification" %}
       <div class="rp-legend-strip">
-        <span class="rp-legend-chip"><span class="rp-legend-dot green"></span> Complete</span>
+        <span class="rp-legend-chip"><span class="rp-legend-dot green"></span> Verified / Complete</span>
         <span class="rp-legend-chip"><span class="rp-legend-dot amber"></span> Pending</span>
         <span class="rp-legend-chip"><span class="rp-legend-dot red"></span> Not verified</span>
       </div>
     {% endif %}
     <div class="rp-rtable-wrap">
       <table class="rp-rtable">
-        <thead><tr>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+        <thead><tr>{% for header in headers %}
+          {% if tab != "certification" or forloop.counter != 2 %}<th scope="col">{{ header }}</th>{% endif %}
+        {% endfor %}</tr></thead>
         <tbody>
-          {% for row in rows %}<tr>{% for cell in row %}<td>
+          {% for row in rows %}<tr>{% for cell in row %}{% if tab != "certification" or forloop.counter != 2 %}<td>
             {% if tab == "users" and forloop.first %}<span class="rp-name-chip"><span class="a" aria-hidden="true">{{ cell|slice:":2"|upper }}</span>{{ cell }}</span>
             {% elif tab == "users" and forloop.counter == 4 %}<span class="rp-type-tag admin">{{ cell }}</span>
+            {% elif tab == "certification" and forloop.first %}<strong>{{ cell }}</strong><small class="rp-dept-mini">{{ row.1 }}</small>
             {% elif tab == "certification" and forloop.counter > 3 %}
-              <span class="rp-legend-chip"><span class="rp-legend-dot {% if cell == 'Complete' or cell == 'Submitted' %}green{% elif cell == 'Pending' or cell == 'In progress' %}amber{% else %}red{% endif %}" aria-hidden="true"></span>{{ cell }}</span>
+              <span role="img" class="rp-legend-dot {% if cell == 'Complete' or cell == 'Submitted' %}green{% elif cell == 'Pending' or cell == 'In progress' %}amber{% else %}red{% endif %}" title="{{ cell }}" aria-label="{{ cell }}"></span>
             {% else %}{{ cell }}{% endif %}
-          </td>{% endfor %}</tr>
-          {% empty %}<tr><td colspan="{{ headers|length }}">No records match these filters.</td></tr>{% endfor %}
+          </td>{% endif %}{% endfor %}</tr>
+          {% empty %}<tr><td class="rp-cert-empty" colspan="{% if tab == 'certification' %}6{% else %}{{ headers|length }}{% endif %}">No records match these filters.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>
