@@ -139,7 +139,7 @@ def quiz_activity(people, start, today):
             user_id__in=[person["pk"] for person in people], created__range=(start, today),
             status__in=("completed", "failed"),
         ).values("user_id").annotate(total=Count("pk"), passed=Count("pk", filter=Q(status="completed")),
-                                     score=Avg("score"), scored=Count("score"))
+                                     average_score=Avg("score"), scored=Count("score"))
     }
 
 
@@ -205,7 +205,7 @@ def command_overview(active, snapshots, evaluations, quizzes, today, start, depa
     inactive_logins = sum(0 < (row["last_login"] or 0) < idle_before for row in active)
     enrollment = sum(bool(row["report_program"]) for row in active)
     scored = sum(row["scored"] for row in quizzes.values())
-    mean = sum((row["score"] or 0) * row["scored"] for row in quizzes.values()) / scored if scored else None
+    mean = sum((row["average_score"] or 0) * row["scored"] for row in quizzes.values()) / scored if scored else None
     orientation_done = sum(row["orientation"][0] > 0 and row["orientation"][2] >= 100 for row in snapshots.values())
     program_done = sum(row["program"][0] > 0 and row["program"][2] >= 100 for row in snapshots.values())
     reviewed = sum(bool(record[1]) for record in evaluations.values())
@@ -344,7 +344,7 @@ def report(actor, brand, location, params, *, export=False):
                     continue
                 activity = quizzes.get(row["pk"], {})
                 count = activity.get("total", 0)
-                score = activity.get("score")
+                score = activity.get("average_score")
                 rows.append((row["name"], row["role"], row["department"], count,
                              percent(activity.get("passed", 0), count), f"{score:.1f}%" if score is not None else "—"))
                 hierarchy[row["role"]].append((row["name"], row["department"]))
