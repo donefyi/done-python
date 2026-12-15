@@ -27,11 +27,11 @@
     </section>
   {% endfor %}
 </div>
-<div class="rp-sect-label"><h2>Platform at a glance</h2></div>
+<div class="rp-sect-label"><h2>Platform at a glance</h2><span>Departments, programs, content, and learner activity</span></div>
 <div class="rp-bento">
-  {% for label, count in command.inventory %}
-    <div class="rp-bento-tile{% if forloop.counter == 3 %} dark span2{% endif %}">
-      <div class="bt-top"><span class="bt-ic" aria-hidden="true">{% cycle '▦' '▤' '👥' '✓' %}</span></div>
+  {% for icon, label, count, tile_class, added in command.inventory %}
+    <div class="rp-bento-tile {{ tile_class }}">
+      <div class="bt-top"><span class="bt-ic" aria-hidden="true">{{ icon }}</span>{% if added %}<span class="bt-badge">▲ {{ added }} this month</span>{% endif %}</div>
       <div><div class="bt-num">{{ count }}</div><div class="bt-lbl">{{ label }}</div></div>
     </div>
   {% endfor %}
@@ -39,10 +39,10 @@
 <section class="card rp-funnel-card">
   <div class="rp-funnel-head"><h3>The certification journey</h3><span>Share of active learners at each milestone</span></div>
   <div class="academy-report-stages">
-    {% for label, count, rate in command.stages %}
-      <div class="academy-report-stage">
-        <strong>{{ label }}</strong>
-        <div class="academy-report-stage-track"><span style="--report-rate:{{ rate }}%">{{ rate }}%</span></div>
+    {% for label, detail, count, rate in command.stages %}
+      <div class="academy-report-stage" style="--report-rate:{{ rate }}">
+        <div class="academy-report-stage-label"><strong>{{ label }}</strong><small>{{ detail }}</small></div>
+        <div class="academy-report-stage-track"><span>{{ rate }}%</span></div>
         <span class="academy-report-stage-count">{{ count }}</span>
       </div>
     {% endfor %}

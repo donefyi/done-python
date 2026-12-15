@@ -16,9 +16,9 @@ from django.utils import timezone
 
 from legacydb import models
 
-from . import academy_feed, academy_hadachat
+from . import academy_feed, academy_hadachat, academy_onboarding_settings, academy_orientation_sessions_settings
 from .academy_dashboard import read_json, snapshot_counts
-from .academy_departments_settings import departments_at, numeric_id
+from .academy_departments_settings import department_programs, departments_at, numeric_id
 from .academy_home_labels import plain_text
 from .academy_settings import can_list_users, scoped_users
 
@@ -230,7 +230,38 @@ def report_directory(state):
     ]
 
 
-def command_overview(active, snapshots, evaluations, quizzes, today, start, departments):
+def platform_inventory(brand, location, users, departments, today, active, quiz_attempts):
+    session_settings = academy_orientation_sessions_settings
+    catalogs = [session_settings.sessions_at(brand["id"], location["id"], kind)
+                for kind in session_settings.SESSION_PANELS.values()]
+    catalogs.append(academy_onboarding_settings.items_at(brand["id"], location["id"]))
+    totals = defaultdict(int)
+    month = timezone.make_aware(datetime.combine(today.replace(day=1), time.min))
+    year = timezone.make_aware(datetime.combine(today.replace(month=1, day=1), time.min))
+    media_fields = ("pdf_link", "pdf_link1", "pdf_link2", "pdf_link3", "audio_link")
+    for catalog in catalogs:
+        counts = catalog.aggregate(
+            sessions=Count("pk"), added=Count("pk", filter=Q(created_at__gte=month)),
+            videos=Count("video_link", filter=~Q(video_link="")),
+            **{field: Count(field, filter=~Q(**{field: ""})) for field in media_fields},
+        )
+        for metric, count in counts.items():
+            totals[metric] += count
+    return [
+        ("🏢", "Departments", len(departments), "", ""),
+        ("🎓", "Programs", department_programs(departments).filter(active=1).count(), "", ""),
+        ("▶", "Total sessions", totals["sessions"], "span2", totals["added"]),
+        ("🎬", "Videos", totals["videos"], "", ""),
+        ("📎", "Attachments", sum(totals[field] for field in media_fields), "", ""),
+        ("📝", "Quiz attempts · selected period", quiz_attempts, "dark span2", ""),
+        ("🟢", "Active learners", len(active), "", ""),
+        ("🆕", f"New starters · {today:%b}", users.filter(start_date__gte=month, start_date__lte=timezone.now()).count(), "", ""),
+        ("↗", f"Deactivated · {today.year}", users.filter(active=0, deactive_on__gte=year).count(), "", ""),
+        ("📊", "Current program enrollments", sum(bool(row["report_program"]) for row in active), "", ""),
+    ]
+
+
+def command_overview(active, snapshots, evaluations, quizzes, today, start):
     ids = [row["pk"] for row in active]
     this_week = today - timedelta(days=6)
     week_start = timezone.make_aware(datetime.combine(this_week, time.min)).timestamp()
@@ -253,8 +284,13 @@ def command_overview(active, snapshots, evaluations, quizzes, today, start, depa
     orientation_done = sum(row["orientation"][0] > 0 and row["orientation"][2] >= 100 for row in snapshots.values())
     program_done = sum(row["program"][0] > 0 and row["program"][2] >= 100 for row in snapshots.values())
     reviewed = sum(bool(record[1]) for record in evaluations.values())
-    stage_counts = [("Enrolled", enrollment), ("Orientation complete", orientation_done),
-                    ("Program complete", program_done), ("Manager evaluated", reviewed), ("Certified", issued)]
+    stage_counts = [
+        ("Enrolled", "Current program assigned", enrollment),
+        ("Orientation complete", "All orientation sessions complete", orientation_done),
+        ("Program complete", "All program sessions complete", program_done),
+        ("Manager evaluated", "Manager evaluation recorded", reviewed),
+        ("Certified", "Certificate issued", issued),
+    ]
     ranked, department_activity = login_rankings(active, start, today)
     calendar, recent_logins = login_calendar(ids, today)
     daily_scores = models.SessionQuizHistory.objects.filter(
@@ -270,9 +306,8 @@ def command_overview(active, snapshots, evaluations, quizzes, today, start, depa
             ("amber", "In Progress", manager_pending, [("📝", manager_pending, "Self evaluations awaiting manager review")]),
             ("green", "Completed This Week", issued_week + passed_week, [("🏅", issued_week, "Certificates issued"), ("✓", passed_week, "Quizzes passed")]),
         ],
-        "inventory": [("Departments", len(departments)), ("Current programs", len({row["report_program"] for row in active if row["report_program"]})),
-                      ("Active learners", len(active)), ("Quiz attempts", sum(row["total"] for row in quizzes.values()))],
-        "stages": [(label, count, round(100 * count / len(active)) if active else 0) for label, count in stage_counts],
+        "stages": [(label, detail, count, round(100 * count / len(active)) if active else 0)
+                   for label, detail, count in stage_counts],
         "ranked": ranked, "department_activity": department_activity, "login_calendar": calendar,
         "login_sparkline": sparkline_points(recent_logins),
         "score_sparkline": sparkline_points([float(row["daily_average"]) for row in daily_scores]),
@@ -430,7 +465,10 @@ def report(actor, brand, location, params, *, export=False):
                        ("Certificates issued", sum(bool(value[0]) for value in evaluations.values())),
                        ("Quiz attempts", attempts), ("Quiz pass rate", percent(sum(row["passed"] for row in quizzes.values()), attempts))]
             if tab == "command" and not export:
-                extras["command"] = command_overview(active, snapshots, evaluations, quizzes, today, start, departments)
+                extras["command"] = command_overview(active, snapshots, evaluations, quizzes, today, start)
+                extras["command"]["inventory"] = platform_inventory(
+                    brand, location, users, departments, today, active, attempts,
+                )
                 extras["report_directory"] = report_directory(state)
     page = None if export else Paginator(rows, 5 if tab == "users" else 25).get_page(params.get("page"))
     page_links = []
