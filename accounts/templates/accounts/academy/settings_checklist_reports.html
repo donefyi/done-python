@@ -1,0 +1,28 @@
+{% url 'done_ui_checklists' as dashboard_checklist_url %}
+<div class="checklist-report-toolbar">
+  <nav class="checklist-periods" aria-label="Report period">
+    {% for period, url in report_links %}<a href="{{ url }}" data-orientation-link{% if period == checklists.period %} aria-current="page"{% endif %}>{{ period|title }}</a>{% endfor %}
+  </nav>
+  <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+    <input type="hidden" name="period" value="{{ checklists.period }}">
+    <label><span class="op-field-label">Department</span><select class="op-select" name="department">
+      <option value="">All departments</option>
+      {% for row in departments %}<option value="{{ row.token }}"{% if row.pk == department.pk %} selected{% endif %}>{{ row.dep_name }}</option>{% endfor %}
+    </select></label>
+    <button class="tp-mini-btn" type="submit">Apply</button>
+  </form>
+</div>
+{% include "accounts/academy/checklist_reports.html" with settings_checklists=True checklist_url=dashboard_checklist_url %}
+{% if not department %}
+  <section class="card orientation-settings-card" aria-label="Department report totals">
+    <h2>By Department</h2>
+    <div class="rtable-wrap"><table class="op-table">
+      <thead><tr><th>Department</th><th>Runs</th><th>Completed</th><th>Critical flags</th></tr></thead>
+      <tbody>
+      {% for row in departments %}
+        <tr><td><a class="op-title-link" href="{{ row.report_url }}" data-orientation-link>{{ row.dep_name }}</a></td><td>{{ row.report.runs }}</td><td>{{ row.report.completed }}</td><td>{{ row.report.flags }}</td></tr>
+      {% empty %}<tr><td colspan="4">No departments at this location.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+{% endif %}

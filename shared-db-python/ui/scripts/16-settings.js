@@ -26,7 +26,8 @@ window.Settings = (function(){
   const settings = document.getElementById('view-settings');
   const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
   const productPanels = new Set(['productcentral','menubuilder','menustorage']);
-  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder', ...productPanels]);
+  const checklistPanels = new Set(['checklistsdepts','checklistsreports']);
+  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder', ...productPanels, ...checklistPanels]);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;
@@ -109,10 +110,10 @@ window.Settings = (function(){
       switchSub('productcentral');
     } else if(key === 'checklists'){
       document.getElementById('set-sub-list').innerHTML = `
-        <div class="sub-item active" onclick="Settings.selectSub(this,'checklistsdepts'); ChecklistAdmin.backToDepts()"><span class="dot"></span>By Department</div>
-        <div class="sub-item" onclick="Settings.selectSub(this,'checklistsreports'); ChecklistAdmin.openReports()"><span class="dot"></span>Reports</div>`;
+        <div class="sub-item active" data-settings-sub="checklistsdepts" onclick="Settings.selectSub(this,'checklistsdepts'); if(!document.getElementById('done-logout')) ChecklistAdmin.backToDepts()"><span class="dot"></span>By Department</div>
+        <div class="sub-item" data-settings-sub="checklistsreports" onclick="Settings.selectSub(this,'checklistsreports'); if(!document.getElementById('done-logout')) ChecklistAdmin.openReports()"><span class="dot"></span>Reports</div>`;
       switchSub('checklistsdepts');
-      if(window.ChecklistAdmin) ChecklistAdmin.backToDepts();
+      if(!usersEndpoint) window.ChecklistAdmin?.backToDepts();
     } else if(key === 'birthday'){
       document.getElementById('set-sub-list').innerHTML = `
         <div class="sub-item active" onclick="Settings.selectSub(this,'bdaytemplates')"><span class="dot"></span>Birthday Card Templates</div>
@@ -139,7 +140,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && ajaxPanels.has(name) && (productPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions'].includes(name) || !loadedPanels.has(name))){
+    if(usersEndpoint && ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions'].includes(name) || !loadedPanels.has(name))){
       loadPanel(name);
       return;
     }
@@ -221,6 +222,12 @@ window.Settings = (function(){
   }
 
   settings.addEventListener('click', event=>{
+    const reportLink = event.target.closest('[data-open-checklist-report]');
+    if (usersEndpoint && reportLink && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      loadPanel('checklistsreports', new URL(reportLink.href).search);
+      return;
+    }
     const productLink = event.target.closest('[data-open-product-builder]');
     if (usersEndpoint && productLink && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();

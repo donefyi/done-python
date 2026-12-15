@@ -20,18 +20,24 @@
     <a class="tpl-new-card" href="{{ checklist_url }}?tab=create&amp;new=1"><span class="plus" aria-hidden="true">+</span>New Checklist</a>
   </div>
 {% else %}
-  <a class="builder-back" href="{{ checklist_url }}?tab=create">← All checklists</a>
+  <a class="builder-back" href="{% if settings_checklists %}{{ department_url }}{% else %}{{ checklist_url }}?tab=create{% endif %}"{% if settings_checklists %} data-orientation-link{% endif %}>← All checklists</a>
   <div class="builder-layout">
-    <form class="card builder-card" method="post" action="{{ checklist_url }}" data-checklist-builder>
+    <form class="card builder-card" method="post" action="{{ checklist_url }}" data-checklist-builder{% if settings_checklists %} data-orientation-form{% endif %}>
       {% csrf_token %}
+      {% if settings_checklists %}
+        <input type="hidden" name="selection" value="{{ selection }}">
+        <input type="hidden" name="scope_department" value="{{ department.token }}">
+      {% endif %}
       {% if checklists.editing %}<input type="hidden" name="template" value="{{ checklists.source.token }}">{% endif %}
       <h2 class="sect-label">Basics</h2>
       <div class="field-grid2">
         <label class="field-group"><span class="field-label">Checklist name *</span><input class="field-input" name="name" maxlength="255" value="{{ checklists.source.name }}{% if checklists.source and not checklists.editing %} (copy){% endif %}" placeholder="e.g. Kitchen — Opening Checklist" required></label>
-        <label class="field-group"><span class="field-label">Department *</span><select class="field-select" name="department" required>
+        {% if settings_checklists %}
+          <div class="field-group"><span class="field-label">Department</span><span class="field-input">{{ department.dep_name }}</span><input type="hidden" name="department" value="{{ department.token }}"></div>
+        {% else %}<label class="field-group"><span class="field-label">Department *</span><select class="field-select" name="department" required>
           <option value="">Select department</option>
           {% for department in checklists.departments %}<option value="{{ department.token }}"{% if department.pk|stringformat:"s" == checklists.source.department|stringformat:"s" %} selected{% endif %}>{{ department.dep_name }}</option>{% endfor %}
-        </select></label>
+        </select></label>{% endif %}
       </div>
       <fieldset class="checklist-choice-group"><legend class="field-label">Type *</legend>
         <div class="type-pill-row">{% for shift in checklists.shifts %}<label class="checklist-choice"><input type="radio" name="type" value="{{ shift }}"{% if shift == checklists.source.type or not checklists.source and forloop.first %} checked{% endif %}><span class="type-pill {{ shift }}">{{ shift|title }}</span></label>{% endfor %}</div>
@@ -54,7 +60,7 @@
       <label class="field-group checklist-reminder"><span class="field-label">Remind before due</span>
         <select class="field-select" name="remind_mins">{% for value, label in checklists.reminders %}<option value="{{ value }}"{% if value == checklists.source.remind_mins or not checklists.source and value == 15 %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
       </label>
-      <div class="runner-foot checklist-builder-actions"><a class="btn-ghost" href="{{ checklist_url }}?tab=create">Cancel</a><button class="btn-dark" name="action" value="{% if checklists.editing %}edit{% else %}create{% endif %}">Save Checklist</button></div>
+      <div class="runner-foot checklist-builder-actions"><a class="btn-ghost" href="{% if settings_checklists %}{{ department_url }}{% else %}{{ checklist_url }}?tab=create{% endif %}"{% if settings_checklists %} data-orientation-link{% endif %}>Cancel</a><button class="btn-dark" name="action" value="{% if checklists.editing %}edit{% else %}create{% endif %}">Save Checklist</button></div>
     </form>
     <aside class="builder-preview"><div class="preview-label">Live preview</div><div class="card preview-card" data-checklist-preview></div></aside>
   </div>

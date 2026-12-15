@@ -1,10 +1,4 @@
-(() => {
-  const root = document.querySelector('.academy-checklists.active');
-  const endpoint = document.getElementById('done-logout')?.dataset.checklistsUrl;
-  if (!root || !endpoint) return;
-  let busy = false;
-
-  function updateBuilder() {
+window.updateAcademyChecklistBuilder = function(root) {
     const form = root.querySelector('[data-checklist-builder]');
     if (!form) return;
     const { department, program } = form.elements;
@@ -45,7 +39,35 @@
       const label = row.querySelector('[name="label"]').value.trim();
       append('div', 'pv-item', response + ' · ' + (label || 'Untitled item') + (critical ? ' · Critical' : ''));
     });
+};
+
+document.getElementById('view-settings')?.addEventListener('click', event => {
+  const control = event.target.closest('[data-checklist-add], [data-checklist-remove]');
+  const panel = control?.closest('#set-view-checklistsdepts');
+  if (!panel) return;
+  const form = control.closest('[data-checklist-builder]');
+  if (control.matches('[data-checklist-add]')) {
+    const items = form.querySelector('[data-checklist-builder-items]');
+    if (items.children.length >= 200) return;
+    items.append(form.querySelector('[data-checklist-builder-template]').content.cloneNode(true));
+    items.lastElementChild.querySelector('input').focus();
+  } else {
+    control.closest('.checklist-builder-item').remove();
   }
+  window.updateAcademyChecklistBuilder(panel);
+});
+
+document.getElementById('view-settings')?.addEventListener('input', event => {
+  const panel = event.target.closest('#set-view-checklistsdepts');
+  if (panel && event.target.closest('[data-checklist-builder]')) window.updateAcademyChecklistBuilder(panel);
+});
+
+(() => {
+  const root = document.querySelector('.academy-checklists.active');
+  const endpoint = document.getElementById('done-logout')?.dataset.checklistsUrl;
+  if (!root || !endpoint) return;
+  let busy = false;
+  const updateBuilder = () => window.updateAcademyChecklistBuilder(root);
   updateBuilder();
 
   async function update(url, body, addHistory = true) {

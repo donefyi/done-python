@@ -1,9 +1,9 @@
-<div class="checklist-report-toolbar">
+{% if not settings_checklists %}<div class="checklist-report-toolbar">
   <nav class="checklist-periods" aria-label="Report period">
     {% for period in checklists.periods %}<a href="{{ checklist_url }}?tab=reports&amp;period={{ period }}"{% if period == checklists.period %} aria-current="page"{% endif %}>{{ period|title }}</a>{% endfor %}
   </nav>
   <p>Your assigned runs and checklists you created</p>
-</div>
+</div>{% else %}<p>Your assigned runs and checklists you created</p>{% endif %}
 <dl class="checklist-report-metrics">
   <div class="card completion"><dt>Completion rate</dt><dd>{{ checklists.summary.rate }}%</dd></div>
   <div class="card"><dt>Checklists run</dt><dd>{{ checklists.summary.runs }}</dd></div>
@@ -14,7 +14,7 @@
 <section class="card checklist-report-table">
   <div class="checklist-report-heading">
     <h2>Every run in this period</h2>
-    <input class="field-input" type="search" placeholder="Search checklist or employee..." aria-label="Search checklist or employee" data-checklist-report-search>
+    {% if not settings_checklists %}<input class="field-input" type="search" placeholder="Search checklist or employee..." aria-label="Search checklist or employee" data-checklist-report-search>{% endif %}
   </div>
   <div class="checklist-report-scroll">
     <table class="rp-table">
@@ -22,7 +22,7 @@
       <tbody>
         {% for run in checklists.runs %}
           <tr data-checklist-report-row data-search="{{ run.template.name }} {{ run.assigned_name }}">
-            <td><a href="{{ checklist_url }}?tab=reports&amp;period={{ checklists.period }}&amp;run={{ run.token|urlencode }}">{{ run.template.name }}</a><small>{{ run.template.department }}</small></td>
+            <td><a href="{{ checklist_url }}?tab=reports&amp;period={{ checklists.period }}&amp;run={{ run.token|urlencode }}">{{ run.template.name }}</a><small>{{ run.department_name|default:run.template.department }}</small></td>
             <td><span class="type-tag {{ run.template.type }}">{{ run.template.type|title }}</span></td>
             <td>{{ run.assigned_name }}</td>
             <td>{% include "accounts/academy/checklist_status.html" %}</td>
@@ -36,4 +36,13 @@
       </tbody>
     </table>
   </div>
+  {% if settings_checklists %}
+    {% if checklists.runs.has_other_pages %}
+      <nav class="si-pagination" aria-label="Checklist report pages">
+        {% if previous_url %}<a class="si-bulk-btn" href="{{ previous_url }}" data-orientation-link>Previous</a>{% endif %}
+        <span>Page {{ checklists.runs.number }} of {{ checklists.runs.paginator.num_pages }}</span>
+        {% if next_url %}<a class="si-bulk-btn" href="{{ next_url }}" data-orientation-link>Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
 </section>

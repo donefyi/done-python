@@ -1,0 +1,77 @@
+<div class="set-view" id="set-view-{{ panel_id }}">
+  <div class="page-crumb">Settings / Checklists{% if panel_id == "checklistsreports" %} / Reports{% endif %}</div>
+  <div class="page-title-row">
+    <div>
+      <h1>{% if panel_id == "checklistsreports" %}Checklist Reports{% elif department %}{{ department.dep_name }} Checklists{% else %}Checklists{% endif %}</h1>
+      {% if not department and panel_id != "checklistsreports" %}<p>Find and manage checklists by department at this location.</p>{% endif %}
+    </div>
+    {% if department and panel_id == "checklistsdepts" %}
+      <div class="orientation-settings-tools">
+        <a class="tp-mini-btn" href="{{ panel_url }}" data-orientation-link>‹ Departments</a>
+        {% if not checklists.building %}
+          <a class="tp-mini-btn" href="{{ report_url }}" data-open-checklist-report>View report</a>
+          <a class="op-btn-primary" href="{{ department_url }}&amp;new=1" data-orientation-link>+ Create checklist</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  <div class="academy-checklists">
+    {% if panel_id == "checklistsreports" %}
+      {% include "accounts/academy/settings_checklist_reports.html" %}
+    {% elif checklists.building %}
+      {% include "accounts/academy/checklist_builder.html" with settings_checklists=True checklist_url=panel_url %}
+    {% elif department %}
+      <section class="card orientation-settings-card" aria-label="Department checklists">
+        <div class="rtable-wrap"><table class="op-table">
+          <thead><tr><th>Checklist</th><th>Type</th><th>Program</th><th>Due</th><th>Items</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+          {% for template in templates %}
+            <tr>
+              <td>{{ template.name }}</td><td><span class="type-tag {{ template.type }}">{{ template.type|title }}</span></td>
+              <td>{{ template.program_name }}</td><td>{{ template.due_time|time:"H:i" }}</td><td>{{ template.item_count }}</td>
+              <td>{{ template.active|yesno:"Active,Inactive" }}</td>
+              <td>
+                {% if template.can_manage %}
+                  <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
+                    {% csrf_token %}
+                    <input type="hidden" name="selection" value="{{ selection }}">
+                    <input type="hidden" name="scope_department" value="{{ department.token }}">
+                    <input type="hidden" name="template" value="{{ template.token }}">
+                    <input type="hidden" name="active" value="{{ template.active|yesno:'0,1' }}">
+                    {% if not template.has_runs %}<a class="ra-mini" href="{{ department_url }}&amp;edit={{ template.token|urlencode }}" data-orientation-link title="Edit" aria-label="Edit {{ template.name }}">✎</a>{% endif %}
+                    <a class="tp-mini-btn" href="{{ department_url }}&amp;duplicate={{ template.token|urlencode }}" data-orientation-link>Duplicate</a>
+                    <button class="department-status-switch{% if template.active %} on{% endif %}" role="switch" aria-checked="{{ template.active|yesno:'true,false' }}" aria-label="{{ template.name }} active" type="submit" name="action" value="toggle"></button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}<tr><td colspan="7">No checklists in this department.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </section>
+    {% else %}
+      <section class="card orientation-settings-card" aria-label="Checklists by department">
+        <div class="op-toolbar">
+          <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+            <label class="si-search"><span aria-hidden="true">⌕</span><input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search departments…" aria-label="Search departments"></label>
+            <button class="tp-mini-btn" type="submit">Search</button>
+          </form>
+        </div>
+        <div class="rtable-wrap"><table class="op-table">
+          <thead><tr><th>Department</th><th>Checklists</th><th>Active</th><th>Flags this week</th><th>Manage</th></tr></thead>
+          <tbody>
+          {% for row in departments %}
+            <tr>
+              <td><a class="op-title-link" href="{{ row.manage_url }}" data-orientation-link>{{ row.dep_name }}</a></td>
+              <td>{% if row.checklist_count %}{{ row.checklist_count }} checklist{{ row.checklist_count|pluralize }}{% else %}No checklists yet{% endif %}</td>
+              <td>{{ row.active_count }} active</td><td>{{ row.flags|default:"—" }}</td>
+              <td><a class="ra-mini" href="{{ row.manage_url }}" data-orientation-link title="Manage checklists" aria-label="Manage checklists for {{ row.dep_name }}">⚙</a></td>
+            </tr>
+          {% empty %}<tr><td colspan="5">No departments match.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </section>
+    {% endif %}
+  </div>
+</div>

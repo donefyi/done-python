@@ -1,14 +1,18 @@
 """Operational checklist runs shared with the CodeIgniter checklist runner."""
 
 import json
+from collections import defaultdict
 from datetime import datetime, time, timedelta
 from math import isfinite
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from django.core.files.storage import default_storage
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.http import Http404
+from django.urls import reverse
 from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
@@ -36,7 +40,9 @@ CRITICAL_RULES = (("", "None"), ("always", "Always flag"), ("yes", "Flag if not 
 
 def departments_at(user, location_id):
     assignments = AssignByLocations.objects.filter(location_id=location_id, type="departments")
-    departments = BrandDepartments.objects.filter(pk__in=assignments.values("program_id"), deleted=0)
+    departments = BrandDepartments.objects.filter(deleted=0).filter(
+        Q(pk__in=assignments.values("program_id")) | Q(location_id=location_id, account_id__in=(0, user.account_id)),
+    )
     if user.user_type in {9, 10}:
         departments = departments.filter(pk=user.dep_id)
     return departments.order_by("step_nb", "dep_name", "pk")
@@ -47,7 +53,7 @@ def owned_templates(user, location_id):
 
 
 @transaction.atomic
-def manage(request, location_id):
+def manage(request, location_id, *, department=None):
     user = request.user
     if user.user_type not in REVIEW_ROLES:
         raise PermissionError("You cannot manage checklists.")
@@ -58,6 +64,8 @@ def manage(request, location_id):
             pk=decode_id("template", request.POST.get("template"), SCOPE),
         ).first()
         if not template:
+            raise Http404
+        if department and str(template.department) != str(department.pk):
             raise Http404
     if action == "toggle":
         template.active = request.POST.get("active") == "1"
@@ -87,12 +95,15 @@ def manage(request, location_id):
             or not 1 <= len(labels) <= 200 or any(len(column) != len(labels) for column in columns)):
         raise ValueError("Complete the checklist name, schedule, and at least one item.")
     department_id = decode_id("department", request.POST.get("department"), SCOPE)
+    if department and str(department.pk) != str(department_id):
+        raise ValueError("Create the checklist in the selected department.")
     if not departments_at(user, location_id).filter(pk=department_id).exists():
         raise ValueError("Choose a department assigned to this location.")
     links = LinkedProgram.objects.filter(dep_id=department_id)
     program = DepartmentPrograms.objects.filter(
+        Q(dep_id=department_id) | Q(pk__in=links.values("program_id")),
         pk=decode_id("program", request.POST.get("program"), SCOPE),
-        pk__in=links.values("program_id"), active=1, deleted=0,
+        active=1, deleted=0,
     ).first()
     if not program:
         raise ValueError("Choose a program from the selected department.")
@@ -193,16 +204,19 @@ def evidence_url(value):
     return ""
 
 
-def page(request, location_id):
+def page(request, location_id, *, params=None, department=None):
+    params = request.GET if params is None else params
     today = timezone.localdate()
-    period = request.GET.get("period", "daily")
+    period = params.get("period", "daily")
     if period not in PERIODS:
         period = "daily"
-    tab = request.GET.get("tab", "today")
+    tab = params.get("tab", "today")
     if tab not in {"reports", "create"} or request.user.user_type not in REVIEW_ROLES:
         tab = "today"
     if tab == "create":
         owned = owned_templates(request.user, location_id)
+        if department:
+            owned = owned.filter(department=str(department.pk))
         templates = list(owned.annotate(has_runs=Exists(CkInstance.objects.filter(template_id=OuterRef("pk")))).order_by("-pk"))
         counts = {row["template_id"]: row for row in CkItem.objects.filter(template__in=owned).values("template_id")
                   .annotate(total=Count("pk"), critical=Count("pk", filter=Q(critical=True)))}
@@ -216,10 +230,10 @@ def page(request, location_id):
             template.department_name = department_names.get(str(template.department), template.department)
             template.days = read_json(template.days_json, list)
             template.counts = counts.get(template.pk, {"total": 0, "critical": 0})
-        token = request.GET.get("edit") or request.GET.get("duplicate")
+        token = params.get("edit") or params.get("duplicate")
         source = None
         preset_items = []
-        editing = bool(request.GET.get("edit"))
+        editing = bool(params.get("edit"))
         if token:
             source = owned.filter(pk=decode_id("template", token, SCOPE)).first()
             if not source:
@@ -233,8 +247,10 @@ def page(request, location_id):
                 item.minimum, item.maximum = config.get("min"), config.get("max")
                 item.attachments = read_json(item.attachments_json, list)
                 preset_items.append(item)
-        program_links = list(LinkedProgram.objects.filter(dep_id__in=department_tokens)
-                             .values_list("dep_id", "program_id").distinct())
+        program_links = set(LinkedProgram.objects.filter(dep_id__in=department_tokens)
+                            .values_list("dep_id", "program_id"))
+        program_links.update(DepartmentPrograms.objects.filter(dep_id__in=department_tokens, active=1, deleted=0)
+                             .values_list("dep_id", "pk"))
         active_programs = DepartmentPrograms.objects.filter(active=1, deleted=0).in_bulk(
             {program_id for _, program_id in program_links},
         )
@@ -251,14 +267,18 @@ def page(request, location_id):
         reminders = {0: "No reminder", 10: "10 minutes", 15: "15 minutes", 30: "30 minutes", 60: "1 hour"}
         if source and source.remind_mins is not None:
             reminders.setdefault(source.remind_mins, f"{source.remind_mins} minutes")
+        if department:
+            department.token = department_tokens[department.pk]
         return {"tab": tab, "templates": templates, "programs": programs, "days": DAYS, "shifts": SHIFTS,
                 "item_types": ITEM_TYPES, "critical_rules": CRITICAL_RULES,
-                "building": bool(source or "new" in request.GET), "departments": departments,
+                "building": bool(source or "new" in params), "departments": departments,
                 "reminders": sorted(reminders.items()),
                 "attachment_types": (("photo", "Photo"), ("video", "Micro-video"), ("qr", "QR")),
                 "source": source, "editing": editing, "preset_items": preset_items}
     runs = visible_runs(request.user, location_id)
-    token = request.GET.get("run")
+    if department:
+        runs = runs.filter(template__department=str(department.pk))
+    token = params.get("run")
     if token:
         run = runs.filter(pk=decode_id("run", token, SCOPE)).first()
         if not run:
@@ -307,6 +327,91 @@ def page(request, location_id):
         "flagged": sum(run.flag_count or 0 for run in rows),
     }
     return {"runs": rows, "summary": summary, "tab": tab, "period": period, "periods": PERIODS}
+
+
+def settings_url(panel="checklistsdepts", **params):
+    url = reverse("done_ui_settings_panel", args=[panel])
+    return f"{url}?{urlencode(params)}" if params else url
+
+
+def settings_department(user, location_id, token):
+    if not token:
+        return None
+    department = departments_at(user, location_id).filter(pk=decode_id("department", token, SCOPE)).first()
+    if department is None:
+        raise Http404
+    department.token = encode_id("department", department.pk, SCOPE)
+    return department
+
+
+def settings_context(request, location_id, panel, params, department):
+    user = request.user
+    token = department.token if department else ""
+    panel_url = settings_url(panel)
+    context = {
+        "panel_id": panel, "panel_url": panel_url, "department": department,
+        "department_url": settings_url(department=token) if department else settings_url(),
+        "query": params.get("q", "").strip()[:100],
+    }
+    if panel == "checklistsreports":
+        report = page(request, location_id, params={"tab": "reports", "period": params.get("period")}, department=department)
+        departments = list(departments_at(user, location_id))
+        names = {str(row.pk): row.dep_name for row in departments}
+        breakdown = defaultdict(lambda: {"runs": 0, "completed": 0, "flags": 0})
+        for run in report["runs"]:
+            run.department_name = names.get(run.template.department, run.template.department)
+            row = breakdown[run.template.department]
+            row["runs"] += 1
+            row["completed"] += int(run.status == "completed")
+            row["flags"] += run.flag_count or 0
+        for row in departments:
+            row.token = encode_id("department", row.pk, SCOPE)
+            row.report_url = settings_url(panel, period=report["period"], department=row.token)
+            row.report = breakdown[str(row.pk)]
+        runs_page = Paginator(report["runs"], 25).get_page(params.get("page"))
+        report["runs"] = runs_page
+        report_filter = {"period": report["period"], **({"department": token} if token else {})}
+        context.update(checklists=report, departments=departments, report_links=[
+            (period, settings_url(panel, **{**report_filter, "period": period}))
+            for period in PERIODS
+        ], previous_url=settings_url(panel, **report_filter, page=runs_page.previous_page_number()) if runs_page.has_previous() else "",
+            next_url=settings_url(panel, **report_filter, page=runs_page.next_page_number()) if runs_page.has_next() else "")
+    elif department:
+        if any(key in params for key in ("new", "edit", "duplicate")):
+            context["checklists"] = page(request, location_id, params={**params, "tab": "create"}, department=department)
+        else:
+            templates = CkTemplate.objects.filter(location_id=location_id, department=str(department.pk))
+            item_counts = dict(CkItem.objects.filter(template__in=templates).values("template_id")
+                               .annotate(total=Count("pk")).values_list("template_id", "total"))
+            templates = list(templates.annotate(
+                has_runs=Exists(CkInstance.objects.filter(template_id=OuterRef("pk"))),
+            ).order_by("-active", "name", "pk"))
+            program_names = dict(DepartmentPrograms.objects.filter(pk__in=[row.program_id for row in templates])
+                                 .values_list("pk", "program_name"))
+            for row in templates:
+                row.token = encode_id("template", row.pk, SCOPE)
+                row.program_name = program_names.get(row.program_id, row.role_name)
+                row.item_count = item_counts.get(row.pk, 0)
+                row.can_manage = row.created_by == user.pk
+            context["templates"] = templates
+            context["report_url"] = settings_url("checklistsreports", department=token, period="weekly")
+    else:
+        departments = list(departments_at(user, location_id).filter(dep_name__icontains=context["query"]))
+        ids = [str(row.pk) for row in departments]
+        totals = {row["department"]: row for row in CkTemplate.objects.filter(location_id=location_id, department__in=ids)
+                  .values("department").annotate(total=Count("pk"), active_count=Count("pk", filter=Q(active=True)))}
+        today = timezone.localdate()
+        flags = dict(visible_runs(user, location_id).filter(
+            template__department__in=ids, business_date__range=(today - timedelta(days=6), today), flag_count__gt=0,
+        ).values("template__department").annotate(total=Sum("flag_count")).values_list("template__department", "total"))
+        for row in departments:
+            key = str(row.pk)
+            row.checklist_count = totals.get(key, {}).get("total", 0)
+            row.active_count = totals.get(key, {}).get("active_count", 0)
+            row.flags = flags.get(key, 0)
+            row.manage_url = settings_url(department=encode_id("department", row.pk, SCOPE))
+        context["departments"] = departments
+    return context
 
 
 def upload_extension(upload, kind, label):

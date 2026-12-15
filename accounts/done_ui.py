@@ -282,7 +282,8 @@ def customize_description(request, brand, location, selection):
 def settings_panel(request, panel):
     session_settings = academy_orientation_sessions_settings.SESSION_PANELS.get(panel)
     product_panel = panel in {"productcentral", "menubuilder", "menustorage"}
-    if not session_settings and not product_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides"} and panel not in GENERAL_SETTINGS_PANELS:
+    checklist_panel = panel in {"checklistsdepts", "checklistsreports"}
+    if not session_settings and not product_panel and not checklist_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -293,6 +294,8 @@ def settings_panel(request, panel):
         return training_sessions_settings(request, *choices[selection], selection, session_settings)
     if product_panel:
         return product_settings(request, *choices[selection], selection, panel)
+    if checklist_panel:
+        return checklist_settings(request, choices[selection][1], selection, panel)
     if panel == "hiwguides":
         if request.method == "POST":
             return HttpResponseNotAllowed(["GET", "HEAD"])
@@ -939,6 +942,45 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+def checklist_settings(request, location, selection, panel):
+    service = academy_checklists
+    if request.user.user_type not in service.REVIEW_ROLES:
+        return HttpResponseForbidden("You do not have permission to manage checklists.")
+    try:
+        zone = ZoneInfo(location.get("timezone") or "UTC")
+    except (ValueError, ZoneInfoNotFoundError):
+        zone = timezone.get_default_timezone()
+    try:
+        with timezone.override(zone), transaction.atomic():
+            params = request.GET.dict()
+            notice = ""
+            if request.method == "POST":
+                if panel != "checklistsdepts":
+                    return HttpResponseNotAllowed(["GET", "HEAD"])
+                if request.POST.get("selection") != selection:
+                    return JsonResponse({"error": "The selected location changed. Reopen Checklists."}, status=409)
+                action = request.POST.get("action")
+                if action not in {"create", "edit", "toggle"}:
+                    raise ValueError("Choose a checklist action.")
+                department = service.settings_department(request.user, location["id"], request.POST.get("scope_department"))
+                if not department:
+                    raise ValueError("Choose a department first.")
+                service.manage(request, location["id"], department=department)
+                notice = "Checklist status updated." if action == "toggle" else "Checklist saved."
+            else:
+                department = service.settings_department(request.user, location["id"], params.get("department"))
+            context = service.settings_context(request, location["id"], panel, params, department)
+            context.update(selection=selection, notice=notice)
+            return render(request, "accounts/academy/settings_checklists.html", context)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except PermissionError as error:
+        return HttpResponseForbidden(str(error))
+    except DatabaseError:
+        logger.exception("Unable to manage Checklists at location %s", location["id"])
+        return JsonResponse({"error": "Checklists could not be loaded or saved."}, status=503)
 
 
 def product_settings(request, brand, location, selection, panel):
