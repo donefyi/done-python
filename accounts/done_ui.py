@@ -947,22 +947,30 @@ def mission_vision(request):
 
 
 def reports_settings(request, brand, location):
-    if request.method == "POST":
-        return HttpResponseNotAllowed(["GET", "HEAD"])
     if not academy_reports.allowed(request.user):
         return HttpResponseForbidden("You do not have permission to view Academy reports.")
+    if request.method == "POST" and request.POST.get("action") != "save_weighting":
+        return HttpResponseNotAllowed(["GET", "HEAD"])
+    if request.method == "POST" and not academy_reports.can_list_users(request.user):
+        return HttpResponseForbidden("You do not have permission to edit Management Performance weights.")
     try:
         zone = ZoneInfo(location.get("timezone") or "UTC")
     except (ValueError, ZoneInfoNotFoundError):
         zone = timezone.get_default_timezone()
-    export = request.GET.get("export")
+    params = request.GET
+    notice = ""
     try:
         with timezone.override(zone):
-            report = academy_reports.report(request.user, brand, location, request.GET, export=export in {"csv", "xlsx", "print"})
+            if request.method == "POST":
+                selected = academy_reports.save_weighting(request.user, brand, location, request.POST)
+                params = {"tab": "mgmt", "mgmt_view": "weights", "weighting": selected}
+                notice = "Management Performance settings saved."
+            export = params.get("export")
+            report = academy_reports.report(request.user, brand, location, params, export=export in {"csv", "xlsx", "print"})
             if export == "print":
                 return render(request, "accounts/academy/settings_reports_print.html", {**report, "location": location})
             if export not in {"csv", "xlsx"}:
-                return render(request, "accounts/academy/settings_reports.html", {**report, "location": location})
+                return render(request, "accounts/academy/settings_reports.html", {**report, "location": location, "notice": notice})
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=422)
     except DatabaseError:

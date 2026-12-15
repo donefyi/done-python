@@ -13,8 +13,10 @@
     {% for department, managers, total, certified, remaining, rate in department_hierarchy %}
       <section class="rp-management-department">
         <h3>{{ department }}</h3>
-        {% for role, name in managers %}
-          <div class="card rp-management-person"><h4>{{ role }}</h4><strong>{{ name }}</strong></div>
+        {% for role, name, attainment, volume in managers %}
+          <div class="card rp-management-person"><h4>{{ role }}</h4><strong>{{ name }}</strong>
+            <div class="rp-management-weight-label"><span>Attainment {{ attainment|floatformat:1 }}%</span><span>Contribution {{ volume|floatformat:1 }}</span></div>
+          </div>
         {% endfor %}
         <div class="rp-management-certification">
           <h4>Learners · {{ total }}</h4>
@@ -52,39 +54,75 @@
   </div>
 {% elif mgmt_view == "contribution" %}
   <div class="rp-management-weights rp-management-contribution">
-    <div><h3>Department contribution preview</h3>
-      <p>Compare departments using their quiz pass rate and the volume of quiz attempts during the selected period.</p>
-      <p>Volume percentile is the share of departments with quiz activity whose attempt count is at or below this department’s count.</p>
+    <div><h3>Contribution by team member</h3>
+      <p>Compare each manager’s monthly target attainment and contribution using their individual settings or their role’s settings.</p>
     </div>
     <section class="rp-management-weight-summary">
-      <h3>Quiz Contribution Value Index</h3>
-      <p>CVI = √(Quiz pass rate × Volume percentile)</p>
+      <h3>Contribution Value</h3>
+      <p>Contribution adds weighted achievement across enabled activities and includes work above target.</p>
     </section>
   </div>
   {% if contribution_points %}
     <section class="card rp-table-card rp-contribution-chart">
-      <div class="rp-table-head"><h2>Quiz pass rate vs. contribution volume</h2></div>
-      <p class="academy-report-note">Each dot represents a department. Focus a dot to see its result.</p>
+      <div class="rp-table-head"><h2>Attainment vs. contribution volume</h2></div>
+      <p class="academy-report-note">Each dot represents a team member. Focus a dot to see their contribution score.</p>
       <div class="rp-legend-strip">
         <span class="rp-legend-chip"><span class="rp-legend-dot green"></span> Elite (75 or higher)</span>
         <span class="rp-legend-chip"><span class="rp-legend-dot amber"></span> Solid (45 to below 75)</span>
         <span class="rp-legend-chip"><span class="rp-legend-dot red"></span> At risk (below 45)</span>
       </div>
       <div class="rp-contribution-axes">
-        <span>Volume percentile ↑</span>
+        <span>Contribution value ↑</span>
         <div class="rp-contribution-plot">
           {% for name, x, y, score, tier in contribution_points %}
             <button type="button" class="rp-contribution-dot {% if tier == 'Elite' %}green{% elif tier == 'Solid' %}amber{% else %}red{% endif %}"
-                    style="left:{{ x }}%;top:{{ y }}%" aria-label="{{ name }}, quiz contribution index {{ score }}">
+                    style="left:{{ x }}%;top:{{ y }}%" aria-label="{{ name }}, contribution value {{ score }}">
               <span>{{ name }} · {{ score }}</span>
             </button>
           {% endfor %}
         </div>
-        <span>Quiz pass rate →</span>
+        <span>Target attainment →</span>
       </div>
     </section>
   {% endif %}
 {% elif mgmt_view == "weights" %}
+  {% if weighting_editor %}
+    <section class="card rp-table-card">
+      <div class="rp-table-head"><h2>Performance Settings</h2></div>
+      <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+        <input type="hidden" name="tab" value="mgmt">
+        <input type="hidden" name="mgmt_view" value="weights">
+        <label><span class="op-field-label">Role or user</span>
+          <select class="op-select" name="weighting" required>
+            <option value="">Choose a role or user</option>
+            {% for key, label in weighting_editor.options.items %}
+              <option value="{{ key }}"{% if key == weighting_editor.selected %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="rp-export-btn">Load settings</button>
+      </form>
+      {% if weighting_editor.activities %}
+        <form method="post" action="{{ panel_url }}" data-orientation-form data-management-weighting>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_weighting">
+          <input type="hidden" name="weighting" value="{{ weighting_editor.selected }}">
+          <div class="rp-rtable-wrap"><table class="rp-rtable">
+            <thead><tr><th scope="col">Activity</th><th scope="col">Monthly target</th><th scope="col">Weight (%)</th><th scope="col">Enabled</th><th scope="col">Locked</th></tr></thead>
+            <tbody>{% for row in weighting_editor.activities %}
+              <tr><th scope="row">{{ row.name }}{% if row.description %}<small class="rp-dept-mini">{{ row.description }}</small>{% endif %}</th>
+                <td><input class="op-input" type="number" min="0" max="2147483647" name="target_{{ row.id }}" value="{{ row.target|floatformat:'0u' }}" aria-label="{{ row.name }} monthly target" required></td>
+                <td><input class="op-input" type="number" min="0" max="100" name="weight_{{ row.id }}" value="{{ row.weight|floatformat:'0u' }}" aria-label="{{ row.name }} weight"{% if row.locked %} readonly{% endif %} required></td>
+                <td><input type="checkbox" name="enabled_{{ row.id }}" aria-label="Enable {{ row.name }}"{% if row.enabled %} checked{% endif %}></td>
+                <td><input type="checkbox" name="locked_{{ row.id }}" aria-label="Lock {{ row.name }} weight"{% if row.locked %} checked{% endif %}></td>
+              </tr>
+            {% endfor %}</tbody>
+          </table></div>
+          <button type="submit" class="rp-export-btn">Save settings</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
   {% for role, settings, total in weight_groups %}
     <div class="rp-management-weights">
       <section class="card rp-table-card">

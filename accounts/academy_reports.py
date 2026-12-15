@@ -3,14 +3,13 @@
 from collections import defaultdict
 from datetime import datetime, time, timedelta, timezone as utc
 from io import BytesIO
-from math import sqrt
 import re
 from urllib.parse import urlencode
 from xml.etree.ElementTree import Element, SubElement, tostring
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.core.paginator import Paginator
-from django.db import connections
+from django.db import connections, transaction
 from django.db.models import Avg, BigIntegerField, Count, DurationField, ExpressionWrapper, F, FloatField, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Cast, NullIf, TruncDate
 from django.urls import reverse
@@ -32,6 +31,7 @@ TABS = {
 }
 PERIODS = {7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days"}
 MANAGEMENT_ROLES = {5, 7, 9, 10, 13, 15}
+WEIGHTING_ROLES = {5, 7, 9, 10, 15}
 DEPARTMENT_ROLES = {9, 10}
 TAB_ICONS = dict(command="⚡", users="♟", certification="🏅", mgmt="📊", consolidated="▣", communication="💬")
 MANAGEMENT_TABS = (
@@ -199,27 +199,148 @@ def digest_previews(people, today):
     return previews
 
 
-def contribution_rows(people, quizzes):
-    by_department = defaultdict(lambda: [0, 0])
+def management_scores(people, evaluations, location_id, today):
+    managers = {person["pk"]: person for person in people if person["user_type"] in MANAGEMENT_ROLES}
+    if not managers:
+        return {}
+    role_configs, user_configs = defaultdict(dict), defaultdict(dict)
+    for model, key, ids, configs in (
+        (models.ManagementUserTypeWeightage, "user_type_id", {person["user_type"] for person in managers.values()}, role_configs),
+        (models.ManagementUserWeightage, "user_id", managers, user_configs),
+    ):
+        for row in model.objects.filter(location_id=location_id, **{f"{key}__in": ids}).order_by("pk"):
+            configs[getattr(row, key)][row.activity_id] = row
+    start = today.replace(day=1)
+    next_month = (start + timedelta(days=32)).replace(day=1)
+    start_at = timezone.make_aware(datetime.combine(start, time.min))
+    end_at = timezone.make_aware(datetime.combine(next_month, time.min))
+    actuals = defaultdict(lambda: defaultdict(int))
+    totals, certified = defaultdict(int), defaultdict(int)
     for person in people:
-        activity = quizzes.get(person["pk"])
-        if activity:
-            counts = by_department[person["department"]]
-            counts[0] += activity["total"]
-            counts[1] += activity["passed"]
-    scores = []
-    for department, (attempts, passed) in sorted(by_department.items()):
-        attainment = 100 * passed / attempts
-        volume_percentile = 100 * sum(count[0] <= attempts for count in by_department.values()) / len(by_department)
-        score = sqrt(attainment * volume_percentile)
-        tier = "Elite" if score >= 75 else "Solid" if score >= 45 else "At risk"
-        scores.append((department, attempts, attainment, volume_percentile, score, tier))
-    scores.sort(key=lambda row: (-row[4], row[0]))
-    rows = [(rank, name, f"{attainment:.1f}%", volume, f"{percentile:.1f}%", f"{score:.1f}", tier)
-            for rank, (name, volume, attainment, percentile, score, tier) in enumerate(scores, 1)]
-    points = [(name, f"{attainment:.2f}", f"{100 - percentile:.2f}", round(score, 1), tier)
-              for name, _, attainment, percentile, score, tier in scores]
+        department = person["dep_id"]
+        totals[department] += 1
+        certified[department] += bool(evaluations.get(person["pk"], (0,))[0])
+    for user_id, person in managers.items():
+        department = person["dep_id"]
+        actuals[user_id][1] = int(100 * certified[department] / totals[department] + .5)
+    for activity, model, user_field, date_field, filters in (
+        (2, models.ConCom, "sender", "sdate", {"ctype": "cm"}),
+        (3, models.Messagess, "sender", "created", {"is_idea": 1}),
+        (5, models.ConCom, "sender", "sdate", {"ctype": "co"}),
+        (6, models.DailyBriefying, "user_id", "created", {"status": 1}),
+        (7, models.Shedule, "sender", "created", {"active": 1, "deleted": 0}),
+    ):
+        filters.update({f"{user_field}__in": managers, f"{date_field}__gte": start_at, f"{date_field}__lt": end_at})
+        counts = model.objects.filter(**filters).order_by().values(user_field).annotate(total=Count("pk"))
+        for row in counts:
+            actuals[row[user_field]][activity] = row["total"]
+    prefixes = {str(user_id): user_id for user_id in managers}
+    for stamp in models.FlagRescind.objects.filter(created__gte=start_at, created__lt=end_at).values_list("stamp", flat=True).iterator():
+        user_id = prefixes.get(stamp.partition("###")[0])
+        if user_id is not None:
+            actuals[user_id][4] += 1
+    scores = {}
+    for user_id, person in managers.items():
+        configs = user_configs.get(user_id, role_configs.get(person["user_type"], {}))
+        attainment = volume = 0
+        achievements = []
+        for activity, config in configs.items():
+            if not config.enabled or activity not in range(1, 9):
+                continue
+            # CI's source returns total_sessions, while its activity 8 lookup uses new_sessions.
+            ratio = actuals[user_id][activity] / config.monthly_target if (config.monthly_target or 0) > 0 else 0
+            weight = float(config.weight or 0)
+            attainment += min(ratio, 1) * weight
+            volume += ratio * weight
+            achievements.append(round(min(ratio, 1) * 100, 2))
+        scores[user_id] = (round(attainment, 2), round(volume, 2), sum(achievements) / len(achievements) if achievements else 0)
+    return scores
+
+
+def contribution_rows(people, scores):
+    participants = [person for person in people if person["user_type"] in {7, 10, 15}]
+    attainment_ranks = {person["pk"]: rank for rank, person in enumerate(
+        sorted(participants, key=lambda person: -scores[person["pk"]][0]), 1,
+    )}
+    participants.sort(key=lambda person: -scores[person["pk"]][1])
+    chart_max = max(100, *(scores[person["pk"]][1] for person in participants)) if participants else 100
+    rows, points = [], []
+    for rank, person in enumerate(participants, 1):
+        attainment, volume, achievement = scores[person["pk"]]
+        percentile = int(100 * (len(participants) - rank + 1) / len(participants) + .5)
+        tier = "Elite" if volume >= 75 else "Solid" if volume >= 45 else "At risk"
+        shift = attainment_ranks[person["pk"]] - rank
+        rows.append((rank, person["name"], person["role"], person["department"], f"{attainment:.1f}%",
+                     f"{volume:.1f}", f"{percentile}%", tier, f"{shift:+d}" if shift else "—"))
+        points.append((person["name"], f"{achievement:.2f}", f"{100 - 100 * volume / chart_max:.2f}", volume, tier))
     return rows, points
+
+
+def weighting_selection(actor, brand, location):
+    roles = models.UsersTypes.objects.filter(pk__in=WEIGHTING_ROLES).order_by("type_name")
+    users = scoped_users(actor, brand, location).filter(active=1, user_type__in=MANAGEMENT_ROLES).order_by(
+        "first_name", "last_name", "pk",
+    )
+    options = {f"type_{pk}": label for pk, label in roles.values_list("pk", "type_name")}
+    options.update({f"user_{pk}": " ".join(filter(None, (first, last))) or username or f"User {pk}"
+                    for pk, first, last, username in users.values_list("pk", "first_name", "last_name", "username")})
+    return options
+
+
+def weighting_target(location, options, selected):
+    if selected not in options:
+        raise ValueError("Choose a role or user at this location.")
+    kind, pk = selected.split("_", 1)
+    model, key = (models.ManagementUserTypeWeightage, "user_type_id") if kind == "type" else (
+        models.ManagementUserWeightage, "user_id",
+    )
+    return model, {"location_id": location["id"], key: int(pk)}
+
+
+def weighting_editor(actor, brand, location, selected):
+    options = weighting_selection(actor, brand, location)
+    if not selected:
+        return {"options": options, "selected": "", "activities": []}
+    model, scope = weighting_target(location, options, selected)
+    overrides = {row.activity_id: row for row in model.objects.filter(**scope).order_by("pk")}
+    activities = []
+    for activity in models.ManagementWeightageMaster.objects.order_by("sort_order", "pk"):
+        current = overrides.get(activity.pk)
+        activities.append({
+            "id": activity.pk, "name": activity.activity_name, "description": activity.description,
+            "target": (current.monthly_target if current else activity.target) or 0,
+            "weight": (current.weight if current else activity.weight) or 0,
+            "enabled": current.enabled if current else activity.enabled,
+            "locked": current.locked if current else activity.locked,
+        })
+    return {"options": options, "selected": selected, "activities": activities}
+
+
+@transaction.atomic
+def save_weighting(actor, brand, location, post):
+    selected = post.get("weighting", "")
+    options = weighting_selection(actor, brand, location)
+    model, scope = weighting_target(location, options, selected)
+    models.Locations.objects.select_for_update().values_list("pk", flat=True).get(pk=location["id"])
+    activities = list(models.ManagementWeightageMaster.objects.order_by("pk").values_list("pk", flat=True))
+    if not activities:
+        raise ValueError("No management activities are configured.")
+    changes = {}
+    for activity in activities:
+        target = numeric_id(post.get(f"target_{activity}", ""))
+        weight = numeric_id(post.get(f"weight_{activity}", ""))
+        if target is None or not 0 <= target <= 2_147_483_647 or weight is None or not 0 <= weight <= 100:
+            raise ValueError("Enter a non-negative target and a weight from 0 to 100 for each activity.")
+        changes[activity] = (target, weight, int(f"enabled_{activity}" in post), int(f"locked_{activity}" in post))
+    if sum(weight for _, weight, enabled, _ in changes.values() if enabled) != 100:
+        raise ValueError("Enabled activity weights must total exactly 100%.")
+    now = timezone.now()
+    for activity, (target, weight, enabled, locked) in changes.items():
+        values = {"monthly_target": target, "weight": weight, "enabled": enabled, "locked": locked, "updated_at": now}
+        matching = model.objects.filter(**scope, activity_id=activity)
+        if not matching.update(**values):
+            model.objects.create(**scope, activity_id=activity, **values, created_at=now)
+    return selected
 
 
 def flagged_people(people):
@@ -479,9 +600,7 @@ def report(actor, brand, location, params, *, export=False):
     else:
         active = [row for row in people if row["active"]]
         snapshots, evaluations = training_records(active)
-        quizzes = quiz_activity(active, start, today) if tab != "certification" and (
-            tab != "mgmt" or mgmt_view in {"hierarchy", "contribution"}
-        ) else {}
+        quizzes = quiz_activity(active, start, today) if tab not in {"certification", "mgmt"} else {}
         if tab == "certification":
             headers = ("Employee", "Department", "Program", "Orientation", "Verified certificate", "Self evaluation", "Manager evaluation")
             rows = []
@@ -500,26 +619,24 @@ def report(actor, brand, location, params, *, export=False):
                 acceptances, acceptance_count = job_acceptances(active)
                 extras.update(flagged=flagged_people(active), acceptances=acceptances, acceptance_count=acceptance_count)
         elif tab == "mgmt":
-            headers = ("Employee", "Role", "Department", "Quiz attempts", "Pass rate", "Average quiz score")
+            headers = ("Employee", "Role", "Department", "Attainment", "Contribution value")
             rows = []
             leadership = defaultdict(list)
             department_members = defaultdict(list)
+            scores = management_scores(active, evaluations, location["id"], today) if mgmt_view in {"hierarchy", "contribution"} else {}
             for row in active:
                 department_members[row["department"]].append(row)
                 if row["user_type"] not in MANAGEMENT_ROLES:
                     continue
-                activity = quizzes.get(row["pk"], {})
-                count = activity.get("total", 0)
-                score = activity.get("average_score")
-                rows.append((row["name"], row["role"], row["department"], count,
-                             percent(activity.get("passed", 0), count), f"{score:.1f}%" if score is not None else "—"))
-                if row["user_type"] in {13, 15}:
+                attainment, volume, _ = scores.get(row["pk"], (0, 0, 0))
+                rows.append((row["name"], row["role"], row["department"], f"{attainment:.1f}%", f"{volume:.1f}"))
+                if row["user_type"] in {5, 13}:
                     leadership[row["role"]].append(row["name"])
             extras["leadership"] = list(leadership.items())
             extras["department_hierarchy"] = []
             for name, members in sorted(department_members.items()):
-                managers = [(row["role"], row["name"]) for row in members if row["user_type"] in MANAGEMENT_ROLES
-                            and row["user_type"] not in {13, 15}]
+                managers = [(row["role"], row["name"], *scores.get(row["pk"], (0, 0, 0))[:2]) for row in members
+                            if row["user_type"] in {7, 10, 15}]
                 certified = sum(bool(evaluations.get(row["pk"], (0,))[0]) for row in members)
                 extras["department_hierarchy"].append((name, managers, len(members), certified, len(members) - certified,
                                                         round(100 * certified / len(members))))
@@ -532,9 +649,12 @@ def report(actor, brand, location, params, *, export=False):
                 rows = digest_previews(people, today)
                 extras["digest_previews"] = rows
             elif mgmt_view == "contribution":
-                headers = ("Rank", "Department", "Quiz pass rate", "Quiz attempts", "Volume percentile", "Quiz CVI", "Tier")
-                rows, extras["contribution_points"] = contribution_rows(active, quizzes)
+                headers = ("CVI rank", "Team member", "Role", "Department", "Attainment", "Contribution value",
+                           "Volume percentile", "Tier", "Rank shift")
+                rows, extras["contribution_points"] = contribution_rows(active, scores)
             elif mgmt_view == "weights":
+                if not export and can_list_users(actor):
+                    extras["weighting_editor"] = weighting_editor(actor, brand, location, params.get("weighting", ""))
                 activities = dict(models.ManagementWeightageMaster.objects.values_list("pk", "activity_name"))
                 roles = dict(models.UsersTypes.objects.filter(pk__in=MANAGEMENT_ROLES).values_list("pk", "type_name"))
                 headers = ("Role", "Activity", "Monthly target", "Weight", "Enabled")

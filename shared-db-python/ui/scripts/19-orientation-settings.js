@@ -335,6 +335,10 @@
   });
 
   settings.addEventListener('change', event => {
+    const weighting = event.target.closest('[data-management-weighting]');
+    if (weighting && event.target.name.startsWith('locked_')) {
+      weighting.elements.namedItem(event.target.name.replace('locked_', 'weight_')).readOnly = event.target.checked;
+    }
     const assignmentTable = event.target.closest('[data-product-assignments]');
     if (assignmentTable) {
       const all = assignmentTable.querySelector('[data-product-select-all]');
