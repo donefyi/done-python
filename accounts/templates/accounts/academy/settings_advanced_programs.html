@@ -9,12 +9,14 @@
   </div>
   <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
 
-  <section class="card orientation-settings-card" aria-label="Advanced Programs">
+  <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+    <label class="op-search"><input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search advanced programs…" aria-label="Search advanced programs"></label>
+    <button class="tp-mini-btn" type="submit">Search</button>
+  </form>
+  {% for status, programs in program_groups %}
+  <section class="card orientation-settings-card" aria-labelledby="advanced-programs-{{ status|lower }}">
     <div class="op-toolbar">
-      <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
-        <label class="op-search"><input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search advanced programs…" aria-label="Search advanced programs"></label>
-        <button class="tp-mini-btn" type="submit">Search</button>
-      </form>
+      <h2 id="advanced-programs-{{ status|lower }}">{{ status }} Programs</h2>
       <span>{{ programs|length }} program{{ programs|length|pluralize }}</span>
     </div>
     <div class="rtable-wrap">
@@ -50,12 +52,13 @@
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6">{% if query %}No programs match your search.{% else %}No Advanced Programs are assigned to this location.{% endif %}</td></tr>
+            <tr><td colspan="6">{% if query %}No {{ status|lower }} programs match your search.{% else %}No {{ status|lower }} programs at this location.{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
+  {% endfor %}
 
   {% if tab == "edit" and shared_program %}
     <p>This program is shared across locations.</p>

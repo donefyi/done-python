@@ -100,7 +100,8 @@
     status.hidden = false;
     const names = { 'set-view-onboardingbuilder': 'Onboarding Checklist', 'set-view-orientsessions': 'Orientation Sessions',
       'set-view-programsessions': 'Program Sessions', 'set-view-deptprograms': 'Departments & Programs',
-      'set-view-advprograms': 'Advanced Programs', 'set-view-advsessions': 'Advanced Program Sessions' };
+      'set-view-advprograms': 'Advanced Programs', 'set-view-advsessions': 'Advanced Program Sessions',
+      'set-view-accreditation': 'Accreditation', 'set-view-accredsessions': 'Accreditation Sessions' };
     const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
     try {

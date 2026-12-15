@@ -166,10 +166,14 @@ def context(actor, brand, location, data):
             "job_program": job_program, "job": job, "session_program": session_program, "session_manager": session_manager}
 
 
-def session_manager_context(program, brand_id, location_id, *, advanced=False):
-    settings = academy_orientation_sessions_settings.ADVANCED if advanced else academy_orientation_sessions_settings.PROGRAM
-    catalog = (academy_orientation_sessions_settings.sessions_at(brand_id, location_id, settings)
-               if advanced else program_session_catalog(brand_id, location_id))
+def assignment_session_catalog(brand_id, location_id, settings):
+    if settings == academy_orientation_sessions_settings.PROGRAM:
+        return program_session_catalog(brand_id, location_id)
+    return academy_orientation_sessions_settings.sessions_at(brand_id, location_id, settings)
+
+
+def session_manager_context(program, brand_id, location_id, *, settings=academy_orientation_sessions_settings.PROGRAM):
+    catalog = assignment_session_catalog(brand_id, location_id, settings)
     links = settings.links.objects.filter(**{settings.link_field: program.pk}).order_by("rank", "pk")
     ranks = {}
     for session_id, rank in links.values_list("sess_id", "rank"):
@@ -188,12 +192,13 @@ def session_manager_context(program, brand_id, location_id, *, advanced=False):
     return {
         "catalog": [(pk, plain_text(title)) for pk, title in catalog.order_by("step_nb", "pk").values_list("pk", "title")],
         "entries": sorted(entries, key=lambda entry: entry["rank"]),
-        "count": len(ranks), "has_job": advanced or bool(program.msg_desc or program.description),
+        "count": len(ranks),
+        "has_job": settings != academy_orientation_sessions_settings.PROGRAM or bool(program.msg_desc or program.description),
     }
 
 
-def save_program_sessions(program, brand_id, location_id, data, *, advanced=False):
-    settings = academy_orientation_sessions_settings.ADVANCED if advanced else academy_orientation_sessions_settings.PROGRAM
+def save_program_sessions(program, brand_id, location_id, data, *, settings=academy_orientation_sessions_settings.PROGRAM):
+    department_program = settings == academy_orientation_sessions_settings.PROGRAM
     kinds, values = data.getlist("entry_kind"), data.getlist("entry_value")
     if len(kinds) != len(values):
         raise ValueError("The session list is incomplete. Reopen the program and try again.")
@@ -214,10 +219,9 @@ def save_program_sessions(program, brand_id, location_id, data, *, advanced=Fals
         else:
             raise ValueError("Enter a section heading of up to 250 characters.")
     added = set(ranked) - existing
-    if added and not advanced and not (program.msg_desc or program.description):
+    if added and department_program and not (program.msg_desc or program.description):
         raise ValueError("Save the program’s job description before adding sessions.")
-    catalog = (academy_orientation_sessions_settings.sessions_at(brand_id, location_id, settings)
-               if advanced else program_session_catalog(brand_id, location_id))
+    catalog = assignment_session_catalog(brand_id, location_id, settings)
     if catalog.filter(pk__in=added).count() != len(added):
         raise ValueError("Some sessions are no longer available at this location.")
     links.exclude(sess_id__in=ranked).delete()
@@ -228,7 +232,7 @@ def save_program_sessions(program, brand_id, location_id, data, *, advanced=Fals
             links.filter(sess_id=pk).update(rank=rank)
     models.ProgramSubHeading.objects.filter(program_id=program.pk, type=settings.track).delete()
     models.ProgramSubHeading.objects.bulk_create(headings)
-    if added and not advanced:
+    if added and department_program:
         seed_program_states(program.pk, added)
 
 

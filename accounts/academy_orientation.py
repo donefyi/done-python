@@ -46,7 +46,7 @@ def session_rows(user, location_id, track, program_id, links, content, states, p
          "program_id": program_id}
         for session_id in session_ids if session_id in sessions
     ]
-    if track in {"orientation", "program", "advance"} and rows:
+    if track in {"orientation", "program", "advance", "accreditation"} and rows:
         headings = iter(models.ProgramSubHeading.objects.filter(
             program_id=program_id, type=track, rank__isnull=False,
         ).order_by("rank", "pk").values_list("rank", "title"))

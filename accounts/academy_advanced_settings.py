@@ -13,7 +13,7 @@ from legacydb import models
 from .academy_home_labels import plain_text
 from .academy_departments_settings import save_program_sessions, session_manager_context
 from .academy_mvv import content_lines
-from .academy_orientation_sessions_settings import session_description_html
+from .academy_orientation_sessions_settings import ADVANCED, session_description_html
 from .academy_settings import scoped_users
 from .academy_url_ids import decode_id, encode_id
 
@@ -64,7 +64,7 @@ def context(brand_id, location_id, query, token=None, tab=None, *, actor):
     if current and tab == "sessions":
         from .academy_employee import member_ids
 
-        manager = session_manager_context(current, brand_id, location_id, advanced=True)
+        manager = session_manager_context(current, brand_id, location_id, settings=ADVANCED)
         manager["back_url"] = panel_url(q=query)
         user_ids = [value for value in member_ids(current.users)
                     if value.isascii() and value.isdecimal() and len(value) <= 10]
@@ -77,8 +77,12 @@ def context(brand_id, location_id, query, token=None, tab=None, *, actor):
     grade = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values_list(
         "adv_session_min", flat=True,
     ).first()
+    active_programs, deactivated_programs = [], []
+    for row in programs:
+        if query.casefold() in row.display_title.casefold():
+            (active_programs if row.active else deactivated_programs).append(row)
     return {
-        "programs": [row for row in programs if query.casefold() in row.display_title.casefold()],
+        "program_groups": (("Active", active_programs), ("Deactivated", deactivated_programs)),
         "program": current, "program_token": token, "tab": tab, "query": query,
         "panel_url": panel_url(), "return_url": panel_url(q=query), "create_url": panel_url(q=query, tab="create"),
         "grade": grade, "session_manager": manager, "session_program": current, "advanced_session_manager": True,
@@ -125,7 +129,7 @@ def save(actor, brand_id, location_id, post):
         assignments().create(program_id=program.pk, location_id=location_id, created_at=timezone.now())
         return encode_id("program", program.pk, SCOPE), "sessions", "Advanced Program created."
     if action == "sessions":
-        save_program_sessions(program, brand_id, location_id, post, advanced=True)
+        save_program_sessions(program, brand_id, location_id, post, settings=ADVANCED)
         return token, "sessions", "Session order saved."
     if action == "delete":
         models.AdvanceProgData.objects.filter(pk=program.pk).update(deleted=1)

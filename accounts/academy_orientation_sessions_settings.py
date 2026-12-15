@@ -46,7 +46,7 @@ class SessionSettings:
     links: type
     link_field: str
     questions: tuple
-    view_type: int
+    view_type: int | None
     minimum_field: str
 
 
@@ -67,7 +67,12 @@ ADVANCED = SessionSettings(
     models.AdvanceLinkedSessions, "bootcamp_id", (models.BootcampQuestionsAdv, models.BootcampQuestionsAnswersAdv),
     3, "adv_session_min_questions",
 )
-SESSION_PANELS = {settings.panel: settings for settings in (ORIENTATION, PROGRAM, ADVANCED)}
+ACCREDITATION = SessionSettings(
+    "accreditation", "accredsessions", "Accreditation Sessions", "accreditation-sessions-settings",
+    models.AccreditationSessions, models.AccreditationLinkedSessions, "accreditation_id",
+    (models.AccreditationQuestions, models.AccreditationQuestionsAnswers), None, "accreditation_min_question",
+)
+SESSION_PANELS = {settings.panel: settings for settings in (ORIENTATION, PROGRAM, ADVANCED, ACCREDITATION)}
 
 
 def allowed(user, settings=ORIENTATION):
@@ -75,6 +80,7 @@ def allowed(user, settings=ORIENTATION):
         "program": {"departments", "departments/list_all_sessions"},
         "orientation": {"orientations", "orientations/list_all_sessions", "bootcamps", "bootcamps/list_all_sessions"},
         "advance": {"advance", "advance/list_all_sessions"},
+        "accreditation": {"accreditation", "accreditation/list_all_sessions"},
     }[settings.track]
     return bool(user.account_id and (can_list_users(user) or any(
         url.strip("/").casefold().removeprefix("app/") in routes
@@ -89,7 +95,10 @@ def panel_url(settings=ORIENTATION, **params):
 
 def sessions_at(brand_id, location_id, settings=ORIENTATION):
     assignments = models.AssignSessionsByLocations.objects.filter(location_id=location_id, type=settings.track)
-    return settings.sessions.objects.filter(brand_id=brand_id, deleted=0, pk__in=assignments.values("session_id"))
+    scope = Q(pk__in=assignments.values("session_id"))
+    if settings == ACCREDITATION:
+        scope |= Q(location_id=location_id)
+    return settings.sessions.objects.filter(scope, brand_id=brand_id, deleted=0)
 
 
 def program_catalog(actor, brand, location):
@@ -100,6 +109,10 @@ def program_catalog(actor, brand, location):
 
 
 def linked_program_catalog(brand_id, location_id, settings, *, writable=False):
+    if settings == ACCREDITATION:
+        from .academy_accreditation_settings import accreditations_at
+
+        return accreditations_at(brand_id, location_id, writable=writable)
     if settings == ADVANCED:
         from .academy_advanced_settings import assignments, programs_at
 
@@ -137,10 +150,11 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
             if groups:
                 row.display_title = f"{groups} / {row.display_title}"
     else:
-        catalog = list(linked_program_catalog(brand_id, location_id, settings).order_by("title", "pk"))
+        title_field = "program_name" if settings == ACCREDITATION else "title"
+        catalog = list(linked_program_catalog(brand_id, location_id, settings).order_by(title_field, "pk"))
         for row in catalog:
-            row.display_title = plain_text(row.title)
-        if settings == ADVANCED:
+            row.display_title = plain_text(getattr(row, title_field))
+        if settings in (ADVANCED, ACCREDITATION):
             writable_ids = set(linked_program_catalog(brand_id, location_id, settings, writable=True).values_list("pk", flat=True))
             assignable_programs = [row for row in catalog if row.pk in writable_ids]
     query, active, program_filter = params.get("q", "").strip()[:100], params.get("active", ""), params.get("program_filter", "")
@@ -175,7 +189,7 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
     counts = dict(question_model.objects.filter(session_id__in=ids).order_by()
                   .values("session_id").annotate(total=Count("pk")).values_list("session_id", "total"))
     views = dict(models.SessionVideoViews.objects.filter(session_id__in=ids, type=settings.view_type).order_by()
-                 .values("session_id").annotate(total=Sum("count")).values_list("session_id", "total"))
+                 .values("session_id").annotate(total=Sum("count")).values_list("session_id", "total")) if settings.view_type else {}
     program_names = {program.pk: program.display_title for program in catalog}
     linked_names = {}
     for session_id, program_id in settings.links.objects.filter(
@@ -190,7 +204,7 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
         row.questions_url = panel_url(settings, **page_filters, session=row.token, tab="questions")
         row.program_names = ", ".join(dict.fromkeys(linked_names.get(row.pk, ())))
         row.question_count = counts.get(row.pk, 0)
-        row.views = views.get(row.pk, 0)
+        row.views = views.get(row.pk, 0) if settings.view_type else "—"
     questions = []
     minimum = 0
     if current and tab == "questions":
@@ -236,9 +250,10 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
             "tab": tab, "panel_url": panel_url(settings), "questions": questions,
             "panel_id": settings.panel, "session_page_label": settings.label,
             "program_sessions_panel": settings == PROGRAM, "department_options": department_options,
-            "advanced_sessions_panel": settings == ADVANCED,
+            "session_action_icons": settings in (ADVANCED, ACCREDITATION),
+            "objectives_maxlength": 250 if settings == ACCREDITATION else None,
             "session_program_label": {"orientation": "Orientation program", "program": "Department / Program",
-                                      "advance": "Advanced program"}[settings.track],
+                                      "advance": "Advanced program", "accreditation": "Accreditation"}[settings.track],
             "remaining_questions": max(0, minimum - len(questions)), "minimum_questions": minimum,
             "session_page": session_page, "previous_url": previous_url, "next_url": next_url,
             "return_url": panel_url(settings, **page_filters),
@@ -379,10 +394,13 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
     duration, verification = post.get("times", "").strip(), post.get("verification")
     if not title or not content_lines(description_html) or len(title) > 250 or len(reference) > 250 or verification not in {"1", "2"}:
         raise ValueError("Enter a title, description, and assessment type.")
-    if not duration or len(duration) > 255:
+    if not duration or len(duration) > (250 if settings == ACCREDITATION else 255):
         raise ValueError("Enter a session duration, such as 30 mins.")
     if any(len(markup.encode("utf-8")) > 65535 for markup in (description_html, html_text(objectives))):
         raise ValueError("Shorten the description or learning objectives.")
+    objectives_markup = html_text(objectives)
+    if settings == ACCREDITATION and len(objectives_markup) > 250:
+        raise ValueError("Shorten the accreditation learning objectives to fit the 250-character field.")
     program_id = post.get("program", "") if current is None else ""
     program = None
     if program_id:
@@ -392,7 +410,7 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
         if settings == PROGRAM and not (program.msg_desc or program.description):
             raise ValueError("Save the program’s job description before assigning sessions, or create the session without a program.")
     now = timezone.now()
-    fields = dict(title=escape(title), description=description_html, learning_objects=html_text(objectives), ref=reference,
+    fields = dict(title=escape(title), description=description_html, learning_objects=objectives_markup, ref=reference,
                   times=duration, verification_type=int(verification), show_answers_on_fail=int(post.get("show_answers") == "yes"),
                   intro_video_check=int(post.get("intro") == "yes"), outro_video_check=int(post.get("outro") == "yes"))
     if current:
@@ -443,11 +461,15 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
         return token, "edit", "Session updated."
     if settings == PROGRAM:
         fields["type"] = 0
+    if settings == ACCREDITATION:
+        fields["rank"] = 0
+    else:
+        fields.update(step_nb=0, is_video_subtitle=0)
     current = settings.sessions.objects.create(
         brand_id=brand_id, location_id=location_id, account_id=actor.account_id, user_id=actor.pk,
-        active=1, deleted=0, step_nb=0,
+        active=1, deleted=0,
         admin_verify=int(actor.user_type == 13 or location.admin_verification == 0), is_corporate=0, is_edit=0,
-        is_video_subtitle=0, created_at=now, **fields,
+        created_at=now, **fields,
     )
     models.AssignSessionsByLocations.objects.create(
         session_id=current.pk, location_id=location_id, type=settings.track, created_at=now,

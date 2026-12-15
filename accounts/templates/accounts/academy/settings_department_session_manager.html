@@ -29,7 +29,11 @@
   </section>
   <form method="post" action="{{ panel_url }}" data-orientation-form data-department-session-form>
     {% include "accounts/academy/settings_department_fields.html" %}
-    {% if advanced_session_manager %}
+    {% if accreditation_session_manager %}
+      <input type="hidden" name="action" value="sessions">
+      <input type="hidden" name="accreditation" value="{{ token }}">
+      <input type="hidden" name="q" value="{{ query }}">
+    {% elif advanced_session_manager %}
       <input type="hidden" name="action" value="sessions">
       <input type="hidden" name="program" value="{{ program_token }}">
       <input type="hidden" name="q" value="{{ query }}">
@@ -44,9 +48,9 @@
         <h2>Sessions in this program</h2>
         <span>No. of sessions: <strong data-department-session-count>{{ session_manager.count }}</strong></span>
       </div>
-      <details class="department-session-users"><summary>Assigned users: <strong>{{ session_manager.users|length }}</strong> <span>View →</span></summary>
+      {% if not accreditation_session_manager %}<details class="department-session-users"><summary>Assigned users: <strong>{{ session_manager.users|length }}</strong> <span>View →</span></summary>
         <ul>{% for user in session_manager.users %}<li>{{ user }}</li>{% empty %}<li>No active employees assigned at this location.</li>{% endfor %}</ul>
-      </details>
+      </details>{% endif %}
       <button class="tp-save-btn department-session-save" type="submit">Save</button>
       <div class="psm-scroll department-session-drop" data-department-session-entries>
         {% for entry in session_manager.entries %}
