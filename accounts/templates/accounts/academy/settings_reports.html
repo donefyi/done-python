@@ -18,9 +18,14 @@
         {% for key, title, url in mgmt_tabs %}<a class="mp-tab{% if key == mgmt_view %} active{% endif %}" href="{{ url }}" data-orientation-link{% if key == mgmt_view %} aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}
       </nav>
       {% if mgmt_view == "hierarchy" %}
+        <div class="academy-report-location"><small>Location</small><strong>{{ location.name }}</strong></div>
         <div class="academy-report-hierarchy">
           {% for role, members in hierarchy %}<section class="card"><h3>{{ role }}</h3>
-            {% for name, department in members %}<p><strong>{{ name }}</strong><small class="rp-dept-mini">{{ department }}</small></p>{% endfor %}
+            {% for name, department in members %}
+              <div class="rp-lb-row"><span class="rp-lb-avatar" aria-hidden="true">{{ name|first|upper }}</span>
+                <span class="rp-lb-name"><b>{{ name }}</b><span>{{ department }}</span></span>
+              </div>
+            {% endfor %}
           </section>{% empty %}<p>No management users match these filters.</p>{% endfor %}
         </div>
       {% endif %}
@@ -46,9 +51,12 @@
         <a class="rp-export-btn" href="{{ excel_url }}" download>↓ Excel</a>
         <a class="rp-export-btn" href="{{ print_url }}" target="_blank" rel="noopener">Print / PDF</a>
       </div>
-    <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+    <form class="academy-report-tools" method="get" action="{{ panel_url }}" data-orientation-form>
       <input type="hidden" name="tab" value="{{ tab }}">
       {% if tab == "mgmt" %}<input type="hidden" name="mgmt_view" value="{{ mgmt_view }}">{% endif %}
+      <details class="academy-report-filter-menu">
+        <summary class="rp-export-btn">Filters</summary>
+        <div class="academy-report-filter-fields">
       <label><span class="op-field-label">Department</span><select class="op-select" name="department">
         <option value="">All available departments</option>
         {% for id, name in departments %}<option value="{{ id }}"{% if id == department %} selected{% endif %}>{{ name }}</option>{% endfor %}
@@ -58,8 +66,13 @@
           {% for value, label in periods %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select></label>
       {% else %}<input type="hidden" name="days" value="{{ days }}">{% endif %}
-      <label><span class="op-field-label">Employee</span><input class="op-input" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Search by name"></label>
-      <button class="tp-mini-btn" type="submit">Search</button>
+          <button class="rp-export-btn" type="submit">Apply filters</button>
+        </div>
+      </details>
+      <div class="rp-table-search">
+        <input type="search" name="q" value="{{ query }}" maxlength="100" aria-label="Search by name" placeholder="Search by name…">
+        <button type="submit" aria-label="Search">🔍</button>
+      </div>
     </form>
     </div>
     {% if tab == "certification" %}
@@ -86,11 +99,15 @@
     </div>
     {% if page.paginator.count %}
       <div class="rp-table-foot">
-        <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
-        {% if previous_url or next_url %}<nav class="si-pagination-controls" aria-label="Report pages">
-          {% if previous_url %}<a class="si-bulk-btn" href="{{ previous_url }}" data-orientation-link>Previous</a>{% endif %}
-          <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-          {% if next_url %}<a class="si-bulk-btn" href="{{ next_url }}" data-orientation-link>Next</a>{% endif %}
+        <span>Showing {{ page.start_index }} to {{ page.end_index }} of {{ page.paginator.count }} entries</span>
+        {% if page_links %}<nav class="rp-pager" aria-label="Report pages">
+          {% if previous_url %}<a href="{{ previous_url }}" aria-label="Previous page" data-orientation-link>‹</a>{% endif %}
+          {% for number, url in page_links %}
+            {% if number == page.number %}<span class="active" aria-current="page">{{ number }}</span>
+            {% elif url %}<a href="{{ url }}" aria-label="Page {{ number }}" data-orientation-link>{{ number }}</a>
+            {% else %}<span class="rp-page-gap">{{ number }}</span>{% endif %}
+          {% endfor %}
+          {% if next_url %}<a href="{{ next_url }}" aria-label="Next page" data-orientation-link>›</a>{% endif %}
         </nav>{% endif %}
       </div>
     {% endif %}

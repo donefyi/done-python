@@ -1,10 +1,10 @@
 <section class="rp-hero">
   <div class="rp-hero-top">
-    <div><p class="rp-eyebrow">Academy overview</p><h2 class="rp-headline"><b>{{ location.name }}</b> training at a glance</h2></div>
+    <div><p class="rp-eyebrow"><span class="rp-live-dot" aria-hidden="true"></span> Academy overview</p><h2 class="rp-headline"><b>{{ location.name }}</b><br>Training at a glance</h2></div>
     <div class="rp-date"><div class="d1">{{ today|date:"l"|upper }}</div><div class="d2">{{ today|date:"j F Y" }}</div></div>
   </div>
   <div class="rp-ticker">
-    {% for count, label in command.ticker %}<span class="rp-ticker-chip"><b>{{ count }}</b> {{ label }}</span>{% endfor %}
+    {% for count, label in command.ticker %}<span class="rp-ticker-chip"><span aria-hidden="true">{% cycle '✓' '🏅' '◷' '👥' %}</span><b>{{ count }}</b> {{ label }}</span>{% endfor %}
   </div>
   <div class="rp-hero-stats">
     <div class="rp-hero-stat-hero">
@@ -18,34 +18,49 @@
 <div class="rp-sect-label"><h2>What’s done, what remains</h2></div>
 <div class="rp-ops-board">
   {% for color, title, activities in command.operations %}
-    <section class="rp-ops-col"><div class="rp-ops-col-head {{ color }}"><b>{{ title }}</b></div>
-      <div class="rp-ops-list">{% for count, label in activities %}<div class="rp-ops-row"><span class="txt"><b>{{ count }}</b> {{ label }}</span></div>{% endfor %}</div>
+    <section class="rp-ops-col"><div class="rp-ops-col-head {{ color }}"><b><span aria-hidden="true">{% cycle '⚑' '◷' '✓' %}</span>{{ title }}</b></div>
+      <div class="rp-ops-list">{% for count, label in activities %}<div class="rp-ops-row"><span class="ic" aria-hidden="true">{% cycle '▤' '◌' %}</span><span class="txt"><b>{{ count }}</b> {{ label }}</span></div>{% endfor %}</div>
     </section>
   {% endfor %}
 </div>
 <div class="rp-sect-label"><h2>Platform at a glance</h2></div>
 <div class="rp-bento">
   {% for label, count in command.inventory %}
-    <div class="rp-bento-tile"><div><div class="bt-num">{{ count }}</div><div class="bt-lbl">{{ label }}</div></div></div>
+    <div class="rp-bento-tile{% if forloop.counter == 3 %} dark span2{% endif %}">
+      <div class="bt-top"><span class="bt-ic" aria-hidden="true">{% cycle '▦' '▤' '👥' '✓' %}</span></div>
+      <div><div class="bt-num">{{ count }}</div><div class="bt-lbl">{{ label }}</div></div>
+    </div>
   {% endfor %}
 </div>
 <section class="card rp-funnel-card">
   <div class="rp-funnel-head"><h3>The certification journey</h3><span>Share of active learners at each milestone</span></div>
   <div class="academy-report-stages">
     {% for label, count, rate in command.stages %}
-      <div><strong>{{ label }}</strong><meter min="0" max="100" value="{{ rate }}" aria-label="{{ label }} {{ rate }}%"></meter><span>{{ rate }}% · {{ count }}</span></div>
+      <div class="academy-report-stage">
+        <strong>{{ label }}</strong>
+        <div class="academy-report-stage-track"><span style="--report-rate:{{ rate }}%">{{ rate }}%</span></div>
+        <span class="academy-report-stage-count">{{ count }}</span>
+      </div>
     {% endfor %}
   </div>
 </section>
-<div class="academy-report-activity">
-  <section class="card rp-table-card">
-    <div class="rp-table-head"><h2>Most active learners</h2></div>
-    {% for name, department, duration in command.ranked %}<div class="rp-ops-row"><span class="txt"><b>{{ name }}</b><small class="rp-dept-mini">{{ department }}</small></span><span class="meta">{{ duration }}</span></div>
+<div class="rp-split-row">
+  <section class="card rp-lb-card">
+    <h3>Most active learners</h3>
+    {% for name, department, duration in command.ranked %}
+      <div class="rp-lb-row{% if forloop.first %} top1{% endif %}">
+        <span class="rp-lb-rank">{{ forloop.counter }}</span>
+        <span class="rp-lb-avatar" aria-hidden="true">{{ name|first|upper }}</span>
+        <span class="rp-lb-name"><b>{{ name }}</b><span>{{ department }}</span></span><span class="rp-lb-time">{{ duration }}</span>
+      </div>
     {% empty %}<p>No completed login sessions in this period.</p>{% endfor %}
   </section>
-  <section class="card rp-table-card">
-    <div class="rp-table-head"><h2>Department activity</h2></div>
-    {% for name, duration, rate in command.department_activity %}<div class="academy-report-dept-activity"><strong>{{ name }}</strong><span>{{ duration }}</span><meter min="0" max="100" value="{{ rate }}" aria-label="{{ name }} {{ duration }}"></meter></div>
+  <section class="card rp-race-card">
+    <h3>Department activity</h3>
+    {% for name, duration, rate in command.department_activity %}
+      <div class="rp-race-row"><div class="rp-race-top"><b>{{ name }}</b><span>{{ duration }}</span></div>
+        <div class="rp-race-track" aria-hidden="true"><div class="rp-race-fill{% if forloop.first %} leader{% endif %}" style="width:{{ rate }}%"></div></div>
+      </div>
     {% empty %}<p>No department activity in this period.</p>{% endfor %}
   </section>
 </div>

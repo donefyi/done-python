@@ -216,7 +216,7 @@ def command_overview(active, snapshots, evaluations, quizzes, today, start, depa
         "certification_rate": round(100 * issued / len(active)) if active else 0,
         "active_count": len(active), "average_score": f"{mean:.1f}%" if mean is not None else "—",
         "ticker": [(passed_today, "quizzes passed today"), (issued_week, "certificates issued in the last 7 days"),
-                   (manager_pending, "awaiting manager evaluation")],
+                   (manager_pending, "awaiting manager evaluation"), (len(active), "active learners")],
         "operations": [
             ("red", "Needs Attention", [(flagged, "Flagged sessions"), (inactive_logins, "Last login over 30 days ago")]),
             ("amber", "In Progress", [(manager_pending, "Self evaluations awaiting manager review")]),
@@ -382,12 +382,18 @@ def report(actor, brand, location, params, *, export=False):
             if tab == "command" and not export:
                 extras["command"] = command_overview(active, snapshots, evaluations, quizzes, today, start, departments)
     page = None if export else Paginator(rows, 5 if tab == "users" else 25).get_page(params.get("page"))
+    page_links = []
+    if page and page.paginator.num_pages > 1:
+        for number in page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1):
+            url = report_url(**state, page=number) if isinstance(number, int) else ""
+            page_links.append((number, url))
     return {
         "tab": tab, "report_title": TABS[tab], "tabs": [(key, TABS[key], TAB_ICONS[key], report_url(**{**state, "tab": key}))
                                                        for key in ("command", "users", "certification", "mgmt", "consolidated", "communication")],
         "panel_url": report_url(), "query": query, "days": days, "periods": PERIODS.items(),
         "department": department, "departments": departments.items(), "today": today,
         "metrics": metrics, "headers": headers, "rows": rows if export else page, "page": page, "mgmt_view": mgmt_view,
+        "page_links": page_links,
         "export_url": report_url(**state, export="csv"),
         "excel_url": report_url(**state, export="xlsx"),
         "print_url": report_url(**state, export="print"),

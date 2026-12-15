@@ -1,8 +1,10 @@
 <section class="card rp-table-card">
   <div class="rp-table-head"><h2>Learners Needing Attention <span class="cnt-badge">{{ flagged|length }}</span></h2></div>
+  <div class="academy-report-flagged">
   {% for name, department, count in flagged %}
     <div class="rp-ops-row"><span aria-hidden="true">🚩</span><span class="txt"><b>{{ name }}</b> · {{ department }} · {{ count }} flagged session{{ count|pluralize }}</span></div>
   {% empty %}<p class="academy-report-note">No flagged sessions for these learners.</p>{% endfor %}
+  </div>
 </section>
 <section class="card rp-table-card">
   <div class="rp-table-head"><h2>Job Description — Read &amp; Accept Log</h2></div>
