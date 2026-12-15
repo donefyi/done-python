@@ -1,4 +1,7 @@
 <div class="set-view" id="set-view-advprograms">
+  {% if session_manager %}
+    {% include "accounts/academy/settings_department_session_manager.html" %}
+  {% else %}
   <div class="page-crumb">Settings / Upload Central / Advanced Programs</div>
   <div class="page-title-row">
     <div><h1>Advanced Programs</h1><p>Manage specialist training programs and the sessions assigned to them.</p></div>
@@ -24,7 +27,15 @@
               <td>{% if grade %}{{ grade }}% (default){% else %}Not configured{% endif %}</td>
               <td>{{ row.certificate|yesno:"Yes,No" }}</td>
               <td><a class="op-title-link" href="{{ row.sessions_url }}" data-orientation-link aria-label="View sessions for {{ row.display_title }}">⚙ {{ row.session_count }}</a></td>
-              <td>{{ row.active|yesno:"Yes,No" }}</td>
+              <td>{% if row.shared %}{{ row.active|yesno:"Yes,No" }}{% else %}
+                <form method="post" action="{{ panel_url }}" data-orientation-form>
+                  {% csrf_token %}
+                  <input type="hidden" name="selection" value="{{ selection }}">
+                  <input type="hidden" name="program" value="{{ row.token }}">
+                  <input type="hidden" name="q" value="{{ query }}">
+                  <button class="department-status-switch{% if row.active %} on{% endif %}" type="submit" name="action" value="{{ row.active|yesno:'deactivate,activate' }}" role="switch" aria-checked="{{ row.active|yesno:'true,false' }}" aria-label="{{ row.display_title }} active" title="{{ row.active|yesno:'Deactivate,Activate' }}"></button>
+                </form>
+              {% endif %}</td>
               <td>
                 {% if not row.shared %}
                   <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
@@ -32,9 +43,8 @@
                     <input type="hidden" name="selection" value="{{ selection }}">
                     <input type="hidden" name="program" value="{{ row.token }}">
                     <input type="hidden" name="q" value="{{ query }}">
-                    <a class="tp-mini-btn" href="{{ row.edit_url }}" data-orientation-link>Edit</a>
-                    <button class="tp-mini-btn" type="submit" name="action" value="{{ row.active|yesno:'deactivate,activate' }}">{{ row.active|yesno:"Deactivate,Activate" }}</button>
-                    <button class="tp-mini-btn" type="submit" name="action" value="delete" data-orientation-confirm="Delete this Advanced Program?">Delete</button>
+                    <a class="ra-mini" href="{{ row.edit_url }}" data-orientation-link title="Edit program" aria-label="Edit {{ row.display_title }}"><span aria-hidden="true">✎</span></a>
+                    <button class="ra-mini danger" type="submit" name="action" value="delete" data-orientation-confirm="Delete this Advanced Program?" title="Delete program" aria-label="Delete {{ row.display_title }}"><span aria-hidden="true">🗑</span></button>
                   </form>
                 {% endif %}
               </td>
@@ -46,39 +56,6 @@
       </table>
     </div>
   </section>
-
-  {% if program and tab == "sessions" %}
-    <section class="card orientation-settings-card" data-orientation-editor>
-      <div class="tp-section-head"><div><h4>Sessions in {{ title }}</h4><span>Sessions appear in the order employees see them.</span></div></div>
-      {% if shared_program %}
-        <p>This program is shared across locations.</p>
-        <ol>{% for id, label in entries %}<li>{{ label }}</li>{% empty %}<li>No sessions are assigned here.</li>{% endfor %}</ol>
-      {% else %}
-        <form method="post" action="{{ panel_url }}" data-orientation-form>
-          {% csrf_token %}
-          <input type="hidden" name="selection" value="{{ selection }}">
-          <input type="hidden" name="program" value="{{ program_token }}">
-          <input type="hidden" name="q" value="{{ query }}">
-          <input type="hidden" name="action" value="sessions">
-          <div class="orientation-settings-tools">
-            <label><span class="tp-field-label">Available sessions</span>
-              <select class="op-select" data-orientation-catalog>
-                <option value="">Choose a session</option>
-                {% for id, label in choices %}<option value="{{ id }}">{{ label }}</option>{% endfor %}
-              </select>
-            </label>
-            <button class="tp-mini-btn" type="button" data-orientation-add="session"{% if not choices %} disabled{% endif %}>Add session</button>
-          </div>
-          <ol class="orientation-session-list" data-orientation-entries>
-            {% for id, label in entries %}{% include "accounts/academy/settings_orientation_session.html" with kind="session" value=id %}{% endfor %}
-          </ol>
-          <template data-orientation-template="session">{% include "accounts/academy/settings_orientation_session.html" with kind="session" value="" label="" %}</template>
-          <button class="op-btn-primary" type="submit">Save sessions</button>
-          <a class="tp-mini-btn" href="{{ return_url }}" data-orientation-link>Close</a>
-        </form>
-      {% endif %}
-    </section>
-  {% endif %}
 
   {% if tab == "edit" and shared_program %}
     <p>This program is shared across locations.</p>
@@ -119,5 +96,6 @@
         </div>
       </form>
     </section>
+  {% endif %}
   {% endif %}
 </div>

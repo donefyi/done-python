@@ -11,8 +11,10 @@ from django.utils import timezone
 from legacydb import models
 
 from .academy_home_labels import plain_text
+from .academy_departments_settings import save_program_sessions, session_manager_context
 from .academy_mvv import content_lines
 from .academy_orientation_sessions_settings import session_description_html
+from .academy_settings import scoped_users
 from .academy_url_ids import decode_id, encode_id
 
 
@@ -35,23 +37,15 @@ def programs_at(brand_id, location_id):
     )
 
 
-def sessions_at(brand_id, location_id):
-    assigned = models.AssignSessionsByLocations.objects.filter(location_id=location_id, type="advance")
-    return models.AdvanceSessions.objects.filter(
-        brand_id=brand_id, deleted=0, pk__in=assigned.values("session_id"),
-    )
-
-
-def context(brand_id, location_id, query, token=None, tab=None):
+def context(brand_id, location_id, query, token=None, tab=None, *, actor):
     programs = list(programs_at(brand_id, location_id).order_by("rank", "pk"))
     current = None
     if token:
         pk = decode_id("program", token, SCOPE)
         current = get_object_or_404(programs_at(brand_id, location_id), pk=pk)
-    catalog = sessions_at(brand_id, location_id)
     links = {}
     for program_id, session_id in models.AdvanceLinkedSessions.objects.filter(
-        bootcamp_id__in=[program.pk for program in programs], sess_id__in=catalog.values("pk"),
+        bootcamp_id__in=[program.pk for program in programs],
     ).order_by("rank", "pk").values_list("bootcamp_id", "sess_id"):
         links.setdefault(program_id, {}).setdefault(session_id, None)
     shared = set(assignments().filter(program_id__in=[program.pk for program in programs]).exclude(
@@ -65,12 +59,21 @@ def context(brand_id, location_id, query, token=None, tab=None):
         program.session_count = len(links.get(program.pk, ()))
         program.shared = program.pk in shared or bool(program.is_corporate)
         program.certificate = str(program.certificate_required or "").casefold() in {"yes", "1"}
-    choices = {}
-    entries = []
+    manager = None
+    shared_program = current and (current.pk in shared or current.is_corporate)
     if current and tab == "sessions":
-        choices = {pk: f"ID {pk} | {plain_text(title)}" for pk, title in
-                   catalog.order_by("-pk").values_list("pk", "title")}
-        entries = [(pk, choices[pk]) for pk in links.get(current.pk, ())]
+        from .academy_employee import member_ids
+
+        manager = session_manager_context(current, brand_id, location_id, advanced=True)
+        manager["back_url"] = panel_url(q=query)
+        user_ids = [value for value in member_ids(current.users)
+                    if value.isascii() and value.isdecimal() and len(value) <= 10]
+        manager["users"] = [" ".join(filter(None, name)) for name in scoped_users(
+            actor, {"id": brand_id}, {"id": location_id},
+        ).filter(active=1, pk__in=user_ids).order_by("first_name", "last_name", "pk").values_list(
+            "first_name", "last_name",
+        )]
+        current.display_name = plain_text(current.title)
     grade = models.ExamsConfig.objects.filter(brand_id=brand_id).order_by("pk").values_list(
         "adv_session_min", flat=True,
     ).first()
@@ -78,8 +81,8 @@ def context(brand_id, location_id, query, token=None, tab=None):
         "programs": [row for row in programs if query.casefold() in row.display_title.casefold()],
         "program": current, "program_token": token, "tab": tab, "query": query,
         "panel_url": panel_url(), "return_url": panel_url(q=query), "create_url": panel_url(q=query, tab="create"),
-        "grade": grade, "choices": choices.items(), "entries": entries,
-        "shared_program": current and (current.pk in shared or current.is_corporate),
+        "grade": grade, "session_manager": manager, "session_program": current, "advanced_session_manager": True,
+        "shared_program": shared_program,
         "description_html": session_description_html(current.description) if current else "",
         "title": plain_text(current.title) if current else "",
         "certificate": not current or str(current.certificate_required or "").casefold() in {"yes", "1"},
@@ -122,19 +125,7 @@ def save(actor, brand_id, location_id, post):
         assignments().create(program_id=program.pk, location_id=location_id, created_at=timezone.now())
         return encode_id("program", program.pk, SCOPE), "sessions", "Advanced Program created."
     if action == "sessions":
-        submitted = post.getlist("entry_value")
-        if any(not value.isascii() or not value.isdecimal() or len(value) > 10 for value in submitted):
-            raise ValueError("Choose sessions from this location.")
-        session_ids = list(dict.fromkeys(map(int, submitted)))
-        catalog = sessions_at(brand_id, location_id)
-        if catalog.filter(pk__in=session_ids).count() != len(session_ids):
-            raise ValueError("Choose sessions from this location.")
-        links = models.AdvanceLinkedSessions.objects.filter(bootcamp_id=program.pk)
-        links.filter(sess_id__in=catalog.values("pk")).delete()
-        models.AdvanceLinkedSessions.objects.bulk_create([
-            models.AdvanceLinkedSessions(bootcamp_id=program.pk, sess_id=session_id, rank=rank)
-            for rank, session_id in enumerate(session_ids, start=1)
-        ])
+        save_program_sessions(program, brand_id, location_id, post, advanced=True)
         return token, "sessions", "Session order saved."
     if action == "delete":
         models.AdvanceProgData.objects.filter(pk=program.pk).update(deleted=1)

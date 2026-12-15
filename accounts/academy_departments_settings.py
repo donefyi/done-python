@@ -166,13 +166,15 @@ def context(actor, brand, location, data):
             "job_program": job_program, "job": job, "session_program": session_program, "session_manager": session_manager}
 
 
-def session_manager_context(program, brand_id, location_id):
-    catalog = program_session_catalog(brand_id, location_id)
-    links = models.LinkedSessions.objects.filter(program_id=program.pk).order_by("rank", "pk")
+def session_manager_context(program, brand_id, location_id, *, advanced=False):
+    settings = academy_orientation_sessions_settings.ADVANCED if advanced else academy_orientation_sessions_settings.PROGRAM
+    catalog = (academy_orientation_sessions_settings.sessions_at(brand_id, location_id, settings)
+               if advanced else program_session_catalog(brand_id, location_id))
+    links = settings.links.objects.filter(**{settings.link_field: program.pk}).order_by("rank", "pk")
     ranks = {}
     for session_id, rank in links.values_list("sess_id", "rank"):
         ranks.setdefault(session_id, rank)
-    titles = dict(models.ProgramSessions.objects.filter(pk__in=ranks).values_list("pk", "title"))
+    titles = dict(settings.sessions.objects.filter(pk__in=ranks).values_list("pk", "title"))
     entries = [
         {"kind": "session", "value": pk, "title": plain_text(titles.get(pk)) or "Unavailable session", "rank": rank}
         for pk, rank in ranks.items()
@@ -180,21 +182,23 @@ def session_manager_context(program, brand_id, location_id):
     entries.extend(
         {"kind": "heading", "value": plain_text(title), "rank": rank or 0}
         for title, rank in models.ProgramSubHeading.objects.filter(
-            program_id=program.pk, type="program",
+            program_id=program.pk, type=settings.track,
         ).order_by("pk").values_list("title", "rank")
     )
     return {
         "catalog": [(pk, plain_text(title)) for pk, title in catalog.order_by("step_nb", "pk").values_list("pk", "title")],
         "entries": sorted(entries, key=lambda entry: entry["rank"]),
-        "count": len(ranks), "has_job": bool(program.msg_desc or program.description),
+        "count": len(ranks), "has_job": advanced or bool(program.msg_desc or program.description),
     }
 
 
-def save_program_sessions(program, brand_id, location_id, data):
+def save_program_sessions(program, brand_id, location_id, data, *, advanced=False):
+    settings = academy_orientation_sessions_settings.ADVANCED if advanced else academy_orientation_sessions_settings.PROGRAM
     kinds, values = data.getlist("entry_kind"), data.getlist("entry_value")
     if len(kinds) != len(values):
         raise ValueError("The session list is incomplete. Reopen the program and try again.")
-    links = models.LinkedSessions.objects.filter(program_id=program.pk)
+    link_fields = {settings.link_field: program.pk}
+    links = settings.links.objects.filter(**link_fields)
     existing = set(links.values_list("sess_id", flat=True))
     ranked, headings = {}, []
     for rank, (kind, value) in enumerate(zip(kinds, values)):
@@ -205,24 +209,26 @@ def save_program_sessions(program, brand_id, location_id, data):
             ranked[pk] = rank
         elif kind == "heading" and 1 <= len(value.strip()) <= 250:
             headings.append(models.ProgramSubHeading(
-                title=escape(value.strip()), program_id=program.pk, type="program", rank=rank,
+                title=escape(value.strip()), program_id=program.pk, type=settings.track, rank=rank,
             ))
         else:
             raise ValueError("Enter a section heading of up to 250 characters.")
     added = set(ranked) - existing
-    if added and not (program.msg_desc or program.description):
+    if added and not advanced and not (program.msg_desc or program.description):
         raise ValueError("Save the program’s job description before adding sessions.")
-    if program_session_catalog(brand_id, location_id).filter(pk__in=added).count() != len(added):
+    catalog = (academy_orientation_sessions_settings.sessions_at(brand_id, location_id, settings)
+               if advanced else program_session_catalog(brand_id, location_id))
+    if catalog.filter(pk__in=added).count() != len(added):
         raise ValueError("Some sessions are no longer available at this location.")
     links.exclude(sess_id__in=ranked).delete()
     for pk, rank in ranked.items():
         if pk in added:
-            links.create(program_id=program.pk, sess_id=pk, rank=rank)
+            links.create(sess_id=pk, rank=rank, **link_fields)
         else:
             links.filter(sess_id=pk).update(rank=rank)
-    models.ProgramSubHeading.objects.filter(program_id=program.pk, type="program").delete()
+    models.ProgramSubHeading.objects.filter(program_id=program.pk, type=settings.track).delete()
     models.ProgramSubHeading.objects.bulk_create(headings)
-    if added:
+    if added and not advanced:
         seed_program_states(program.pk, added)
 
 

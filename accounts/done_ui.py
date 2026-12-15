@@ -933,7 +933,7 @@ def advanced_programs_settings(request, brand, location, selection):
             if params.get("selection") != selection:
                 return JsonResponse({"error": "The selected location changed. Reopen Advanced Programs."}, status=409)
             token, tab, notice = service.save(request.user, brand["id"], location["id"], params)
-        context = service.context(brand["id"], location["id"], query, token, tab)
+        context = service.context(brand["id"], location["id"], query, token, tab, actor=request.user)
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=422)
     except DatabaseError:

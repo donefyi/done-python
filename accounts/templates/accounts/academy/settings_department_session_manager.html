@@ -4,28 +4,40 @@
   <a class="op-btn-cancel" href="{{ session_manager.back_url }}" data-orientation-link>‹ Back</a>
 </div>
 <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+{% if shared_program %}
+  <section class="card orientation-settings-card">
+    <p>This program is shared across locations.</p>
+    <ol>{% for entry in session_manager.entries %}<li>{% if entry.kind == "heading" %}<strong>{{ entry.value }}</strong>{% else %}ID - {{ entry.value }} | {{ entry.title }}{% endif %}</li>{% empty %}<li>No sessions are assigned.</li>{% endfor %}</ol>
+  </section>
+{% else %}
 {% if not session_manager.has_job %}
   <p class="department-session-warning">Save the <a class="department-program-count" href="{{ session_manager.job_url }}" data-orientation-link>job description</a> before adding sessions.</p>
 {% endif %}
 <div class="psm-layout" data-department-session-manager>
   <section class="card department-session-library">
     <div class="tp-section-head"><div class="ic" aria-hidden="true">📚</div><div><h4>All sessions</h4><span>Drag into the program, or click +</span></div></div>
-    <label class="si-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search sessions…" data-department-session-search aria-label="Search Program Sessions"></label>
+    <label class="si-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search sessions…" data-department-session-search aria-label="Search sessions"></label>
     <div class="psm-scroll" data-department-session-catalog>
       {% for id, title in session_manager.catalog %}
         <div class="psm-master-row" data-department-session-source="{{ id }}" data-session-title="{{ title }}" draggable="{{ session_manager.has_job|yesno:'true,false' }}">
           <span class="psm-drag" aria-hidden="true">⠿</span><span class="psm-master-name">ID - {{ id }} | {{ title }}</span>
           <button type="button" class="psm-add-btn" data-department-session-add aria-label="Add {{ title }}"{% if not session_manager.has_job %} disabled{% endif %}>+</button>
         </div>
-      {% empty %}<p class="psm-empty">No eligible Program Sessions are assigned to this location.</p>{% endfor %}
+      {% empty %}<p class="psm-empty">No eligible sessions are assigned to this location.</p>{% endfor %}
       <p class="psm-empty" data-department-session-no-match hidden>No sessions match your search.</p>
     </div>
   </section>
   <form method="post" action="{{ panel_url }}" data-orientation-form data-department-session-form>
     {% include "accounts/academy/settings_department_fields.html" %}
-    <input type="hidden" name="action" value="save_sessions">
-    <input type="hidden" name="department" value="{{ department.pk }}">
-    <input type="hidden" name="program" value="{{ session_program.pk }}">
+    {% if advanced_session_manager %}
+      <input type="hidden" name="action" value="sessions">
+      <input type="hidden" name="program" value="{{ program_token }}">
+      <input type="hidden" name="q" value="{{ query }}">
+    {% else %}
+      <input type="hidden" name="action" value="save_sessions">
+      <input type="hidden" name="department" value="{{ department.pk }}">
+      <input type="hidden" name="program" value="{{ session_program.pk }}">
+    {% endif %}
     <button class="tp-mini-btn department-session-add-heading" type="button" data-department-session-heading>+ Add section header to program</button>
     <section class="psm-panel">
       <div class="department-session-panel-head">
@@ -54,3 +66,4 @@
     <template data-department-session-template="heading">{% include "accounts/academy/settings_department_session_row.html" with entry=None kind="heading" %}</template>
   </form>
 </div>
+{% endif %}

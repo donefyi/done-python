@@ -236,6 +236,7 @@ def context(brand_id, location_id, params, token=None, tab="", *, settings=ORIEN
             "tab": tab, "panel_url": panel_url(settings), "questions": questions,
             "panel_id": settings.panel, "session_page_label": settings.label,
             "program_sessions_panel": settings == PROGRAM, "department_options": department_options,
+            "advanced_sessions_panel": settings == ADVANCED,
             "session_program_label": {"orientation": "Orientation program", "program": "Department / Program",
                                       "advance": "Advanced program"}[settings.track],
             "remaining_questions": max(0, minimum - len(questions)), "minimum_questions": minimum,
@@ -456,9 +457,8 @@ def save_locked(actor, brand_id, location_id, post, uploads, stored, settings=OR
         link_data = {settings.link_field: program.pk}
         links = settings.links.objects.filter(**link_data)
         ranks = [links.aggregate(last=Max("rank"))["last"]]
-        if settings != ADVANCED:
-            headings = models.ProgramSubHeading.objects.filter(program_id=program.pk, type=settings.track)
-            ranks.append(headings.aggregate(last=Max("rank"))["last"])
+        headings = models.ProgramSubHeading.objects.filter(program_id=program.pk, type=settings.track)
+        ranks.append(headings.aggregate(last=Max("rank"))["last"])
         links.create(sess_id=current.pk, rank=max(-1 if rank is None else rank for rank in ranks) + 1, **link_data)
         if settings == PROGRAM:
             from .academy_departments_settings import seed_program_states

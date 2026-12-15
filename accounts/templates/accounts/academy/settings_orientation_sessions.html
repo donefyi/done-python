@@ -49,9 +49,16 @@
                   <form class="orientation-settings-tools" method="post" action="{{ panel_url }}" data-orientation-form>
                   {% include "accounts/academy/settings_orientation_session_fields.html" %}
                   <input type="hidden" name="session" value="{{ row.token }}">
+                  {% if advanced_sessions_panel %}
+                  <a class="ra-mini" href="{{ row.edit_url }}" data-orientation-link title="Edit session" aria-label="Edit {{ row.display_title }}"><span aria-hidden="true">✎</span></a>
+                  {% if not row.admin_verify and request.user.user_type == 13 %}<button type="submit" class="ra-mini" name="action" value="approve" title="Approve session" aria-label="Approve {{ row.display_title }}"><span aria-hidden="true">✓</span></button>{% endif %}
+                  <button type="submit" class="department-status-switch{% if row.active %} on{% endif %}" name="action" value="{{ row.active|yesno:'deactivate,activate' }}" role="switch" aria-checked="{{ row.active|yesno:'true,false' }}" aria-label="{{ row.display_title }} active" title="{{ row.active|yesno:'Deactivate,Activate' }}"></button>
+                  <button type="submit" class="ra-mini danger" name="action" value="delete" data-orientation-confirm="Delete this session?" title="Delete session" aria-label="Delete {{ row.display_title }}"><span aria-hidden="true">🗑</span></button>
+                  {% else %}
                   {% if not row.admin_verify and request.user.user_type == 13 %}<button type="submit" class="tp-mini-btn" name="action" value="approve">Approve</button>{% endif %}
                   <button type="submit" class="tp-mini-btn" name="action" value="{{ row.active|yesno:'deactivate,activate' }}">{{ row.active|yesno:"Deactivate,Activate" }}</button>
                   <button type="submit" class="tp-mini-btn" name="action" value="delete" data-orientation-confirm="Delete this session?">Delete</button>
+                  {% endif %}
                   </form>
                 </details>
               </td>
