@@ -934,7 +934,11 @@ def accreditation_settings(request, brand, location, selection):
         if request.method == "POST":
             if params.get("selection") != selection:
                 return JsonResponse({"error": "The selected location changed. Reopen Accreditation."}, status=409)
-            token, tab, notice = service.save(request.user, brand, location, params)
+            with transaction.atomic():
+                token, tab, notice = service.save(request.user, brand, location, params)
+                context = service.context(request.user, brand, location, query, token, tab)
+                context.update(selection=selection, notice=notice)
+                return render(request, "accounts/academy/settings_accreditation.html", context)
         context = service.context(request.user, brand, location, query, token, tab)
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=422)

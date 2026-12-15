@@ -174,6 +174,7 @@ def assignment_session_catalog(brand_id, location_id, settings):
 
 def session_manager_context(program, brand_id, location_id, *, settings=academy_orientation_sessions_settings.PROGRAM):
     catalog = assignment_session_catalog(brand_id, location_id, settings)
+    catalog_order = "rank" if settings == academy_orientation_sessions_settings.ACCREDITATION else "step_nb"
     links = settings.links.objects.filter(**{settings.link_field: program.pk}).order_by("rank", "pk")
     ranks = {}
     for session_id, rank in links.values_list("sess_id", "rank"):
@@ -190,7 +191,7 @@ def session_manager_context(program, brand_id, location_id, *, settings=academy_
         ).order_by("pk").values_list("title", "rank")
     )
     return {
-        "catalog": [(pk, plain_text(title)) for pk, title in catalog.order_by("step_nb", "pk").values_list("pk", "title")],
+        "catalog": [(pk, plain_text(title)) for pk, title in catalog.order_by(catalog_order, "pk").values_list("pk", "title")],
         "entries": sorted(entries, key=lambda entry: entry["rank"]),
         "count": len(ranks),
         "has_job": settings != academy_orientation_sessions_settings.PROGRAM or bool(program.msg_desc or program.description),
