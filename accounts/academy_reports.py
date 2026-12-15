@@ -9,7 +9,8 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum
+from django.db.models import Avg, BigIntegerField, Count, DurationField, ExpressionWrapper, F, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Cast
 from django.urls import reverse
 from django.utils import timezone
 
@@ -165,11 +166,11 @@ def login_rankings(people, start, today):
     duration = ExpressionWrapper(F("logoutdate") - F("createdon"), output_field=DurationField())
     activity = models.UsersLogs.objects.filter(
         user_id__in=members, createdon__gte=start_at, createdon__lt=end_at, logoutdate__gte=F("createdon"),
-    ).values("user_id").annotate(duration=Sum(duration)).order_by("-duration", "user_id")
+    ).values("user_id").annotate(microseconds=Cast(Sum(duration), BigIntegerField())).order_by("-microseconds", "user_id")
     ranked = []
     departments = defaultdict(int)
     for row in activity:
-        seconds = int(row["duration"].total_seconds()) if row["duration"] else 0
+        seconds = int(row["microseconds"] or 0) // 1_000_000
         if seconds <= 0:
             continue
         member = members[row["user_id"]]
