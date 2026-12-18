@@ -36,7 +36,7 @@
       <span class="cnt-badge">{{ page.paginator.count }}</span>
     </h2></div>
     {% if tab == "communication" %}<p class="academy-report-note">Visible feed activity and records of your own conversations and commendations.</p>
-    {% elif tab == "consolidated" %}<p class="academy-report-note">User, certification, and quiz activity totals by department.</p>{% endif %}
+    {% elif tab == "consolidated" %}<p class="academy-report-note">Active users, certification counts, and average Management Performance scores by department for the current month.</p>{% endif %}
     <div class="rp-table-toolbar academy-report-filters">
       <div class="rp-export-row">
         <a class="rp-export-btn" href="{{ export_url }}" download>↓ CSV</a>
@@ -53,7 +53,7 @@
         <option value="">All available departments</option>
         {% for id, name in departments %}<option value="{{ id }}"{% if id == department %} selected{% endif %}>{{ name }}</option>{% endfor %}
       </select></label>
-      {% if tab != "users" and tab != "certification" and tab != "mgmt" or tab == "mgmt" and mgmt_view == "activity" %}
+      {% if tab == "communication" or tab == "mgmt" and mgmt_view == "activity" %}
         <label><span class="op-field-label">Activity period</span><select class="op-select" name="days">
           {% for value, label in periods %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select></label>

@@ -31,6 +31,7 @@ TABS = {
 }
 PERIODS = {7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days"}
 MANAGEMENT_ROLES = {5, 7, 9, 10, 13, 15}
+DEPARTMENT_MANAGEMENT_ROLES = {7, 10, 15}
 WEIGHTING_ROLES = {5, 7, 9, 10, 15}
 MANAGEMENT_ACTIVITIES = {
     1: "Certified", 2: "Commendations", 3: "Ideas", 4: "Flags",
@@ -277,7 +278,7 @@ def management_login_stats(ids, since):
 
 
 def contribution_rows(people, scores):
-    participants = [person for person in people if person["user_type"] in {7, 10, 15}]
+    participants = [person for person in people if person["user_type"] in DEPARTMENT_MANAGEMENT_ROLES]
     attainment_ranks = {person["pk"]: rank for rank, person in enumerate(
         sorted(participants, key=lambda person: -scores[person["pk"]][0]), 1,
     )}
@@ -619,7 +620,7 @@ def report(actor, brand, location, params, *, export=False):
     else:
         active = [row for row in people if row["active"]]
         snapshots, evaluations = training_records(active)
-        quizzes = quiz_activity(active, start, today) if tab not in {"certification", "mgmt"} else {}
+        quizzes = quiz_activity(active, start, today) if tab == "command" else {}
         if tab == "certification":
             headers = ("Employee", "Department", "Program", "Orientation", "Verified certificate", "Self evaluation", "Manager evaluation")
             rows = []
@@ -656,12 +657,12 @@ def report(actor, brand, location, params, *, export=False):
             if mgmt_view == "hierarchy" and not export:
                 month_start = timezone.make_aware(datetime.combine(today.replace(day=1), time.min))
                 login_stats = management_login_stats(
-                    [row["pk"] for row in active if row["user_type"] in {7, 10, 15}], month_start,
+                    [row["pk"] for row in active if row["user_type"] in DEPARTMENT_MANAGEMENT_ROLES], month_start,
                 )
                 for name, members in sorted(department_members.items()):
                     managers = []
                     for row in members:
-                        if row["user_type"] not in {7, 10, 15}:
+                        if row["user_type"] not in DEPARTMENT_MANAGEMENT_ROLES:
                             continue
                         pk = row["pk"]
                         attainment = scores[pk][0]
@@ -707,6 +708,22 @@ def report(actor, brand, location, params, *, export=False):
                         totals_by_role[role] += weight
                 extras["weight_groups"] = [(role, settings, totals_by_role[role])
                                            for role, settings in settings_by_role.items()]
+        elif tab == "consolidated":
+            scores, _ = management_scores(active, evaluations, location["id"], today)
+            groups = defaultdict(list)
+            for person in active:
+                groups[person["dep_id"]].append(person)
+            headers = ("Department", "Users", "Certified", "Avg. attainment", "Contribution value")
+            rows = []
+            for members in sorted(groups.values(), key=lambda members: members[0]["department"].casefold()):
+                certified = sum(bool(evaluations.get(person["pk"], (0,))[0]) for person in members)
+                manager_scores = [scores[person["pk"]] for person in members
+                                  if person["user_type"] in DEPARTMENT_MANAGEMENT_ROLES]
+                attainment = average([score[0] for score in manager_scores])
+                contribution = (f"{sum(score[1] for score in manager_scores) / len(manager_scores):.1f}"
+                                if manager_scores else "—")
+                rows.append((members[0]["department"], len(members), f"{certified}/{len(members)}",
+                             attainment, contribution))
         else:
             groups = defaultdict(list)
             for row in active:
