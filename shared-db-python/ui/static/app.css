@@ -3338,6 +3338,32 @@ body{
 #set-view-reports .rp-management-certification > div:last-child, #set-view-reports .rp-management-weight-label, #set-view-reports .rp-management-weight-total{ display:flex; justify-content:space-between; gap:10px; font-size:12px; }
 #set-view-reports .rp-management-cert-track, #set-view-reports .rp-management-weight-track{ display:flex; height:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); margin:8px 0 10px; }
 #set-view-reports .rp-management-cert-track span{ background:#3f9c76; }
+#set-view-reports .rp-management-cert-track{ background:#b94444; }
+#set-view-reports .rp-management-person{ width:100%; display:grid; gap:6px; text-align:left; color:var(--navy-950); cursor:pointer; }
+#set-view-reports .rp-management-person:hover{ border-color:var(--gold-500); }
+#set-view-reports .rp-management-role{ font:700 11px 'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-600); }
+#set-view-reports .rp-management-score{ display:flex; align-items:center; gap:10px; margin-top:8px; font-weight:700; color:var(--management-score); }
+#set-view-reports :is(.rp-management-score,.rp-manager-target,.rp-manager-total).green{ --management-score:var(--success-600); --management-highlight:#a5e8cc; }
+#set-view-reports :is(.rp-management-score,.rp-manager-target,.rp-manager-total).amber{ --management-score:var(--warning-600); --management-highlight:#f7d895; }
+#set-view-reports :is(.rp-management-score,.rp-manager-target,.rp-manager-total).red{ --management-score:var(--danger-600); --management-highlight:#ffc0c0; }
+#set-view-reports .rp-management-score-track{ display:block; width:66px; height:8px; overflow:hidden; border-radius:99px; background:var(--cream-100); }
+#set-view-reports .rp-management-score-track span{ display:block; height:100%; background:var(--management-score); }
+#set-view-reports .rp-manager-dialog{ width:min(570px,calc(100% - 28px)); max-height:calc(100dvh - 32px); padding:clamp(18px,3vw,35px); border:0; border-radius:22px; color:#fff; background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.035) 27px 28px),var(--navy-950); box-shadow:0 20px 55px #0005; }
+#set-view-reports .rp-manager-dialog::backdrop{ background:#0a172666; }
+#set-view-reports .rp-manager-close{ position:absolute; right:14px; top:12px; width:32px; height:32px; border:0; border-radius:50%; color:#fff; background:#ffffff25; cursor:pointer; font-size:19px; }
+#set-view-reports .rp-manager-header{ display:flex; align-items:center; gap:14px; padding-right:28px; }
+#set-view-reports .rp-manager-avatar{ display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:50%; background:var(--gold-300); color:var(--navy-950); font-weight:700; }
+#set-view-reports .rp-manager-header h2, #set-view-reports .rp-manager-dialog h3{ font-family:var(--font-display,serif); color:#fff; }
+#set-view-reports .rp-manager-header h2, #set-view-reports .rp-manager-header p{ margin:0 0 5px; }
+#set-view-reports .rp-manager-login{ display:flex; flex-wrap:wrap; gap:6px; font-size:11px; }
+#set-view-reports .rp-manager-login span{ background:#ffffff18; padding:4px 8px; border-radius:99px; }
+#set-view-reports .rp-manager-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#set-view-reports .rp-manager-grid > div{ display:grid; justify-items:center; gap:6px; padding:10px 4px; border:1px solid #ffffff28; border-radius:10px; background:#ffffff0e; text-align:center; font-size:11px; }
+#set-view-reports .rp-manager-grid > div strong{ font-size:19px; }
+#set-view-reports .rp-manager-target{ color:var(--management-highlight); }
+#set-view-reports .rp-manager-target progress{ width:85%; height:6px; accent-color:var(--management-score); }
+#set-view-reports .rp-manager-total{ display:grid; justify-items:center; margin-top:18px; color:var(--management-highlight); }
+#set-view-reports .rp-manager-total strong{ font:700 34px var(--font-display,serif); }
 #set-view-reports .rp-management-metrics{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:12px; }
 #set-view-reports .rp-management-metrics div{ text-align:center; padding:18px 12px; border:1px solid var(--line); border-radius:12px; background:var(--cream-50); }
 #set-view-reports .rp-management-metrics strong, #set-view-reports .rp-management-metrics span{ display:block; }

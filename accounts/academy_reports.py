@@ -32,6 +32,10 @@ TABS = {
 PERIODS = {7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days"}
 MANAGEMENT_ROLES = {5, 7, 9, 10, 13, 15}
 WEIGHTING_ROLES = {5, 7, 9, 10, 15}
+MANAGEMENT_ACTIVITIES = {
+    1: "Certified", 2: "Commendations", 3: "Ideas", 4: "Flags",
+    5: "Had A Chat", 6: "Daily briefing", 7: "Live training", 8: "New sessions",
+}
 DEPARTMENT_ROLES = {9, 10}
 TAB_ICONS = dict(command="⚡", users="♟", certification="🏅", mgmt="📊", consolidated="▣", communication="💬")
 MANAGEMENT_TABS = (
@@ -202,7 +206,7 @@ def digest_previews(people, today):
 def management_scores(people, evaluations, location_id, today):
     managers = {person["pk"]: person for person in people if person["user_type"] in MANAGEMENT_ROLES}
     if not managers:
-        return {}
+        return {}, {}
     role_configs, user_configs = defaultdict(dict), defaultdict(dict)
     for model, key, ids, configs in (
         (models.ManagementUserTypeWeightage, "user_type_id", {person["user_type"] for person in managers.values()}, role_configs),
@@ -239,22 +243,37 @@ def management_scores(people, evaluations, location_id, today):
         user_id = prefixes.get(stamp.partition("###")[0])
         if user_id is not None:
             actuals[user_id][4] += 1
-    scores = {}
+    scores, details = {}, {}
     for user_id, person in managers.items():
         configs = user_configs.get(user_id, role_configs.get(person["user_type"], {}))
         attainment = volume = 0
-        achievements = []
-        for activity, config in configs.items():
-            if not config.enabled or activity not in range(1, 9):
+        targets = []
+        for activity, config in sorted(configs.items()):
+            if not config.enabled or activity not in MANAGEMENT_ACTIVITIES:
                 continue
             # CI's source returns total_sessions, while its activity 8 lookup uses new_sessions.
             ratio = actuals[user_id][activity] / config.monthly_target if (config.monthly_target or 0) > 0 else 0
             weight = float(config.weight or 0)
             attainment += min(ratio, 1) * weight
             volume += ratio * weight
-            achievements.append(round(min(ratio, 1) * 100, 2))
-        scores[user_id] = (round(attainment, 2), round(volume, 2), sum(achievements) / len(achievements) if achievements else 0)
-    return scores
+            rate = round(min(ratio, 1) * 100, 2)
+            targets.append((MANAGEMENT_ACTIVITIES[activity], actuals[user_id][activity], config.monthly_target or 0,
+                            rate, management_tier(rate)))
+        scores[user_id] = (round(attainment, 2), round(volume, 2), sum(target[3] for target in targets) / len(targets) if targets else 0)
+        details[user_id] = targets
+    return scores, details
+
+
+def management_tier(score):
+    return "green" if score >= 100 else "amber" if score >= 80 else "red"
+
+
+def management_login_stats(ids, since):
+    duration = ExpressionWrapper(F("logoutdate") - F("createdon"), output_field=DurationField())
+    rows = models.UsersLogs.objects.filter(
+        user_id__in=ids, createdon__gte=since, logoutdate__gte=F("createdon"),
+    ).values("user_id").annotate(logins=Count("pk"), elapsed=Cast(Sum(duration), BigIntegerField()))
+    return {row["user_id"]: (row["logins"], duration_label((row["elapsed"] or 0) // 1_000_000)) for row in rows}
 
 
 def contribution_rows(people, scores):
@@ -623,7 +642,7 @@ def report(actor, brand, location, params, *, export=False):
             rows = []
             leadership = defaultdict(list)
             department_members = defaultdict(list)
-            scores = management_scores(active, evaluations, location["id"], today) if mgmt_view in {"hierarchy", "contribution"} else {}
+            scores, targets = management_scores(active, evaluations, location["id"], today) if mgmt_view in {"hierarchy", "contribution"} else ({}, {})
             for row in active:
                 department_members[row["department"]].append(row)
                 if row["user_type"] not in MANAGEMENT_ROLES:
@@ -634,12 +653,29 @@ def report(actor, brand, location, params, *, export=False):
                     leadership[row["role"]].append(row["name"])
             extras["leadership"] = list(leadership.items())
             extras["department_hierarchy"] = []
-            for name, members in sorted(department_members.items()):
-                managers = [(row["role"], row["name"], *scores.get(row["pk"], (0, 0, 0))[:2]) for row in members
-                            if row["user_type"] in {7, 10, 15}]
-                certified = sum(bool(evaluations.get(row["pk"], (0,))[0]) for row in members)
-                extras["department_hierarchy"].append((name, managers, len(members), certified, len(members) - certified,
-                                                        round(100 * certified / len(members))))
+            if mgmt_view == "hierarchy" and not export:
+                month_start = timezone.make_aware(datetime.combine(today.replace(day=1), time.min))
+                login_stats = management_login_stats(
+                    [row["pk"] for row in active if row["user_type"] in {7, 10, 15}], month_start,
+                )
+                for name, members in sorted(department_members.items()):
+                    managers = []
+                    for row in members:
+                        if row["user_type"] not in {7, 10, 15}:
+                            continue
+                        pk = row["pk"]
+                        attainment = scores[pk][0]
+                        logins, duration = login_stats.get(pk, (0, duration_label(0)))
+                        managers.append({
+                            "id": pk, "role": row["role"], "name": row["name"],
+                            "attainment": attainment, "bar": round(min(attainment, 100)), "tier": management_tier(attainment),
+                            "logins": logins, "duration": duration, "targets": targets[pk],
+                        })
+                    certified = sum(bool(evaluations.get(row["pk"], (0,))[0]) for row in members)
+                    logged_in = sum((row["last_login"] or 0) >= month_start.timestamp() for row in members)
+                    never = sum(not row["last_login"] for row in members)
+                    extras["department_hierarchy"].append((name, managers, len(members), certified, len(members) - certified,
+                                                            round(100 * certified / len(members)), logged_in, len(members) - logged_in, never))
             extras["mgmt_tabs"] = [(key, title, report_url(**{**state, "mgmt_view": key})) for key, title in MANAGEMENT_TABS]
             if mgmt_view == "activity":
                 headers = ("Learner", "Department", "Times played", "Average score", "Perfect scores")

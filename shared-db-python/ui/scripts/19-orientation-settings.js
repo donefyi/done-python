@@ -176,6 +176,11 @@
       }
       return;
     }
+    const profile = event.target.closest('[data-management-profile]');
+    if (profile) {
+      document.getElementById(profile.dataset.managementProfile)?.showModal();
+      return;
+    }
     const merge = event.target.closest('[data-department-merge]');
     if (merge) {
       const dialog = merge.closest('.set-view').querySelector('[data-department-dialog]');

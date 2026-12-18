@@ -10,13 +10,46 @@
     {% endfor %}
   </div>
   <div class="academy-report-hierarchy">
-    {% for department, managers, total, certified, remaining, rate in department_hierarchy %}
+    {% for department, managers, total, certified, remaining, rate, logged_in, not_logged_in, never in department_hierarchy %}
       <section class="rp-management-department">
         <h3>{{ department }}</h3>
-        {% for role, name, attainment, volume in managers %}
-          <div class="card rp-management-person"><h4>{{ role }}</h4><strong>{{ name }}</strong>
-            <div class="rp-management-weight-label"><span>Attainment {{ attainment|floatformat:1 }}%</span><span>Contribution {{ volume|floatformat:1 }}</span></div>
-          </div>
+        {% for manager in managers %}
+          <button type="button" class="card rp-management-person" aria-haspopup="dialog"
+                  aria-controls="rp-manager-{{ manager.id }}" data-management-profile="rp-manager-{{ manager.id }}">
+            <span class="rp-management-role">{{ manager.role }}</span><strong>{{ manager.name }}</strong>
+            <span class="rp-management-score {{ manager.tier }}">
+              <span class="rp-management-score-track" aria-hidden="true"><span style="width:{{ manager.bar }}%"></span></span>
+              {{ manager.attainment|floatformat:1 }}%
+            </span>
+          </button>
+          <dialog class="rp-manager-dialog" id="rp-manager-{{ manager.id }}" aria-labelledby="rp-manager-title-{{ manager.id }}">
+            <form method="dialog"><button class="rp-manager-close" aria-label="Close performance profile" autofocus>×</button></form>
+            <header class="rp-manager-header">
+              <span class="rp-manager-avatar" aria-hidden="true">{{ manager.name|first|upper }}</span>
+              <div><h2 id="rp-manager-title-{{ manager.id }}">{{ manager.name }}</h2>
+                <p>{{ manager.role }} · {{ department }}</p>
+                <div class="rp-manager-login"><span>{{ manager.logins }} completed login{{ manager.logins|pluralize }}</span>
+                  <span>{{ manager.duration }} online this month</span></div>
+              </div>
+            </header>
+            <h3>Team stats</h3>
+            <div class="rp-manager-grid">
+              <div><strong>{{ logged_in }}</strong><span>Logged in this month</span></div>
+              <div><strong>{{ not_logged_in }}</strong><span>No login this month</span></div>
+              <div><strong>{{ never }}</strong><span>Never logged in</span></div>
+            </div>
+            <h3>Monthly targets</h3>
+            <div class="rp-manager-grid">
+              {% for label, actual, target, achievement, tier in manager.targets %}
+                <div class="rp-manager-target {{ tier }}">
+                  <strong>{{ actual }}/{{ target }}</strong><span>{{ label }}</span>
+                  <progress value="{{ achievement|floatformat:'2u' }}" max="100" aria-label="{{ label }} attainment">{{ achievement }}%</progress>
+                  <small>{% if not target %}No target{% elif tier == 'green' %}Target met{% elif tier == 'amber' %}Near target{% else %}Needs attention{% endif %}</small>
+                </div>
+              {% empty %}<p>No enabled monthly targets.</p>{% endfor %}
+            </div>
+            <footer class="rp-manager-total {{ manager.tier }}"><span>Overall score</span><strong>{{ manager.attainment|floatformat:1 }}%</strong></footer>
+          </dialog>
         {% endfor %}
         <div class="rp-management-certification">
           <h4>Learners · {{ total }}</h4>
