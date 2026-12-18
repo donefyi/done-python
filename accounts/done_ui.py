@@ -40,8 +40,8 @@ from . import academy_accreditation, academy_advanced, academy_feed, academy_han
 from . import academy_handbook_settings, academy_manuals_settings
 from . import academy_departments_settings, academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
 from . import academy_accreditation_settings, academy_advanced_settings, academy_how_it_works
-from . import academy_birthday, academy_hr_settings, academy_product_settings, academy_reports
-from .models import LocationBirthdayCard
+from . import academy_birthday, academy_certificate_settings, academy_hr_settings, academy_log_settings, academy_product_settings, academy_reports
+from .models import LocationBirthdayCard, LocationCertificateSettings
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -199,8 +199,42 @@ def certification(request):
         return redirect(reverse("done_ui") + "#brand")
     brand, location = choices[selection]
     dashboard = load_dashboard(request.user, brand["id"], location["id"])
-    return render_academy(request, brands, choices, selection, dashboard=dashboard,
-                          certification=journey(request.user, dashboard))
+    result = journey(request.user, dashboard)
+    printable = request.GET.get("certificate") == "print"
+    settings = None
+    program = None
+    if result["earned"] and result["issued"]:
+        try:
+            settings = academy_certificate_settings.settings_at(brand, location).first()
+            if settings is not None:
+                program = academy_job_description.latest_program(request.user.pk)
+                departments = academy_departments_settings.departments_at(request.user, brand, location)
+                if program is None or not academy_departments_settings.department_programs(
+                    departments.values("pk"),
+                ).filter(pk=program.pk).exists():
+                    settings = None
+        except DatabaseError:
+            settings = None
+            logger.exception("Unable to load certificate design for location %s", location["id"])
+    if printable:
+        if settings is None:
+            raise Http404
+        department = academy_departments_settings.departments_at(request.user, brand, location).filter(
+            pk=request.user.dep_id,
+        ).values_list("dep_name", flat=True).first()
+        issued = timezone.localdate(result["issued"], academy_birthday.location_zone(location.get("timezone")))
+        response = render(request, "accounts/academy/certificate_print.html", {
+            "design": academy_certificate_settings.design(brand, location, settings),
+            "recipient": " ".join(filter(None, (request.user.first_name, request.user.last_name))) or request.user.username,
+            "program_title": academy_home_labels.plain_text(program.program_name),
+            "department_label": academy_home_labels.plain_text(department) if settings.show_department else "",
+            "issued": issued, "expires": academy_certificate_settings.expiry_date(issued, settings.expiry_months),
+        })
+        response["Cache-Control"] = "private, no-store"
+        return response
+    if settings is not None:
+        result["certificate_url"] = reverse("done_ui_certification") + "?certificate=print"
+    return render_academy(request, brands, choices, selection, dashboard=dashboard, certification=result)
 
 
 @academy_access
@@ -287,7 +321,9 @@ def settings_panel(request, panel):
     checklist_panel = panel in {"checklistsdepts", "checklistsreports"}
     audit_panel = panel in {"auditoverview", "videogallery", "docgallery", "photogallery"}
     birthday_panel = panel in {"bdaytemplates", "bdayschedule"}
-    if not session_settings and not product_panel and not checklist_panel and not audit_panel and not birthday_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides", "reports", "hr"} and panel not in GENERAL_SETTINGS_PANELS:
+    certificate_panel = panel in {"certtemplates", "certfields"}
+    log_panel = panel in academy_log_settings.PANELS
+    if not session_settings and not product_panel and not checklist_panel and not audit_panel and not birthday_panel and not certificate_panel and not log_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides", "reports", "hr"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -306,6 +342,10 @@ def settings_panel(request, panel):
         return system_audit_settings(request, *choices[selection], panel)
     if birthday_panel:
         return birthday_settings(request, *choices[selection], panel)
+    if certificate_panel:
+        return customize_certificate_settings(request, *choices[selection], panel)
+    if log_panel:
+        return academy_logs(request, choices[selection][1], panel)
     if panel == "hr":
         return evaluation_hr_settings(request, *choices[selection])
     if panel == "hiwguides":
@@ -954,6 +994,62 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+def academy_logs(request, location, panel):
+    if not academy_log_settings.allowed(request.user):
+        return HttpResponseForbidden("Only account administrators can view the Log.")
+    notice = ""
+    try:
+        if request.method == "POST":
+            if panel != "deleteditems" or request.POST.get("action") != "restore_user":
+                return HttpResponseNotAllowed(["GET", "HEAD"])
+            academy_log_settings.restore_user(request.user, request.POST.get("entry"))
+            notice = "User restored to the directory as deactivated."
+        data = academy_log_settings.context(request.user, panel, request.GET)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except DatabaseError:
+        logger.exception("Unable to load Log for account %s", request.user.account_id)
+        return JsonResponse({"error": "The Log could not be loaded or saved."}, status=503)
+    with timezone.override(academy_birthday.location_zone(location.get("timezone"))):
+        response = render(request, "accounts/academy/settings_logs.html", {
+            **data, "notice": notice, "panel_url": reverse("done_ui_settings_panel", args=[panel]),
+        })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+def customize_certificate_settings(request, brand, location, panel):
+    if not academy_settings.can_list_users(request.user):
+        return HttpResponseForbidden("You do not have permission to customize certificates.")
+    service = academy_certificate_settings
+    notice = ""
+    stored = []
+    if request.method == "POST":
+        try:
+            service.save(brand, location, panel, request.POST, request.FILES, stored)
+        except ValidationError as error:
+            academy_template_settings.delete_assets(stored)
+            return JsonResponse({"error": " ".join(error.messages)}, status=422)
+        except (DatabaseError, BotoCoreError, ClientError, OSError):
+            academy_template_settings.delete_assets(stored)
+            logger.exception("Unable to save certificate settings for location %s", location["id"])
+            return JsonResponse({"error": "Certificate settings could not be saved."}, status=503)
+        notice = "Certificate settings saved."
+    current = service.settings_at(brand, location).first()
+    if current is None:
+        current = LocationCertificateSettings(signatories=service.legacy_signatories(brand, location))
+    response = render(request, "accounts/academy/settings_certificate.html", {
+        "panel": panel, "settings": current, "notice": notice,
+        "design": service.design(brand, location, current), "slots": service.signatory_slots(current),
+        "milestones": [(key, label, getattr(current, key)) for key, label in service.MILESTONES],
+        "expiry_choices": service.EXPIRY, "recipient": "Sally Rowe", "program_title": "Sequence of Service",
+        "issued": timezone.localdate(timezone=academy_birthday.location_zone(location.get("timezone"))),
+        "panel_url": reverse("done_ui_settings_panel", args=[panel]),
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def evaluation_hr_settings(request, brand, location):

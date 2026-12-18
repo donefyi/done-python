@@ -29,6 +29,8 @@ window.Settings = (function(){
   const checklistPanels = new Set(['checklistsdepts','checklistsreports']);
   const auditPanels = new Set(['auditoverview','videogallery','docgallery','photogallery']);
   const birthdayPanels = new Set(['bdaytemplates','bdayschedule']);
+  const certificatePanels = new Set(['certtemplates','certfields']);
+  const logPanels = new Set(['activitylog','loginlog','deleteditems']);
   const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder','reports','hr', ...productPanels, ...checklistPanels]);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
@@ -95,14 +97,14 @@ window.Settings = (function(){
         <div class="sub-item" onclick="Settings.selectSub(this,'photogallery')"><span class="dot"></span>Photo Gallery</div>`;
       switchSub('auditoverview');
     } else if(key === 'log'){
-      if(!LogGate.isUnlocked()){
+      if(!usersEndpoint && !LogGate.isUnlocked()){
         LogGate.requestAccess();
         return;
       }
       document.getElementById('set-sub-list').innerHTML = `
         <div class="sub-item active" onclick="Settings.selectSub(this,'activitylog')"><span class="dot"></span>Activity Log</div>
         <div class="sub-item" onclick="Settings.selectSub(this,'loginlog')"><span class="dot"></span>Login Log</div>
-        <div class="sub-item" onclick="Settings.selectSub(this,'deleteditems'); DeleteLog.render()"><span class="dot"></span>Deleted Items <span style="opacity:0.55;">🔒 Admin only</span></div>`;
+        <div class="sub-item" onclick="Settings.selectSub(this,'deleteditems'); if(!document.getElementById('done-logout')) DeleteLog.render()"><span class="dot"></span>Deleted Items <span style="opacity:0.55;">🔒 Admin only</span></div>`;
       switchSub('activitylog');
     } else if(key === 'product'){
       document.getElementById('set-sub-list').innerHTML = `
@@ -142,7 +144,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && (auditPanels.has(name) || birthdayPanels.has(name) || ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','reports'].includes(name) || !loadedPanels.has(name)))){
+    if(usersEndpoint && (auditPanels.has(name) || birthdayPanels.has(name) || certificatePanels.has(name) || logPanels.has(name) || ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','reports'].includes(name) || !loadedPanels.has(name)))){
       loadPanel(name);
       return;
     }

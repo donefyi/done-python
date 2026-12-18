@@ -5368,3 +5368,23 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .hr-manager-question{ font-size:12px; }
 #view-settings .hr-program-options{ display:grid; gap:7px; margin:14px 0; border:1px solid var(--line); border-radius:10px; }
 #view-settings .hr-settings-card .rtable-wrap{ margin-top:12px; }
+#view-settings .certificate-settings-card{ padding:22px; margin-bottom:16px; }
+#view-settings .certificate-settings-card h2{ margin:0 0 14px; font-size:20px; }
+#view-settings .certificate-settings-card .new-session-btn{ margin-top:14px; }
+#view-settings .certificate-setting-switch{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
+#view-settings .certificate-field-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:12px; }
+#view-settings .certificate-field-grid label{ display:grid; gap:5px; }
+#view-settings .certificate-signatory{ min-width:0; border:1px solid var(--line); border-radius:12px; padding:12px; margin:12px 0; }
+#view-settings .certificate-signatory label{ margin:5px 0; }
+#view-settings .certificate-signature-upload{ display:block; }
+#view-settings .certificate-signature-preview{ max-width:130px; max-height:48px; vertical-align:middle; }
+#view-settings .academy-certificate{ width:min(100%,520px); box-sizing:border-box; margin:auto; padding:30px 24px; text-align:center; color:#fff; background:var(--certificate-primary); border:3px solid var(--certificate-accent); border-radius:14px; outline:1px solid var(--certificate-accent); outline-offset:-11px; overflow-wrap:anywhere; }
+#view-settings .academy-certificate h2{ margin:8px 0; font-size:25px; color:inherit; }
+#view-settings .academy-certificate-brand,#view-settings .academy-certificate-label{ text-transform:uppercase; letter-spacing:.12em; font-size:11px; }
+#view-settings .academy-certificate-logo{ height:46px; max-width:160px; object-fit:contain; margin:7px 0; }
+#view-settings .academy-certificate-program{ font-size:17px; font-weight:700; }
+#view-settings .academy-certificate-metadata,#view-settings .academy-certificate-signatures{ display:flex; flex-wrap:wrap; justify-content:center; gap:16px; font-size:12px; }
+#view-settings .academy-certificate-signatures{ margin-top:16px; }
+#view-settings .academy-certificate-signatures small{ display:block; }
+#view-settings .academy-certificate-signature-mark{ height:35px; min-width:95px; margin-bottom:4px; border-bottom:1px solid #fffa; }
+#view-settings .academy-certificate-signature-mark img{ height:34px; max-width:120px; object-fit:contain; }

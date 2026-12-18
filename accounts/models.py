@@ -2,6 +2,24 @@
 from django.db import models
 
 
+class LocationCertificateSettings(models.Model):
+    location_id = models.PositiveBigIntegerField()
+    brand_id = models.PositiveBigIntegerField()
+    show_location = models.BooleanField(default=True)
+    show_department = models.BooleanField(default=True)
+    show_signatures = models.BooleanField(default=True)
+    signatories = models.JSONField(default=list, blank=True)
+    auto_learning = models.BooleanField(default=True)
+    auto_advanced = models.BooleanField(default=True)
+    auto_accreditation = models.BooleanField(default=True)
+    auto_live_training = models.BooleanField(default=True)
+    expiry_months = models.PositiveSmallIntegerField(default=0)
+    renewal_reminder = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("location_id", "brand_id"), name="certificate_location_brand_unique")]
+
+
 class LocationBirthdayCard(models.Model):
     location_id = models.PositiveBigIntegerField()
     brand_id = models.PositiveBigIntegerField()

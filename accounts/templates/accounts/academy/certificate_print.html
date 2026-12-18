@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificate of Completion</title>
+  <style>
+    body{margin:24px;font:16px system-ui,sans-serif;background:#f6f6f3}
+    .print-controls{max-width:850px;margin:0 auto 14px}
+    .academy-certificate{box-sizing:border-box;max-width:850px;margin:auto;padding:40px 25px;text-align:center;color:#fff;background:var(--certificate-primary);border:4px solid var(--certificate-accent);border-radius:14px;overflow-wrap:anywhere}
+    .academy-certificate-brand,.academy-certificate-label{text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+    .academy-certificate-brand{margin-bottom:10px}
+    .academy-certificate-logo{width:auto;height:52px;max-width:180px;object-fit:contain;margin-bottom:8px}
+    .academy-certificate h2{margin:12px 0;font-size:32px}
+    .academy-certificate-program{font-weight:bold;font-size:20px}
+    .academy-certificate-metadata,.academy-certificate-signatures{display:flex;flex-wrap:wrap;justify-content:center;gap:24px}
+    .academy-certificate-signatures{margin-top:20px}
+    .academy-certificate-signatures small{display:block}
+    .academy-certificate-signature-mark{height:37px;min-width:105px;margin-bottom:4px;border-bottom:1px solid #fffa}
+    .academy-certificate-signature-mark img{max-width:130px;height:36px;object-fit:contain}
+    @media print{body{background:white;margin:0}.print-controls{display:none}.academy-certificate{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+  </style>
+</head>
+<body>
+  <div class="print-controls"><button type="button" onclick="window.print()">Print or save as PDF</button></div>
+  {% include "accounts/academy/certificate_design.html" %}
+</body>
+</html>

@@ -1,0 +1,41 @@
+<div class="set-view" id="set-view-{{ panel }}">
+  <div class="page-crumb">Settings / Log</div>
+  <div class="page-title-row"><div><h1>{{ title }}</h1><p>{{ description }}</p></div></div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  <section class="card system-audit-card">
+    <form class="orientation-settings-tools" method="get" action="{{ panel_url }}" data-orientation-form>
+      <input class="op-input" name="q" type="search" value="{{ query }}" maxlength="100"
+             placeholder="{% if panel == 'loginlog' %}Search users…{% else %}Search users, areas, or actions…{% endif %}" aria-label="Search {{ title }}">
+      <button class="tp-mini-btn" type="submit">Search</button>
+    </form>
+    <div class="rtable-wrap">
+      <table class="rtable">
+        {% if panel == "loginlog" %}
+          <thead><tr><th scope="col">Signed in</th><th scope="col">User</th><th scope="col">Signed out</th><th scope="col">IP address</th><th scope="col">Source</th></tr></thead>
+          <tbody>{% for signed_in, user, signed_out, address, source in rows %}
+            <tr><td>{{ signed_in|date:"Y/m/d H:i" }}</td><td>{{ user }}</td><td>{{ signed_out|date:"Y/m/d H:i"|default:"—" }}</td>
+              <td>{{ address|default:"—" }}</td><td>{{ source }}</td></tr>
+          {% empty %}<tr><td colspan="5">No sign-ins match this search.</td></tr>{% endfor %}</tbody>
+        {% else %}
+          <thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Area</th><th scope="col">Item</th>
+            {% if panel == "deleteditems" %}<th scope="col">Restore</th>{% endif %}</tr></thead>
+          <tbody>{% for date, user, action, area, item, restore_id in rows %}
+            <tr><td>{{ date|date:"Y/m/d H:i" }}</td><td>{{ user }}</td><td>{{ action }}</td><td>{{ area|default:"—" }}</td><td>{{ item }}</td>
+              {% if panel == "deleteditems" %}<td>
+                {% if restore_id %}<form method="post" action="{{ panel_url }}{% if query %}?q={{ query|urlencode }}{% endif %}" data-orientation-form>
+                  {% csrf_token %}<input type="hidden" name="entry" value="{{ restore_id }}">
+                  <button type="submit" class="tp-mini-btn" name="action" value="restore_user" data-orientation-confirm="Restore this user to the directory as deactivated?">Restore</button>
+                </form>{% else %}—{% endif %}
+              </td>{% endif %}
+            </tr>
+          {% empty %}<tr><td colspan="{% if panel == 'deleteditems' %}6{% else %}5{% endif %}">No log entries match this search.</td></tr>{% endfor %}</tbody>
+        {% endif %}
+      </table>
+    </div>
+    <nav class="system-audit-pages" aria-label="Log pages">
+      {% if page.has_previous %}<a class="hist-link" href="{{ panel_url }}?page={{ page.previous_page_number }}&amp;q={{ query|urlencode }}" data-orientation-link>Previous</a>{% endif %}
+      <span>{% if page.paginator.count %}Showing {{ page.start_index }} to {{ page.end_index }} of {{ page.paginator.count }} entries{% else %}0 entries{% endif %}</span>
+      {% if page.has_next %}<a class="hist-link" href="{{ panel_url }}?page={{ page.next_page_number }}&amp;q={{ query|urlencode }}" data-orientation-link>Next</a>{% endif %}
+    </nav>
+  </section>
+</div>

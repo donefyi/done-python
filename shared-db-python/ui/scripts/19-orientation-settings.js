@@ -107,6 +107,8 @@
       'set-view-checklistsdepts': 'Checklists', 'set-view-checklistsreports': 'Checklist Reports',
       'set-view-bdaytemplates': 'Birthday Card Templates', 'set-view-bdayschedule': 'Send Schedule',
       'set-view-hr': 'Evaluation & HR',
+      'set-view-certtemplates': 'Certificate Templates', 'set-view-certfields': 'Custom Fields',
+      'set-view-activitylog': 'Activity Log', 'set-view-loginlog': 'Login Log', 'set-view-deleteditems': 'Deleted Items',
       'set-view-reports': 'Reports' };
     const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
@@ -176,6 +178,31 @@
         editor.focus();
         document.execCommand(command);
       }
+      return;
+    }
+    const addSignatory = event.target.closest('[data-certificate-add]');
+    if (addSignatory) {
+      const slot = addSignatory.form.querySelector('[data-certificate-slot][hidden]');
+      if (slot) {
+        slot.hidden = false;
+        slot.querySelector('[data-certificate-slot-state]').value = '1';
+        slot.querySelector('input[type="text"], input:not([type])').focus();
+      }
+      return;
+    }
+    const removeSignatory = event.target.closest('[data-certificate-remove]');
+    if (removeSignatory) {
+      const slot = removeSignatory.closest('[data-certificate-slot]');
+      slot.hidden = true;
+      slot.querySelector('[data-certificate-slot-state]').value = '0';
+      slot.querySelector('[data-certificate-image-state]').value = '1';
+      slot.querySelectorAll('input:not([type="hidden"])').forEach(input => {
+        if (input.type === 'checkbox') input.checked = false;
+        else input.value = '';
+      });
+      const saved = slot.querySelector('.certificate-signature-preview');
+      if (saved) saved.hidden = true;
+      removeSignatory.form.querySelector('[data-certificate-add]').focus();
       return;
     }
     const addGroup = event.target.closest('[data-hr-add-group]');
@@ -288,6 +315,12 @@
   let birthdayPreviewFile;
   let birthdayPreviewUrl;
   settings.addEventListener('input', event => {
+    const field = event.target;
+    if (field.matches('[data-certificate-preview]')) {
+      const panel = field.closest('.set-view');
+      const target = field.dataset.certificatePreview === 'recipient' ? '[data-certificate-recipient]' : '[data-certificate-program]';
+      panel.querySelector(target).textContent = field.value.trim() || field.defaultValue;
+    }
     const form = event.target.closest('[data-birthday-editor]');
     if (!form) return;
     const {message, background, text_color, font, media_url, media, remove_media} = form.elements;

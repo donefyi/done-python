@@ -1,0 +1,24 @@
+<div class="academy-certificate" style="--certificate-primary:{{ design.primary }};--certificate-accent:{{ design.accent }};font-family:{{ design.font }}">
+  <div class="academy-certificate-brand">{{ design.brand_label }}</div>
+  {% if design.logo %}<img class="academy-certificate-logo" src="{{ design.logo }}" alt="{{ design.brand_label }}">{% endif %}
+  <div class="academy-certificate-label">Certificate of Completion</div>
+  <h2 data-certificate-recipient>{{ recipient }}</h2>
+  <div>has successfully completed</div>
+  <p class="academy-certificate-program" data-certificate-program>{{ program_title }}</p>
+  <div class="academy-certificate-metadata">
+    <span>Issued <strong>{{ issued|date:"M j, Y" }}</strong></span>
+    {% if expires %}<span>Expires <strong>{{ expires|date:"M j, Y" }}</strong></span>{% endif %}
+    {% if design.location_label %}<span>{{ design.location_label }}</span>{% endif %}
+    {% if department_label %}<span>{{ department_label }}</span>{% endif %}
+  </div>
+  {% if design.signatories %}<div class="academy-certificate-signatures">
+    {% for signatory in design.signatories %}
+      <div>
+        <div class="academy-certificate-signature-mark">
+          {% if signatory.image_url and not signatory.hand %}<img src="{{ signatory.image_url }}" alt="{{ signatory.name }} signature">{% endif %}
+        </div>
+        <strong>{{ signatory.name }}</strong>{% if signatory.title %}<small>{{ signatory.title }}</small>{% endif %}
+      </div>
+    {% endfor %}
+  </div>{% endif %}
+</div>

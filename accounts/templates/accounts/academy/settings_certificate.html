@@ -1,0 +1,70 @@
+<div class="set-view" id="set-view-{{ panel }}">
+  <div class="page-crumb">Settings / Customize Certificate</div>
+  <div class="page-title-row">
+    {% if panel == "certtemplates" %}
+      <div><h1>Certificate Templates</h1><p>Preview certificates with the logo, colors, and font from Template Settings.</p></div>
+    {% else %}
+      <div><h1>Custom Fields</h1><p>Choose which fields and signatures appear on the certificate.</p></div>
+    {% endif %}
+  </div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  {% if panel == "certtemplates" %}
+    <div class="card certificate-settings-card">{% include "accounts/academy/certificate_design.html" %}</div>
+    <section class="card certificate-settings-card">
+      <h2>Preview text</h2>
+      <div class="certificate-field-grid">
+        <label>Name <input class="op-input" data-certificate-preview="recipient" value="{{ recipient }}" maxlength="250"></label>
+        <label>Program <input class="op-input" data-certificate-preview="program" value="{{ program_title }}" maxlength="250"></label>
+      </div>
+    </section>
+    <form method="post" action="{{ panel_url }}" data-orientation-form>
+      {% csrf_token %}
+      <section class="card certificate-settings-card">
+        <h2>Auto-issue on completion</h2>
+        <p>Save issuance preferences for each milestone. Certificate issuance currently follows the existing Academy workflow.</p>
+        {% for key, label, enabled in milestones %}
+          <label class="certificate-setting-switch">{{ label }} <span class="switch"><input name="{{ key }}" type="checkbox" role="switch"{% if enabled %} checked{% endif %}><span class="slider"></span></span></label>
+        {% endfor %}
+      </section>
+      <section class="card certificate-settings-card">
+        <h2>Expiry &amp; renewal</h2>
+        <label>Certificates expire after <select class="op-select" name="expiry_months">
+          {% for months, label in expiry_choices %}<option value="{{ months }}"{% if months == settings.expiry_months %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></label>
+        <label class="certificate-setting-switch">Renewal reminder 30 days before expiry
+          <span class="switch"><input name="renewal_reminder" type="checkbox" role="switch"{% if settings.renewal_reminder %} checked{% endif %}><span class="slider"></span></span>
+        </label>
+        <button type="submit" class="new-session-btn">Save settings</button>
+      </section>
+    </form>
+  {% else %}
+    <form method="post" enctype="multipart/form-data" action="{{ panel_url }}" data-orientation-form data-certificate-fields>
+      {% csrf_token %}
+      <section class="card certificate-settings-card">
+        <label class="certificate-setting-switch">Show location <span class="switch"><input name="show_location" type="checkbox" role="switch"{% if settings.show_location %} checked{% endif %}><span class="slider"></span></span></label>
+        <label class="certificate-setting-switch">Show department <span class="switch"><input name="show_department" type="checkbox" role="switch"{% if settings.show_department %} checked{% endif %}><span class="slider"></span></span></label>
+      </section>
+      <section class="card certificate-settings-card">
+        <label class="certificate-setting-switch">Show signatures <span class="switch"><input name="show_signatures" type="checkbox" role="switch"{% if settings.show_signatures %} checked{% endif %}><span class="slider"></span></span></label>
+        {% for row in slots %}
+          <fieldset class="certificate-signatory" data-certificate-slot{% if not row.visible %} hidden{% endif %}>
+            <legend>Signatory {{ row.slot }}</legend>
+            <input type="hidden" name="slot_{{ row.slot }}" value="{% if row.visible %}1{% else %}0{% endif %}" data-certificate-slot-state>
+            <input type="hidden" name="remove_image_{{ row.slot }}" value="0" data-certificate-image-state>
+            <div class="certificate-field-grid">
+              <label>Name <input class="op-input" name="name_{{ row.slot }}" maxlength="250" value="{{ row.name|default:'' }}"></label>
+              <label>Title <input class="op-input" name="title_{{ row.slot }}" maxlength="250" value="{{ row.title|default:'' }}"></label>
+            </div>
+            <label><input type="checkbox" name="hand_{{ row.slot }}"{% if row.hand %} checked{% endif %}> Signed by hand</label>
+            <label class="certificate-signature-upload">Signature image <input type="file" name="image_{{ row.slot }}" accept="image/png,image/jpeg,image/webp"></label>
+            {% if row.image_url %}<img class="certificate-signature-preview" src="{{ row.image_url }}" alt="Saved signature">{% endif %}
+            <button class="tp-mini-btn" type="button" data-certificate-remove>Remove signatory</button>
+          </fieldset>
+        {% endfor %}
+        <button class="tp-mini-btn" type="button" data-certificate-add>+ Add signatory</button>
+        <p>Up to three signatories per certificate.</p>
+        <button type="submit" class="new-session-btn">Save custom fields</button>
+      </section>
+    </form>
+  {% endif %}
+</div>
