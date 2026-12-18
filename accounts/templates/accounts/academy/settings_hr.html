@@ -1,0 +1,100 @@
+<div class="set-view" id="set-view-hr">
+  <div class="page-crumb">Settings / Evaluation &amp; HR</div>
+  <div class="page-title-row"><div><h1>Evaluation &amp; HR</h1><p>Manage evaluation templates, email permissions, and HR routing for this Academy.</p></div></div>
+  <nav class="hr-settings-tabs" aria-label="Evaluation and HR settings">
+    {% for key, label in tabs.items %}<a class="tp-mini-btn{% if key == tab %} active{% endif %}" href="{{ panel_url }}?tab={{ key }}" data-orientation-link{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  {% if tab == "routing" %}
+    <form method="post" action="{{ panel_url }}" data-orientation-form>
+      {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
+      <section class="card hr-settings-card">
+        <h2>Where things get routed</h2>
+        <div class="hr-settings-grid">
+          <label>GM email <input class="op-input" name="gm_email" value="{{ routing.gm_email|default_if_none:'' }}" maxlength="255"><small>Separate multiple addresses with commas.</small></label>
+          <label>GM name <input class="op-input" name="gm_name" value="{{ routing.gm_name|default_if_none:'' }}" maxlength="255"></label>
+          <label>HR activity email <input class="op-input" name="hr_email" value="{{ routing.hr_email|default_if_none:'' }}" maxlength="2000"></label>
+        </div>
+      </section>
+      <section class="card hr-settings-card">
+        <h2>Evaluation controls</h2>
+        <label class="hr-setting-switch">Manager evaluation <span class="switch"><input name="manager_evaluation" type="checkbox" role="switch"{% if routing.manager_evaluation %} checked{% endif %}><span class="slider"></span></span></label>
+        <label class="hr-setting-switch">Include Product in certification <span class="switch"><input name="product_required" type="checkbox" role="switch"{% if routing.product_required %} checked{% endif %}><span class="slider"></span></span></label>
+        <label class="hr-setting-switch">Include Advanced Programs in certification <span class="switch"><input name="advanced_required" type="checkbox" role="switch"{% if routing.advanced_required %} checked{% endif %}><span class="slider"></span></span></label>
+        <label class="hr-setting-switch">Include administrators in reports <span class="switch"><input name="is_admin_in_reports" type="checkbox" role="switch"{% if include_admin %} checked{% endif %}><span class="slider"></span></span></label>
+        <button type="submit" class="new-session-btn">Save settings</button>
+      </section>
+    </form>
+  {% elif tab == "email" %}
+    <form class="card hr-settings-card" method="post" action="{{ panel_url }}" data-orientation-form>
+      {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
+      <h2>Who can compose and send email</h2>
+      <div class="hr-settings-grid">
+        {% for id, label, enabled in roles %}<label class="hr-setting-switch">{{ label }} <span class="switch"><input type="checkbox" role="switch" name="email_{{ id }}"{% if enabled %} checked{% endif %}><span class="slider"></span></span></label>{% endfor %}
+      </div>
+      <button type="submit" class="new-session-btn">Save settings</button>
+    </form>
+  {% elif tab == "ethnic" %}
+    <form class="card hr-settings-card" method="post" action="{{ panel_url }}" data-orientation-form data-hr-ethnic>
+      {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
+      <h2>Ethnic Group Settings</h2>
+      <button class="tp-mini-btn" type="button" data-hr-add-group>+ Add group</button>
+      <div class="rtable-wrap"><table class="rtable">
+        <thead><tr><th scope="col">Ethnic group</th><th scope="col"><label>Select all <input type="checkbox" data-hr-select-all></label></th><th scope="col">Action</th></tr></thead>
+        <tbody data-hr-group-list>
+          {% for group in groups %}
+            <tr><td>{% if group.brand_id %}<input class="op-input" name="ethnic_{{ group.pk }}" value="{{ group.ethnic_name }}" maxlength="250" required aria-label="Ethnic group name">{% else %}{{ group.ethnic_name }} <small>Shared</small>{% endif %}</td>
+              <td><input type="checkbox" aria-label="Enable {{ group.ethnic_name }}" name="enabled_{{ group.pk }}"{% if group.status %} checked{% endif %}{% if not group.brand_id %} disabled{% endif %}></td>
+              <td>{% if group.brand_id and group.status %}<button class="tp-mini-btn" name="disable" value="{{ group.pk }}">Disable</button>{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <template data-hr-group-template><tr><td><input class="op-input" name="new_group" maxlength="250" required aria-label="New ethnic group"></td><td>Enabled on save</td><td><button type="button" class="tp-mini-btn" data-hr-remove-group>Remove</button></td></tr></template>
+      <button type="submit" class="new-session-btn">Update</button>
+    </form>
+  {% elif tab == "evaluations" or editor %}
+    <form class="card hr-settings-card" method="post" action="{{ panel_url }}" data-orientation-form>
+      {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
+      {% if editor %}
+        <h2>{% if evaluation %}Edit evaluation{% else %}Create custom evaluation{% endif %}</h2>
+        {% if evaluation %}<input type="hidden" name="evaluation" value="{{ evaluation.pk }}">{% endif %}
+        <div class="hr-settings-grid">
+          <label>Evaluation title <input class="op-input" name="evaluation_title" maxlength="250" value="{{ evaluation.evaluation_title }}" required></label>
+          {% if not evaluation %}<label>Type <select class="op-select" name="type"><option value="normal">Custom</option><option value="on_demand">On demand</option></select></label>{% endif %}
+          {% if not evaluation or evaluation.type == "on_demand" %}<label>On-demand end date <input class="op-input" type="date" name="valid_up_to" value="{{ evaluation.valid_up_to|date:'Y-m-d' }}"></label>{% endif %}
+        </div>
+      {% else %}<h2>Default evaluation</h2>{% endif %}
+      <div class="hr-settings-grid">
+        {% for key, label, manager, checked in questions %}
+          <div><label>Question {{ forloop.counter }} <textarea class="op-input" name="{{ key }}_title" rows="2" maxlength="2000" required>{{ label }}</textarea></label>
+            {% if manager %}<label class="hr-manager-question"><input type="checkbox" name="{{ key }}_manager_check"{% if checked %} checked{% endif %}> Include in manager evaluation</label>{% endif %}</div>
+        {% endfor %}
+      </div>
+      {% if editor %}
+        <fieldset class="hr-program-options"><legend>Assign to programs</legend>
+          {% for key, department, program, checked in program_options %}<label><input name="programs" type="checkbox" value="{{ key }}"{% if checked %} checked{% endif %}> {{ department }} · {{ program }}</label>
+          {% empty %}<p>No active programs are available.</p>{% endfor %}
+        </fieldset>
+        <a class="tp-mini-btn" href="{{ panel_url }}?tab=custom" data-orientation-link>Cancel</a>
+      {% endif %}
+      <button type="submit" class="new-session-btn">Save evaluation</button>
+    </form>
+  {% else %}
+    {% for title, rows in evaluation_lists %}
+      <section class="card hr-settings-card">
+        <div class="page-title-row"><h2>{{ title }}</h2>{% if forloop.first %}<a class="tp-mini-btn" href="{{ panel_url }}?tab=custom&amp;evaluation=new" data-orientation-link>+ Create custom evaluation</a>{% endif %}</div>
+        <div class="rtable-wrap"><table class="rtable">
+          <thead><tr><th scope="col">Evaluation title</th><th scope="col">Departments</th><th scope="col">Programs</th><th scope="col">Creator</th><th scope="col">Action</th></tr></thead>
+          <tbody>{% for id, name, departments, programs, creator in rows %}
+            <tr><td><a class="hist-link" href="{{ panel_url }}?tab=custom&amp;evaluation={{ id }}" data-orientation-link>{{ name }}</a></td>
+              <td>{{ departments|default:"—" }}</td><td>{{ programs|default:"—" }}</td><td>{{ creator|default:"—" }}</td>
+              <td><form method="post" action="{{ panel_url }}" data-orientation-form>{% csrf_token %}
+                <input type="hidden" name="tab" value="custom"><input type="hidden" name="evaluation" value="{{ id }}">
+                <button class="tp-mini-btn" name="action" value="delete" data-orientation-confirm="Delete this evaluation?">Delete</button>
+              </form></td></tr>
+          {% empty %}<tr><td colspan="5">No evaluations in this category.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </section>
+    {% endfor %}
+  {% endif %}
+</div>

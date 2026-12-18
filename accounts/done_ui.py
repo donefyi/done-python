@@ -6,7 +6,7 @@ import re
 from functools import wraps
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -40,7 +40,8 @@ from . import academy_accreditation, academy_advanced, academy_feed, academy_han
 from . import academy_handbook_settings, academy_manuals_settings
 from . import academy_departments_settings, academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
 from . import academy_accreditation_settings, academy_advanced_settings, academy_how_it_works
-from . import academy_product_settings, academy_reports
+from . import academy_birthday, academy_hr_settings, academy_product_settings, academy_reports
+from .models import LocationBirthdayCard
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
 from .admin_onboarding import send_account_invitation
@@ -285,7 +286,8 @@ def settings_panel(request, panel):
     product_panel = panel in {"productcentral", "menubuilder", "menustorage"}
     checklist_panel = panel in {"checklistsdepts", "checklistsreports"}
     audit_panel = panel in {"auditoverview", "videogallery", "docgallery", "photogallery"}
-    if not session_settings and not product_panel and not checklist_panel and not audit_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides", "reports"} and panel not in GENERAL_SETTINGS_PANELS:
+    birthday_panel = panel in {"bdaytemplates", "bdayschedule"}
+    if not session_settings and not product_panel and not checklist_panel and not audit_panel and not birthday_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides", "reports", "hr"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -302,6 +304,10 @@ def settings_panel(request, panel):
         return reports_settings(request, *choices[selection])
     if audit_panel:
         return system_audit_settings(request, *choices[selection], panel)
+    if birthday_panel:
+        return birthday_settings(request, *choices[selection], panel)
+    if panel == "hr":
+        return evaluation_hr_settings(request, *choices[selection])
     if panel == "hiwguides":
         if request.method == "POST":
             return HttpResponseNotAllowed(["GET", "HEAD"])
@@ -950,6 +956,84 @@ def mission_vision(request):
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
 
 
+def evaluation_hr_settings(request, brand, location):
+    if not academy_settings.can_list_users(request.user):
+        return HttpResponseForbidden("You do not have permission to manage Evaluation & HR.")
+    tab = (request.POST if request.method == "POST" else request.GET).get("tab", "routing")
+    if tab not in academy_hr_settings.TABS:
+        raise Http404
+    notice = ""
+    try:
+        if request.method == "POST":
+            academy_hr_settings.save(request.user, brand, location, tab, request.POST)
+            notice = "Evaluation & HR settings saved."
+        selected = request.GET.get("evaluation", "") if request.method != "POST" else ""
+        data = academy_hr_settings.context(request.user, brand, location, tab, selected)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except DatabaseError:
+        logger.exception("Unable to load Evaluation & HR for location %s", location["id"])
+        return JsonResponse({"error": "Evaluation & HR settings could not be loaded or saved."}, status=503)
+    return render(request, "accounts/academy/settings_hr.html", {**data, "notice": notice})
+
+
+def birthday_settings(request, brand, location, panel):
+    if not academy_settings.can_list_users(request.user):
+        return HttpResponseForbidden("You do not have permission to manage Birthday Card settings.")
+    scope = {"location_id": location["id"], "brand_id": brand["id"]}
+    card = LocationBirthdayCard.objects.filter(**scope).first()
+    defaults = {} if card else academy_birthday.legacy_defaults(brand["id"])
+    card = card or LocationBirthdayCard(**scope, **defaults)
+    notice = ""
+    if request.method == "POST":
+        upload = ""
+        if panel == "bdayschedule":
+            schedule = request.POST.get("schedule")
+            if schedule not in academy_birthday.SCHEDULES:
+                return JsonResponse({"error": "Choose a send time."}, status=422)
+            updates = {"schedule": schedule}
+        else:
+            form = academy_birthday.CardForm(request.POST)
+            if not form.is_valid():
+                return JsonResponse({"error": " ".join(str(error) for errors in form.errors.values() for error in errors)},
+                                    status=422)
+            values = form.cleaned_data
+            updates = {key: values[key] for key in ("enabled", "message", "background", "text_color", "font")}
+            try:
+                upload = academy_birthday.uploaded_media(request.FILES)
+            except ValidationError as error:
+                return JsonResponse({"error": " ".join(error.messages)}, status=422)
+            except (BotoCoreError, ClientError, OSError):
+                logger.exception("Unable to upload birthday card media for location %s", location["id"])
+                return JsonResponse({"error": "Birthday card media could not be uploaded."}, status=503)
+            if upload or values["media_url"] or values["remove_media"]:
+                updates["media"] = upload or values["media_url"]
+        try:
+            card, _ = LocationBirthdayCard.objects.update_or_create(
+                **scope, defaults={**updates, "updated_by": request.user.pk},
+                create_defaults={**defaults, **updates, "updated_by": request.user.pk},
+            )
+        except DatabaseError:
+            logger.exception("Unable to save birthday card settings for location %s", location["id"])
+            if upload:
+                try:
+                    default_storage.delete(upload)
+                except (BotoCoreError, ClientError, OSError):
+                    logger.warning("Unable to remove unsaved birthday upload %s", upload, exc_info=True)
+            return JsonResponse({"error": "Birthday Card settings could not be saved."}, status=503)
+        notice = "Birthday Card settings saved."
+    response = render(request, "accounts/academy/settings_birthday.html", {
+        "panel": panel, "card": card, "fonts": academy_birthday.FONTS, "schedules": academy_birthday.SCHEDULES,
+        "preview_media": academy_birthday.preview_media(card.media), "preview_video": academy_birthday.is_video(card.media),
+        "preview_style": academy_birthday.card_style(card.background, card.text_color, card.font),
+        "preview_message": card.message.replace("{name}", "Sarah"), "notice": notice,
+        "panel_url": reverse("done_ui_settings_panel", args=[panel]),
+        "location_zone": academy_birthday.location_zone(location.get("timezone")),
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
 def system_audit_settings(request, brand, location, panel):
     if request.method == "POST":
         return HttpResponseNotAllowed(["GET", "HEAD"])
@@ -972,13 +1056,26 @@ def system_audit_settings(request, brand, location, panel):
                 value = (value or "").strip()
                 if value and (video or value.split("?", 1)[0].split("#", 1)[0].lower().endswith(suffixes)):
                     records.append((academy_home_labels.plain_text(title) or "Untitled session", track.label, created, value))
-    records.sort(key=lambda row: (row[2] is not None, row[2], row[0]), reverse=True)
+    if panel == "photogallery" and academy_settings.can_list_users(request.user):
+        records.extend(academy_product_settings.gallery_photos(brand, location))
+        users = academy_settings.scoped_users(request.user, brand, location).exclude(user_img__isnull=True).exclude(user_img="")
+        for first, last, username, image in users.values_list("first_name", "last_name", "username", "user_img").iterator():
+            image = image.strip()
+            if image:
+                name = " ".join(filter(None, (first, last))).strip() or username or "User profile"
+                records.append((name, "User profile", None, image))
+    records.sort(key=lambda row: (row[2] is not None, row[2], row[0].casefold()), reverse=True)
     page = Paginator(records, 25).get_page(request.GET.get("page"))
-    resolver = video_url if video else media_url
-    rows = [(title, source, created, academy_wiki.wiki_media_url(value, resolve=resolver))
-            for title, source, created, value in page]
+    rows = []
+    for title, source, created, value in page:
+        resolver = video_url if video else media_url
+        if source.startswith("Product"):
+            resolver = lambda image: academy_quiz.question_media(image, 1).get("image", "")
+        elif source == "User profile" and value not in {".", ".."} and not any(c in value for c in "/\\:"):
+            value = "https://done.fyi/app/assets/upload/" + quote(value, safe="")
+        rows.append((title, source, created, academy_wiki.wiki_media_url(value, resolve=resolver)))
     response = render(request, "accounts/academy/settings_system_audit.html", {
-        "panel": panel, "gallery": gallery_names[panel], "rows": rows, "page": page,
+        "panel": panel, "gallery": gallery_names[panel], "is_photo_gallery": panel == "photogallery", "rows": rows, "page": page,
         "panel_url": reverse("done_ui_settings_panel", args=[panel]),
     })
     response["Cache-Control"] = "private, no-store"

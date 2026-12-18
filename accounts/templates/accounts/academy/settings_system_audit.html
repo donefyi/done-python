@@ -2,7 +2,7 @@
   <div class="page-crumb">Settings / System Audit</div>
   <div class="page-title-row">
     {% if gallery %}
-      <div><h1>{{ gallery }}</h1><p>Browse training media assigned to this Academy location.</p></div>
+      <div><h1>{{ gallery }}</h1><p>{% if is_photo_gallery %}Browse training, user profile, and product images for this Academy location.{% else %}Browse training media assigned to this Academy location.{% endif %}</p></div>
     {% else %}
       <div><h1>System Audit</h1><p>Open a feature directly or browse uploaded media from the gallery menu.</p></div>
     {% endif %}
@@ -15,7 +15,7 @@
           <thead><tr><th scope="col">Session</th><th scope="col">Source</th><th scope="col">Session created</th><th scope="col">Open</th></tr></thead>
           <tbody>
             {% for title, source, created, url in rows %}
-              <tr><td>{{ title }}</td><td>{{ source }}</td><td>{{ created|date:"j M Y"|default:"—" }}</td>
+              <tr><td>{% if is_photo_gallery and url %}<a class="system-audit-photo" href="{{ url }}" target="_blank" rel="noopener noreferrer"><img src="{{ url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ title }}</a>{% else %}{{ title }}{% endif %}</td><td>{{ source }}</td><td>{{ created|date:"j M Y"|default:"—" }}</td>
                 <td>{% if url %}<a class="hist-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">Open ↗</a>{% else %}Unavailable{% endif %}</td></tr>
             {% empty %}
               <tr><td colspan="4">No media available for this gallery.</td></tr>

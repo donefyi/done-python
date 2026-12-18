@@ -28,7 +28,8 @@ window.Settings = (function(){
   const productPanels = new Set(['productcentral','menubuilder','menustorage']);
   const checklistPanels = new Set(['checklistsdepts','checklistsreports']);
   const auditPanels = new Set(['auditoverview','videogallery','docgallery','photogallery']);
-  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder','reports', ...productPanels, ...checklistPanels]);
+  const birthdayPanels = new Set(['bdaytemplates','bdayschedule']);
+  const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder','reports','hr', ...productPanels, ...checklistPanels]);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
   let pending;
@@ -141,7 +142,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && (auditPanels.has(name) || ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','reports'].includes(name) || !loadedPanels.has(name)))){
+    if(usersEndpoint && (auditPanels.has(name) || birthdayPanels.has(name) || ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','reports'].includes(name) || !loadedPanels.has(name)))){
       loadPanel(name);
       return;
     }
@@ -156,7 +157,7 @@ window.Settings = (function(){
     document.getElementById('set-view-'+name).classList.add('active');
     if(window.WikiHelp) WikiHelp.onSettingsSubChange(name);
     if(name === 'adduser') fillDeptOptions();
-    if(name === 'bdaytemplates') { renderBdayCards(); updateBdayPreview(); }
+    if(!usersEndpoint && name === 'bdaytemplates') { renderBdayCards(); updateBdayPreview(); }
     if(!usersEndpoint && name === 'menubuilder' && window.MenuBuilder) MenuBuilder.renderProducts();
     if(!usersEndpoint && name === 'menustorage' && window.MenuBuilder) MenuBuilder.renderStorageOverview();
     if(!usersEndpoint && name === 'productcentral' && window.MenuBuilder) MenuBuilder.renderProductsOverview();

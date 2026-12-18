@@ -21,6 +21,7 @@ from legacydb import models
 from .academy_dashboard import read_json
 from .academy_menu import menu_url
 from .academy_orientation import media_url, video_url, youtube_video_id
+from .academy_birthday import card_style, preview_media
 from .academy_quiz import QuizVideoError, video_answer_extension
 from .academy_url_ids import decode_id, encode_id
 
@@ -262,13 +263,18 @@ def feed_page(account_id, scope, before, post_id, tab, sessions, products=None):
         author = names.get(post.user_id, "Former team member")
         video = video_url(meta.get("video")) if isinstance(meta.get("video"), str) else ""
         image = media_url(meta["image"]) if isinstance(meta.get("image"), str) else ""
+        birthday = meta.get("birthday_card")
+        birthday_style = card_style(birthday.get("background"), birthday.get("text_color"), birthday.get("font")) if isinstance(birthday, dict) else ""
+        if birthday_style:
+            video = preview_media(meta["video"]) if isinstance(meta.get("video"), str) else ""
+            image = preview_media(meta["image"]) if isinstance(meta.get("image"), str) else ""
         text = meta.get("text") or meta.get("caption") or ""
         posts.append({
             "id": post.pk, "token": encode_id("post", post.pk, SCOPE), "url": feed_url(post=post.pk),
             "author": author, "initials": "".join(word[0] for word in author.split()[:2]).upper(),
             "date": post.created_at, "kind": kind, "label": "Commendation" if kind == "commendation" else LABELS.get(kind, "Update"),
             "text": strip_tags(unescape(text)) if isinstance(text, str) else "",
-            "image": image, "video": video, "youtube": youtube_video_id(video),
+            "image": image, "video": video, "youtube": youtube_video_id(video), "birthday_style": birthday_style,
             "can_like": str(meta.get("like", 1)) == "1", "can_comment": str(meta.get("comment", 1)) == "1",
             "liked": post.pk in my_likes, "reactions": counts[post.pk] + likes[post.pk],
             "comments": by_post[post.pk], "own": post.user_id == scope["users"],

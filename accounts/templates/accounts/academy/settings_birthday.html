@@ -1,0 +1,63 @@
+<div class="set-view" id="set-view-{{ panel }}">
+  <div class="page-crumb">Settings / Birthday Card</div>
+  <div class="page-title-row">
+    {% if panel == "bdayschedule" %}<div><h1>Send Schedule</h1><p>Times use the Academy location’s time zone ({{ location_zone }}).</p></div>
+    {% else %}<div><h1>Birthday Card Templates</h1><p>Design the birthday card shared with the Feed and sent as a direct message.</p></div>{% endif %}
+  </div>
+  <p role="status" data-orientation-status{% if not notice %} hidden{% endif %}>{{ notice }}</p>
+  <form method="post" enctype="multipart/form-data" action="{{ panel_url }}" data-orientation-form
+        {% if panel == "bdaytemplates" %}data-birthday-editor{% endif %}>
+    {% csrf_token %}
+    {% if panel == "bdayschedule" %}
+      <div class="card birthday-settings-card">
+        <label class="tp-field-group"><span class="tp-field-label">Send time</span>
+          <select class="tp-field-input" name="schedule">
+            {% for key, option in schedules.items %}<option value="{{ key }}"{% if card.schedule == key %} selected{% endif %}>{{ option.0 }}</option>{% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="new-session-btn">Save schedule</button>
+      </div>
+    {% else %}
+      <div class="card birthday-settings-card">
+        <label class="active-toggle-row birthday-auto"><strong>Send automatically on birthday (Feed + DM)</strong>
+          <span class="switch"><input type="checkbox" name="enabled" role="switch"{% if card.enabled %} checked{% endif %}><span class="slider"></span></span>
+        </label>
+      </div>
+      <div class="birthday-editor">
+        <div class="card birthday-settings-card">
+          <h2>Birthday card design</h2>
+          <p>Use <code>{name}</code> to personalize the message.</p>
+          <label class="tp-field-group"><span class="tp-field-label">Card message</span>
+            <textarea class="tp-field-input" name="message" rows="3" maxlength="2000" required>{{ card.message }}</textarea>
+          </label>
+          <label class="tp-field-group"><span class="tp-field-label">Card image or video URL</span>
+            <input class="tp-field-input" type="url" name="media_url" placeholder="https://…" maxlength="2000">
+          </label>
+          <label class="tp-field-group"><span class="tp-field-label">Upload an image or video</span>
+            <input type="file" name="media" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm">
+          </label>
+          {% if card.media %}<label class="birthday-remove-media"><input type="checkbox" name="remove_media"> Remove current media</label>{% endif %}
+          <label class="tp-field-group"><span class="tp-field-label">Background color</span><input class="tp-field-input" type="color" name="background" value="{{ card.background }}"></label>
+          <label class="tp-field-group"><span class="tp-field-label">Text color</span><input class="tp-field-input" type="color" name="text_color" value="{{ card.text_color }}"></label>
+          <label class="tp-field-group"><span class="tp-field-label">Font</span>
+            <select class="tp-field-input" name="font">
+              {% for key, font in fonts.items %}<option value="{{ key }}" data-font-family="{{ font.1 }}"{% if card.font == key %} selected{% endif %}>{{ font.0 }}</option>{% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="new-session-btn">Save card</button>
+        </div>
+        <div>
+          <p class="preview-label">Live preview</p>
+          <div data-birthday-preview class="birthday-preview" style="{{ preview_style }}">
+            <div class="birthday-preview-media" data-birthday-media data-saved-url="{{ preview_media }}" data-saved-video="{{ preview_video|yesno:'true,false' }}">
+              <span aria-hidden="true"{% if preview_media %} hidden{% endif %}>🎂</span>
+              <img {% if preview_media and not preview_video %}src="{{ preview_media }}"{% else %}hidden{% endif %} alt="">
+              <video controls playsinline preload="metadata" {% if preview_media and preview_video %}src="{{ preview_media }}"{% else %}hidden{% endif %}></video>
+            </div>
+            <p data-birthday-message>{{ preview_message }}</p>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </form>
+</div>

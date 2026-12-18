@@ -105,6 +105,8 @@
       'set-view-hiwbuilder': 'How It Works Builder', 'set-view-productcentral': 'Products',
       'set-view-menubuilder': 'Menu Builder', 'set-view-menustorage': 'Storage Overview',
       'set-view-checklistsdepts': 'Checklists', 'set-view-checklistsreports': 'Checklist Reports',
+      'set-view-bdaytemplates': 'Birthday Card Templates', 'set-view-bdayschedule': 'Send Schedule',
+      'set-view-hr': 'Evaluation & HR',
       'set-view-reports': 'Reports' };
     const area = names[panel.id] || 'Orientation Programs';
     status.textContent = body ? 'Saving…' : 'Loading…';
@@ -174,6 +176,21 @@
         editor.focus();
         document.execCommand(command);
       }
+      return;
+    }
+    const addGroup = event.target.closest('[data-hr-add-group]');
+    if (addGroup) {
+      const form = addGroup.form;
+      const row = form.querySelector('[data-hr-group-template]').content.firstElementChild.cloneNode(true);
+      form.querySelector('[data-hr-group-list]').append(row);
+      row.querySelector('input').focus();
+      return;
+    }
+    const removeGroup = event.target.closest('[data-hr-remove-group]');
+    if (removeGroup) {
+      const add = removeGroup.form.querySelector('[data-hr-add-group]');
+      removeGroup.closest('tr').remove();
+      add.focus();
       return;
     }
     const profile = event.target.closest('[data-management-profile]');
@@ -268,6 +285,40 @@
     entry.querySelector('input:not([type="hidden"]), [data-orientation-move]').focus();
   });
 
+  let birthdayPreviewFile;
+  let birthdayPreviewUrl;
+  settings.addEventListener('input', event => {
+    const form = event.target.closest('[data-birthday-editor]');
+    if (!form) return;
+    const {message, background, text_color, font, media_url, media, remove_media} = form.elements;
+    const preview = form.querySelector('[data-birthday-preview]');
+    preview.style.backgroundColor = background.value;
+    preview.style.color = text_color.value;
+    preview.style.fontFamily = font.selectedOptions[0].dataset.fontFamily;
+    form.querySelector('[data-birthday-message]').textContent = message.value.replaceAll('{name}', 'Sarah');
+    const holder = form.querySelector('[data-birthday-media]');
+    const file = media.files[0];
+    if (file !== birthdayPreviewFile) {
+      if (birthdayPreviewUrl) URL.revokeObjectURL(birthdayPreviewUrl);
+      birthdayPreviewFile = file;
+      birthdayPreviewUrl = file ? URL.createObjectURL(file) : '';
+    }
+    let entered;
+    try { entered = new URL(media_url.value); } catch { entered = null; }
+    const external = entered?.protocol === 'https:' && !entered.username ? entered : null;
+    const saved = !remove_media?.checked && !external && !file;
+    const url = birthdayPreviewUrl || external?.href || (saved ? holder.dataset.savedUrl : '');
+    const video = file ? (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name))
+      : external ? /\.(mp4|webm|mov)$/i.test(external.pathname) : holder.dataset.savedVideo === 'true';
+    holder.querySelector('span').hidden = Boolean(url);
+    for (const element of holder.querySelectorAll('img,video')) {
+      const source = (element.tagName === 'VIDEO') === video ? url : '';
+      element.hidden = !source;
+      if (source && element.getAttribute('src') !== source) element.src = source;
+      else if (!source && element.hasAttribute('src')) element.removeAttribute('src');
+    }
+  });
+
   settings.addEventListener('input', event => {
     const search = event.target;
     if (!search.matches('[data-report-directory-search]')) return;
@@ -340,6 +391,11 @@
   });
 
   settings.addEventListener('change', event => {
+    if (event.target.matches('[data-hr-select-all]')) {
+      event.target.form.querySelectorAll('input[name^="enabled_"]:not(:disabled)').forEach(input => {
+        input.checked = event.target.checked;
+      });
+    }
     const weighting = event.target.closest('[data-management-weighting]');
     if (weighting && event.target.name.startsWith('locked_')) {
       weighting.elements.namedItem(event.target.name.replace('locked_', 'weight_')).readOnly = event.target.checked;

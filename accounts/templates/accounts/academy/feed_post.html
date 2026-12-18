@@ -13,6 +13,9 @@
       </details>
     {% endif %}
   </header>
+  {% if post.birthday_style %}<div class="birthday-feed-card" style="{{ post.birthday_style }}">
+    {% if not post.image and not post.video %}<div class="birthday-feed-icon" aria-hidden="true">🎂</div>{% endif %}
+  {% endif %}
   {% if post.text %}<div class="post-text">{{ post.text|linebreaksbr }}</div>
   {% elif post.kind == "birthday" %}<div class="post-text">Celebrate {{ post.author }}’s birthday.</div>{% endif %}
   {% if post.image %}<div class="post-media-wrap"><img class="post-media" src="{{ post.image }}" alt="Photo shared by {{ post.author }}" loading="lazy"></div>{% endif %}
@@ -22,6 +25,7 @@
       {% else %}<video class="post-media" src="{{ post.video }}" controls playsinline preload="metadata"></video>{% endif %}
     </div>
   {% endif %}
+  {% if post.birthday_style %}</div>{% endif %}
   {% if post.session %}<div class="post-cta"><a class="feed-submit" href="{{ post.session.url }}">Open {{ post.session.title }}</a></div>{% endif %}
   <div class="react-summary"><span>{{ post.reactions }} reaction{{ post.reactions|pluralize }}</span><span>{{ post.comments|length }} comment{{ post.comments|pluralize }}</span></div>
   <div class="post-actions">

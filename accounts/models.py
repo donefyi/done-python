@@ -2,6 +2,31 @@
 from django.db import models
 
 
+class LocationBirthdayCard(models.Model):
+    location_id = models.PositiveBigIntegerField()
+    brand_id = models.PositiveBigIntegerField()
+    message = models.TextField(default="Happy Birthday, {name}! Thank you for everything you bring to the team.")
+    media = models.CharField(max_length=2000, blank=True)
+    background = models.CharField(max_length=7, default="#0A1F3A")
+    text_color = models.CharField(max_length=7, default="#FFFFFF")
+    font = models.CharField(max_length=16, default="fraunces")
+    enabled = models.BooleanField(default=False)
+    schedule = models.CharField(max_length=12, default="day_0800")
+    updated_by = models.PositiveBigIntegerField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("location_id", "brand_id"), name="birthday_card_location_brand")]
+
+
+class BirthdayCardDelivery(models.Model):
+    card = models.ForeignKey(LocationBirthdayCard, on_delete=models.CASCADE)
+    user_id = models.PositiveBigIntegerField()
+    birthday = models.DateField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("card", "user_id", "birthday"), name="birthday_card_delivery_unique")]
+
+
 class LocationNotificationSetting(models.Model):
     location_id = models.PositiveBigIntegerField()
     event = models.CharField(max_length=48)

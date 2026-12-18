@@ -77,6 +77,27 @@ def products_at(brand, location):
                                           archived__in=(ACTIVE, ARCHIVED)).order_by("step_nb", "pk")
 
 
+def gallery_photos(brand, location):
+    products = products_at(brand, location).order_by()
+    sections = models.MenuSections.objects.filter(menu_id__in=products.values("pk"), archived__in=(ACTIVE, ARCHIVED))
+    assigned = models.MenuItemAssign.objects.filter(section_id__in=sections.values("pk"))
+    items = models.RestMenuItems.objects.filter(
+        pk__in=assigned.values("menu_item_id"), archived__in=(ACTIVE, ARCHIVED),
+    )
+    for records, title, field, source in (
+        (products, "menu_name", "image", "Product"),
+        (sections, "section_name", "image", "Product section"),
+        (items, "item_name", "photo", "Product item"),
+        (models.ItemIngredients.objects.filter(item_id__in=items.values("pk")), "ingredient_name",
+         "ingredient_image", "Product ingredient"),
+        (models.ItemSteps.objects.filter(item_id__in=items.values("pk")), "description", "photo", "Product step"),
+    ):
+        photos = records.exclude(**{f"{field}__isnull": True}).exclude(**{field: ""})
+        for name, value in photos.values_list(title, field).iterator():
+            if value.strip():
+                yield plain_text(name) or source, source, None, value.strip()
+
+
 def items_at(section):
     links = models.MenuItemAssign.objects.filter(section_id=section.pk)
     return models.RestMenuItems.objects.filter(pk__in=links.values("menu_item_id"), archived__in=(ACTIVE, ARCHIVED))
