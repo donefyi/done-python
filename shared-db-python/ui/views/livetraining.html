@@ -30,6 +30,7 @@
                 <div class="cal-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
                 <div class="cal-days" id="lt-cal-days"></div>
               </div>
+              <div class="card cal-grid" id="lt-month-agenda" hidden></div>
             </div>
 
             <div class="card agenda-card">
@@ -256,9 +257,9 @@
               <div class="card section-card">
                 <div class="section-head"><div class="section-title"><div class="ic">📎</div><div><h4>Attachments</h4><span>Up to 3 PDFs</span></div></div></div>
                 <div class="pdf-row">
-                  <div class="pdf-slot"><span class="ic">📄</span><span>New_Menu.pdf</span></div>
-                  <div class="pdf-slot"><span class="ic">➕</span><span>Attach PDF 2</span></div>
-                  <div class="pdf-slot"><span class="ic">➕</span><span>Attach PDF 3</span></div>
+                  <label class="pdf-slot"><span>Attach PDF 1</span><input type="file" accept="application/pdf,.pdf" data-live-pdf></label>
+                  <label class="pdf-slot"><span>Attach PDF 2</span><input type="file" accept="application/pdf,.pdf" data-live-pdf></label>
+                  <label class="pdf-slot"><span>Attach PDF 3</span><input type="file" accept="application/pdf,.pdf" data-live-pdf></label>
                 </div>
               </div>
 
@@ -286,11 +287,14 @@
                   <div class="invite-chip active" data-invite="Group">📁 Invite Group</div>
                   <div class="invite-chip" data-invite="Individual">👤 Individuals</div>
                 </div>
-                <div class="group-row">
+                <div class="group-row" data-live-demo>
                   <select class="field-input"><option>Select a saved group…</option><option selected>Kitchen Floor Team (18)</option><option>All Supervisors (6)</option></select>
                   <button class="new-group-btn">+ New group</button>
                 </div>
-                <div class="selected-users"><div class="su-chip">Kitchen Floor Team · 18 people</div></div>
+                <div class="selected-users" data-live-demo><div class="su-chip">Kitchen Floor Team · 18 people</div></div>
+                <label data-live-audience="Department" hidden>Department <select class="field-input"></select></label>
+                <label data-live-audience="Group" hidden>Invite group <select class="field-input"></select></label>
+                <label data-live-audience="Individual" hidden>Invite individuals <select class="field-input" multiple size="6"></select></label>
               </div>
 
               <div class="card section-card">
@@ -306,7 +310,7 @@
               </div>
 
               <div class="card save-row">
-                <span>Attendees can RSVP the moment this is scheduled.</span>
+                <span>The session will appear on the calendar for invited users.</span>
                 <button class="schedule-btn" onclick="LiveTraining.scheduleSession()">📅 Schedule Session</button>
               </div>
 
@@ -368,8 +372,18 @@
             </div>
             <div class="si-row head"><div>Session</div><div>Date</div><div>Location</div><div>Assessments</div><div>Source</div></div>
             <div id="lts-rows"></div>
+            <nav class="system-audit-pages" id="lts-pages" aria-label="Live session pages"></nav>
           </div>
         </div>
+
+        <dialog id="lt-session-detail" aria-labelledby="lt-detail-title">
+          <form method="dialog"><button class="tp-mini-btn" aria-label="Close session details">Close</button></form>
+          <h2 id="lt-detail-title"></h2>
+          <p data-live-detail-meta></p><p data-live-detail-description></p>
+          <ul data-live-detail-files></ul>
+          <a class="tp-mini-btn" data-live-detail-legacy hidden>Manage in CodeIgniter</a>
+          <button class="tp-mini-btn" type="button" data-live-detail-record hidden>Open recording room</button>
+        </dialog>
 
         <!-- ============ INSTANT QUIZ VIEW ============ -->
         <div class="lt-view" id="lt-view-instantquiz">
@@ -475,7 +489,7 @@
               <div id="rec-results-list"></div>
               <div class="rec-result-actions">
                 <button class="ghost" onclick="LiveTraining.discardRecording()">Discard</button>
-                <button class="schedule-btn" onclick="LiveTraining.saveRecording()">💾 Save to session record</button>
+                <button class="schedule-btn" data-live-record-action onclick="LiveTraining.saveRecording()">💾 Save to session record</button>
               </div>
             </div>
           </div>

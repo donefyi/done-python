@@ -42,6 +42,7 @@ urlpatterns = [
     path("app/orientation/verify/<str:token>/", done_ui.verify_session, name="done_ui_verify"),
     path("app/orientation/verify/<str:token>/qr.svg", done_ui.verify_qr, name="done_ui_verify_qr"),
     path("app/api/home/", done_ui.dashboard_data, name="done_ui_home_data"),
+    path("app/api/live-training/", done_ui.live_training, name="done_ui_live_training"),
     path("app/assets/<str:name>", done_ui.asset, name="done_ui_asset"),
     path("app/assets/handbook-pdf/<path:name>", done_ui.handbook_pdf_asset, name="done_ui_handbook_pdf_asset"),
     path("admin/", admin.site.urls),

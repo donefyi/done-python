@@ -1,5 +1,49 @@
 window.LiveTraining = (function(){
   const root = () => document.getElementById('view-livetraining');
+  const academySession = document.getElementById('done-logout');
+  const endpoint = academySession?.dataset.liveTrainingUrl;
+  const apiUrl = params => Object.assign(new URL(endpoint, location.href), {search: new URLSearchParams(params).toString()});
+  async function request(params, body) {
+    const response = await fetch(apiUrl(params), body ? {
+      method: 'POST', body, headers: {'X-CSRFToken': academySession.elements.csrfmiddlewaretoken.value},
+    } : {});
+    if (response.redirected) throw new Error('Refresh the Academy page to sign in again.');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Live Training is unavailable.');
+    return data;
+  }
+  let locationDate = '';
+  let agendaMode = false;
+  let catalogue;
+  const assessmentSlots = ['pre', 'live', 'post'];
+
+  function fillSelect(select, choices, placeholder) {
+    const options = choices.map(([id, label]) => new Option(label, id));
+    select.replaceChildren(...(placeholder ? [new Option(placeholder, '')] : []), ...options);
+  }
+
+  function showAudience() {
+    const choice = root().querySelector('.invite-chip.active')?.dataset.invite;
+    root().querySelectorAll('[data-live-audience]').forEach(label => {
+      label.hidden = label.dataset.liveAudience !== choice;
+    });
+  }
+
+  async function loadCatalogue() {
+    if (catalogue) return;
+    const result = await request({mode: 'catalogue'});
+    if (!result.canSchedule) throw new Error('You do not have permission to schedule sessions.');
+    catalogue = result;
+    fillSelect(root().querySelector('#lt-source-picker'), result.sources, 'Start blank');
+    for (const key of assessmentSlots) {
+      fillSelect(root().querySelector('#' + key + '-quiz-select'), result.quizzes, 'Select an Instant Quiz…');
+    }
+    for (const [mode, field] of [['Department', 'departments'], ['Group', 'groups'], ['Individual', 'people']]) {
+      fillSelect(root().querySelector('[data-live-audience="' + mode + '"] select'), result[field],
+        mode === 'Individual' ? '' : 'Select…');
+    }
+    showAudience();
+  }
 
   function switchView(el, name){
     root().querySelectorAll('.lt-tab').forEach(x=>x.classList.remove('active'));
@@ -8,7 +52,8 @@ window.LiveTraining = (function(){
     document.getElementById('lt-view-'+name).classList.add('active');
     if(name === 'sessionslist' && window.LiveSessionsList) LiveSessionsList.refresh();
     if(name === 'calendar') renderCalendar();
-    if(name === 'briefing') renderBriefingList();
+    if(name === 'briefing' && !endpoint) renderBriefingList();
+    if(name === 'create' && endpoint) loadCatalogue().catch(error => App.stub(error.message));
   }
 
   root().querySelectorAll('.loc-chip').forEach(c=>{
@@ -23,6 +68,7 @@ window.LiveTraining = (function(){
     c.addEventListener('click', ()=>{
       root().querySelectorAll('.invite-chip').forEach(x=>x.classList.remove('active'));
       c.classList.add('active');
+      if (endpoint) showAudience();
     });
   });
 
@@ -84,6 +130,7 @@ window.LiveTraining = (function(){
   // items, so faking one would be misleading).
   let sourcePickerFilled = false;
   async function populateSourcePicker(){
+    if(endpoint) return loadCatalogue().catch(error => App.stub(error.message));
     if(sourcePickerFilled) return;
     sourcePickerFilled = true;
     const sel = document.getElementById('lt-source-picker');
@@ -117,6 +164,14 @@ window.LiveTraining = (function(){
 
   async function applySourcePick(value){
     if(!value) return;
+    if (endpoint) {
+      const source = catalogue?.sources.find(row => row[0] === value);
+      if (!source) return;
+      root().querySelector('#in-title').value = source[1];
+      root().querySelector('#in-title').dispatchEvent(new Event('input'));
+      root().querySelector('#in-desc').value = source[2];
+      return;
+    }
     const [pool, id] = value.split(':');
     const titleInput = root().querySelector('#in-title');
     const descInput = root().querySelector('#in-desc');
@@ -170,6 +225,49 @@ window.LiveTraining = (function(){
     const locType = root().querySelector('.loc-chip.active')?.dataset.loc || 'In person';
     const location = root().querySelector('#in-location').value.trim();
     if(!title || !date){ App.stub('Add a title and date first'); return; }
+    if(endpoint){
+      const button = root().querySelector('.schedule-btn');
+      if (button.disabled) return;
+      button.disabled = true;
+      const body = new FormData();
+      for (const [key, value] of Object.entries({title, description:desc, date, time, duration, location, location_type:locType,
+        recording: root().querySelector('#tog-record').checked ? createRecordMode : 'off',
+        audience: root().querySelector('.invite-chip.active')?.dataset.invite || 'Everyone'})) body.set(key, value);
+      body.set('ai_generated', root().querySelector('#in-ai-used').value || '0');
+      if (root().querySelector('#tog-signout').checked) body.set('signout', '1');
+      for (const key of assessmentSlots) {
+        if (!root().querySelector('#tog-' + key).checked) continue;
+        const quiz = root().querySelector('#' + key + '-quiz-select').value;
+        if (!quiz) {
+          button.disabled = false;
+          App.stub('Select an Instant Quiz for each enabled assessment.');
+          return;
+        }
+        body.set(key, quiz);
+      }
+      for (const [mode, field] of [['Department', 'department'], ['Group', 'group'], ['Individual', 'individual']]) {
+        if (body.get('audience') !== mode) continue;
+        for (const option of root().querySelector('[data-live-audience="' + mode + '"] select').selectedOptions) {
+          if (option.value) body.append(field, option.value);
+        }
+      }
+      for (const input of root().querySelectorAll('[data-live-pdf]')) {
+        if (input.files[0]) body.append('attachment', input.files[0]);
+      }
+      try {
+        await request({}, body);
+        year = Number(date.slice(0, 4));
+        monthIdx = Number(date.slice(5, 7)) - 1;
+        root().querySelector('#in-ai-used').value = '0';
+        open('calendar');
+        App.stub('Session scheduled: ' + title);
+      } catch (error) {
+        App.stub(error.message);
+      } finally {
+        button.disabled = false;
+      }
+      return;
+    }
 
     const aiFlag = document.getElementById('in-ai-used');
     const entry = {
@@ -190,6 +288,7 @@ window.LiveTraining = (function(){
   }
 
   async function loadPersistedAgenda(){
+    if(endpoint) return;
     const sessions = await Store.get('live_sessions');
     if(!sessions || !sessions.length) return;
     const list = document.getElementById('lt-agenda-list');
@@ -234,10 +333,10 @@ window.LiveTraining = (function(){
     return undefined;
   }
 
-  function openRoom(){
+  function openRoom(mode = createRecordMode){
     document.querySelectorAll('#view-livetraining .lt-view').forEach(v=>v.classList.remove('active'));
     document.getElementById('lt-view-room').classList.add('active');
-    roomMode = createRecordMode;
+    roomMode = mode;
     document.querySelectorAll('#room-mode-row .rec-chip').forEach(c=> c.classList.toggle('active', c.dataset.mode===roomMode));
     document.getElementById('rec-status-mode').textContent = modeLabel(roomMode);
     document.getElementById('rec-status').innerHTML = 'Ready to record · mode: <span id="rec-status-mode">'+modeLabel(roomMode)+'</span>';
@@ -357,6 +456,20 @@ window.LiveTraining = (function(){
     document.getElementById('rec-status').textContent = 'Ready to record · mode: '+modeLabel(roomMode);
   }
   async function saveRecording(){
+    if (endpoint) {
+      for (const [kind, blob] of Object.entries(recordedBlobs)) {
+        if (!blob?.size) continue;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'live-training-' + kind + (blob.type.includes('mp4') ? '.mp4' : '.webm');
+        link.click();
+        const url = link.href;
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      App.stub('Recording downloaded.');
+      discardRecording();
+      return;
+    }
     const entry = {
       id: 'rec-'+Date.now(),
       sessionTitle: document.getElementById('room-title').textContent,
@@ -397,9 +510,32 @@ window.LiveTraining = (function(){
   function firstDowMon(y,m){ return (new Date(y,m,1).getDay() + 6) % 7; } // 0=Monday, matching the Mon-first header
 
   async function renderCalendar(){
+    let live;
+    if(endpoint) {
+      const month = () => year + '-' + String(monthIdx + 1).padStart(2, '0');
+      const requested = month();
+      try {
+        live = await request({month: locationDate ? requested : ''});
+      } catch (error) {
+        document.getElementById('lt-agenda-list').textContent = error.message;
+        return;
+      }
+      if (!locationDate) {
+        year = Number(live.today.slice(0,4));
+        monthIdx = Number(live.today.slice(5,7)) - 1;
+      } else if (requested !== month()) {
+        return;
+      }
+      locationDate = live.today;
+      root().querySelector('.lt-tab[data-tab="create"]').hidden = !live.canSchedule;
+      root().querySelector('.cal-head .new-session-btn').hidden = !live.canSchedule;
+      const dateInput = root().querySelector('#in-date');
+      dateInput.value ||= locationDate;
+      updateSessionPreview();
+    }
     document.getElementById('lt-cal-month').textContent = MONTHS[monthIdx] + ' ' + year;
-    const events = await getCalendarEvents();
-    const today = todayIso();
+    const events = live ? live.events : await getCalendarEvents();
+    const today = live ? live.today : todayIso();
     const numDays = daysInMonth(year, monthIdx);
     const firstDow = firstDowMon(year, monthIdx);
     const prevM = monthIdx === 0 ? 11 : monthIdx-1, prevY = monthIdx === 0 ? year-1 : year;
@@ -413,7 +549,8 @@ window.LiveTraining = (function(){
       const dayEvents = events.filter(e=>e.date===iso);
       const evtHtml = dayEvents.slice(0,3).map(e=>{
         const statusCls = e.type==='session' ? (iso<today?'done':(isToday?'live':'upcoming')) : '';
-        return `<span class="cal-evt ${statusCls}"><span class="cal-dot ${e.type}"></span>${esc(e.title)}</span>`;
+        return e.id ? `<button type="button" class="cal-evt ${statusCls}" data-live-session="${Number(e.id)}"><span class="cal-dot session"></span>${esc(e.title)}</button>`
+          : `<span class="cal-evt ${statusCls}"><span class="cal-dot ${e.type}"></span>${esc(e.title)}</span>`;
       }).join('');
       html += `<div class="cal-day${isToday?' today':''}"><span class="dn">${d}</span>${evtHtml}</div>`;
     }
@@ -421,6 +558,13 @@ window.LiveTraining = (function(){
     for(let d=1; d<=trailing; d++) html += `<div class="cal-day muted"><span class="dn">${d}</span></div>`;
     document.getElementById('lt-cal-days').innerHTML = html;
 
+    if (live) {
+      const monthAgenda = document.getElementById('lt-month-agenda');
+      monthAgenda.hidden = !agendaMode;
+      renderLiveAgenda(monthAgenda, [...events].sort((a,b) => a.date.localeCompare(b.date)), 'Nothing scheduled this month.');
+      renderLiveAgenda(document.getElementById('lt-agenda-list'), live.upcoming, 'Nothing scheduled yet.');
+      return;
+    }
     // Real agenda — every real, real-dated event from today onward, soonest first.
     const upcoming = events.filter(e=>e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
     document.getElementById('lt-agenda-list').innerHTML = upcoming.length
@@ -444,6 +588,108 @@ window.LiveTraining = (function(){
     el.classList.add('active');
     const gridCard = document.getElementById('lt-cal-grid-card');
     gridCard.style.display = mode === 'agenda' ? 'none' : 'block';
+    agendaMode = mode === 'agenda';
+    if(endpoint) document.getElementById('lt-month-agenda').hidden = !agendaMode;
+  }
+
+  function renderLiveAgenda(container, entries, empty) {
+    container.replaceChildren();
+    for (const event of entries) {
+      const item = document.createElement(event.id ? 'button' : 'div');
+      if (event.id) { item.type = 'button'; item.dataset.liveSession = event.id; }
+      item.className = 'agenda-item';
+      const day = document.createElement('span');
+      day.className = 'agenda-date-chip';
+      const date = new Date(event.date + 'T00:00:00');
+      day.textContent = date.toLocaleDateString(undefined, {month: 'short', day:'numeric'});
+      const body = document.createElement('span');
+      body.className = 'agenda-body';
+      const title = document.createElement('b');
+      title.textContent = event.title;
+      const meta = document.createElement('span');
+      meta.textContent = [event.time, event.location].filter(Boolean).join(' · ');
+      body.append(title, meta);
+      item.append(day, body);
+      container.append(item);
+    }
+    if (!entries.length) container.textContent = empty;
+  }
+
+  function updateSessionPreview() {
+    const day = root().querySelector('#in-date').value;
+    const clock = root().querySelector('#in-time').value;
+    root().querySelector('#pv-date').textContent = day ? new Date(day + 'T00:00:00').toLocaleDateString() : '—';
+    root().querySelector('#pv-time').textContent = [clock, root().querySelector('#in-duration').value].filter(Boolean).join(' · ');
+  }
+
+  async function openDetails(id) {
+    const session = await request({mode: 'details', session: id});
+    const dialog = root().querySelector('#lt-session-detail');
+    dialog.querySelector('h2').textContent = session.title;
+    dialog.querySelector('[data-live-detail-meta]').textContent = [session.date, session.time, session.location, ...session.assessments].filter(Boolean).join(' · ');
+    dialog.querySelector('[data-live-detail-description]').textContent = session.description;
+    const list = dialog.querySelector('[data-live-detail-files]');
+    list.replaceChildren();
+    for (const [index, url] of session.attachments.entries()) {
+      const row = document.createElement('li');
+      const link = document.createElement('a');
+      link.textContent = 'Attachment ' + (index + 1);
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      row.append(link);
+      list.append(row);
+    }
+    const legacy = dialog.querySelector('[data-live-detail-legacy]');
+    legacy.hidden = !session.legacyUrl;
+    if (session.legacyUrl) legacy.href = session.legacyUrl;
+    const record = dialog.querySelector('[data-live-detail-record]');
+    record.hidden = !session.canRecord;
+    record.onclick = () => {
+      dialog.close();
+      root().querySelector('#room-title').textContent = session.title;
+      root().querySelector('#room-meta').textContent = [session.location, session.date, session.time].filter(Boolean).join(' · ');
+      openRoom(session.recording);
+    };
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function setupAcademy() {
+    if (!endpoint) return;
+    root().classList.add('academy-live-training');
+    for (const id of ['in-title', 'in-desc', 'in-location']) root().querySelector('#' + id).value = '';
+    for (const key of assessmentSlots) root().querySelector('#tog-' + key).checked = false;
+    root().querySelector('#tog-record').checked = false;
+    toggleRecordOption();
+    updatePostFallback();
+    for (const id of ['pv-title', 'pv-loc', 'pv-date']) root().querySelector('#' + id).textContent = '—';
+    root().querySelectorAll('.lt-quiz-ai-btn, [data-live-demo]').forEach(el => { el.hidden = true; });
+    for (const key of ['pre', 'live']) {
+      const toggle = root().querySelector('#tog-' + key);
+      const select = root().querySelector('#' + key + '-select');
+      select.hidden = !toggle.checked;
+      toggle.addEventListener('change', () => { select.hidden = !toggle.checked; });
+    }
+    root().querySelector('[data-live-record-action]').textContent = 'Download recording';
+    root().querySelectorAll('.invite-chip').forEach(chip => chip.classList.toggle('active', chip.dataset.invite === 'Everyone'));
+    showAudience();
+    for (const id of ['in-date', 'in-time', 'in-duration']) root().querySelector('#' + id).addEventListener('change', updateSessionPreview);
+    root().addEventListener('click', event => {
+      const entry = event.target.closest('[data-live-session]');
+      if (entry) openDetails(entry.dataset.liveSession).catch(error => App.stub(error.message));
+    });
+    for (const [tab, url, label] of [
+      ['briefing', 'https://done.fyi/app/hr/daily_briefing/', 'Open Daily Briefing'],
+      ['instantquiz', 'https://done.fyi/app/instant_quiz/index', 'Open Instant Quiz'],
+    ]) {
+      const view = root().querySelector('#lt-view-' + tab);
+      [...view.children].forEach(el => { el.hidden = true; });
+      const link = document.createElement('a');
+      link.className = 'new-session-btn';
+      link.href = url;
+      link.textContent = label;
+      view.append(link);
+    }
   }
 
   async function publishBriefing(){
@@ -543,6 +789,7 @@ window.LiveTraining = (function(){
     }).join('');
   }
 
-  return { switchView, open, preview, scheduleSession, navMonth, toggleCalView, publishBriefing, updateBriefingPreview, renderCalendar, renderBriefingList, toggleRecordOption, setRecordMode, openRoom, closeRoom, setRoomMode, toggleRecording, discardRecording, saveRecording, populateSourcePicker, applySourcePick };
+  setupAcademy();
+  return { switchView, open, preview, scheduleSession, navMonth, toggleCalView, publishBriefing, updateBriefingPreview, renderCalendar, renderBriefingList, toggleRecordOption, setRecordMode, openRoom, closeRoom, setRoomMode, toggleRecording, discardRecording, saveRecording, populateSourcePicker, applySourcePick, academyApi: endpoint ? {request, apiUrl} : null };
 })();
 

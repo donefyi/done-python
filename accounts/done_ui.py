@@ -40,7 +40,7 @@ from . import academy_accreditation, academy_advanced, academy_feed, academy_han
 from . import academy_handbook_settings, academy_manuals_settings
 from . import academy_departments_settings, academy_onboarding_settings, academy_orientation_settings, academy_orientation_sessions_settings, academy_orientation_video_upload
 from . import academy_accreditation_settings, academy_advanced_settings, academy_how_it_works
-from . import academy_birthday, academy_certificate_settings, academy_hr_settings, academy_log_settings, academy_product_settings, academy_reports
+from . import academy_birthday, academy_certificate_settings, academy_hr_settings, academy_live_training, academy_log_settings, academy_product_settings, academy_reports
 from .models import LocationBirthdayCard, LocationCertificateSettings
 from .academy_url_ids import decode_id, encode_id
 from . import academy_employee, academy_home_labels, academy_notification_settings, academy_permissions, academy_settings, academy_template_settings, academy_wiki
@@ -994,6 +994,53 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+@academy_access
+@require_http_methods(["GET", "HEAD", "POST"])
+def live_training(request):
+    choices = location_choices(assigned_brands(request.user))
+    selection = current_selection(request, choices)
+    if selection is None:
+        return JsonResponse({"error": "Choose an Academy location to open Live Training."}, status=409)
+    brand, location = choices[selection]
+    service = academy_live_training
+    stored = []
+    try:
+        manager = service.can_schedule(request.user)
+        if request.method == "POST":
+            if not manager:
+                return JsonResponse({"error": "You do not have permission to schedule sessions."}, status=403)
+            event = service.schedule(request.user, brand, location, request.POST, request.FILES.getlist("attachment"), stored)
+            return JsonResponse({"id": event.pk}, status=201)
+        entries = service.sessions(request.user, brand, location, manager)
+        zone = academy_birthday.location_zone(location.get("timezone"))
+        mode = request.GET.get("mode", "calendar")
+        if mode == "catalogue":
+            payload = service.catalogue(request.user, brand, location) if manager else {}
+        elif mode == "details":
+            payload = service.details(entries, request.GET.get("session"), request.user, zone, manager)
+        elif mode == "list":
+            payload = service.list_page(entries, zone, request.GET)
+        elif mode == "excel":
+            rows = service.session_rows(service.list_query(entries, request.GET), zone)
+            values = [(row["title"], row["date"], row["time"], row["location"], ", ".join(row["assessments"]),
+                       "AI-assisted" if row["aiGenerated"] else "Manual") for row in rows]
+            file = academy_reports.excel_report(("Session", "Date", "Time", "Location", "Assessments", "Source"), values)
+            response = FileResponse(file, as_attachment=True, filename="live-training.xlsx")
+            response["Cache-Control"] = "private, no-store"
+            return response
+        else:
+            payload = service.calendar(request.user, location, entries, zone, request.GET.get("month"))
+        return JsonResponse({**payload, "canSchedule": manager})
+    except (ValueError, ValidationError) as error:
+        academy_template_settings.delete_assets(stored)
+        message = " ".join(error.messages) if isinstance(error, ValidationError) else str(error)
+        return JsonResponse({"error": message}, status=422)
+    except (DatabaseError, BotoCoreError, ClientError, OSError):
+        academy_template_settings.delete_assets(stored)
+        logger.exception("Live Training failed at location %s", location["id"])
+        return JsonResponse({"error": "Live Training could not be loaded or saved."}, status=503)
 
 
 def academy_logs(request, location, panel):

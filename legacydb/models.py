@@ -2257,12 +2257,35 @@ class EventQuizAnswers(models.Model):
 
 
 class InstantQuiz(models.Model):
+    title = models.CharField(max_length=255)
     created_by = models.IntegerField(blank=True, null=True)
     created_at = models.DateTimeField()
 
     class Meta:
         managed = False
         db_table = "iq_quizzes"
+
+
+class InstantQuizQuestion(models.Model):
+    quiz_id = models.PositiveIntegerField()
+    sort_order = models.PositiveIntegerField()
+    question_text = models.TextField()
+    image_path = models.CharField(max_length=500, blank=True, null=True)
+    correct_option = models.PositiveSmallIntegerField()
+
+    class Meta:
+        managed = False
+        db_table = "iq_questions"
+
+
+class InstantQuizOption(models.Model):
+    question_id = models.PositiveIntegerField()
+    sort_order = models.PositiveSmallIntegerField()
+    option_text = models.TextField()
+
+    class Meta:
+        managed = False
+        db_table = "iq_options"
 
 
 class InstantQuizAttempt(models.Model):
