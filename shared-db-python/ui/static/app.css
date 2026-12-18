@@ -5332,3 +5332,8 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #view-settings .department-session-panel-foot{ margin-top:14px; }
 #view-settings .department-session-heading-input{ min-width:0; }
 #view-settings .department-session-warning{ padding:10px 14px; background:var(--cream-50); border-inline-start:3px solid var(--gold-500); }
+#view-settings .system-audit-card{ padding:22px; }
+#view-settings .system-audit-card td{ padding-block:12px; }
+#view-settings .system-audit-dot{ display:inline-block; width:9px; height:9px; margin-inline-end:4px; border-radius:50%; background:var(--success-600); }
+#view-settings .system-audit-open{ border:0; padding:0; background:transparent; font:inherit; font-weight:700; cursor:pointer; }
+#view-settings .system-audit-pages{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:14px; margin-top:14px; }

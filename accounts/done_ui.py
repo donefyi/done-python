@@ -16,6 +16,7 @@ from django.core import signing
 from django.core.cache import cache
 from django.core.files.storage import default_storage
 from django.db import DatabaseError, IntegrityError, transaction
+from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -283,7 +284,8 @@ def settings_panel(request, panel):
     session_settings = academy_orientation_sessions_settings.SESSION_PANELS.get(panel)
     product_panel = panel in {"productcentral", "menubuilder", "menustorage"}
     checklist_panel = panel in {"checklistsdepts", "checklistsreports"}
-    if not session_settings and not product_panel and not checklist_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides", "reports"} and panel not in GENERAL_SETTINGS_PANELS:
+    audit_panel = panel in {"auditoverview", "videogallery", "docgallery", "photogallery"}
+    if not session_settings and not product_panel and not checklist_panel and not audit_panel and panel not in {"userslist", "orientprograms", "onboardingbuilder", "deptprograms", "advprograms", "accreditation", "hiwbuilder", "hiwguides", "reports"} and panel not in GENERAL_SETTINGS_PANELS:
         raise Http404
     brands = assigned_brands(request.user)
     choices = location_choices(brands)
@@ -298,6 +300,8 @@ def settings_panel(request, panel):
         return checklist_settings(request, choices[selection][1], selection, panel)
     if panel == "reports":
         return reports_settings(request, *choices[selection])
+    if audit_panel:
+        return system_audit_settings(request, *choices[selection], panel)
     if panel == "hiwguides":
         if request.method == "POST":
             return HttpResponseNotAllowed(["GET", "HEAD"])
@@ -944,6 +948,41 @@ def mission_vision(request):
     elif request.method == "POST":
         return HttpResponseForbidden("This page does not accept that action.")
     return render_academy(request, brands, choices, selection, orientation_page=True, **page)
+
+
+def system_audit_settings(request, brand, location, panel):
+    if request.method == "POST":
+        return HttpResponseNotAllowed(["GET", "HEAD"])
+    if panel == "auditoverview":
+        areas = [("Job Description", ""), ("Checklists", "checklists"), ("Had A Chat", "hadachat"),
+                 ("Live Training", "livetraining"), ("Academy Wiki", "wiki"), ("Daily Briefing", "briefing"),
+                 ("Master Dashboard", "masterdash")]
+        return render(request, "accounts/academy/settings_system_audit.html", {"panel": panel, "areas": areas})
+    sources = academy_orientation_sessions_settings
+    visible_tracks = [track for track in sources.SESSION_PANELS.values() if sources.allowed(request.user, track)]
+    gallery_names = {"videogallery": "Video Gallery", "docgallery": "Document Gallery", "photogallery": "Photo Gallery"}
+    video = panel == "videogallery"
+    suffixes = (".pdf",) if panel == "docgallery" else (".jpg", ".jpeg", ".png", ".webp", ".gif")
+    fields = ("video_link",) if video else ("pdf_link", "pdf_link1", "pdf_link2", "pdf_link3")
+    records = []
+    for track in visible_tracks:
+        sessions = sources.sessions_at(brand["id"], location["id"], track)
+        for title, created, *links in sessions.values_list("title", "created_at", *fields).iterator():
+            for value in dict.fromkeys(links):
+                value = (value or "").strip()
+                if value and (video or value.split("?", 1)[0].split("#", 1)[0].lower().endswith(suffixes)):
+                    records.append((academy_home_labels.plain_text(title) or "Untitled session", track.label, created, value))
+    records.sort(key=lambda row: (row[2] is not None, row[2], row[0]), reverse=True)
+    page = Paginator(records, 25).get_page(request.GET.get("page"))
+    resolver = video_url if video else media_url
+    rows = [(title, source, created, academy_wiki.wiki_media_url(value, resolve=resolver))
+            for title, source, created, value in page]
+    response = render(request, "accounts/academy/settings_system_audit.html", {
+        "panel": panel, "gallery": gallery_names[panel], "rows": rows, "page": page,
+        "panel_url": reverse("done_ui_settings_panel", args=[panel]),
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def reports_settings(request, brand, location):

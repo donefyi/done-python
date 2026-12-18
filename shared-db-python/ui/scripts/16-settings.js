@@ -27,6 +27,7 @@ window.Settings = (function(){
   const usersEndpoint = document.getElementById('done-logout')?.dataset.settingsUsersUrl;
   const productPanels = new Set(['productcentral','menubuilder','menustorage']);
   const checklistPanels = new Set(['checklistsdepts','checklistsreports']);
+  const auditPanels = new Set(['auditoverview','videogallery','docgallery','photogallery']);
   const ajaxPanels = new Set(['userslist','adduser','usertypes','template','notifications','description','handbooksettings','visionsettings','franchisesettings','orientprograms','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','hiwbuilder','reports', ...productPanels, ...checklistPanels]);
   const loadedPanels = new Set();
   const status = settings.querySelector('[data-settings-status]');
@@ -81,7 +82,7 @@ window.Settings = (function(){
     } else if(key === 'audit'){
       document.getElementById('set-sub-list').innerHTML = `
         <div class="sub-item active" onclick="Settings.selectSub(this,'auditoverview')"><span class="dot"></span>Overview</div>
-        <div class="sub-item" onclick="Departments.openDefaultJD()"><span class="dot"></span>Job Description ↗</div>
+        <div class="sub-item" onclick="const link = document.querySelector('[data-audit-job-link]'); if (link) link.click(); else Departments.openDefaultJD()"><span class="dot"></span>Job Description ↗</div>
         <div class="sub-item" onclick="App.switchView('checklists')"><span class="dot"></span>Checklists ↗</div>
         <div class="sub-item" onclick="App.switchView('hadachat')"><span class="dot"></span>Had A Chat ↗</div>
         <div class="sub-item" onclick="App.switchView('livetraining')"><span class="dot"></span>Live Training ↗</div>
@@ -140,7 +141,7 @@ window.Settings = (function(){
     switchSub(name);
   }
   function switchSub(name){
-    if(usersEndpoint && ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','reports'].includes(name) || !loadedPanels.has(name))){
+    if(usersEndpoint && (auditPanels.has(name) || ajaxPanels.has(name) && (productPanels.has(name) || checklistPanels.has(name) || ['userslist','adduser','orientsessions','programsessions','onboardingbuilder','deptprograms','advprograms','advsessions','accreditation','accredsessions','reports'].includes(name) || !loadedPanels.has(name)))){
       loadPanel(name);
       return;
     }

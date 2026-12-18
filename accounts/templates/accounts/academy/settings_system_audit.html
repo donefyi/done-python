@@ -1,0 +1,49 @@
+<div class="set-view" id="set-view-{{ panel }}">
+  <div class="page-crumb">Settings / System Audit</div>
+  <div class="page-title-row">
+    {% if gallery %}
+      <div><h1>{{ gallery }}</h1><p>Browse training media assigned to this Academy location.</p></div>
+    {% else %}
+      <div><h1>System Audit</h1><p>Open a feature directly or browse uploaded media from the gallery menu.</p></div>
+    {% endif %}
+  </div>
+  <p role="status" data-orientation-status hidden></p>
+  <div class="card system-audit-card">
+    <div class="rtable-wrap">
+      <table class="rtable">
+        {% if gallery %}
+          <thead><tr><th scope="col">Session</th><th scope="col">Source</th><th scope="col">Session created</th><th scope="col">Open</th></tr></thead>
+          <tbody>
+            {% for title, source, created, url in rows %}
+              <tr><td>{{ title }}</td><td>{{ source }}</td><td>{{ created|date:"j M Y"|default:"—" }}</td>
+                <td>{% if url %}<a class="hist-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">Open ↗</a>{% else %}Unavailable{% endif %}</td></tr>
+            {% empty %}
+              <tr><td colspan="4">No media available for this gallery.</td></tr>
+            {% endfor %}
+          </tbody>
+        {% else %}
+          <thead><tr><th scope="col">Area</th><th scope="col">Status</th><th scope="col">Open</th></tr></thead>
+          <tbody>
+            {% for label, view in areas %}
+              <tr><td>{{ label }}</td>
+                <td><span class="set-status-pill ok"><span class="system-audit-dot" aria-hidden="true"></span>Active</span></td>
+                <td>{% if view %}
+                  <button type="button" class="hist-link system-audit-open" onclick="App.switchView('{{ view|escapejs }}')" aria-label="Open {{ label }}">Open ↗</button>
+                {% else %}
+                  <a class="hist-link" href="{% url 'done_ui_job_description' %}" data-audit-job-link aria-label="Open {{ label }}">Open ↗</a>
+                {% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        {% endif %}
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="system-audit-pages" aria-label="Gallery pages">
+        {% if page.has_previous %}<a class="hist-link" href="{{ panel_url }}?page={{ page.previous_page_number }}" data-orientation-link>Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="hist-link" href="{{ panel_url }}?page={{ page.next_page_number }}" data-orientation-link>Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</div>
