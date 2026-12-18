@@ -8,6 +8,7 @@ window.Briefing = (function(){
   let recTimer = null;
   let recSeconds = 0;
   let recState = 'idle'; // idle | recording | paused | stopped (stopped = finished, keeps its duration)
+  let recorder, recording, audioStream;
 
   function fmt(sec){
     const m = Math.floor(sec/60), s = sec%60;
@@ -28,8 +29,29 @@ window.Briefing = (function(){
     }
     if(window.LiveTraining) LiveTraining.updateBriefingPreview(); // keep the live preview's recording block in sync every tick
   }
-  function record(){
+  async function record(){
     if(recState === 'recording') return;
+    if (window.LiveTraining?.academyApi) {
+      try {
+        if (recorder?.state === 'paused') {
+          recorder.resume();
+        } else {
+          audioStream = await navigator.mediaDevices.getUserMedia({audio:true});
+          recorder = new MediaRecorder(audioStream);
+          const chunks = [];
+          recording = new Promise((resolve, reject) => {
+            recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+            recorder.onstop = () => resolve(new Blob(chunks, {type: chunks[0]?.type}));
+            recorder.onerror = () => reject(new Error('Audio recording failed.'));
+          });
+          recorder.start();
+        }
+      } catch (error) {
+        audioStream?.getTracks().forEach(track => track.stop());
+        App.stub(error.message || 'Microphone access is unavailable.');
+        return;
+      }
+    }
     if(recState === 'stopped' || recState === 'idle') recSeconds = 0; // fresh recording — paused resumes instead
     recState = 'recording';
     clearInterval(recTimer);
@@ -38,6 +60,7 @@ window.Briefing = (function(){
   }
   function pause(){
     if(recState !== 'recording') return;
+    if (recorder?.state === 'recording') recorder.pause();
     recState = 'paused';
     clearInterval(recTimer);
     updateStatus();
@@ -46,12 +69,24 @@ window.Briefing = (function(){
     // Finishes the recording — keeps its duration, rather than discarding it.
     // A fresh call to record() after this starts a genuinely new recording from 0.
     if(recState === 'idle') return;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    audioStream?.getTracks().forEach(track => track.stop());
     recState = recSeconds > 0 ? 'stopped' : 'idle';
     clearInterval(recTimer);
     updateStatus();
   }
   function getRecordedSeconds(){ return recState === 'idle' ? 0 : recSeconds; }
-  function resetRecording(){ recState = 'idle'; recSeconds = 0; clearInterval(recTimer); updateStatus(); }
+  function resetRecording(){
+    stop();
+    recording = null;
+    recState = 'idle';
+    recSeconds = 0;
+    updateStatus();
+  }
+  async function getAudio(){
+    if (recState === 'recording' || recState === 'paused') stop();
+    return recording;
+  }
 
   const ROW_TEMPLATES = {
     specials: ()=> `<div class="field-group"><span class="field-label">Select item</span><select class="field-input brf-special-sel" onchange="LiveTraining.updateBriefingPreview()"><option value="">— select item —</option><option>Truffle Fries</option><option>Prawn Cocktail</option></select></div><div class="field-group"><span class="field-label">Any other specials</span><input class="field-input brf-special-txt" type="text" placeholder="Type a special…" oninput="LiveTraining.updateBriefingPreview()"></div>`,
@@ -80,6 +115,6 @@ window.Briefing = (function(){
     if(dateRow) dateRow.style.display = isLive ? 'none' : 'block'; // only need to pick a date when NOT going live right now
   }
 
-  return { record, pause, stop, getRecordedSeconds, resetRecording, addRow, toggleGoLive };
+  return { record, pause, stop, getRecordedSeconds, getAudio, resetRecording, addRow, toggleGoLive };
 })();
 

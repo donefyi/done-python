@@ -1008,16 +1008,60 @@ def live_training(request):
     stored = []
     try:
         manager = service.can_schedule(request.user)
+        entries = service.sessions(request.user, brand, location, manager)
         if request.method == "POST":
+            action = request.POST.get("action", "schedule")
+            if action in {"rsvp", "feedback"}:
+                service.respond_to_session(service.sessions(request.user, brand, location, False), request.user, request.POST)
+                return JsonResponse({"saved": True})
             if not manager:
                 return JsonResponse({"error": "You do not have permission to schedule sessions."}, status=403)
+            if action in {"quiz_ai", "description_ai"}:
+                from types import SimpleNamespace
+                from . import academy_orientation_sessions_settings as ai
+
+                key = f"academy-orientation-ai:{request.user.pk}"
+                cache.add(key, 0, 60)
+                if cache.incr(key) > 10:
+                    return JsonResponse({"error": "Wait a minute before requesting another draft."}, status=429)
+                prompt = request.POST.get("prompt", "").strip()
+                if action == "description_ai":
+                    return JsonResponse(ai.generate_draft(prompt))
+                if not set(request.POST.getlist("types")) <= {"single", "tf", "yn"}:
+                    raise ValueError("Choose single-answer, True/False, or Yes/No questions.")
+                source = SimpleNamespace(description=prompt[:6000], learning_objects="")
+                return JsonResponse({"drafts": ai.generate_session_quiz(source, request.POST)})
+            if action == "group":
+                return JsonResponse({"id": service.create_group(request.user, brand, location, request.POST)}, status=201)
+            if action == "recording":
+                service.save_recording(entries, request.user, request.POST, request.FILES, stored)
+                return JsonResponse({"saved": True})
+            if action == "instant_quiz":
+                return JsonResponse(service.create_instant_quiz(
+                    request.user, request.POST, request.FILES, stored,
+                ), status=201)
+            if action == "briefing":
+                return JsonResponse({"id": service.publish_briefing(
+                    request.user, brand, location, request.POST, request.FILES, stored,
+                )}, status=201)
+            if action != "schedule":
+                return JsonResponse({"error": "Unknown Live Training action."}, status=400)
             event = service.schedule(request.user, brand, location, request.POST, request.FILES.getlist("attachment"), stored)
             return JsonResponse({"id": event.pk}, status=201)
-        entries = service.sessions(request.user, brand, location, manager)
         zone = academy_birthday.location_zone(location.get("timezone"))
         mode = request.GET.get("mode", "calendar")
         if mode == "catalogue":
             payload = service.catalogue(request.user, brand, location) if manager else {}
+        elif mode == "instant_quiz":
+            payload = service.instant_library(request.user) if manager else {"quizzes": []}
+        elif mode == "briefing":
+            payload = service.briefing_list(request.user, location, zone, manager)
+            if manager:
+                payload["author"] = " ".join(filter(None, (request.user.first_name, request.user.last_name))) or request.user.username
+                people = academy_settings.scoped_users(request.user, brand, location).filter(active=1)
+                payload["people"] = [(pk, " ".join(filter(None, (first, last))) or username)
+                                     for pk, first, last, username in people.order_by("first_name", "last_name").values_list(
+                                         "pk", "first_name", "last_name", "username")]
         elif mode == "details":
             payload = service.details(entries, request.GET.get("session"), request.user, zone, manager)
         elif mode == "list":
@@ -1031,7 +1075,7 @@ def live_training(request):
             response["Cache-Control"] = "private, no-store"
             return response
         else:
-            payload = service.calendar(request.user, location, entries, zone, request.GET.get("month"))
+            payload = service.calendar(request.user, location, entries, zone, request.GET.get("month"), manager)
         return JsonResponse({**payload, "canSchedule": manager})
     except (ValueError, ValidationError) as error:
         academy_template_settings.delete_assets(stored)
@@ -1041,6 +1085,117 @@ def live_training(request):
         academy_template_settings.delete_assets(stored)
         logger.exception("Live Training failed at location %s", location["id"])
         return JsonResponse({"error": "Live Training could not be loaded or saved."}, status=503)
+    except RuntimeError as error:
+        academy_template_settings.delete_assets(stored)
+        return JsonResponse({"error": str(error)}, status=503)
+
+
+@academy_access
+@require_http_methods(["GET", "POST"])
+def live_assessment(request, identifier, kind):
+    from django.shortcuts import get_object_or_404
+    from types import SimpleNamespace
+
+    service = academy_live_training
+    choices = location_choices(assigned_brands(request.user))
+    selection = current_selection(request, choices)
+    if selection is None or kind not in {1, 2, 3}:
+        raise Http404
+    brand, location = choices[selection]
+    event = get_object_or_404(service.sessions(request.user, brand, location, False), pk=identifier)
+    error = ""
+    score = None
+    try:
+        questions = service.event_assessment(event, kind)
+    except ValueError as exc:
+        questions = []
+        error = str(exc)
+    if request.method == "POST" and questions:
+        try:
+            score = service.submit_assessment(event, request.user, kind, questions, request.POST)
+        except ValueError as exc:
+            error = str(exc)
+    display = [
+        (SimpleNamespace(pk=row.pk, question_text=service.plain_text(row.question_text),
+                         image_url=service.wiki_media_url(row.image) if row.image else ""),
+         [(option.pk, service.plain_text(option.answer_text)) for option in options])
+        for row, options in questions
+    ]
+    response = render(request, "accounts/academy/live_instant_play.html", {
+        "quiz": event, "questions": display, "score": score, "error": error, "assessment": True,
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@academy_access
+@require_http_methods(["GET", "POST"])
+def live_instant_play(request, token):
+    from django.shortcuts import get_object_or_404
+    from types import SimpleNamespace
+    from legacydb import models
+
+    quiz = get_object_or_404(models.InstantQuiz, public_token=token)
+    questions = academy_live_training.instant_questions(quiz)
+    score = None
+    error = ""
+    if request.method == "POST" and questions:
+        answers = [request.POST.get(f"question_{question.pk}", "") for question, _ in questions]
+        if any(answer not in {str(index) for index in range(len(options))}
+               for answer, (_, options) in zip(answers, questions)):
+            error = "Choose an answer for every question."
+        else:
+            score = sum(int(answer) == question.correct_option for answer, (question, _) in zip(answers, questions))
+            models.InstantQuizAttempt.objects.create(quiz_id=quiz.pk, employee_id=request.user.pk, score=score,
+                                                       total=len(questions), submitted_at=timezone.now())
+    response = render(request, "accounts/academy/live_instant_play.html", {
+        "quiz": quiz, "questions": [
+            (SimpleNamespace(pk=row.pk, question_text=row.question_text,
+                             image_url=academy_live_training.wiki_media_url(row.image_path) if row.image_path else ""),
+             list(enumerate(options)))
+            for row, options in questions
+        ],
+        "score": score, "error": error,
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@academy_access
+@require_http_methods(["GET", "POST"])
+def live_attendance(request, token):
+    from django.core import signing
+    from django.shortcuts import get_object_or_404
+    from .academy_verification import verification_qr
+
+    service = academy_live_training
+    try:
+        identifier, brand_id, location_id, phase = signing.loads(token, salt=service.QR_SALT)
+    except signing.BadSignature as error:
+        raise Http404 from error
+    choices = location_choices(assigned_brands(request.user))
+    for brand, location in choices.values():
+        if (brand["id"], location["id"]) == (brand_id, location_id):
+            break
+    else:
+        raise Http404
+    entries = service.sessions(request.user, brand, location, False)
+    event = get_object_or_404(entries, pk=identifier)
+    if request.method == "GET" and request.GET.get("qr") == "1" and event.sender == request.user.pk:
+        response = HttpResponse(verification_qr(request.build_absolute_uri(request.path)), content_type="image/svg+xml")
+    else:
+        notice = error = ""
+        if request.method == "POST":
+            try:
+                notice = service.mark_attendance(entries, request.user, identifier, phase)
+            except ValueError as exc:
+                error = str(exc)
+        response = render(request, "accounts/academy/live_attendance.html", {
+            "event": event, "action": "Check in" if phase == "in" else "Check out",
+            "notice": notice, "error": error,
+        }, status=422 if error else 200)
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def academy_logs(request, location, panel):

@@ -15,6 +15,7 @@ window.LiveTraining = (function(){
   let locationDate = '';
   let agendaMode = false;
   let catalogue;
+  let recordingSession;
   const assessmentSlots = ['pre', 'live', 'post'];
 
   function fillSelect(select, choices, placeholder) {
@@ -43,6 +44,32 @@ window.LiveTraining = (function(){
         mode === 'Individual' ? '' : 'Select…');
     }
     showAudience();
+    fillSelect(root().querySelector('[data-live-group-members]'), result.people);
+  }
+
+  async function saveGroup(button) {
+    const panel = button.closest('details');
+    const body = new FormData();
+    body.set('action', 'group');
+    body.set('name', panel.querySelector('[data-live-group-name]').value);
+    for (const option of panel.querySelector('[data-live-group-members]').selectedOptions) {
+      body.append('individual', option.value);
+    }
+    button.disabled = true;
+    try {
+      const result = await request({}, body);
+      const refreshed = await request({mode: 'catalogue'});
+      const select = root().querySelector('[data-live-audience="Group"] select');
+      fillSelect(select, refreshed.groups, 'Select a group');
+      select.value = result.id;
+      panel.querySelector('[data-live-group-name]').value = '';
+      panel.querySelector('[data-live-group-members]').selectedIndex = -1;
+      panel.open = false;
+    } catch (error) {
+      App.stub(error.message);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function switchView(el, name){
@@ -52,7 +79,8 @@ window.LiveTraining = (function(){
     document.getElementById('lt-view-'+name).classList.add('active');
     if(name === 'sessionslist' && window.LiveSessionsList) LiveSessionsList.refresh();
     if(name === 'calendar') renderCalendar();
-    if(name === 'briefing' && !endpoint) renderBriefingList();
+    if(name === 'briefing') renderBriefingList().catch(error => App.stub(error.message));
+    if(name === 'instantquiz' && endpoint && window.InstantQuiz) InstantQuiz.loadLibrary();
     if(name === 'create' && endpoint) loadCatalogue().catch(error => App.stub(error.message));
   }
 
@@ -457,17 +485,26 @@ window.LiveTraining = (function(){
   }
   async function saveRecording(){
     if (endpoint) {
+      const button = root().querySelector('[data-live-record-action]');
+      const status = root().querySelector('#rec-status');
+      const body = new FormData();
+      body.set('action', 'recording');
+      body.set('session', recordingSession);
       for (const [kind, blob] of Object.entries(recordedBlobs)) {
         if (!blob?.size) continue;
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = 'live-training-' + kind + (blob.type.includes('mp4') ? '.mp4' : '.webm');
-        link.click();
-        const url = link.href;
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        body.append(kind, blob, kind + (blob.type.includes('mp4') ? '.mp4' : '.webm'));
       }
-      App.stub('Recording downloaded.');
-      discardRecording();
+      button.disabled = true;
+      status.textContent = 'Uploading recording…';
+      try {
+        await request({}, body);
+        discardRecording();
+        status.textContent = 'Recording saved to this session.';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
       return;
     }
     const entry = {
@@ -641,11 +678,94 @@ window.LiveTraining = (function(){
       list.append(row);
     }
     const legacy = dialog.querySelector('[data-live-detail-legacy]');
+    const meeting = dialog.querySelector('[data-live-meeting]');
+    meeting.hidden = session.locationType !== 'Virtual' || !/^https?:\/\/[^\s]+$/i.test(session.location || '');
+    if (!meeting.hidden) meeting.href = session.location;
+    const assessments = dialog.querySelector('[data-live-assessments]');
+    assessments.replaceChildren();
+    for (const assessment of session.assessmentLinks) {
+      const row = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = assessment.url;
+      link.textContent = assessment.label;
+      row.append(link);
+      assessments.append(row);
+    }
     legacy.hidden = !session.legacyUrl;
     if (session.legacyUrl) legacy.href = session.legacyUrl;
     const record = dialog.querySelector('[data-live-detail-record]');
+    dialog.querySelector('[data-live-attendance-status]').textContent = session.attendanceStatus;
+    const rsvp = dialog.querySelector('[data-live-rsvp]');
+    const responseStatus = rsvp.querySelector('[data-live-response-status]');
+    rsvp.hidden = !session.canRespond;
+    responseStatus.textContent = ({1: 'Accepted', 2: 'Declined'})[session.rsvp] || '';
+    rsvp.querySelectorAll('button').forEach(button => {
+      button.onclick = async () => {
+        const body = new FormData();
+        body.set('action', 'rsvp');
+        body.set('session', session.id);
+        body.set('response', button.dataset.liveResponse);
+        button.disabled = true;
+        try {
+          await request({}, body);
+          responseStatus.textContent = button.dataset.liveResponse === '1' ? 'Accepted' : 'Declined';
+        } catch (error) {
+          responseStatus.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      };
+    });
+    const feedback = dialog.querySelector('[data-live-feedback]');
+    const feedbackStatus = feedback.querySelector('[data-live-feedback-status]');
+    feedback.hidden = !session.canLeaveFeedback;
+    feedback.reset();
+    feedbackStatus.textContent = '';
+    feedback.onsubmit = async event => {
+      event.preventDefault();
+      const body = new FormData(feedback);
+      body.set('action', 'feedback');
+      body.set('session', session.id);
+      event.submitter.disabled = true;
+      try {
+        await request({}, body);
+        feedbackStatus.textContent = 'Feedback saved.';
+      } catch (error) {
+        feedbackStatus.textContent = error.message;
+      } finally {
+        event.submitter.disabled = false;
+      }
+    };
+    const codes = dialog.querySelector('[data-live-attendance-codes]');
+    codes.replaceChildren();
+    for (const code of session.attendanceCodes) {
+      const link = document.createElement('a');
+      const image = document.createElement('img');
+      const label = code.phase === 'in' ? 'Check-in QR code' : 'Check-out QR code';
+      link.href = code.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      image.src = code.url + '?qr=1';
+      image.alt = label;
+      image.width = image.height = 140;
+      link.append(image, document.createTextNode(label));
+      link.style.display = 'inline-grid';
+      link.style.margin = '8px';
+      codes.append(link);
+    }
+    const recordings = dialog.querySelector('[data-live-recordings]');
+    recordings.replaceChildren();
+    for (const entry of session.recordings) {
+      const media = document.createElement(entry.kind === 'audio' ? 'audio' : 'video');
+      media.src = entry.url;
+      media.controls = true;
+      media.preload = 'none';
+      media.style.maxWidth = '100%';
+      recordings.append(media);
+    }
     record.hidden = !session.canRecord;
     record.onclick = () => {
+      recordingSession = session.id;
       dialog.close();
       root().querySelector('#room-title').textContent = session.title;
       root().querySelector('#room-meta').textContent = [session.location, session.date, session.time].filter(Boolean).join(' · ');
@@ -663,14 +783,15 @@ window.LiveTraining = (function(){
     toggleRecordOption();
     updatePostFallback();
     for (const id of ['pv-title', 'pv-loc', 'pv-date']) root().querySelector('#' + id).textContent = '—';
-    root().querySelectorAll('.lt-quiz-ai-btn, [data-live-demo]').forEach(el => { el.hidden = true; });
+    root().querySelectorAll('[data-live-demo]').forEach(el => { el.hidden = true; });
     for (const key of ['pre', 'live']) {
       const toggle = root().querySelector('#tog-' + key);
       const select = root().querySelector('#' + key + '-select');
       select.hidden = !toggle.checked;
       toggle.addEventListener('change', () => { select.hidden = !toggle.checked; });
     }
-    root().querySelector('[data-live-record-action]').textContent = 'Download recording';
+    root().querySelector('[data-live-record-action]').textContent = 'Save recording to session';
+    root().querySelector('[data-live-save-group]').onclick = event => saveGroup(event.currentTarget);
     root().querySelectorAll('.invite-chip').forEach(chip => chip.classList.toggle('active', chip.dataset.invite === 'Everyone'));
     showAudience();
     for (const id of ['in-date', 'in-time', 'in-duration']) root().querySelector('#' + id).addEventListener('change', updateSessionPreview);
@@ -678,18 +799,11 @@ window.LiveTraining = (function(){
       const entry = event.target.closest('[data-live-session]');
       if (entry) openDetails(entry.dataset.liveSession).catch(error => App.stub(error.message));
     });
-    for (const [tab, url, label] of [
-      ['briefing', 'https://done.fyi/app/hr/daily_briefing/', 'Open Daily Briefing'],
-      ['instantquiz', 'https://done.fyi/app/instant_quiz/index', 'Open Instant Quiz'],
-    ]) {
-      const view = root().querySelector('#lt-view-' + tab);
-      [...view.children].forEach(el => { el.hidden = true; });
-      const link = document.createElement('a');
-      link.className = 'new-session-btn';
-      link.href = url;
-      link.textContent = label;
-      view.append(link);
-    }
+    root().querySelector('[data-live-briefing-audience]').hidden = false;
+    root().querySelector('#brf-attachment').onchange = event => {
+      root().querySelector('#brf-file-name').value = event.target.files[0]?.name || '';
+      updateBriefingPreview();
+    };
   }
 
   async function publishBriefing(){
@@ -704,12 +818,46 @@ window.LiveTraining = (function(){
       name: row.querySelector('.vip-name')?.value.trim() || '',
       tno: row.querySelector('.vip-tno')?.value.trim() || '',
       pax: row.querySelector('.vip-pax')?.value.trim() || '',
+      comment: row.querySelector('input[placeholder="Special comment"]')?.value.trim() || '',
     })).filter(v => v.name);
     const fileNote = document.getElementById('brf-file-note').value.trim();
     const fileName = document.getElementById('brf-file-name').value.trim();
 
     const entry = { id:'brf-'+Date.now().toString(36), date, title:'Daily Briefing', notes, bookings, star, specials, missing, vips, fileNote, fileName, recordedSeconds: (window.Briefing ? Briefing.getRecordedSeconds() : 0), live:isLive, publishedAt:Date.now() };
-    await Store.append('daily_briefings', entry);
+    if (endpoint) {
+      const button = root().querySelector('#brief-send-btn');
+      const body = new FormData();
+      body.set('action', 'briefing');
+      if (!isLive) {
+        const scheduled = root().querySelector('#brf-date').value;
+        if (!scheduled) return App.stub('Choose a date for the briefing.');
+        body.set('date', scheduled);
+      }
+      body.set('notes', notes);
+      body.set('bookings', bookings);
+      body.set('star', star);
+      body.set('vips', JSON.stringify(vips));
+      body.set('file_note', fileNote);
+      for (const option of root().querySelector('[data-live-briefing-users]').selectedOptions) body.append('individual', option.value);
+      specials.forEach(value => body.append('special', value));
+      missing.forEach(value => body.append('missing', value));
+      const file = root().querySelector('#brf-attachment').files[0];
+      if (file) body.set('attachment', file);
+      button.disabled = true;
+      try {
+        const audio = window.Briefing ? await Briefing.getAudio() : null;
+        if (audio?.size) body.set('audio', audio, 'briefing-audio');
+        await request({}, body);
+        root().querySelector('#brf-attachment').value = '';
+      } catch (error) {
+        App.stub(error.message);
+        return;
+      } finally {
+        button.disabled = false;
+      }
+    } else {
+      await Store.append('daily_briefings', entry);
+    }
 
     // Reset the form for the next briefing
     document.getElementById('brf-notes').value = '';
@@ -726,7 +874,7 @@ window.LiveTraining = (function(){
     updateBriefingPreview();
 
     App.toast(isLive ? '☀️ Daily briefing sent to the team' : '☀️ Daily briefing scheduled for ' + date);
-    renderBriefingList();
+    renderBriefingList().catch(error => App.stub(error.message));
   }
 
   function updateBriefingPreview(){
@@ -740,7 +888,8 @@ window.LiveTraining = (function(){
     document.getElementById('brfprev-bookings').textContent = bookings;
     document.getElementById('brfprev-time').textContent = new Date().toLocaleString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}) + ' · ' + new Date().toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
 
-    const star = document.getElementById('brf-star').value;
+    const starSelect = document.getElementById('brf-star');
+    const star = starSelect.value ? starSelect.selectedOptions[0]?.textContent : '';
     document.getElementById('brfprev-star-block').style.display = star ? 'block' : 'none';
     if(star){
       document.getElementById('brfprev-star-name').textContent = star;
@@ -779,6 +928,63 @@ window.LiveTraining = (function(){
   }
 
   async function renderBriefingList(){
+    if (endpoint) {
+      const result = await request({mode: 'briefing'});
+      const form = root().querySelector('[data-live-briefing-form]');
+      form.style.display = result.canSchedule ? 'grid' : 'none';
+      if (result.canSchedule) {
+        form.querySelector('[data-live-briefing-author]').textContent = 'From ' + result.author;
+        for (const [selector, placeholder] of [['#brf-star', 'Select a team member'], ['[data-live-briefing-users]', '']]) {
+          const select = form.querySelector(selector);
+          const selected = Array.from(select.selectedOptions, option => option.value);
+          fillSelect(select, result.people, placeholder);
+          for (const option of select.options) if (selected.includes(option.value)) option.selected = true;
+        }
+        const audience = form.querySelector('[data-live-briefing-users]');
+        const updateCount = () => {
+          const total = audience.selectedOptions.length || result.people.length;
+          form.querySelector('[data-live-briefing-count]').textContent = total + (total === 1 ? ' recipient' : ' recipients');
+        };
+        audience.onchange = updateCount;
+        updateCount();
+      }
+      const list = root().querySelector('#lt-briefing-list');
+      list.replaceChildren();
+      for (const entry of result.briefings) {
+        const item = document.createElement('article');
+        item.className = 'agenda-item';
+        const content = document.createElement('div');
+        const title = document.createElement('b');
+        const notes = document.createElement('p');
+        title.textContent = entry.date + (entry.scheduled ? ' · Scheduled' : ' · Daily Briefing');
+        notes.textContent = entry.notes;
+        content.append(title, notes);
+        for (const detail of entry.details) {
+          const line = document.createElement('p');
+          line.textContent = detail;
+          content.append(line);
+        }
+        if (entry.attachment) {
+          const link = document.createElement('a');
+          link.href = entry.attachment;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = 'Open PDF';
+          content.append(link);
+        }
+        if (entry.audio) {
+          const audio = document.createElement('audio');
+          audio.controls = true;
+          audio.preload = 'none';
+          audio.src = entry.audio;
+          content.append(audio);
+        }
+        item.append(content);
+        list.append(item);
+      }
+      if (!result.briefings.length) list.textContent = 'Nothing published yet.';
+      return;
+    }
     const list = (await Store.get('daily_briefings')) || [];
     const el = document.getElementById('lt-briefing-list');
     if(!list.length){ el.textContent = 'Nothing published yet.'; return; }
@@ -790,6 +996,6 @@ window.LiveTraining = (function(){
   }
 
   setupAcademy();
-  return { switchView, open, preview, scheduleSession, navMonth, toggleCalView, publishBriefing, updateBriefingPreview, renderCalendar, renderBriefingList, toggleRecordOption, setRecordMode, openRoom, closeRoom, setRoomMode, toggleRecording, discardRecording, saveRecording, populateSourcePicker, applySourcePick, academyApi: endpoint ? {request, apiUrl} : null };
+  return { switchView, open, preview, scheduleSession, navMonth, toggleCalView, publishBriefing, updateBriefingPreview, renderCalendar, renderBriefingList, toggleRecordOption, setRecordMode, openRoom, closeRoom, setRoomMode, toggleRecording, discardRecording, saveRecording, populateSourcePicker, applySourcePick, refreshCatalogue: () => { catalogue = null; }, academyApi: endpoint ? {request, apiUrl} : null };
 })();
 

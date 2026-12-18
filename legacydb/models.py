@@ -2258,6 +2258,7 @@ class EventQuizAnswers(models.Model):
 
 class InstantQuiz(models.Model):
     title = models.CharField(max_length=255)
+    public_token = models.CharField(max_length=32)
     created_by = models.IntegerField(blank=True, null=True)
     created_at = models.DateTimeField()
 

@@ -53,7 +53,7 @@ window.LiveQuizAI = (function(){
 
           <span class="qbai-section-label">Select quiz question types that you would like to include in the quiz</span>
           <div class="qbai-type-list" id="ltqai-type-list">
-            ${TYPE_OPTIONS.map(t=>`<label class="qbai-type-opt"><input type="checkbox" value="${t.key}" checked onchange="LiveQuizAI.syncSelectAll()">${t.label}</label>`).join('')}
+            ${TYPE_OPTIONS.filter(t => !window.LiveTraining?.academyApi || !['mc-multi', 'text'].includes(t.key)).map(t=>`<label class="qbai-type-opt"><input type="checkbox" value="${t.key}" checked onchange="LiveQuizAI.syncSelectAll()">${t.label}</label>`).join('')}
           </div>
           <label class="qbai-select-all"><input type="checkbox" id="ltqai-select-all" checked onchange="LiveQuizAI.toggleSelectAll(this.checked)">Select All</label>
 
@@ -235,6 +235,33 @@ ${RESPONSE_SHAPE}`;
 
     setLoading(true);
     try{
+      const api = window.LiveTraining?.academyApi;
+      if (api) {
+        const body = new FormData();
+        body.set('action', 'quiz_ai');
+        body.set('prompt', source);
+        body.set('level', level);
+        body.set('count', Math.min(count, 15));
+        for (const type of types) body.append('types', type === 'mc-single' ? 'single' : type);
+        const result = await api.request({}, body);
+        body.set('action', 'instant_quiz');
+        body.set('quiz', JSON.stringify({title: name, questions: result.drafts.map(draft => ({
+          text: draft.question, options: draft.answers, correct: draft.correct[0],
+        }))}));
+        const saved = await api.request({}, body);
+        const quiz = { ...saved, name, questions: result.drafts };
+        for (const entry of Object.values(SLOTS)) {
+          const select = document.getElementById(entry.selectId);
+          const selected = select.value;
+          addOptionToSelect(entry.selectId, quiz);
+          if (entry !== slot) select.value = selected;
+        }
+        document.getElementById('in-ai-used').value = '1';
+        setLoading(false);
+        close();
+        App.stub('Quiz generated and selected.');
+        return;
+      }
       let raw = await callTextAPI(buildPrompt(source, level, types, count));
       let mapped = mapToInternal(raw);
       if(!mapped.length) throw new Error('No usable questions came back');

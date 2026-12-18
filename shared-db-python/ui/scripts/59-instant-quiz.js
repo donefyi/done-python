@@ -76,6 +76,7 @@ window.InstantQuiz = (function(){
     reader.onload = e=>{
       const q = findQ(qid); if(!q) return;
       q.image = e.target.result;
+      q.imageFile = file;
       renderQuestions();
       renderPhonePreview();
     };
@@ -154,6 +155,8 @@ window.InstantQuiz = (function(){
 
   // ---------------- Generate + QR ----------------
   function quizUrl(id){
+    const saved = findQuiz(id);
+    if (saved?.url) return new URL(saved.url, location.origin).href;
     try { return location.origin + location.pathname + '#livetraining/quiz/' + id; }
     catch(e){ return '#livetraining/quiz/' + id; }
   }
@@ -183,9 +186,32 @@ window.InstantQuiz = (function(){
       })),
       createdAt: new Date().toISOString(),
     };
+    const api = window.LiveTraining?.academyApi;
+    if (api) {
+      const button = document.getElementById('iq-generate-btn');
+      const body = new FormData();
+      body.set('action', 'instant_quiz');
+      body.set('quiz', JSON.stringify({title, questions: quiz.questions.map(({text, options, correct}) => ({
+        text, options, correct,
+      }))}));
+      questions.forEach((question, index) => {
+        if (question.image && question.imageFile) body.set('image_' + index, question.imageFile);
+      });
+      button.disabled = true;
+      try {
+        Object.assign(quiz, await api.request({}, body));
+        LiveTraining.refreshCatalogue();
+      } catch (error) {
+        App.stub(error.message);
+        return;
+      } finally {
+        button.disabled = false;
+      }
+    } else {
+      await Store.append('instant_quizzes', quiz, 50);
+    }
     library.unshift(quiz);
     lastId = quiz.id;
-    await Store.append('instant_quizzes', quiz, 50);
 
     renderResult(quiz);
     renderLibrary();
@@ -286,6 +312,7 @@ window.InstantQuiz = (function(){
       </div>`;
     }).join('');
     library.forEach(q=> renderQR('iq-lib-qr-'+q.id, quizUrl(q.id), 52));
+    if (window.LiveTraining?.academyApi) grid.querySelectorAll('.del').forEach(button => { button.hidden = true; });
   }
 
   async function removeQuiz(id){
@@ -308,6 +335,21 @@ window.InstantQuiz = (function(){
   }
 
   async function loadLibrary(){
+    const api = window.LiveTraining?.academyApi;
+    if (api) {
+      try {
+        const result = await api.request({mode: 'instant_quiz'});
+        library = result.quizzes;
+        document.querySelector('[data-live-quiz-builder]').hidden = !result.canSchedule;
+        document.querySelector('#lt-view-instantquiz .iq-intro p').textContent = result.canSchedule
+          ? 'Create a quiz and share its QR code. Team members sign in to record their results.'
+          : 'Scan a shared quiz QR code to play and record your result.';
+        renderLibrary();
+      } catch (error) {
+        App.stub(error.message);
+      }
+      return;
+    }
     const saved = await Store.get('instant_quizzes');
     if(saved && saved.length){
       library = saved.slice().reverse();
@@ -320,6 +362,7 @@ window.InstantQuiz = (function(){
   // pickers, so a quiz built here can be attached to a real session —
   // real functionality, not a disconnected demo.
   function syncSessionQuizDropdowns(){
+    if (window.LiveTraining?.academyApi) return;
     const sels = [
       document.querySelector('#pre-select select'),
       document.querySelector('#live-select select'),
@@ -342,6 +385,10 @@ window.InstantQuiz = (function(){
 
   function openPlayer(id){
     const q = findQuiz(id);
+    if (q?.url) {
+      window.open(q.url, '_blank', 'noopener');
+      return;
+    }
     if(!q){ App.stub('Quiz not found'); return; }
     playQuiz = q; playIdx = 0; playAnswers = new Array(q.questions.length).fill(null);
     document.getElementById('iqp-quiz-title').textContent = q.title;
@@ -454,7 +501,7 @@ window.InstantQuiz = (function(){
     addOption, removeOption, handleImageUpload, removeImage, onTitleInput,
     generate, lastGeneratedId, copyLink, download, print, removeQuiz,
     openPlayer, openPlayerFromHash, closePlayer, selectPlayOption, nextPlay, retakePlay,
-    getCompletions,
+    getCompletions, loadLibrary,
   };
 })();
 

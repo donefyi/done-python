@@ -42,7 +42,7 @@
 
         <!-- ============ DAILY BRIEFING VIEW (moved here from the sidebar) ============ -->
         <div class="lt-view" id="lt-view-briefing">
-          <div style="display:grid; grid-template-columns:1fr 380px; gap:22px; align-items:start;">
+          <div data-live-briefing-form style="display:grid; grid-template-columns:1fr 380px; gap:22px; align-items:start;">
             <div>
               <div class="card section-card">
                 <div class="section-head"><div class="section-title"><div class="ic">📝</div><div><h4>Important notes for today</h4><span>Shown at the top of the briefing</span></div></div></div>
@@ -99,11 +99,16 @@
               <div class="card section-card">
                 <div class="section-head"><div class="section-title"><div class="ic">📎</div><div><h4>Company information</h4><span>Attach a document if needed</span></div></div></div>
                 <div class="field-group"><input class="field-input" id="brf-file-note" type="text" placeholder="Note or link" oninput="LiveTraining.updateBriefingPreview()"></div>
-                <div class="file-row"><input class="field-input" id="brf-file-name" type="text" placeholder="No file chosen" readonly><button class="file-btn" onclick="App.stub('File upload')">Choose File</button></div>
+                <div class="file-row"><input class="field-input" id="brf-file-name" type="text" placeholder="No file chosen" readonly><button class="file-btn" type="button" onclick="document.getElementById('brf-attachment').click()">Choose File</button><input type="file" id="brf-attachment" accept=".pdf,application/pdf" hidden></div>
               </div>
 
               <div class="card section-card">
                 <div class="who-title">Who?</div>
+                <label data-live-briefing-audience hidden>Recipients at this location
+                  <select class="field-input" data-live-briefing-users multiple size="5" aria-describedby="briefing-audience-help"></select>
+                  <span id="briefing-audience-help">Leave empty to send to everyone at this location.</span>
+                </label>
+                <div data-live-demo>
                 <div class="grid2">
                   <div class="field-group"><span class="field-label">Brand</span><select class="field-input"><option>Select options</option></select></div>
                   <div class="field-group"><span class="field-label">Country</span><select class="field-input"><option>Select options</option></select></div>
@@ -117,6 +122,7 @@
                   <div class="su-chip">Front of House ✕</div>
                   <div class="su-chip">Back of House ✕</div>
                   <div class="su-chip">+40 more</div>
+                </div>
                 </div>
               </div>
 
@@ -142,7 +148,7 @@
                     <div>
                       <h2>☀️ Daily Briefing</h2>
                       <div class="time" id="brfprev-time">Just now</div>
-                      <div class="from">From Mark Dickinson</div>
+                      <div class="from" data-live-briefing-author></div>
                     </div>
                     <div class="popup-x">✕</div>
                   </div>
@@ -161,7 +167,7 @@
                   </div>
                   <div class="pb-block" id="brfprev-star-block" style="display:none;">
                     <div class="pt">⭐ Star of the day</div>
-                    <div class="pb-star"><div class="a" id="brfprev-star-initials">—</div><div><b id="brfprev-star-name"></b><span>Front of House</span></div></div>
+                    <div class="pb-star"><div class="a" id="brfprev-star-initials">—</div><div><b id="brfprev-star-name"></b></div></div>
                   </div>
                   <div class="pb-block" id="brfprev-specials-block" style="display:none;">
                     <div class="pt">🍽 Specials &amp; upsell</div>
@@ -181,8 +187,7 @@
                   </div>
                 </div>
                 <div class="popup-foot">
-                  <span class="sent-to">Sending to 42 people now</span>
-                  <button class="ack-btn">Got it 👍</button>
+                  <span class="sent-to" data-live-briefing-count></span>
                 </div>
               </div>
             </div>
@@ -294,6 +299,14 @@
                 <div class="selected-users" data-live-demo><div class="su-chip">Kitchen Floor Team · 18 people</div></div>
                 <label data-live-audience="Department" hidden>Department <select class="field-input"></select></label>
                 <label data-live-audience="Group" hidden>Invite group <select class="field-input"></select></label>
+                <div data-live-audience="Group" hidden>
+                  <details>
+                    <summary class="new-group-btn">+ New group</summary>
+                    <label>Group name <input class="field-input" data-live-group-name maxlength="20"></label>
+                    <label>Members <select class="field-input" data-live-group-members multiple size="5"></select></label>
+                    <button class="tp-mini-btn" type="button" data-live-save-group>Save invite group</button>
+                  </details>
+                </div>
                 <label data-live-audience="Individual" hidden>Invite individuals <select class="field-input" multiple size="6"></select></label>
               </div>
 
@@ -381,8 +394,29 @@
           <h2 id="lt-detail-title"></h2>
           <p data-live-detail-meta></p><p data-live-detail-description></p>
           <ul data-live-detail-files></ul>
+          <a class="tp-mini-btn" data-live-meeting target="_blank" rel="noopener" hidden>Join virtual session</a>
+          <ul data-live-assessments></ul>
           <a class="tp-mini-btn" data-live-detail-legacy hidden>Manage in CodeIgniter</a>
           <button class="tp-mini-btn" type="button" data-live-detail-record hidden>Open recording room</button>
+          <div data-live-attendance-codes></div>
+          <p data-live-attendance-status></p>
+          <div data-live-rsvp hidden>
+            <button class="tp-mini-btn" type="button" data-live-response="1">Accept invitation</button>
+            <button class="tp-mini-btn" type="button" data-live-response="2">Decline invitation</button>
+            <span data-live-response-status role="status"></span>
+          </div>
+          <form data-live-feedback hidden>
+            <label>Session rating
+              <select name="rating" required>
+                <option value="">Choose a rating</option>
+                <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+              </select>
+            </label>
+            <label>Feedback <textarea name="comment" maxlength="2000"></textarea></label>
+            <button class="tp-mini-btn" type="submit">Save feedback</button>
+            <span data-live-feedback-status role="status"></span>
+          </form>
+          <div data-live-recordings></div>
         </dialog>
 
         <!-- ============ INSTANT QUIZ VIEW ============ -->
@@ -400,7 +434,7 @@
             </div>
           </div>
 
-          <div class="iq-layout">
+          <div class="iq-layout" data-live-quiz-builder>
             <div>
               <div class="card section-card">
                 <div class="section-head"><div class="section-title"><div class="ic">⚡</div><div><h4>Quiz title</h4><span>What's this quiz about?</span></div></div></div>

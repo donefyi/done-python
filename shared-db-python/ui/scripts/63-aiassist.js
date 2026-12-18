@@ -163,6 +163,14 @@ Respond ONLY with valid JSON, no markdown code fences, no other text, in exactly
   }
 
   async function callSessionAPI(promptText, form){
+    const liveApi = !form && window.LiveTraining?.academyApi;
+    if (liveApi) {
+      const body = new FormData();
+      body.set('action', 'description_ai');
+      body.set('prompt', promptText);
+      const result = await liveApi.request({}, body);
+      return parseJsonReply((result.content || []).find(block => block.type === 'text')?.text || '');
+    }
     const data = form && new FormData();
     if (form) {
       data.set('csrfmiddlewaretoken', form.elements.csrfmiddlewaretoken.value);

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ quiz.title }} · Live Training</title>
+<style>
+  body { background: #f4f6ee; color: #143522; font: 1rem system-ui; margin: 0; padding: 2rem 1rem; }
+  main { max-width: 40rem; margin: auto; background: white; border: 1px solid #d9e2d4; border-radius: 1rem; padding: 1.5rem; }
+  fieldset { border: 1px solid #d9e2d4; margin: 0 0 1.25rem; border-radius: .6rem; }
+  label { display: block; padding: .4rem; }
+  img { max-width: 100%; max-height: 20rem; }
+  button { padding: .75rem 1.25rem; color: white; background: #143522; border: 0; border-radius: .6rem; font: inherit; }
+</style>
+<main>
+  <h1>{{ quiz.title }}</h1>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  {% if score is not None %}
+    <p role="status">{% if assessment %}Your score is {{ score }}%.{% else %}You scored {{ score }} out of {{ questions|length }}.{% endif %}</p>
+  {% elif questions %}
+    <form method="post">
+      {% csrf_token %}
+      {% for question, options in questions %}
+        <fieldset>
+          <legend>{{ forloop.counter }}. {{ question.question_text }}</legend>
+          {% if question.image_url %}<img src="{{ question.image_url }}" alt="Question illustration">{% endif %}
+          {% for value, option in options %}
+            <label><input type="radio" name="question_{{ question.pk }}" value="{{ value }}" required> {{ option }}</label>
+          {% endfor %}
+        </fieldset>
+      {% endfor %}
+      <button type="submit">Submit answers</button>
+    </form>
+  {% else %}
+    <p>This quiz has no available questions.</p>
+  {% endif %}
+</main>
+</html>
