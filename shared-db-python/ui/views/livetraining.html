@@ -26,6 +26,7 @@
                   <span class="cal-legend-item"><span class="cal-dot session"></span>Live Training</span>
                   <span class="cal-legend-item"><span class="cal-dot briefing"></span>Daily Briefing</span>
                   <span class="cal-legend-item"><span class="cal-dot quiz"></span>Instant Quiz</span>
+                  <span class="cal-legend-item"><span class="cal-dot birthday"></span>Birthdays</span>
                 </div>
                 <div class="cal-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
                 <div class="cal-days" id="lt-cal-days"></div>
@@ -34,7 +35,8 @@
             </div>
 
             <div class="card agenda-card">
-              <h4>Upcoming sessions</h4>
+              <h4 id="lt-agenda-heading">Upcoming sessions</h4>
+              <div id="lt-calendar-warning" role="status"></div>
               <div id="lt-agenda-list"></div>
             </div>
           </div>

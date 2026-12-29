@@ -550,18 +550,53 @@ window.LiveTraining = (function(){
   function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
   function firstDowMon(y,m){ return (new Date(y,m,1).getDay() + 6) % 7; } // 0=Monday, matching the Mon-first header
 
-  async function renderCalendar(){
+  function drawMonth(events, today) {
+    document.getElementById('lt-cal-month').textContent = MONTHS[monthIdx] + ' ' + year;
+    const numDays = daysInMonth(year, monthIdx);
+    const firstDow = firstDowMon(year, monthIdx);
+    const prevM = monthIdx === 0 ? 11 : monthIdx-1, prevY = monthIdx === 0 ? year-1 : year;
+    const prevDays = daysInMonth(prevY, prevM);
+
+    let html = '';
+    for(let i=firstDow-1; i>=0; i--) html += `<div class="cal-day muted"><span class="dn">${prevDays-i}</span></div>`;
+    for(let d=1; d<=numDays; d++){
+      const iso = year+'-'+String(monthIdx+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+      const isToday = iso === today;
+      const dayEvents = events.filter(e=>e.date===iso);
+      const visible = dayEvents.filter(e=>e.type!=='birthday').slice(0,3);
+      visible.push(...dayEvents.filter(e=>e.type==='birthday'));
+      const evtHtml = visible.map(e=>{
+        const statusCls = e.type==='session' ? (iso<today?'done':(isToday?'live':'upcoming')) : '';
+        return e.id ? `<button type="button" class="cal-evt ${statusCls}" data-live-session="${Number(e.id)}"><span class="cal-dot session"></span>${esc(e.title)}</button>`
+          : `<span class="cal-evt ${e.type}"><span class="cal-dot ${e.type}"></span>${esc(e.title)}</span>`;
+      }).join('');
+      html += `<div class="cal-day${isToday?' today':''}"><span class="dn">${d}</span>${evtHtml}</div>`;
+    }
+    const trailing = (7 - ((firstDow+numDays) % 7)) % 7;
+    for(let d=1; d<=trailing; d++) html += `<div class="cal-day muted"><span class="dn">${d}</span></div>`;
+    document.getElementById('lt-cal-days').innerHTML = html;
+  }
+
+  let calendarRequest = 0;
+  async function renderCalendar(explicitMonth = false){
+    const sequence = ++calendarRequest;
     let live;
     if(endpoint) {
+      drawMonth([], locationDate || todayIso());
+      const agenda = document.getElementById('lt-month-agenda');
+      const sidebar = document.getElementById('lt-agenda-list');
+      agenda.textContent = sidebar.textContent = 'Loading sessions…';
+      document.getElementById('lt-calendar-warning').textContent = '';
       const month = () => year + '-' + String(monthIdx + 1).padStart(2, '0');
       const requested = month();
       try {
-        live = await request({month: locationDate ? requested : ''});
+        live = await request({month: locationDate || explicitMonth ? requested : ''});
       } catch (error) {
-        document.getElementById('lt-agenda-list').textContent = error.message;
+        if (sequence === calendarRequest) agenda.textContent = sidebar.textContent = error.message;
         return;
       }
-      if (!locationDate) {
+      if (sequence !== calendarRequest) return;
+      if (!locationDate && !explicitMonth) {
         year = Number(live.today.slice(0,4));
         monthIdx = Number(live.today.slice(5,7)) - 1;
       } else if (requested !== month()) {
@@ -574,36 +609,20 @@ window.LiveTraining = (function(){
       dateInput.value ||= locationDate;
       updateSessionPreview();
     }
-    document.getElementById('lt-cal-month').textContent = MONTHS[monthIdx] + ' ' + year;
     const events = live ? live.events : await getCalendarEvents();
     const today = live ? live.today : todayIso();
-    const numDays = daysInMonth(year, monthIdx);
-    const firstDow = firstDowMon(year, monthIdx);
-    const prevM = monthIdx === 0 ? 11 : monthIdx-1, prevY = monthIdx === 0 ? year-1 : year;
-    const prevDays = daysInMonth(prevY, prevM);
-
-    let html = '';
-    for(let i=firstDow-1; i>=0; i--) html += `<div class="cal-day muted"><span class="dn">${prevDays-i}</span></div>`;
-    for(let d=1; d<=numDays; d++){
-      const iso = year+'-'+String(monthIdx+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-      const isToday = iso === today;
-      const dayEvents = events.filter(e=>e.date===iso);
-      const evtHtml = dayEvents.slice(0,3).map(e=>{
-        const statusCls = e.type==='session' ? (iso<today?'done':(isToday?'live':'upcoming')) : '';
-        return e.id ? `<button type="button" class="cal-evt ${statusCls}" data-live-session="${Number(e.id)}"><span class="cal-dot session"></span>${esc(e.title)}</button>`
-          : `<span class="cal-evt ${statusCls}"><span class="cal-dot ${e.type}"></span>${esc(e.title)}</span>`;
-      }).join('');
-      html += `<div class="cal-day${isToday?' today':''}"><span class="dn">${d}</span>${evtHtml}</div>`;
-    }
-    const trailing = (7 - ((firstDow+numDays) % 7)) % 7;
-    for(let d=1; d<=trailing; d++) html += `<div class="cal-day muted"><span class="dn">${d}</span></div>`;
-    document.getElementById('lt-cal-days').innerHTML = html;
+    drawMonth(events, today);
 
     if (live) {
       const monthAgenda = document.getElementById('lt-month-agenda');
       monthAgenda.hidden = !agendaMode;
       renderLiveAgenda(monthAgenda, [...events].sort((a,b) => a.date.localeCompare(b.date)), 'Nothing scheduled this month.');
-      renderLiveAgenda(document.getElementById('lt-agenda-list'), live.upcoming, 'Nothing scheduled yet.');
+      const recent = !live.upcoming.length && live.recent?.length;
+      document.getElementById('lt-agenda-heading').textContent = recent ? 'Recent sessions' : 'Upcoming sessions';
+      renderLiveAgenda(document.getElementById('lt-agenda-list'), recent ? live.recent : live.upcoming, 'Nothing scheduled yet.');
+      if (live.unavailable?.length) {
+        document.getElementById('lt-calendar-warning').textContent = 'Unavailable: ' + live.unavailable.join(', ');
+      }
       return;
     }
     // Real agenda — every real, real-dated event from today onward, soonest first.
@@ -622,7 +641,7 @@ window.LiveTraining = (function(){
     monthIdx += dir;
     if(monthIdx > 11){ monthIdx = 0; year++; }
     if(monthIdx < 0){ monthIdx = 11; year--; }
-    renderCalendar();
+    renderCalendar(true);
   }
   function toggleCalView(el, mode){
     root().querySelectorAll('.cvt-btn').forEach(b=>b.classList.remove('active'));
@@ -642,7 +661,7 @@ window.LiveTraining = (function(){
       const day = document.createElement('span');
       day.className = 'agenda-date-chip';
       const date = new Date(event.date + 'T00:00:00');
-      day.textContent = date.toLocaleDateString(undefined, {month: 'short', day:'numeric'});
+      day.textContent = date.toLocaleDateString(undefined, {month: 'short', day:'numeric', year:'numeric'});
       const body = document.createElement('span');
       body.className = 'agenda-body';
       const title = document.createElement('b');

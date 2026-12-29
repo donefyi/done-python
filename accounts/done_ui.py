@@ -1075,7 +1075,7 @@ def live_training(request):
             response["Cache-Control"] = "private, no-store"
             return response
         else:
-            payload = service.calendar(request.user, location, entries, zone, request.GET.get("month"), manager)
+            payload = service.calendar(request.user, brand, location, entries, zone, request.GET.get("month"), manager)
         return JsonResponse({**payload, "canSchedule": manager})
     except (ValueError, ValidationError) as error:
         academy_template_settings.delete_assets(stored)

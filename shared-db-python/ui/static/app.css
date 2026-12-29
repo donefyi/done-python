@@ -1698,6 +1698,8 @@ body{
 .cal-dot.session{ background:var(--gold-500); }
 .cal-dot.briefing{ background:var(--briefing-500); }
 .cal-dot.quiz{ background:var(--quiz-500); }
+.cal-dot.birthday{ background:#cf487c; }
+#view-livetraining .cal-evt.birthday{ color:#92214d; background:#ffedf4; white-space:normal; overflow-wrap:anywhere; }
 .lt-tab-dot{ width:9px; height:9px; border-radius:3px; display:inline-block; margin-right:7px; vertical-align:middle; position:relative; top:-1px; }
 #view-livetraining .lt-tab{ font-weight:600; font-size:13px; color:var(--ink-400); background:none; border:none; padding:11px 4px; margin-right:26px; cursor:pointer; position:relative; display:flex; align-items:center; gap:7px; }
 #view-livetraining .lt-tab.active{ color:var(--navy-950); }

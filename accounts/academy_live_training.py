@@ -1,4 +1,5 @@
 import json
+import logging
 from collections import defaultdict
 from datetime import date, datetime, time
 from html import escape
@@ -8,7 +9,7 @@ from uuid import uuid4
 from django.core import signing
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
-from django.db import connections, transaction
+from django.db import DatabaseError, connections, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -585,25 +586,60 @@ def submit_assessment(event, actor, kind, questions, data):
     return score
 
 
-def calendar(actor, location, entries, zone, month, manager=False):
+def calendar_sessions(entries, zone):
+    return [
+        {"id": pk, "type": "session", "title": plain_text(title), "location": place,
+         "date": local.date().isoformat(), "time": local.strftime("%H:%M")}
+        for pk, title, place, happen in entries.values_list("pk", "title", "location", "happen")
+        if happen and (local := timezone.localtime(happen, zone))
+    ]
+
+
+def calendar_birthdays(actor, brand, location, first, next_month):
+    members = models.UsersBrands.objects.filter(brand_id=brand["id"], active=1)
+    users = scoped_users(actor, brand, location).filter(
+        active=1, pk__in=members.values("user_id"), dob__month=first.month,
+        dob__day__range=(1, (next_month - first).days),
+    ).order_by("first_name", "last_name", "pk")
+    for dob, given, family in users.values_list("dob", "first_name", "last_name"):
+        name = " ".join(filter(None, (given, family))).strip() or "Team member"
+        yield {"date": first.replace(day=dob.day).isoformat(), "type": "birthday", "title": f"🎂 {name}’s birthday"}
+
+
+def calendar(actor, brand, location, entries, zone, month, manager=False):
     now = timezone.now()
     today = timezone.localdate(now, zone)
     first = date.fromisoformat(month + "-01") if month else today.replace(day=1)
     next_month = date(first.year + (first.month == 12), first.month % 12 + 1, 1)
     start, end = [timezone.make_aware(datetime.combine(day, time.min), zone) for day in (first, next_month)]
-    events = session_rows(entries.filter(happen__gte=start, happen__lt=end).order_by("happen", "pk"), zone)
+    events = calendar_sessions(entries.filter(happen__gte=start, happen__lt=end).order_by("happen", "pk"), zone)
+    upcoming = calendar_sessions(entries.filter(active=1, happen__gte=now).order_by("happen", "pk")[:8], zone)
+    recent = [] if upcoming else calendar_sessions(entries.filter(happen__lt=now).order_by("-happen", "-pk")[:8], zone)
+    unavailable = []
+    try:
+        events.extend(calendar_birthdays(actor, brand, location, first, next_month))
+    except DatabaseError:
+        logging.getLogger(__name__).exception("Calendar birthdays failed for location %s", location["id"])
+        unavailable.append("Birthdays")
     briefings = models.DailyBriefying.objects.filter(location_id=location["id"], status=1, created__gte=start, created__lt=end)
     if not manager:
         audience = models.DailyBriefingUserStatus.objects.filter(user_id=actor.pk).values("briefing_id")
         briefings = briefings.filter(created__lte=now).filter(Q(pk__in=audience) | Q(user_id=actor.pk))
-    events.extend({"date": timezone.localtime(created, zone).date().isoformat(), "type": "briefing", "title": "Daily Briefing"}
-                  for created in briefings.values_list("created", flat=True))
-    events.extend({"date": timezone.localtime(created, zone).date().isoformat(), "type": "quiz", "title": plain_text(title)}
-                  for created, title in quiz_catalog(actor).filter(created_at__gte=start, created_at__lt=end)
-                  .values_list("created_at", "title"))
-    return {"today": today.isoformat(), "events": events, "upcoming": session_rows(
-        entries.filter(active=1, happen__gte=now).order_by("happen", "pk")[:8], zone,
-    )}
+    try:
+        events.extend({"date": timezone.localtime(created, zone).date().isoformat(), "type": "briefing", "title": "Daily Briefing"}
+                      for created in briefings.values_list("created", flat=True))
+    except DatabaseError:
+        logging.getLogger(__name__).exception("Calendar briefings failed for location %s", location["id"])
+        unavailable.append("Daily Briefing")
+    try:
+        events.extend({"date": timezone.localtime(created, zone).date().isoformat(), "type": "quiz", "title": plain_text(title)}
+                      for created, title in quiz_catalog(actor).filter(created_at__gte=start, created_at__lt=end)
+                      .values_list("created_at", "title"))
+    except DatabaseError:
+        logging.getLogger(__name__).exception("Calendar quizzes failed for location %s", location["id"])
+        unavailable.append("Instant Quiz")
+    return {"today": today.isoformat(), "events": events, "upcoming": upcoming, "recent": recent,
+            "unavailable": unavailable}
 
 
 def list_query(entries, params):
@@ -612,7 +648,7 @@ def list_query(entries, params):
         entries = entries.filter(Q(title__icontains=search) | Q(location__icontains=search))
     if params.get("filter") == "ai":
         entries = entries.filter(other_info__regex=r'"ai_generated"\s*:\s*true')
-    return entries.order_by("-happen", "-pk")
+    return entries.only("id", "sub_event_id", "title", "location", "happen", "duration", "other_info").order_by("-happen", "-pk")
 
 
 def list_page(entries, zone, params):
