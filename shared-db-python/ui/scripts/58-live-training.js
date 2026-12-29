@@ -73,7 +73,9 @@ window.LiveTraining = (function(){
     }
   }
 
+  let detailsRequest = 0;
   function switchView(el, name){
+    detailsRequest++;
     root().querySelectorAll('.lt-tab').forEach(x=>x.classList.remove('active'));
     el.classList.add('active');
     root().querySelectorAll('.lt-view').forEach(x=>x.classList.remove('active'));
@@ -695,7 +697,8 @@ window.LiveTraining = (function(){
     const roster = panel.querySelector('[data-live-roster]');
     roster.replaceChildren();
     const attended = session.participants.filter(person => person.arrival).length;
-    panel.querySelector('[data-live-count]').textContent = session.participants.length
+    panel.querySelector('[data-live-count]').textContent = session.unavailable?.includes('Attendance')
+      ? 'Unavailable' : session.participants.length
       ? attended + ' attended · ' + session.participants.length + ' listed' : 'No participants recorded';
     for (const person of session.participants) {
       const row = roster.insertRow();
@@ -757,11 +760,37 @@ window.LiveTraining = (function(){
   }
 
   async function openDetails(id) {
+    const sequence = ++detailsRequest;
     const previous = root().querySelector('.lt-tab.active')?.dataset.tab || 'calendar';
-    const session = await request({mode: 'details', session: id});
     const dialog = root().querySelector('#lt-session-detail');
-    dialog.dataset.session = String(session.id);
     dialog.querySelector('[data-live-back]').onclick = () => open(previous);
+    const status = dialog.querySelector('[data-live-load-status]');
+    const retry = dialog.querySelector('[data-live-retry]');
+    const content = dialog.querySelector('[data-live-content]');
+    content.hidden = retry.hidden = true;
+    status.textContent = 'Loading session…';
+    root().querySelectorAll('.lt-view.active').forEach(view => view.classList.remove('active'));
+    dialog.classList.add('active');
+    dialog.scrollIntoView({block: 'start'});
+    retry.onclick = () => openDetails(id);
+    try {
+      const session = await request({mode: 'details', session: id});
+      if (sequence !== detailsRequest) return;
+      renderDetails(dialog, session);
+      content.hidden = false;
+      const missing = session.unavailable || [];
+      status.textContent = missing.length ? 'Unavailable: ' + missing.join(', ') : '';
+      retry.hidden = !missing.length;
+      dialog.querySelector('h2').focus({preventScroll:true});
+    } catch (error) {
+      if (sequence !== detailsRequest) return;
+      status.textContent = 'Unable to open this session. ' + error.message;
+      retry.hidden = false;
+    }
+  }
+
+  function renderDetails(dialog, session) {
+    dialog.dataset.session = String(session.id);
     showManagement(dialog, session);
     dialog.querySelector('h2').textContent = session.title;
     dialog.querySelector('[data-live-detail-meta]').textContent = [session.date, session.time, session.location, ...session.assessments].filter(Boolean).join(' · ');
@@ -870,10 +899,6 @@ window.LiveTraining = (function(){
       root().querySelector('#room-meta').textContent = [session.location, session.date, session.time].filter(Boolean).join(' · ');
       openRoom(session.recording);
     };
-    root().querySelectorAll('.lt-view.active').forEach(view => view.classList.remove('active'));
-    dialog.classList.add('active');
-    dialog.querySelector('h2').focus();
-    dialog.scrollIntoView({block: 'start'});
   }
 
   function setupAcademy() {
@@ -899,7 +924,7 @@ window.LiveTraining = (function(){
     for (const id of ['in-date', 'in-time', 'in-duration']) root().querySelector('#' + id).addEventListener('change', updateSessionPreview);
     root().addEventListener('click', event => {
       const entry = event.target.closest('[data-live-session]');
-      if (entry) openDetails(entry.dataset.liveSession).catch(error => App.stub(error.message));
+      if (entry) openDetails(entry.dataset.liveSession);
     });
     root().querySelector('[data-live-briefing-audience]').hidden = false;
     root().querySelector('#brf-attachment').onchange = event => {

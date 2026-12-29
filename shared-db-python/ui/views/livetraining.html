@@ -393,6 +393,9 @@
 
         <section class="lt-view" id="lt-session-detail" aria-labelledby="lt-detail-title">
           <button type="button" class="tp-mini-btn" data-live-back>← Back</button>
+          <p data-live-load-status role="status"></p>
+          <button type="button" class="tp-mini-btn" data-live-retry hidden>Retry</button>
+          <div data-live-content hidden>
           <h2 id="lt-detail-title" tabindex="-1"></h2>
           <p data-live-detail-meta></p><p data-live-detail-description></p>
           <div data-live-management hidden>
@@ -443,6 +446,7 @@
             <span data-live-feedback-status role="status"></span>
           </form>
           <div data-live-recordings></div>
+          </div>
         </section>
 
         <!-- ============ INSTANT QUIZ VIEW ============ -->

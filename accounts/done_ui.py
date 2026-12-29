@@ -1071,7 +1071,9 @@ def live_training(request):
             from .academy_live_report import archive_pdf
             archived = entries.filter(active=0)
             session = service.details(archived, request.GET.get("session"), request.user, zone, manager)
-            event = archived.get(pk=session["id"])
+            if "Attendance" in session["unavailable"]:
+                raise ValueError("Attendance is unavailable. Please retry the report later.")
+            event = archived.only("sub_event_id").get(pk=session["id"])
             response = FileResponse(archive_pdf(event, session, zone), as_attachment=True,
                                     filename=f"live-training-{event.pk}.pdf", content_type="application/pdf")
             response["Cache-Control"] = "private, no-store"

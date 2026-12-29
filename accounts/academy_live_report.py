@@ -67,7 +67,8 @@ def archive_pdf(event, session, zone):
     story.append(para(session["title"], 21))
     story.append(para("   |   ".join(filter(None, [session["date"], session["time"], session["duration"],
                                                  session["locationType"], session["location"]]))))
-    story.append(para(f"Trainer: {session['trainer'] or '-'}     Group: {session['group'] or '-'}     Passing grade: {event.passing_grade}%"))
+    grade = f"{session['passingGrade']}%" if session["passingGrade"] is not None else "-"
+    story.append(para(f"Trainer: {session['trainer'] or '-'}     Group: {session['group'] or '-'}     Passing grade: {grade}"))
     if session["description"]:
         story.append(para(session["description"]))
     people = session["participants"]

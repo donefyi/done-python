@@ -1,6 +1,7 @@
 import json
 import logging
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import date, datetime, time
 from html import escape
 from secrets import token_hex
@@ -530,7 +531,9 @@ def attendance_report(event, zone):
 
 @transaction.atomic
 def edit_session(entries, data, zone):
-    event = get_object_or_404(entries.select_for_update(), pk=numeric_id(data.get("session")))
+    event = get_object_or_404(entries.select_for_update().only(
+        "active", "duration", "title", "location", "happen", "other_info"
+    ), pk=numeric_id(data.get("session")))
     if not event.active:
         raise ValueError("Archived sessions are read-only.")
     title, place = data.get("title", "").strip(), data.get("location", "").strip()
@@ -562,13 +565,31 @@ def edit_session(entries, data, zone):
     event.save(update_fields=fields)
 
 
+@contextmanager
+def optional_detail(event, unavailable, label):
+    try:
+        with transaction.atomic(using=event._state.db):
+            yield
+    except DatabaseError:
+        logging.getLogger(__name__).exception("Cannot load %s for session %s", label, event.pk)
+        unavailable.append(label)
+
+
 def details(entries, identifier, actor, zone, manager):
-    event = get_object_or_404(entries, pk=numeric_id(identifier))
+    event = get_object_or_404(entries.only(
+        "sub_event_id", "title", "location", "happen", "duration", "other_info",
+        "active", "sender", "reciver", "brand_id", "location_id",
+    ), pk=numeric_id(identifier))
     result = session_rows([event], zone)[0]
+    unavailable = []
+    result.update(active=bool(event.active), unavailable=unavailable)
     if manager:
-        result.update(attendance_report(event, zone), active=bool(event.active), group=event.group_name,
-                      passingGrade=event.passing_grade, editTitle=event.title,
+        result.update(participants=[], trainer="", group="", passingGrade=None, editTitle=event.title,
                       editUrl=f"{LEGACY_APP}hr/edit_events/{event.pk}" if event.active else "")
+        with optional_detail(event, unavailable, "Attendance"):
+            result.update(attendance_report(event, zone))
+        with optional_detail(event, unavailable, "Session settings"):
+            result["group"], result["passingGrade"] = entries.values_list("group_name", "passing_grade").get(pk=event.pk)
     info = read_json(event.other_info, dict)
     files = info.get("pdf_files")
     recording = info.get("recording")
@@ -577,9 +598,20 @@ def details(entries, identifier, actor, zone, manager):
         {"label": label, "url": reverse("done_ui_live_assessment", args=[event.pk, kind])}
         for _, kind, label in ASSESSMENTS if label in result["assessments"]
     ]
-    feedback = (event.feedback_check or "").upper() == "YES" and "Post-course assessment" not in result["assessments"]
-    attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).order_by("-pk").first()
-    rsvp = models.ScheduleStatus.objects.filter(schedule_id=event.pk, user_id=actor.pk).order_by("-pk").first()
+    attendance = rsvp = None
+    feedback = False
+    codes = []
+    with optional_detail(event, unavailable, "Check-in status"):
+        attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).only("logout_time").order_by("-pk").first()
+    if event.active:
+        with optional_detail(event, unavailable, "Invitation status"):
+            rsvp = models.ScheduleStatus.objects.filter(schedule_id=event.pk, user_id=actor.pk).only("status").order_by("-pk").first()
+        if attendance:
+            with optional_detail(event, unavailable, "Feedback"):
+                feedback = (event.feedback_check or "").upper() == "YES" and "Post-course assessment" not in result["assessments"]
+        if event.sender == actor.pk:
+            with optional_detail(event, unavailable, "Attendance codes"):
+                codes = qr_links(event)
     recordings = info.get("recordings")
     recordings = recordings if isinstance(recordings, list) else []
     result.update(description=plain_text(info.get("description") if isinstance(info.get("description"), str) else ""),
@@ -589,7 +621,7 @@ def details(entries, identifier, actor, zone, manager):
                   recordings=[{"kind": item["kind"], "url": url} for item in recordings
                               if isinstance(item, dict) and item.get("kind") in ("audio", "video")
                               and isinstance(item.get("key"), str) and (url := wiki_media_url(item["key"]))],
-                  attendanceCodes=qr_links(event) if event.sender == actor.pk else [],
+                  attendanceCodes=codes,
                   assessmentLinks=assessment_links,
                   attendanceStatus=("Checked out" if attendance.logout_time else "Checked in") if attendance else "",
                   canRespond=event.sender != actor.pk and event.active == 1 and str(actor.pk) in {
