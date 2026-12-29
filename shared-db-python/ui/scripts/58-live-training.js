@@ -37,7 +37,8 @@ window.LiveTraining = (function(){
     catalogue = result;
     fillSelect(root().querySelector('#lt-source-picker'), result.sources, 'Start blank');
     for (const key of assessmentSlots) {
-      fillSelect(root().querySelector('#' + key + '-quiz-select'), result.quizzes, 'Select an Instant Quiz…');
+      const select = root().querySelector('#' + key + '-quiz-select');
+      fillSelect(select, result.trainingQuestions, 'Select a live training question...');
     }
     for (const [mode, field] of [['Department', 'departments'], ['Group', 'groups'], ['Individual', 'people']]) {
       fillSelect(root().querySelector('[data-live-audience="' + mode + '"] select'), result[field],
@@ -265,10 +266,11 @@ window.LiveTraining = (function(){
       if (root().querySelector('#tog-signout').checked) body.set('signout', '1');
       for (const key of assessmentSlots) {
         if (!root().querySelector('#tog-' + key).checked) continue;
-        const quiz = root().querySelector('#' + key + '-quiz-select').value;
+        const select = root().querySelector('#' + key + '-quiz-select');
+        const quiz = select.parentElement.querySelector('[data-generated-quiz]')?.dataset.generatedQuiz || select.value;
         if (!quiz) {
           button.disabled = false;
-          App.stub('Select an Instant Quiz for each enabled assessment.');
+          App.stub('Select a live training question or use AI Assist for each enabled assessment.');
           return;
         }
         body.set(key, quiz);
@@ -284,6 +286,8 @@ window.LiveTraining = (function(){
       }
       try {
         await request({}, body);
+        root().querySelectorAll('[data-generated-quiz]').forEach(button => button.click());
+        catalogue = null;
         year = Number(date.slice(0, 4));
         monthIdx = Number(date.slice(5, 7)) - 1;
         root().querySelector('#in-ai-used').value = '0';

@@ -113,6 +113,28 @@ def instant_questions(quiz):
     return [(row, options[row.pk]) for row in questions if 0 <= row.correct_option < len(options[row.pk])]
 
 
+def reusable_questions(actor, brand, location):
+    events = sessions(actor, brand, location, manager=True)
+    playable = models.EventQuestionsAnswers.objects.filter(deleted=0).values("question_id").annotate(
+        total=Count("pk"), correct=Count("pk", filter=Q(answer_validity=1)),
+    ).filter(total__gte=2, correct=1)
+    return models.EventQuestions.objects.filter(
+        event_id__in=events.values("pk"), question_type__in=[kind for _, kind, _ in ASSESSMENTS],
+        pk__in=playable.values("question_id"),
+    ).exclude(qtype=5)
+
+
+def training_question_choices(actor, brand, location):
+    titles = dict(sessions(actor, brand, location, manager=True).values_list("pk", "title"))
+    labels = {kind: label for _, kind, label in ASSESSMENTS}
+    rows = reusable_questions(actor, brand, location).order_by("-event_id", "question_type", "pk")
+    return [
+        (f"question:{pk}", f"{plain_text(titles[event_id])} · {labels[kind]} · {plain_text(prompt) or f'Question #{pk}'}")
+        for pk, event_id, kind, prompt in rows.values_list("pk", "event_id", "question_type", "question_text")
+        if event_id in titles
+    ]
+
+
 def catalogue(actor, brand, location):
     users = scoped_users(actor, brand, location).filter(active=1)
     people = [(pk, " ".join(filter(None, (first, last))).strip() or username or f"User {pk}")
@@ -129,7 +151,23 @@ def catalogue(actor, brand, location):
                        for pk, title, description in choices.values_list("pk", "title", "description").iterator())
     return {"people": people, "departments": departments,
             "groups": [(row["group_id"], f"{row['group__name']} ({row['total']})") for row in groups],
-            "sources": sources, "quizzes": list(quiz_catalog(actor).order_by("title", "pk").values_list("pk", "title"))}
+            "sources": sources, "trainingQuestions": training_question_choices(actor, brand, location)}
+
+
+def copy_training_question(source, event, actor, kind):
+    answers = list(models.EventQuestionsAnswers.objects.filter(question_id=source.pk, deleted=0).order_by("pk"))
+    if len(answers) < 2 or sum(answer.answer_validity == 1 for answer in answers) != 1:
+        raise ValueError("This question is no longer available. Choose another question.")
+    item = models.EventQuestions.objects.create(
+        event_id=event.pk, question_type=kind, user_id=str(actor.pk), question_text=source.question_text,
+        qtype=source.qtype, image=source.image, media_type=source.media_type, includes=source.includes,
+        times=source.times, is_true_false=source.is_true_false,
+    )
+    models.EventQuestionsAnswers.objects.bulk_create([
+        models.EventQuestionsAnswers(question_id=item.pk, user_id=actor.pk, deleted=0,
+                                     answer_text=answer.answer_text, answer_validity=answer.answer_validity)
+        for answer in answers
+    ])
 
 
 def copy_assessment(quiz, event, actor, kind):
@@ -400,7 +438,10 @@ def schedule(actor, brand, location, data, uploads, stored):
         raise ValueError("Choose an audience with at least one attendee.")
     assessments = {}
     for key, kind, _ in ASSESSMENTS:
-        if data.get(key):
+        if data.get(key, "").startswith("question:"):
+            question_id = numeric_id(data[key].split(":", 1)[1])
+            assessments[kind] = get_object_or_404(reusable_questions(actor, brand, location), pk=question_id)
+        elif data.get(key):
             quiz = get_object_or_404(quiz_catalog(actor), pk=numeric_id(data[key]))
             assessments[kind] = quiz
     if len(uploads) > 3:
@@ -419,7 +460,10 @@ def schedule(actor, brand, location, data, uploads, stored):
         feedback_check="NO" if 3 in assessments else "YES", passing_grade=100, re_use=0, group_name="",
     )
     for kind, quiz in assessments.items():
-        copy_assessment(quiz, event, actor, kind)
+        if isinstance(quiz, models.EventQuestions):
+            copy_training_question(quiz, event, actor, kind)
+        else:
+            copy_assessment(quiz, event, actor, kind)
     send_inbox_notification(actor, attendees, f"Live Training invitation · {title}",
                             f"You’re invited to {title} on {day:%d %b %Y} at {clock:%H:%M}.")
     return event

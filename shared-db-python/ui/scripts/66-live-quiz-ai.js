@@ -249,13 +249,20 @@ ${RESPONSE_SHAPE}`;
           text: draft.question, options: draft.answers, correct: draft.correct[0],
         }))}));
         const saved = await api.request({}, body);
-        const quiz = { ...saved, name, questions: result.drafts };
-        for (const entry of Object.values(SLOTS)) {
-          const select = document.getElementById(entry.selectId);
-          const selected = select.value;
-          addOptionToSelect(entry.selectId, quiz);
-          if (entry !== slot) select.value = selected;
-        }
+        const select = document.getElementById(slot.selectId);
+        select.parentElement.querySelector('[data-generated-quiz]')?.remove();
+        const generated = document.createElement('button');
+        generated.type = 'button';
+        generated.className = 'field-input';
+        generated.dataset.generatedQuiz = saved.id;
+        generated.textContent = name + ' (' + result.drafts.length + ' questions) - Change';
+        generated.onclick = () => {
+          generated.remove();
+          select.hidden = false;
+          document.getElementById('in-ai-used').value = document.querySelector('[data-generated-quiz]') ? '1' : '0';
+        };
+        select.hidden = true;
+        select.after(generated);
         document.getElementById('in-ai-used').value = '1';
         setLoading(false);
         close();
