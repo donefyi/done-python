@@ -125,15 +125,16 @@ def reusable_questions(actor, brand, location):
     ).exclude(qtype=5)
 
 
-def training_question_choices(actor, brand, location):
+def assessment_sources(actor, brand, location):
+    keys = {kind: key for key, kind, _ in ASSESSMENTS}
+    choices = {key: [] for key in keys.values()}
+    sources = reusable_questions(actor, brand, location).values_list("event_id", "question_type").distinct()
     titles = dict(sessions(actor, brand, location, manager=True).values_list("pk", "title"))
-    labels = {kind: label for _, kind, label in ASSESSMENTS}
-    rows = reusable_questions(actor, brand, location).order_by("-event_id", "question_type", "pk")
-    return [
-        (f"question:{pk}", f"{plain_text(titles[event_id])} · {labels[kind]} · {plain_text(prompt) or f'Question #{pk}'}")
-        for pk, event_id, kind, prompt in rows.values_list("pk", "event_id", "question_type", "question_text")
-        if event_id in titles
-    ]
+    for event_id, kind in sources.order_by("-event_id"):
+        title = plain_text(titles.get(event_id) or "").strip()
+        if title:
+            choices[keys[kind]].append((f"training:{event_id}", title))
+    return choices
 
 
 def catalogue(actor, brand, location):
@@ -152,13 +153,13 @@ def catalogue(actor, brand, location):
                        for pk, title, description in choices.values_list("pk", "title", "description").iterator())
     return {"people": people, "departments": departments,
             "groups": [(row["group_id"], f"{row['group__name']} ({row['total']})") for row in groups],
-            "sources": sources, "trainingQuestions": training_question_choices(actor, brand, location)}
+            "sources": sources, "assessmentSources": assessment_sources(actor, brand, location)}
 
 
 def copy_training_question(source, event, actor, kind):
     answers = list(models.EventQuestionsAnswers.objects.filter(question_id=source.pk, deleted=0).order_by("pk"))
     if len(answers) < 2 or sum(answer.answer_validity == 1 for answer in answers) != 1:
-        raise ValueError("This question is no longer available. Choose another question.")
+        raise ValueError("This question is no longer available. Choose another live training.")
     item = models.EventQuestions.objects.create(
         event_id=event.pk, question_type=kind, user_id=str(actor.pk), question_text=source.question_text,
         qtype=source.qtype, image=source.image, media_type=source.media_type, includes=source.includes,
@@ -439,9 +440,12 @@ def schedule(actor, brand, location, data, uploads, stored):
         raise ValueError("Choose an audience with at least one attendee.")
     assessments = {}
     for key, kind, _ in ASSESSMENTS:
-        if data.get(key, "").startswith("question:"):
-            question_id = numeric_id(data[key].split(":", 1)[1])
-            assessments[kind] = get_object_or_404(reusable_questions(actor, brand, location), pk=question_id)
+        if data.get(key, "").startswith("training:"):
+            source_id = numeric_id(data[key].split(":", 1)[1])
+            questions = reusable_questions(actor, brand, location).filter(event_id=source_id, question_type=kind)
+            assessments[kind] = list(questions.order_by("pk"))
+            if not assessments[kind]:
+                raise ValueError("This assessment is no longer available. Choose another live training.")
         elif data.get(key):
             quiz = get_object_or_404(quiz_catalog(actor), pk=numeric_id(data[key]))
             assessments[kind] = quiz
@@ -461,8 +465,9 @@ def schedule(actor, brand, location, data, uploads, stored):
         feedback_check="NO" if 3 in assessments else "YES", passing_grade=100, re_use=0, group_name="",
     )
     for kind, quiz in assessments.items():
-        if isinstance(quiz, models.EventQuestions):
-            copy_training_question(quiz, event, actor, kind)
+        if isinstance(quiz, list):
+            for question in quiz:
+                copy_training_question(question, event, actor, kind)
         else:
             copy_assessment(quiz, event, actor, kind)
     send_inbox_notification(actor, attendees, f"Live Training invitation · {title}",
