@@ -347,7 +347,7 @@ def recording_extension(upload):
 
 @transaction.atomic
 def save_recording(entries, actor, data, files, stored):
-    event = get_object_or_404(entries.select_for_update(), pk=numeric_id(data.get("session")), sender=actor.pk)
+    event = get_object_or_404(entries.select_for_update(), pk=numeric_id(data.get("session")), sender=actor.pk, active=1)
     info = read_json(event.other_info, dict)
     mode = info.get("recording", "off")
     allowed = {"audio", "video"} if mode == "both" else {mode}
@@ -494,9 +494,81 @@ def session_rows(entries, zone):
     return output
 
 
+def attendance_report(event, zone):
+    invited = {int(value) for value in (event.reciver or "").split(",")
+               if value.strip().isdecimal() and len(value.strip()) <= 10} - {event.sender}
+    visits = {row.user_id: row for row in models.EventAttendance.objects.filter(event_id=event.pk).order_by("pk")}
+    responses = dict(models.ScheduleStatus.objects.filter(schedule_id=event.pk).order_by("pk").values_list("user_id", "status"))
+    names = {pk: " ".join(filter(None, (first, last))).strip() or username
+             for pk, first, last, username in models.Users.objects.filter(
+                 pk__in=invited | set(visits) | {event.sender}
+             ).values_list("pk", "first_name", "last_name", "username")}
+    feedback = {(row.type, row.user_id): {"rating": row.rating, "comment": plain_text(row.comment)}
+                for row in models.EventFeedback.objects.filter(event_id=event.pk).order_by("pk")}
+
+    def stamp(value):
+        return timezone.localtime(value, zone).strftime("%d %b %Y, %H:%M") if value else ""
+
+    def participant(name, role, response, visit, key):
+        return {"name": name, "role": role, "response": {0: "Pending", 1: "Accepted", 2: "Declined"}.get(response, ""),
+                "arrival": stamp(visit.login_time) if visit else "", "departure": stamp(visit.logout_time) if visit else "",
+                "feedback": feedback.get(key)}
+
+    rows = [participant(names.get(pk) or f"User {pk}", "Trainer" if pk == event.sender else "Staff",
+                        responses.get(pk, 0 if pk in invited else None), visits.get(pk), ("insider", pk))
+            for pk in invited | set(visits)]
+    guests = {email.strip().lower(): status for email, status in models.GuestInvitation.objects.filter(
+        event_id=event.pk).values_list("email", "status")}
+    for guest in models.EventAttendanceNonUser.objects.filter(event_id=event.pk):
+        name = " ".join(filter(None, (guest.first_name, guest.last_name))).strip() or guest.email or "Guest"
+        rows.append(participant(name, "Guest", guests.pop((guest.email or "").strip().lower(), None),
+                                guest, ("outsider", guest.pk)))
+    rows.extend(participant(email, "Guest", status, None, None) for email, status in guests.items())
+    rows.sort(key=lambda row: (not row["arrival"], row["name"].casefold()))
+    return {"trainer": names.get(event.sender), "participants": rows}
+
+
+@transaction.atomic
+def edit_session(entries, data, zone):
+    event = get_object_or_404(entries.select_for_update(), pk=numeric_id(data.get("session")))
+    if not event.active:
+        raise ValueError("Archived sessions are read-only.")
+    title, place = data.get("title", "").strip(), data.get("location", "").strip()
+    duration = data.get("duration", "").strip()
+    if not title or len(title) > 255 or len(place) > 255:
+        raise ValueError("Enter a title and keep the title and location within 255 characters.")
+    if duration != (event.duration or "").strip():
+        parts = duration.replace(" ", "").split(":")
+        if (len(parts) != 2 or any(not part.isdecimal() or len(part) > 2 for part in parts)
+                or int(parts[1]) >= 60 or not any(map(int, parts))):
+            raise ValueError("Enter the duration as hours and minutes, such as 01:30.")
+        event.duration = f"{int(parts[0]):02}:{int(parts[1]):02}"
+    try:
+        local = datetime.strptime(f"{data.get('date')} {data.get('time')}", "%Y-%m-%d %H:%M")
+    except ValueError as error:
+        raise ValueError("Enter a valid date and start time.") from error
+    if local != timezone.localtime(event.happen, zone).replace(tzinfo=None, second=0, microsecond=0):
+        event.happen = timezone.make_aware(local, zone)
+    event.title, event.location = title, place
+    fields = ["title", "location", "duration", "happen"]
+    if "description" in data:
+        description = data["description"].strip()
+        info = read_json(event.other_info, dict)
+        if len(description) > 5000 or (event.other_info and not info and event.other_info.strip() != "{}"):
+            raise ValueError("Cannot update this description. Check its length or edit it in CodeIgniter.")
+        info["description"] = description
+        event.other_info = json.dumps(info)
+        fields.append("other_info")
+    event.save(update_fields=fields)
+
+
 def details(entries, identifier, actor, zone, manager):
     event = get_object_or_404(entries, pk=numeric_id(identifier))
     result = session_rows([event], zone)[0]
+    if manager:
+        result.update(attendance_report(event, zone), active=bool(event.active), group=event.group_name,
+                      passingGrade=event.passing_grade, editTitle=event.title,
+                      editUrl=f"{LEGACY_APP}hr/edit_events/{event.pk}" if event.active else "")
     info = read_json(event.other_info, dict)
     files = info.get("pdf_files")
     recording = info.get("recording")
@@ -525,7 +597,9 @@ def details(entries, identifier, actor, zone, manager):
                   },
                   rsvp=rsvp.status if rsvp else None,
                   canLeaveFeedback=bool(feedback and attendance),
-                  legacyUrl=f"{LEGACY_APP}hr/view_event/{event.pk}" if manager else "")
+                  legacyUrl=f"{LEGACY_APP}hr/view_event/{event.pk}" if manager and event.active else "")
+    if not event.active:
+        result.update(canRecord=False, attendanceCodes=[], assessmentLinks=[], canLeaveFeedback=False)
     return result
 
 

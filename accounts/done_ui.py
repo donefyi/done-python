@@ -1016,6 +1016,9 @@ def live_training(request):
                 return JsonResponse({"saved": True})
             if not manager:
                 return JsonResponse({"error": "You do not have permission to schedule sessions."}, status=403)
+            if action == "edit_session":
+                service.edit_session(entries, request.POST, academy_birthday.location_zone(location.get("timezone")))
+                return JsonResponse({"saved": True})
             if action in {"quiz_ai", "description_ai"}:
                 from types import SimpleNamespace
                 from . import academy_orientation_sessions_settings as ai
@@ -1062,6 +1065,17 @@ def live_training(request):
                 payload["people"] = [(pk, " ".join(filter(None, (first, last))) or username)
                                      for pk, first, last, username in people.order_by("first_name", "last_name").values_list(
                                          "pk", "first_name", "last_name", "username")]
+        elif mode == "archive_pdf":
+            if not manager:
+                raise Http404
+            from .academy_live_report import archive_pdf
+            archived = entries.filter(active=0)
+            session = service.details(archived, request.GET.get("session"), request.user, zone, manager)
+            event = archived.get(pk=session["id"])
+            response = FileResponse(archive_pdf(event, session, zone), as_attachment=True,
+                                    filename=f"live-training-{event.pk}.pdf", content_type="application/pdf")
+            response["Cache-Control"] = "private, no-store"
+            return response
         elif mode == "details":
             payload = service.details(entries, request.GET.get("session"), request.user, zone, manager)
         elif mode == "list":

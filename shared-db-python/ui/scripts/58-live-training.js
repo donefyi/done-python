@@ -682,9 +682,87 @@ window.LiveTraining = (function(){
     root().querySelector('#pv-time').textContent = [clock, root().querySelector('#in-duration').value].filter(Boolean).join(' · ');
   }
 
+  function showManagement(page, session) {
+    const panel = page.querySelector('[data-live-management]');
+    panel.hidden = !session.participants;
+    if (panel.hidden) return;
+    panel.querySelector('[data-live-summary]').textContent = [
+      session.trainer && 'Trainer: ' + session.trainer, session.active ? 'Active' : 'Archived',
+      session.duration && 'Duration: ' + session.duration,
+      session.group, session.passingGrade != null && 'Passing grade: ' + session.passingGrade + '%'
+    ].filter(Boolean).join(' · ');
+    panel.querySelector('[data-live-edit-ci]').href = session.editUrl;
+    const roster = panel.querySelector('[data-live-roster]');
+    roster.replaceChildren();
+    const attended = session.participants.filter(person => person.arrival).length;
+    panel.querySelector('[data-live-count]').textContent = session.participants.length
+      ? attended + ' attended · ' + session.participants.length + ' listed' : 'No participants recorded';
+    for (const person of session.participants) {
+      const row = roster.insertRow();
+      const feedback = person.feedback;
+      const review = feedback && [feedback.rating + '/5', feedback.comment].filter(Boolean).join(' · ');
+      for (const value of [person.name, person.role, person.response, person.arrival, person.departure, review]) {
+        row.insertCell().textContent = value || '—';
+      }
+    }
+    const form = panel.querySelector('[data-live-edit]');
+    const report = panel.querySelector('[data-live-pdf-report]');
+    report.hidden = session.active;
+    form.hidden = !session.active;
+    if (!session.active) {
+      report.href = apiUrl({mode: 'archive_pdf', session: session.id});
+      form.onsubmit = null;
+      return;
+    }
+    for (const key of ['location', 'date', 'time', 'duration', 'description']) {
+      form.elements.namedItem(key).value = session[key] || '';
+    }
+    form.elements.namedItem('title').value = session.editTitle;
+    const status = form.querySelector('[data-live-save-status]');
+    const submit = form.querySelector('[type=submit]');
+    status.textContent = '';
+    submit.disabled = false;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const body = new FormData(form);
+      if (body.get('description') === session.description) body.delete('description');
+      body.set('session', session.id);
+      body.set('action', 'edit_session');
+      submit.disabled = true;
+      status.textContent = 'Saving…';
+      try {
+        await request({}, body);
+        catalogue = null;
+        if (page.dataset.session !== String(session.id)) return;
+        for (const key of ['title', 'location', 'date', 'time', 'description']) {
+          if (body.has(key)) session[key] = body.get(key).trim();
+        }
+        page.querySelector('h2').textContent = session.title;
+        page.querySelector('[data-live-detail-meta]').textContent = [session.date, session.time, session.location, ...session.assessments].filter(Boolean).join(' · ');
+        page.querySelector('[data-live-detail-description]').textContent = session.description;
+        updateMeeting(page, session);
+        status.textContent = 'Changes saved.';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    };
+  }
+
+  function updateMeeting(page, session) {
+    const meeting = page.querySelector('[data-live-meeting]');
+    meeting.hidden = session.active === false || session.locationType !== 'Virtual' || !/^https?:\/\/[^\s]+$/i.test(session.location || '');
+    if (!meeting.hidden) meeting.href = session.location;
+  }
+
   async function openDetails(id) {
+    const previous = root().querySelector('.lt-tab.active')?.dataset.tab || 'calendar';
     const session = await request({mode: 'details', session: id});
     const dialog = root().querySelector('#lt-session-detail');
+    dialog.dataset.session = String(session.id);
+    dialog.querySelector('[data-live-back]').onclick = () => open(previous);
+    showManagement(dialog, session);
     dialog.querySelector('h2').textContent = session.title;
     dialog.querySelector('[data-live-detail-meta]').textContent = [session.date, session.time, session.location, ...session.assessments].filter(Boolean).join(' · ');
     dialog.querySelector('[data-live-detail-description]').textContent = session.description;
@@ -701,9 +779,7 @@ window.LiveTraining = (function(){
       list.append(row);
     }
     const legacy = dialog.querySelector('[data-live-detail-legacy]');
-    const meeting = dialog.querySelector('[data-live-meeting]');
-    meeting.hidden = session.locationType !== 'Virtual' || !/^https?:\/\/[^\s]+$/i.test(session.location || '');
-    if (!meeting.hidden) meeting.href = session.location;
+    updateMeeting(dialog, session);
     const assessments = dialog.querySelector('[data-live-assessments]');
     assessments.replaceChildren();
     for (const assessment of session.assessmentLinks) {
@@ -789,12 +865,15 @@ window.LiveTraining = (function(){
     record.hidden = !session.canRecord;
     record.onclick = () => {
       recordingSession = session.id;
-      dialog.close();
+      dialog.classList.remove('active');
       root().querySelector('#room-title').textContent = session.title;
       root().querySelector('#room-meta').textContent = [session.location, session.date, session.time].filter(Boolean).join(' · ');
       openRoom(session.recording);
     };
-    if (!dialog.open) dialog.showModal();
+    root().querySelectorAll('.lt-view.active').forEach(view => view.classList.remove('active'));
+    dialog.classList.add('active');
+    dialog.querySelector('h2').focus();
+    dialog.scrollIntoView({block: 'start'});
   }
 
   function setupAcademy() {

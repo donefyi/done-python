@@ -5402,6 +5402,17 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 @media (max-width: 850px){
   .academy-live-training [data-live-briefing-form]{ grid-template-columns:minmax(0,1fr) !important; }
 }
-#lt-session-detail{ width:min(550px,calc(100% - 28px)); max-height:calc(100dvh - 28px); padding:24px; border:1px solid var(--line); border-radius:16px; background:var(--cream-50); color:var(--navy-950); }
-#lt-session-detail::backdrop{ background:#0a172666; }
-#lt-session-detail form{ display:flex; justify-content:flex-end; }
+#lt-session-detail{ color:var(--navy-950); overflow-wrap:anywhere; }
+#lt-session-detail [hidden]{ display:none!important; }
+#lt-session-detail h2,#lt-session-detail p{ margin:12px 0; }
+#lt-session-detail .card{ padding:20px; margin:16px 0; }
+#lt-session-detail [data-live-edit]{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:16px; }
+#lt-session-detail h3,#lt-session-detail .lt-wide{ grid-column:1/-1; }
+#lt-session-detail label{ font-size:13px; font-weight:600; }
+#lt-session-detail .field-input{ margin-top:6px; width:100%; }
+#lt-session-detail [data-live-edit-ci]{ margin-left:12px; color:inherit; }
+#lt-session-detail .lt-attendance{ overflow:auto; max-height:480px; }
+#lt-session-detail table{ width:100%; text-align:left; border-collapse:collapse; font-size:13px; min-width:720px; }
+#lt-session-detail th,#lt-session-detail td{ padding:12px 8px; border-bottom:1px solid var(--line); max-width:320px; }
+#lt-session-detail th{ position:sticky; top:0; background:var(--cream-50); }
+#lt-session-detail [data-live-count]{ font-size:13px; color:var(--ink-600); }

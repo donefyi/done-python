@@ -391,10 +391,34 @@
           </div>
         </div>
 
-        <dialog id="lt-session-detail" aria-labelledby="lt-detail-title">
-          <form method="dialog"><button class="tp-mini-btn" aria-label="Close session details">Close</button></form>
-          <h2 id="lt-detail-title"></h2>
+        <section class="lt-view" id="lt-session-detail" aria-labelledby="lt-detail-title">
+          <button type="button" class="tp-mini-btn" data-live-back>← Back</button>
+          <h2 id="lt-detail-title" tabindex="-1"></h2>
           <p data-live-detail-meta></p><p data-live-detail-description></p>
+          <div data-live-management hidden>
+            <p data-live-summary></p>
+            <a class="new-session-btn" data-live-pdf-report hidden>Download PDF</a>
+            <form class="card" data-live-edit>
+              <h3>Edit session</h3>
+              <label>Training title<input class="field-input" name="title" maxlength="255" required></label>
+              <label>Room or meeting link<input class="field-input" name="location" maxlength="255"></label>
+              <label>Date<input class="field-input" name="date" type="date" required></label>
+              <label>Start time<input class="field-input" name="time" type="time" required></label>
+              <label>Duration (HH:MM)<input class="field-input" name="duration" maxlength="12"></label>
+              <label class="lt-wide">Description<textarea class="field-input" name="description" maxlength="5000" rows="3"></textarea></label>
+              <div class="lt-wide"><button type="submit" class="new-session-btn">Save changes</button>
+                <span role="status" data-live-save-status></span>
+                <a data-live-edit-ci target="_blank" rel="noopener">More settings in CodeIgniter</a>
+              </div>
+            </form>
+            <div class="card lt-attendance">
+              <h3>Attendance <span data-live-count></span></h3>
+              <table>
+                <thead><tr><th>Participant</th><th>Role</th><th>Invitation</th><th>Check-in</th><th>Check-out</th><th>Feedback</th></tr></thead>
+                <tbody data-live-roster></tbody>
+              </table>
+            </div>
+          </div>
           <ul data-live-detail-files></ul>
           <a class="tp-mini-btn" data-live-meeting target="_blank" rel="noopener" hidden>Join virtual session</a>
           <ul data-live-assessments></ul>
@@ -419,7 +443,7 @@
             <span data-live-feedback-status role="status"></span>
           </form>
           <div data-live-recordings></div>
-        </dialog>
+        </section>
 
         <!-- ============ INSTANT QUIZ VIEW ============ -->
         <div class="lt-view" id="lt-view-instantquiz">
