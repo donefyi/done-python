@@ -400,6 +400,22 @@ def mark_attendance(entries, actor, identifier, phase):
     return "You are checked out."
 
 
+def insert_session(**values):
+    # CI installations differ in optional guest, QR colour and AI columns.
+    # Only insert the supplied fields, keeping Django's datetime conversion.
+    from .create_views import _insert
+
+    db = connections[models.Shedule.objects.db]
+    meta = models.Shedule._meta
+    columns = {}
+    for name, value in values.items():
+        field = meta.get_field(name)
+        columns[field.column] = field.get_db_prep_save(value, db)
+    with db.cursor() as cursor:
+        identifier = _insert(cursor, meta.db_table, columns)
+    return models.Shedule.objects.only("pk").get(pk=identifier)
+
+
 @transaction.atomic
 def schedule(actor, brand, location, data, uploads, stored):
     title = data.get("title", "").strip()
@@ -424,7 +440,7 @@ def schedule(actor, brand, location, data, uploads, stored):
     people = scoped_users(actor, brand, location).filter(active=1)
     audience = data.get("audience")
     if audience == "Department":
-        department = get_object_or_404(departments_at(actor, brand, location), pk=numeric_id(data.get("department")))
+        department = get_object_or_404(departments_at(actor, brand, location).only("pk"), pk=numeric_id(data.get("department")))
         people = people.filter(dep_id=department.pk)
     elif audience == "Group":
         group = numeric_id(data.get("group"))
@@ -457,7 +473,7 @@ def schedule(actor, brand, location, data, uploads, stored):
         stored.append(default_storage.save(f"live_training_{uuid4().hex}.pdf", upload))
     info = {"description": description, "location_type": data.get("location_type", ""),
             "pdf_files": stored, "recording": mode, "ai_generated": data.get("ai_generated") == "1"}
-    event = models.Shedule.objects.create(
+    event = insert_session(
         sub_event_id=0, title=title, location=place, happen=starts, sender=actor.pk,
         reciver=",".join(map(str, sorted(attendees | {actor.pk}))), created=timezone.now(),
         sid=0, stype="custom", duration=DURATIONS[duration], location_id=location["id"], brand_id=brand["id"],
@@ -471,8 +487,13 @@ def schedule(actor, brand, location, data, uploads, stored):
                 copy_training_question(question, event, actor, kind)
         else:
             copy_assessment(quiz, event, actor, kind)
-    send_inbox_notification(actor, attendees, f"Live Training invitation · {title}",
-                            f"You’re invited to {title} on {day:%d %b %Y} at {clock:%H:%M}.")
+    try:
+        with transaction.atomic():
+            send_inbox_notification(actor, attendees, f"Live Training invitation · {title}",
+                                    f"You’re invited to {title} on {day:%d %b %Y} at {clock:%H:%M}.")
+    except DatabaseError:
+        logging.getLogger(__name__).exception("Invitation delivery failed for session %s", event.pk)
+        event.invitation_warning = "Session scheduled, but inbox invitations could not be delivered."
     return event
 
 

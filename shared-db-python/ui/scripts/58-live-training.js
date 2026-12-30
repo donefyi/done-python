@@ -255,7 +255,8 @@ window.LiveTraining = (function(){
     const duration = root().querySelector('#in-duration').value;
     const locType = root().querySelector('.loc-chip.active')?.dataset.loc || 'In person';
     const location = root().querySelector('#in-location').value.trim();
-    if(!title || !date){ App.stub('Add a title and date first'); return; }
+    const status = root().querySelector('[data-schedule-status]');
+    if(!title || !date || !time){ status.textContent = 'Enter a title, date and start time.'; return; }
     if(endpoint){
       const button = root().querySelector('.schedule-btn');
       if (button.disabled) return;
@@ -272,7 +273,7 @@ window.LiveTraining = (function(){
         const quiz = select.parentElement.querySelector('[data-generated-quiz]')?.dataset.generatedQuiz || select.value;
         if (!quiz) {
           button.disabled = false;
-          App.stub('Select a live training or use AI Assist for each enabled assessment.');
+          status.textContent = 'Select a live training or use AI Assist for each enabled assessment.';
           return;
         }
         body.set(key, quiz);
@@ -287,16 +288,18 @@ window.LiveTraining = (function(){
         if (input.files[0]) body.append('attachment', input.files[0]);
       }
       try {
-        await request({}, body);
+        status.textContent = 'Scheduling session…';
+        const saved = await request({}, body);
+        status.textContent = 'The session will appear on the calendar for invited users.';
         root().querySelectorAll('[data-generated-quiz]').forEach(button => button.click());
         catalogue = null;
         year = Number(date.slice(0, 4));
         monthIdx = Number(date.slice(5, 7)) - 1;
         root().querySelector('#in-ai-used').value = '0';
         open('calendar');
-        App.stub('Session scheduled: ' + title);
+        App.toast(saved.warning ? esc(saved.warning) : 'Session scheduled: ' + esc(title));
       } catch (error) {
-        App.stub(error.message);
+        status.textContent = error.message;
       } finally {
         button.disabled = false;
       }

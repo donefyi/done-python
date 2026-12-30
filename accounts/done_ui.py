@@ -1050,7 +1050,7 @@ def live_training(request):
             if action != "schedule":
                 return JsonResponse({"error": "Unknown Live Training action."}, status=400)
             event = service.schedule(request.user, brand, location, request.POST, request.FILES.getlist("attachment"), stored)
-            return JsonResponse({"id": event.pk}, status=201)
+            return JsonResponse({"id": event.pk, "warning": getattr(event, "invitation_warning", "")}, status=201)
         zone = academy_birthday.location_zone(location.get("timezone"))
         mode = request.GET.get("mode", "calendar")
         if mode == "catalogue":
