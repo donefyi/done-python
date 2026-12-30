@@ -1134,7 +1134,7 @@ def live_assessment(request, identifier, kind):
     return render_live_quiz(request, event, questions, score, error)
 
 
-def render_live_quiz(request, event, questions, score, error="", phase="", notice="", guest_form=None):
+def render_live_quiz(request, event, questions, score, error="", phase="", notice="", guest_form=None, resume_code=None):
     from types import SimpleNamespace
     service = academy_live_training
     display = [
@@ -1145,7 +1145,7 @@ def render_live_quiz(request, event, questions, score, error="", phase="", notic
     ]
     response = render(request, "accounts/academy/live_instant_play.html", {
         "quiz": event, "questions": display, "score": score, "error": error, "assessment": True,
-        "phase": phase, "notice": notice, "guest_form": guest_form,
+        "phase": phase, "notice": notice, "guest_form": guest_form, "resume_code": resume_code,
     })
     response["Cache-Control"] = "private, no-store"
     return response
@@ -1189,7 +1189,7 @@ def live_instant_play(request, token):
 def live_attendance(request, token):
     from urllib.parse import urlencode
     from legacydb.models import Shedule
-    from django.core import signing
+    from django.conf import settings
     from django.shortcuts import get_object_or_404
     from .academy_verification import verification_qr
 
@@ -1201,6 +1201,9 @@ def live_attendance(request, token):
     if phase not in {"in", "live", "out"}:
         raise Http404
     guest_key = f"live_guest_{identifier}"
+    guest = None
+    resume = False
+    cookie_age = 7 * 24 * 60 * 60
     if request.user.is_authenticated:
         if not request.user.is_active or request.user.user_type == 0:
             raise Http404
@@ -1218,12 +1221,20 @@ def live_attendance(request, token):
         entries = Shedule.objects.filter(
             location_id=location_id, brand_id=brand_id, active=1, deleted=0)
         actor = None
-        if not request.session.get(guest_key):
+        remembered = request.session.get(guest_key) or request.get_signed_cookie(
+            guest_key, default=None, salt=service.QR_SALT, max_age=cookie_age)
+        if remembered:
+            guest = service.returning_guest(identifier, remembered)
+        if guest is None and request.method == "POST" and "resume_code" in request.POST:
+            resume = True
+            guest = service.returning_guest(identifier, code=request.POST["resume_code"].strip().lower())
+        if guest is None:
             event = get_object_or_404(entries.only("title", "start_code"), pk=identifier)
             allow_guest = phase == "in" and event.start_code == "on"
-            if not allow_guest or request.GET.get("guest") != "1":
+            if resume or not allow_guest or request.GET.get("guest") != "1":
                 return render(request, "accounts/academy/live_attendance.html", {
                     "event": event, "allow_guest": allow_guest,
+                    "resume_error": resume,
                     "login_url": reverse("superadmin_login") + "?" + urlencode({"next": request.path}),
                 })
     if request.method == "GET" and request.GET.get("qr") == "1":
@@ -1231,14 +1242,23 @@ def live_attendance(request, token):
         response = HttpResponse(verification_qr(request.build_absolute_uri(request.path)), content_type="image/svg+xml")
     else:
         state = service.scan_session(entries, actor, identifier, phase,
-                                     request.POST if request.method == "POST" else None,
-                                     guest_id=request.session.get(guest_key) if actor is None else None)
+                                     request.POST if request.method == "POST" and not resume else None,
+                                     guest_id=guest.pk if guest else None)
         if "guest_id" in state:
-            request.session[guest_key] = state.pop("guest_id")
+            guest = service.returning_guest(identifier, state.pop("guest_id"))
+        if guest and phase == "in" and not guest.logout_time:
+            state["resume_code"] = service.guest_resume_code(guest)
         if state.get("questions"):
-            return render_live_quiz(request, **state)
-        response = render(request, "accounts/academy/live_attendance.html", state,
-                          status=422 if state.get("error") else 200)
+            response = render_live_quiz(request, **state)
+        else:
+            response = render(request, "accounts/academy/live_attendance.html", state,
+                              status=422 if state.get("error") else 200)
+        if guest:
+            request.session[guest_key] = guest.pk
+            response.set_signed_cookie(guest_key, str(guest.pk), salt=service.QR_SALT, max_age=cookie_age,
+                                       path=request.path.rstrip("/").rsplit("/", 1)[0] + "/",
+                                       secure=settings.SESSION_COOKIE_SECURE or request.is_secure(),
+                                       httponly=True, samesite="Lax")
     response["Cache-Control"] = "private, no-store"
     return response
 

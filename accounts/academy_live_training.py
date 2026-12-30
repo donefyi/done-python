@@ -16,6 +16,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from legacydb import models
 
@@ -389,6 +390,24 @@ def qr_links(event):
             token = signing.dumps([event.pk, event.brand_id, event.location_id, phase], salt=QR_SALT)
             links.append({"phase": phase, "url": reverse("done_ui_live_attendance", args=[token])})
     return links
+
+
+def guest_resume_code(guest):
+    value = f"{guest.event_id}:{guest.pk}:{guest.login_time.isoformat()}"
+    proof = salted_hmac("live-guest-resume", value, algorithm="sha256").hexdigest()[:16]
+    return f"{guest.pk}-{proof}"
+
+
+def returning_guest(event_id, guest_id=None, code=None):
+    if code is not None:
+        guest_id = code.partition("-")[0]
+    if not str(guest_id).isascii() or not str(guest_id).isdecimal() or len(str(guest_id)) > 10:
+        return None
+    guest = models.EventAttendanceNonUser.objects.only("event_id", "login_time", "logout_time").filter(
+        event_id=event_id, pk=guest_id, login_time__isnull=False).first()
+    if code is not None and (not guest or guest.logout_time or not constant_time_compare(code, guest_resume_code(guest))):
+        return None
+    return guest
 
 
 class GuestCheckInForm(forms.Form):

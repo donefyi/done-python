@@ -17,6 +17,7 @@
   {% elif phase == "out" %}<h2>Post-course assessment</h2>
   {% elif phase == "live" %}<h2>Live quiz</h2>{% endif %}
   {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+  {% if resume_code %}{% include "accounts/academy/live_guest_code.html" %}{% endif %}
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
   {% if score is not None %}
     <p role="status">{% if assessment %}Your score is {{ score }}%.{% else %}You scored {{ score }} out of {{ questions|length }}.{% endif %}</p>
