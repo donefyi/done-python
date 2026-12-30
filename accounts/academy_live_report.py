@@ -14,7 +14,7 @@ from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, TableSty
 
 from legacydb import models
 from .academy_home_labels import plain_text
-from .academy_live_training import ASSESSMENTS
+from .academy_live_training import ASSESSMENTS, session_questions
 
 INK = "#123525"
 GREEN = "#367346"
@@ -89,7 +89,7 @@ def archive_pdf(event, session, zone):
             row.rating, plain_text(row.comment)) for row in feedback))
 
     labels = {kind: label for _, kind, label in ASSESSMENTS}
-    questions = models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk).order_by("question_type", "pk")
+    questions = session_questions(event).order_by("question_type", "pk")
     options = defaultdict(list)
     for option in models.EventQuestionsAnswers.objects.filter(question_id__in=questions.values("pk"), deleted=0).order_by("pk"):
         options[option.question_id].append(option)

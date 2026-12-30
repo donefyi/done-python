@@ -1017,7 +1017,7 @@ def live_training(request):
             if not manager:
                 return JsonResponse({"error": "You do not have permission to schedule sessions."}, status=403)
             if action == "edit_session":
-                service.edit_session(entries, request.POST, academy_birthday.location_zone(location.get("timezone")))
+                service.edit_session(entries, request.POST, academy_birthday.location_zone(location.get("timezone")), request.user)
                 return JsonResponse({"saved": True})
             if action in {"quiz_ai", "description_ai"}:
                 from types import SimpleNamespace
@@ -1134,7 +1134,7 @@ def live_assessment(request, identifier, kind):
     return render_live_quiz(request, event, questions, score, error)
 
 
-def render_live_quiz(request, event, questions, score, error="", phase="", notice=""):
+def render_live_quiz(request, event, questions, score, error="", phase="", notice="", guest_form=None):
     from types import SimpleNamespace
     service = academy_live_training
     display = [
@@ -1145,7 +1145,7 @@ def render_live_quiz(request, event, questions, score, error="", phase="", notic
     ]
     response = render(request, "accounts/academy/live_instant_play.html", {
         "quiz": event, "questions": display, "score": score, "error": error, "assessment": True,
-        "phase": phase, "notice": notice,
+        "phase": phase, "notice": notice, "guest_form": guest_form,
     })
     response["Cache-Control"] = "private, no-store"
     return response
@@ -1184,9 +1184,11 @@ def live_instant_play(request, token):
     return response
 
 
-@academy_access
+@never_cache
 @require_http_methods(["GET", "POST"])
 def live_attendance(request, token):
+    from urllib.parse import urlencode
+    from legacydb.models import Shedule
     from django.core import signing
     from django.shortcuts import get_object_or_404
     from .academy_verification import verification_qr
@@ -1196,19 +1198,43 @@ def live_attendance(request, token):
         identifier, brand_id, location_id, phase = signing.loads(token, salt=service.QR_SALT)
     except signing.BadSignature as error:
         raise Http404 from error
-    choices = location_choices(assigned_brands(request.user))
-    for brand, location in choices.values():
-        if (brand["id"], location["id"]) == (brand_id, location_id):
-            break
-    else:
+    if phase not in {"in", "live", "out"}:
         raise Http404
-    entries = service.sessions(request.user, brand, location, False)
+    guest_key = f"live_guest_{identifier}"
+    if request.user.is_authenticated:
+        if not request.user.is_active or request.user.user_type == 0:
+            raise Http404
+        choices = location_choices(assigned_brands(request.user))
+        for brand, location in choices.values():
+            if (brand["id"], location["id"]) == (brand_id, location_id):
+                break
+        else:
+            raise Http404
+        entries = service.sessions(request.user, brand, location, False)
+        actor = request.user
+    else:
+        if request.GET.get("qr") == "1":
+            raise Http404
+        entries = Shedule.objects.filter(
+            location_id=location_id, brand_id=brand_id, active=1, deleted=0)
+        actor = None
+        if not request.session.get(guest_key):
+            event = get_object_or_404(entries.only("title", "start_code"), pk=identifier)
+            allow_guest = phase == "in" and event.start_code == "on"
+            if not allow_guest or request.GET.get("guest") != "1":
+                return render(request, "accounts/academy/live_attendance.html", {
+                    "event": event, "allow_guest": allow_guest,
+                    "login_url": reverse("superadmin_login") + "?" + urlencode({"next": request.path}),
+                })
     if request.method == "GET" and request.GET.get("qr") == "1":
         get_object_or_404(entries.only("pk"), pk=identifier, sender=request.user.pk)
         response = HttpResponse(verification_qr(request.build_absolute_uri(request.path)), content_type="image/svg+xml")
     else:
-        state = service.scan_session(entries, request.user, identifier, phase,
-                                     request.POST if request.method == "POST" else None)
+        state = service.scan_session(entries, actor, identifier, phase,
+                                     request.POST if request.method == "POST" else None,
+                                     guest_id=request.session.get(guest_key) if actor is None else None)
+        if "guest_id" in state:
+            request.session[guest_key] = state.pop("guest_id")
         if state.get("questions"):
             return render_live_quiz(request, **state)
         response = render(request, "accounts/academy/live_attendance.html", state,

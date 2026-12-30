@@ -42,7 +42,7 @@ def superadmin_login(request, academy_only=False):
     verification_next = request.GET.get("next", "")
     if verification_next.startswith("/") and not verification_next.startswith("//"):
         try:
-            if resolve(verification_next).url_name != "done_ui_verify":
+            if resolve(verification_next).url_name not in {"done_ui_verify", "done_ui_live_attendance", "done_ui_live_assessment"}:
                 verification_next = ""
         except Resolver404:
             verification_next = ""

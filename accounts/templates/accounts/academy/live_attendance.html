@@ -15,12 +15,21 @@
 </style>
 <main>
   <h1>{{ event.title }}</h1>
-  {% if notice %}
+  {% if login_url %}
+    <p>Sign in to continue to this training.</p>
+    <p><a href="{{ login_url }}" style="display:inline-block;background:#143522;color:white;padding:.8rem 1.2rem;border-radius:.6rem;text-decoration:none">Sign in to DONE</a></p>
+    {% if allow_guest %}
+      <p>No DONE account? <a href="?guest=1">Attend as a guest</a></p>
+    {% else %}
+      <p>Guests should first scan the check-in QR code, then open this link in the same browser.</p>
+    {% endif %}
+  {% elif notice %}
     <p role="status">{{ notice }}</p>
   {% else %}
     {% if error %}<p role="alert">{{ error }}</p>{% endif %}
     <form method="post">
       {% csrf_token %}
+      {% if guest_form %}{% include "accounts/academy/live_guest_fields.html" %}{% endif %}
       {% if rating %}
         <h2>Rate this training</h2>
         <fieldset>

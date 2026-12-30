@@ -1,0 +1,10 @@
+<style>
+  .guest-contact label{display:block;font-weight:600;margin-top:1rem;padding:0}
+  .guest-contact input{display:block;width:100%;height:auto;box-sizing:border-box;border:1px solid #bdcbbd;border-radius:.5rem;font:inherit;padding:.75rem;margin:.35rem 0}
+  .guest-contact .errorlist{color:#962d24;padding-left:1rem}
+</style>
+<section class="guest-contact">
+  <h2>Guest check-in</h2>
+  <p>Your details will be recorded with your attendance. Use this browser for the live quiz and check-out.</p>
+  {{ guest_form.as_div }}
+</section>

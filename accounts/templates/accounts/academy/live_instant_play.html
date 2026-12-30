@@ -23,6 +23,7 @@
   {% elif questions %}
     <form method="post">
       {% csrf_token %}
+      {% if guest_form %}{% include "accounts/academy/live_guest_fields.html" %}{% endif %}
       {% for question, options in questions %}
         <fieldset>
           <legend>{{ forloop.counter }}. {{ question.question_text }}</legend>

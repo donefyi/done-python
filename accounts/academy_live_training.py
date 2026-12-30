@@ -7,6 +7,7 @@ from html import escape
 from secrets import token_hex
 from uuid import uuid4
 
+from django import forms
 from django.core import signing
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
@@ -372,8 +373,12 @@ def save_recording(entries, actor, data, files, stored):
 QR_SALT = "live-training-attendance"
 
 
+def session_questions(event):
+    return models.EventQuestions.objects.filter(event_id__in={event.pk, event.sub_event_id or event.pk})
+
+
 def has_assessment(event, kind):
-    return models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk, question_type=kind).exists()
+    return session_questions(event).filter(question_type=kind).exists()
 
 
 def qr_links(event):
@@ -386,8 +391,13 @@ def qr_links(event):
     return links
 
 
+class GuestCheckInForm(forms.Form):
+    name = forms.CharField(label="Full name", max_length=200, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    email = forms.EmailField(max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+
+
 @transaction.atomic
-def scan_session(entries, actor, identifier, phase, data=None):
+def scan_session(entries, actor, identifier, phase, data=None, *, guest_id=None):
     if data is not None:
         entries = entries.select_for_update()
     event = get_object_or_404(entries.only("title", "start_code", "end_code", "sub_event_id"), pk=identifier)
@@ -395,8 +405,17 @@ def scan_session(entries, actor, identifier, phase, data=None):
     kind = {"in": 2, "live": 1, "out": 3}.get(phase)
     if not kind or (phase == "in" and event.start_code != "on") or (phase == "out" and event.end_code != "on"):
         return dict(state, notice="This QR code is unavailable.")
+    guest = actor is None
+    if guest:
+        attendance = models.EventAttendanceNonUser.objects.filter(event_id=event.pk, pk=guest_id).first() if guest_id else None
+        if attendance and attendance.logout_time:
+            return dict(state, notice="You are already checked out.")
+        if attendance is None and phase != "in":
+            return dict(state, notice="Scan the check-in code first using this browser.")
+        actor = attendance
     if phase != "live":
-        attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).order_by("-pk").first()
+        if not guest:
+            attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).order_by("-pk").first()
         if attendance and attendance.logout_time:
             return dict(state, notice="You are already checked out.")
         if phase == "in" and attendance:
@@ -411,17 +430,34 @@ def scan_session(entries, actor, identifier, phase, data=None):
             return dict(state, notice="This quiz is unavailable. Please contact your trainer.")
     elif phase == "out":
         state["rating"] = True
+    if guest and phase == "in":
+        form = GuestCheckInForm(data)
+        state["guest_form"] = form
+        if not form.is_valid():
+            return state
+        email = form.cleaned_data["email"]
+        if models.EventAttendanceNonUser.objects.filter(event_id=event.pk, email__iexact=email).exists():
+            form.add_error("email", "This email is already registered. Use the browser you checked in with or contact the trainer.")
+            return state
     if data is None:
         return state
     try:
-        if state.get("questions"):
-            state["score"] = submit_assessment(event, actor, kind, state["questions"], data)
-        elif state.get("rating") and data.get("skip") != "1":
-            save_feedback(event, actor, data)
+        with transaction.atomic():
+            if guest and phase == "in":
+                first, _, last = form.cleaned_data["name"].partition(" ")
+                actor = models.EventAttendanceNonUser.objects.create(
+                    event_id=event.pk, first_name=first, last_name=last.strip(), email=email, login_time=timezone.now())
+            if state.get("questions"):
+                state["score"] = submit_assessment(event, actor, kind, state["questions"], data, guest=guest)
+            elif state.get("rating") and data.get("skip") != "1":
+                save_feedback(event, actor, data, guest=guest)
     except ValueError as error:
         return dict(state, error=str(error))
     if phase == "in":
-        models.EventAttendance.objects.create(event_id=event.pk, user_id=actor.pk, login_time=timezone.now())
+        if guest:
+            state["guest_id"] = actor.pk
+        else:
+            models.EventAttendance.objects.create(event_id=event.pk, user_id=actor.pk, login_time=timezone.now())
         state["notice"] = "You are checked in."
     elif phase == "out":
         attendance.logout_time = timezone.now()
@@ -530,7 +566,8 @@ def schedule(actor, brand, location, data, uploads, stored):
 def session_rows(entries, zone):
     entries = list(entries)
     assessments = defaultdict(set)
-    for event, kind in models.EventQuestions.objects.filter(event_id__in={row.sub_event_id or row.pk for row in entries}).values_list(
+    ids = {key for row in entries for key in (row.pk, row.sub_event_id) if key}
+    for event, kind in models.EventQuestions.objects.filter(event_id__in=ids).values_list(
         "event_id", "question_type",
     ).distinct():
         assessments[event].add(kind)
@@ -542,12 +579,12 @@ def session_rows(entries, zone):
                        "time": local.strftime("%H:%M"), "location": row.location, "duration": row.duration or "",
                        "locationType": meta.get("location_type"), "aiGenerated": bool(meta.get("ai_generated")),
                        "type": "session", "assessments": [label for _, kind, label in ASSESSMENTS
-                                                           if kind in assessments[row.sub_event_id or row.pk]]})
+                                                           if kind in assessments[row.pk] or kind in assessments[row.sub_event_id]]})
     return output
 
 
 def attempt_answers(event, attempts):
-    questions = models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk)
+    questions = session_questions(event)
     prompts = dict(questions.values_list("pk", "question_text"))
     options = models.EventQuestionsAnswers.objects.filter(question_id__in=questions.values("pk"))
     choices = {(qid, str(pk)): plain_text(text) for qid, pk, text in options.values_list("question_id", "pk", "answer_text")}
@@ -622,9 +659,9 @@ def attendance_report(event, zone, unavailable):
 
 
 @transaction.atomic
-def edit_session(entries, data, zone):
+def edit_session(entries, data, zone, actor):
     event = get_object_or_404(entries.select_for_update().only(
-        "active", "duration", "title", "location", "happen", "other_info"
+        "active", "duration", "title", "location", "happen", "other_info", "sub_event_id", "brand_id", "location_id"
     ), pk=numeric_id(data.get("session")))
     if not event.active:
         raise ValueError("Archived sessions are read-only.")
@@ -646,6 +683,29 @@ def edit_session(entries, data, zone):
         event.happen = timezone.make_aware(local, zone)
     event.title, event.location = title, place
     fields = ["title", "location", "duration", "happen"]
+    for key, kind, label in ASSESSMENTS:
+        source = data.get(key, "")
+        if not source:
+            continue
+        if not source.startswith("training:"):
+            raise ValueError("Select a live training title.")
+        source_id = numeric_id(source.split(":", 1)[1])
+        if source_id in (event.pk, event.sub_event_id):
+            raise ValueError("Choose a different live training.")
+        questions = reusable_questions(actor, {"id": event.brand_id}, {"id": event.location_id}).filter(
+            event_id=source_id, question_type=kind).order_by("pk")
+        existing = set(session_questions(event).filter(question_type=kind).values_list("question_text", "image"))
+        added = 0
+        for question in questions:
+            if (question.question_text, question.image) in existing:
+                continue
+            copy_training_question(question, event, actor, kind)
+            added += 1
+        if not added:
+            raise ValueError(f"{label}: no new questions available from that training. Choose another title.")
+        if kind == 3:
+            event.feedback_check = "NO"
+            fields.append("feedback_check")
     if "description" in data:
         description = data["description"].strip()
         info = read_json(event.other_info, dict)
@@ -677,6 +737,12 @@ def details(entries, identifier, actor, zone, manager):
     result.update(active=bool(event.active), unavailable=unavailable)
     if manager:
         result.update(participants=[], trainer="", group="", passingGrade=None, editTitle=event.title)
+        if event.active:
+            with optional_detail(event, unavailable, "Assessment sources"):
+                sources = assessment_sources(actor, {"id": event.brand_id}, {"id": event.location_id})
+                excluded = {f"training:{event.pk}", f"training:{event.sub_event_id}"}
+                result["assessmentSources"] = {key: [row for row in rows if row[0] not in excluded]
+                                               for key, rows in sources.items()}
         with optional_detail(event, unavailable, "Attendance"):
             result.update(attendance_report(event, zone, unavailable))
         with optional_detail(event, unavailable, "Training type"):
@@ -700,16 +766,12 @@ def details(entries, identifier, actor, zone, manager):
         for _, kind, label in ASSESSMENTS if label in result["assessments"]
     ]
     attendance = rsvp = None
-    feedback = False
     codes = []
     with optional_detail(event, unavailable, "Check-in status"):
         attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).only("logout_time").order_by("-pk").first()
     if event.active:
         with optional_detail(event, unavailable, "Invitation status"):
             rsvp = models.ScheduleStatus.objects.filter(schedule_id=event.pk, user_id=actor.pk).only("status").order_by("-pk").first()
-        if attendance:
-            with optional_detail(event, unavailable, "Feedback"):
-                feedback = (event.feedback_check or "").upper() == "YES" and "Post-course assessment" not in result["assessments"]
         if event.sender == actor.pk:
             with optional_detail(event, unavailable, "Attendance codes"):
                 codes = qr_links(event)
@@ -728,10 +790,9 @@ def details(entries, identifier, actor, zone, manager):
                   canRespond=event.sender != actor.pk and event.active == 1 and str(actor.pk) in {
                       member.strip() for member in (event.reciver or "").split(",")
                   },
-                  rsvp=rsvp.status if rsvp else None,
-                  canLeaveFeedback=bool(feedback and attendance))
+                  rsvp=rsvp.status if rsvp else None)
     if not event.active:
-        result.update(canRecord=False, attendanceCodes=[], assessmentLinks=[], canLeaveFeedback=False)
+        result.update(canRecord=False, attendanceCodes=[], assessmentLinks=[])
     return result
 
 
@@ -752,26 +813,27 @@ def respond_to_session(entries, actor, data):
         status.save()
         return
     if ((event.feedback_check or "").upper() != "YES"
-            or models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk, question_type=3).exists()
+            or has_assessment(event, 3)
             or not models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).exists()):
         raise ValueError("Feedback is available to attendees when there is no post-course assessment.")
     save_feedback(event, actor, data)
 
 
-def save_feedback(event, actor, data):
+def save_feedback(event, actor, data, *, guest=False):
     rating, comment = data.get("rating"), data.get("comment", "").strip()
     if rating not in {"1", "2", "3", "4", "5"} or len(comment) > 2000:
         raise ValueError("Choose a rating from one to five and enter up to 2,000 characters.")
-    feedback = models.EventFeedback.objects.filter(event_id=event.pk, user_id=actor.pk, type__in=("insider", "user")).order_by("-pk").first()
+    types = ("outsider",) if guest else ("insider", "user")
+    feedback = models.EventFeedback.objects.filter(event_id=event.pk, user_id=actor.pk, type__in=types).order_by("-pk").first()
     if feedback is None:
         feedback = models.EventFeedback(event_id=event.pk, user_id=actor.pk)
-    feedback.type = "insider"
+    feedback.type = types[0]
     feedback.rating, feedback.comment, feedback.date = int(rating), escape(comment), timezone.now()
     feedback.save()
 
 
 def event_assessment(event, kind):
-    rows = models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk, question_type=kind).order_by("pk")
+    rows = session_questions(event).filter(question_type=kind).order_by("pk")
     options = defaultdict(list)
     for option in models.EventQuestionsAnswers.objects.filter(question_id__in=rows.values("pk"), deleted=0).order_by("pk"):
         options[option.question_id].append(option)
@@ -783,7 +845,7 @@ def event_assessment(event, kind):
 
 
 @transaction.atomic
-def submit_assessment(event, actor, kind, questions, data):
+def submit_assessment(event, actor, kind, questions, data, *, guest=False):
     answers = []
     for question, options in questions:
         selected = next((option for option in options if str(option.pk) == data.get(f"question_{question.pk}")), None)
@@ -792,7 +854,7 @@ def submit_assessment(event, actor, kind, questions, data):
         answers.append((question.pk, selected))
     score = round(sum(option.answer_validity == 1 for _, option in answers) * 100 / len(answers))
     history = models.EventQuizHistory.objects.create(
-        event_id=event.pk, user_id=actor.pk, quiz_type="regular", question_type=kind, is_guest=0,
+        event_id=event.pk, user_id=actor.pk, quiz_type="regular", question_type=kind, is_guest=int(guest),
         score=score, status="completed" if score >= (event.passing_grade or 100) else "failed", created=timezone.now(),
     )
     models.UsersEventQuestionAnswers.objects.bulk_create([

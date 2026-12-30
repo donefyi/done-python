@@ -782,6 +782,15 @@ window.LiveTraining = (function(){
       form.elements.namedItem(key).value = session[key] || '';
     }
     form.elements.namedItem('title').value = session.editTitle;
+    const labels = {pre:'Pre-course assessment', live:'Live quiz', post:'Post-course assessment'};
+    for (const key of assessmentSlots) {
+      const select = form.elements.namedItem(key);
+      const choices = session.assessmentSources?.[key] || [];
+      const placeholder = session.assessments.includes(labels[key]) ? 'Keep current questions' :
+        choices.length ? 'Select a live training…' : 'No matching trainings available';
+      fillSelect(select, choices, placeholder);
+      select.disabled = !choices.length;
+    }
     const status = form.querySelector('[data-live-save-status]');
     const submit = form.querySelector('[type=submit]');
     status.textContent = '';
@@ -798,6 +807,11 @@ window.LiveTraining = (function(){
         await request({}, body);
         catalogue = null;
         if (page.dataset.session !== String(session.id)) return;
+        if (assessmentSlots.some(key => body.get(key))) {
+          if (page.classList.contains('active')) await openDetails(session.id);
+          status.textContent = 'Changes saved.';
+          return;
+        }
         for (const key of ['title', 'location', 'date', 'time', 'description']) {
           if (body.has(key)) session[key] = body.get(key).trim();
         }
@@ -902,26 +916,6 @@ window.LiveTraining = (function(){
         }
       };
     });
-    const feedback = dialog.querySelector('[data-live-feedback]');
-    const feedbackStatus = feedback.querySelector('[data-live-feedback-status]');
-    feedback.hidden = !session.canLeaveFeedback;
-    feedback.reset();
-    feedbackStatus.textContent = '';
-    feedback.onsubmit = async event => {
-      event.preventDefault();
-      const body = new FormData(feedback);
-      body.set('action', 'feedback');
-      body.set('session', session.id);
-      event.submitter.disabled = true;
-      try {
-        await request({}, body);
-        feedbackStatus.textContent = 'Feedback saved.';
-      } catch (error) {
-        feedbackStatus.textContent = error.message;
-      } finally {
-        event.submitter.disabled = false;
-      }
-    };
     const codes = dialog.querySelector('[data-live-attendance-codes]');
     codes.replaceChildren();
     for (const code of session.attendanceCodes) {

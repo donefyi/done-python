@@ -409,6 +409,13 @@
               <label>Start time<input class="field-input" name="time" type="time" required></label>
               <label>Duration (HH:MM)<input class="field-input" name="duration" maxlength="12"></label>
               <label class="lt-wide">Description<textarea class="field-input" name="description" maxlength="5000" rows="3"></textarea></label>
+              <div class="lt-wide">
+                <h3>Assessments</h3>
+                <p>Select a live training title to add its questions. Existing questions and results are kept.</p>
+              </div>
+              <label>Pre-course assessment<select class="field-input" name="pre"></select></label>
+              <label>Live session quiz<select class="field-input" name="live"></select></label>
+              <label>Post-course assessment<select class="field-input" name="post"></select></label>
               <div class="lt-wide"><button type="submit" class="new-session-btn">Save changes</button>
                 <span role="status" data-live-save-status></span>
               </div>
@@ -440,17 +447,6 @@
             <button class="tp-mini-btn" type="button" data-live-response="2">Decline invitation</button>
             <span data-live-response-status role="status"></span>
           </div>
-          <form data-live-feedback hidden>
-            <label>Session rating
-              <select name="rating" required>
-                <option value="">Choose a rating</option>
-                <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
-              </select>
-            </label>
-            <label>Feedback <textarea name="comment" maxlength="2000"></textarea></label>
-            <button class="tp-mini-btn" type="submit">Save feedback</button>
-            <span data-live-feedback-status role="status"></span>
-          </form>
           <div data-live-recordings></div>
           </div>
         </section>
