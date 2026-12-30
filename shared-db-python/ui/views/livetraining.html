@@ -414,13 +414,21 @@
                 <a data-live-edit-ci target="_blank" rel="noopener">More settings in CodeIgniter</a>
               </div>
             </form>
+            <div class="card lt-invitations">
+              <h3>Invitations</h3>
+              <table>
+                <thead><tr><th>Audience</th><th>Invited</th><th>Pending</th><th>Declined</th><th>Accepted</th><th>Present</th></tr></thead>
+                <tbody data-live-invitations></tbody>
+              </table>
+            </div>
             <div class="card lt-attendance">
               <h3>Attendance <span data-live-count></span></h3>
               <table>
-                <thead><tr><th>Participant</th><th>Role</th><th>Invitation</th><th>Check-in</th><th>Check-out</th><th>Feedback</th></tr></thead>
+                <thead><tr><th>Participant</th><th>Invitation</th><th>Signed in</th><th>Signed out</th><th>Time attended</th><th>Pre-course</th><th>Live quiz</th><th>Post-course</th><th>Rating</th><th>Comment</th></tr></thead>
                 <tbody data-live-roster></tbody>
               </table>
             </div>
+            <p data-live-revision></p>
           </div>
           <ul data-live-detail-files></ul>
           <a class="tp-mini-btn" data-live-meeting target="_blank" rel="noopener" hidden>Join virtual session</a>

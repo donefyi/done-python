@@ -687,29 +687,88 @@ window.LiveTraining = (function(){
     root().querySelector('#pv-time').textContent = [clock, root().querySelector('#in-duration').value].filter(Boolean).join(' · ');
   }
 
+  function attendedTime(seconds) {
+    if (seconds == null) return '—';
+    return [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
+      .map(value => String(value).padStart(2, '0')).join(':');
+  }
+
+  function assessmentCell(cell, person, session, kind, label) {
+    const attempts = (person.history || []).filter(item => item.kind === kind);
+    const score = (kind === 1 ? person.quizScore : null) ?? attempts[0]?.score;
+    const result = score != null ? score + '%' : attempts[0]?.status ||
+      (session.assessments.includes(label) ? 'Not taken' : 'No quiz');
+    if (!attempts.length) {
+      cell.textContent = result;
+      return;
+    }
+    const history = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = result + ' · History';
+    history.append(summary);
+    for (const attempt of attempts) {
+      const line = document.createElement('p');
+      line.textContent = [attempt.date, attempt.type, attempt.status, attempt.score != null && attempt.score + '%'].filter(Boolean).join(' · ');
+      history.append(line);
+      for (const item of attempt.answers || []) {
+        const answer = document.createElement('small');
+        answer.textContent = item.question + ' — ' + (item.answer || 'Unanswered');
+        history.append(answer);
+      }
+    }
+    cell.append(history);
+  }
+
   function showManagement(page, session) {
     const panel = page.querySelector('[data-live-management]');
     panel.hidden = !session.participants;
     if (panel.hidden) return;
     panel.querySelector('[data-live-summary]').textContent = [
       session.trainer && 'Trainer: ' + session.trainer, session.active ? 'Active' : 'Archived',
-      session.duration && 'Duration: ' + session.duration,
+      session.trainingType, session.locationType, session.duration && 'Duration: ' + session.duration,
       session.group, session.passingGrade != null && 'Passing grade: ' + session.passingGrade + '%'
     ].filter(Boolean).join(' · ');
     panel.querySelector('[data-live-edit-ci]').href = session.editUrl;
+    const revision = session.revision;
+    panel.querySelector('[data-live-revision]').textContent = revision ? [
+      'Document ' + revision.code, revision.number && 'Revision ' + revision.number,
+      revision.date, revision.author && 'Revised by ' + revision.author
+    ].filter(Boolean).join(' · ') : '';
+    const invitations = panel.querySelector('[data-live-invitations]');
+    invitations.replaceChildren();
+    panel.querySelector('.lt-invitations').hidden = session.unavailable?.includes('Attendance') || false;
+    for (const group of ['Staff', 'Guests']) {
+      const people = session.participants.filter(p => (p.role === 'Guest') === (group === 'Guests'));
+      const invited = people.filter(p => p.invited);
+      const row = invitations.insertRow();
+      const counts = ['Pending', 'Declined', 'Accepted'].map(status => invited.filter(p => p.response === status).length);
+      for (const value of [group, invited.length, ...counts, people.filter(p => p.arrival).length]) {
+        row.insertCell().textContent = value;
+      }
+    }
     const roster = panel.querySelector('[data-live-roster]');
     roster.replaceChildren();
     const attended = session.participants.filter(person => person.arrival).length;
     panel.querySelector('[data-live-count]').textContent = session.unavailable?.includes('Attendance')
       ? 'Unavailable' : session.participants.length
-      ? attended + ' attended · ' + session.participants.length + ' listed' : 'No participants recorded';
+      ? attended + ' attended · ' + session.participants.length + ' listed · Total time ' +
+        attendedTime(session.participants.reduce((sum, p) => sum + (p.seconds || 0), 0)) : 'No participants recorded';
     for (const person of session.participants) {
       const row = roster.insertRow();
       const feedback = person.feedback;
-      const review = feedback && [feedback.rating + '/5', feedback.comment].filter(Boolean).join(' · ');
-      for (const value of [person.name, person.role, person.response, person.arrival, person.departure, review]) {
+      const identity = row.insertCell();
+      identity.textContent = person.name;
+      const contact = document.createElement('small');
+      contact.textContent = [person.role, person.email !== person.name && person.email].filter(Boolean).join(' · ');
+      identity.append(contact);
+      for (const value of [person.response, person.arrival, person.departure, attendedTime(person.seconds)]) {
         row.insertCell().textContent = value || '—';
       }
+      assessmentCell(row.insertCell(), person, session, 2, 'Pre-course assessment');
+      assessmentCell(row.insertCell(), person, session, 1, 'Live quiz');
+      assessmentCell(row.insertCell(), person, session, 3, 'Post-course assessment');
+      row.insertCell().textContent = feedback ? feedback.rating + '/5' : '—';
+      row.insertCell().textContent = feedback?.comment || '—';
     }
     const form = panel.querySelector('[data-live-edit]');
     const report = panel.querySelector('[data-live-pdf-report]');

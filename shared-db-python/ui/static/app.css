@@ -5411,7 +5411,12 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #lt-session-detail label{ font-size:13px; font-weight:600; }
 #lt-session-detail .field-input{ margin-top:6px; width:100%; }
 #lt-session-detail [data-live-edit-ci]{ margin-left:12px; color:inherit; }
-#lt-session-detail .lt-attendance{ overflow:auto; max-height:480px; }
+#lt-session-detail .lt-attendance,#lt-session-detail .lt-invitations{ overflow:auto; }
+#lt-session-detail .lt-attendance table{ min-width:1240px; }
+#lt-session-detail .lt-attendance td:first-child{ min-width:180px; }
+#lt-session-detail .lt-attendance small{ display:block; color:var(--ink-600); margin-top:4px; }
+#lt-session-detail .lt-attendance summary{ cursor:pointer; color:var(--navy-950); text-decoration:underline; }
+#lt-session-detail .lt-attendance details[open]{ min-width:165px; }
 #lt-session-detail table{ width:100%; text-align:left; border-collapse:collapse; font-size:13px; min-width:720px; }
 #lt-session-detail th,#lt-session-detail td{ padding:12px 8px; border-bottom:1px solid var(--line); max-width:320px; }
 #lt-session-detail th{ position:sticky; top:0; background:var(--cream-50); }

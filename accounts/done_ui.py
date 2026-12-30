@@ -1196,7 +1196,7 @@ def live_attendance(request, token):
     else:
         raise Http404
     entries = service.sessions(request.user, brand, location, False)
-    event = get_object_or_404(entries, pk=identifier)
+    event = get_object_or_404(entries.only("title", "sender", "start_code", "end_code"), pk=identifier)
     if request.method == "GET" and request.GET.get("qr") == "1" and event.sender == request.user.pk:
         response = HttpResponse(verification_qr(request.build_absolute_uri(request.path)), content_type="image/svg+xml")
     else:

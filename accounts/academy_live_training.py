@@ -384,7 +384,7 @@ def qr_links(event):
 
 @transaction.atomic
 def mark_attendance(entries, actor, identifier, phase):
-    event = get_object_or_404(entries.select_for_update(), pk=identifier)
+    event = get_object_or_404(entries.select_for_update().only("start_code", "end_code"), pk=identifier)
     if phase not in {"in", "out"} or (event.start_code if phase == "in" else event.end_code) != "on":
         raise ValueError("This attendance code is unavailable.")
     attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).order_by("-pk").first()
@@ -516,23 +516,64 @@ def session_rows(entries, zone):
     return output
 
 
-def attendance_report(event, zone):
+def attempt_answers(event, attempts):
+    questions = models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk)
+    prompts = dict(questions.values_list("pk", "question_text"))
+    options = models.EventQuestionsAnswers.objects.filter(question_id__in=questions.values("pk"))
+    choices = {(qid, str(pk)): plain_text(text) for qid, pk, text in options.values_list("question_id", "pk", "answer_text")}
+    answers = defaultdict(list)
+    rows = models.UsersEventQuestionAnswers.objects.filter(event_quiz_history_id__in=attempts.values("pk")).order_by("pk")
+    for attempt, qid, raw in rows.values_list("event_quiz_history_id", "question_id", "answer_id"):
+        if qid not in prompts:
+            continue
+        ids = (raw or "").strip("[]").split(",")
+        selected = [choices.get((qid, value.strip(' "'))) for value in ids]
+        answer = ", ".join(selected) if all(selected) else plain_text(raw)
+        answers[attempt].append({"question": plain_text(prompts[qid]), "answer": answer})
+    return answers
+
+
+def attendance_report(event, zone, unavailable):
     invited = {int(value) for value in (event.reciver or "").split(",")
                if value.strip().isdecimal() and len(value.strip()) <= 10} - {event.sender}
     visits = {row.user_id: row for row in models.EventAttendance.objects.filter(event_id=event.pk).order_by("pk")}
     responses = dict(models.ScheduleStatus.objects.filter(schedule_id=event.pk).order_by("pk").values_list("user_id", "status"))
-    names = {pk: " ".join(filter(None, (first, last))).strip() or username
-             for pk, first, last, username in models.Users.objects.filter(
-                 pk__in=invited | set(visits) | {event.sender}
-             ).values_list("pk", "first_name", "last_name", "username")}
+    names, emails = {}, {}
+    users = models.Users.objects.filter(pk__in=invited | set(visits) | {event.sender})
+    for pk, first, last, username, email in users.values_list("pk", "first_name", "last_name", "username", "email"):
+        names[pk] = " ".join(filter(None, (first, last))).strip() or username
+        emails[pk] = email
     feedback = {(row.type, row.user_id): {"rating": row.rating, "comment": plain_text(row.comment)}
                 for row in models.EventFeedback.objects.filter(event_id=event.pk).order_by("pk")}
 
     def stamp(value):
-        return timezone.localtime(value, zone).strftime("%d %b %Y, %H:%M") if value else ""
+        return timezone.localtime(value, zone).strftime("%d %b %Y, %H:%M:%S") if value else ""
+
+    history = defaultdict(list)
+    scores = {}
+    with optional_detail(event, unavailable, "Quiz scores"):
+        states = models.UsersEventQuizState.objects.filter(event_id=event.pk, score__gte=0).order_by("pk")
+        for guest, user, score in states.values_list("is_guest", "user_id", "score"):
+            scores[("outsider" if guest else "insider", user)] = score
+    with optional_detail(event, unavailable, "Quiz history"):
+        attempts = models.EventQuizHistory.objects.filter(event_id=event.pk).order_by("-created", "-pk")
+        answers = {}
+        if attempts:
+            with optional_detail(event, unavailable, "Quiz answers"):
+                answers = attempt_answers(event, attempts)
+        for attempt in attempts:
+            key = ("outsider" if attempt.is_guest else "insider", attempt.user_id)
+            history[key].append({"kind": attempt.question_type, "score": attempt.score, "date": stamp(attempt.created),
+                                 "status": attempt.status, "type": attempt.quiz_type, "answers": answers.get(attempt.pk, [])})
 
     def participant(name, role, response, visit, key):
+        seconds = None
+        if visit and visit.login_time and visit.logout_time:
+            seconds = max(0, int((visit.logout_time - visit.login_time).total_seconds()))
         return {"name": name, "role": role, "response": {0: "Pending", 1: "Accepted", 2: "Declined"}.get(response, ""),
+                "email": (visit.email if visit else name) if role == "Guest" else emails.get(key[1]),
+                "invited": response is not None if role == "Guest" else key[1] in invited,
+                "seconds": seconds, "history": history.get(key, []), "quizScore": scores.get(key),
                 "arrival": stamp(visit.login_time) if visit else "", "departure": stamp(visit.logout_time) if visit else "",
                 "feedback": feedback.get(key)}
 
@@ -608,7 +649,17 @@ def details(entries, identifier, actor, zone, manager):
         result.update(participants=[], trainer="", group="", passingGrade=None, editTitle=event.title,
                       editUrl=f"{LEGACY_APP}hr/edit_events/{event.pk}" if event.active else "")
         with optional_detail(event, unavailable, "Attendance"):
-            result.update(attendance_report(event, zone))
+            result.update(attendance_report(event, zone, unavailable))
+        with optional_detail(event, unavailable, "Training type"):
+            result["trainingType"] = {"bootcamp": "Orientation", "program": "Program", "advance": "Advanced",
+                                      "apointuser": "Appointment", "custom": "Custom"}.get(event.stype, event.stype)
+        with optional_detail(event, unavailable, "Document revision"):
+            doc = models.DocumentCode.objects.filter(event_id=event.pk).order_by("-pk").first()
+            if doc:
+                author = models.Users.objects.filter(pk=doc.revised_by).values_list("first_name", "last_name").first()
+                result["revision"] = {"code": doc.doucment_code, "number": doc.revision_number,
+                                      "date": timezone.localtime(doc.revision_at, zone).date().isoformat() if doc.revision_at else "",
+                                      "author": " ".join(filter(None, author or ()))}
         with optional_detail(event, unavailable, "Session settings"):
             result["group"], result["passingGrade"] = entries.values_list("group_name", "passing_grade").get(pk=event.pk)
     info = read_json(event.other_info, dict)
