@@ -1110,7 +1110,6 @@ def live_training(request):
 @require_http_methods(["GET", "POST"])
 def live_assessment(request, identifier, kind):
     from django.shortcuts import get_object_or_404
-    from types import SimpleNamespace
 
     service = academy_live_training
     choices = location_choices(assigned_brands(request.user))
@@ -1118,7 +1117,8 @@ def live_assessment(request, identifier, kind):
     if selection is None or kind not in {1, 2, 3}:
         raise Http404
     brand, location = choices[selection]
-    event = get_object_or_404(service.sessions(request.user, brand, location, False), pk=identifier)
+    event = get_object_or_404(service.sessions(request.user, brand, location, False).only(
+        "title", "sub_event_id", "passing_grade"), pk=identifier)
     error = ""
     score = None
     try:
@@ -1131,6 +1131,12 @@ def live_assessment(request, identifier, kind):
             score = service.submit_assessment(event, request.user, kind, questions, request.POST)
         except ValueError as exc:
             error = str(exc)
+    return render_live_quiz(request, event, questions, score, error)
+
+
+def render_live_quiz(request, event, questions, score, error="", phase="", notice=""):
+    from types import SimpleNamespace
+    service = academy_live_training
     display = [
         (SimpleNamespace(pk=row.pk, question_text=service.plain_text(row.question_text),
                          image_url=service.wiki_media_url(row.image) if row.image else ""),
@@ -1139,6 +1145,7 @@ def live_assessment(request, identifier, kind):
     ]
     response = render(request, "accounts/academy/live_instant_play.html", {
         "quiz": event, "questions": display, "score": score, "error": error, "assessment": True,
+        "phase": phase, "notice": notice,
     })
     response["Cache-Control"] = "private, no-store"
     return response
@@ -1196,20 +1203,16 @@ def live_attendance(request, token):
     else:
         raise Http404
     entries = service.sessions(request.user, brand, location, False)
-    event = get_object_or_404(entries.only("title", "sender", "start_code", "end_code"), pk=identifier)
-    if request.method == "GET" and request.GET.get("qr") == "1" and event.sender == request.user.pk:
+    if request.method == "GET" and request.GET.get("qr") == "1":
+        get_object_or_404(entries.only("pk"), pk=identifier, sender=request.user.pk)
         response = HttpResponse(verification_qr(request.build_absolute_uri(request.path)), content_type="image/svg+xml")
     else:
-        notice = error = ""
-        if request.method == "POST":
-            try:
-                notice = service.mark_attendance(entries, request.user, identifier, phase)
-            except ValueError as exc:
-                error = str(exc)
-        response = render(request, "accounts/academy/live_attendance.html", {
-            "event": event, "action": "Check in" if phase == "in" else "Check out",
-            "notice": notice, "error": error,
-        }, status=422 if error else 200)
+        state = service.scan_session(entries, request.user, identifier, phase,
+                                     request.POST if request.method == "POST" else None)
+        if state.get("questions"):
+            return render_live_quiz(request, **state)
+        response = render(request, "accounts/academy/live_attendance.html", state,
+                          status=422 if state.get("error") else 200)
     response["Cache-Control"] = "private, no-store"
     return response
 

@@ -5410,7 +5410,6 @@ body:has(#done-logout[data-location-key=""]) .rail-btn:not([data-rail="brand"]):
 #lt-session-detail h3,#lt-session-detail .lt-wide{ grid-column:1/-1; }
 #lt-session-detail label{ font-size:13px; font-weight:600; }
 #lt-session-detail .field-input{ margin-top:6px; width:100%; }
-#lt-session-detail [data-live-edit-ci]{ margin-left:12px; color:inherit; }
 #lt-session-detail .lt-attendance,#lt-session-detail .lt-invitations{ overflow:auto; }
 #lt-session-detail .lt-attendance table{ min-width:1240px; }
 #lt-session-detail .lt-attendance td:first-child{ min-width:180px; }

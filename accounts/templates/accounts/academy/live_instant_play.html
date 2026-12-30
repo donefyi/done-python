@@ -13,6 +13,10 @@
 </style>
 <main>
   <h1>{{ quiz.title }}</h1>
+  {% if phase == "in" %}<h2>Pre-course assessment</h2>
+  {% elif phase == "out" %}<h2>Post-course assessment</h2>
+  {% elif phase == "live" %}<h2>Live quiz</h2>{% endif %}
+  {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
   {% if score is not None %}
     <p role="status">{% if assessment %}Your score is {{ score }}%.{% else %}You scored {{ score }} out of {{ questions|length }}.{% endif %}</p>
@@ -28,7 +32,7 @@
           {% endfor %}
         </fieldset>
       {% endfor %}
-      <button type="submit">Submit answers</button>
+      <button type="submit">Submit answers{% if phase == "in" %} and check in{% elif phase == "out" %} and check out{% endif %}</button>
     </form>
   {% else %}
     <p>This quiz has no available questions.</p>

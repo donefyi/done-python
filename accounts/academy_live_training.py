@@ -20,7 +20,6 @@ from legacydb import models
 
 from . import academy_orientation_sessions_settings as training
 from .academy_birthday import location_zone
-from .academy_certification import LEGACY_APP
 from .academy_dashboard import read_json
 from .academy_departments_settings import departments_at, numeric_id
 from .academy_handbook_settings import validated_files
@@ -373,31 +372,62 @@ def save_recording(entries, actor, data, files, stored):
 QR_SALT = "live-training-attendance"
 
 
+def has_assessment(event, kind):
+    return models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk, question_type=kind).exists()
+
+
 def qr_links(event):
     links = []
-    for phase, enabled in (("in", event.start_code), ("out", event.end_code)):
-        if enabled == "on":
+    for phase, enabled in (("in", event.start_code == "on"), ("live", has_assessment(event, 1)),
+                           ("out", event.end_code == "on")):
+        if enabled:
             token = signing.dumps([event.pk, event.brand_id, event.location_id, phase], salt=QR_SALT)
             links.append({"phase": phase, "url": reverse("done_ui_live_attendance", args=[token])})
     return links
 
 
 @transaction.atomic
-def mark_attendance(entries, actor, identifier, phase):
-    event = get_object_or_404(entries.select_for_update().only("start_code", "end_code"), pk=identifier)
-    if phase not in {"in", "out"} or (event.start_code if phase == "in" else event.end_code) != "on":
-        raise ValueError("This attendance code is unavailable.")
-    attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).order_by("-pk").first()
+def scan_session(entries, actor, identifier, phase, data=None):
+    if data is not None:
+        entries = entries.select_for_update()
+    event = get_object_or_404(entries.only("title", "start_code", "end_code", "sub_event_id"), pk=identifier)
+    state = {"event": event, "phase": phase, "score": None}
+    kind = {"in": 2, "live": 1, "out": 3}.get(phase)
+    if not kind or (phase == "in" and event.start_code != "on") or (phase == "out" and event.end_code != "on"):
+        return dict(state, notice="This QR code is unavailable.")
+    if phase != "live":
+        attendance = models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).order_by("-pk").first()
+        if attendance and attendance.logout_time:
+            return dict(state, notice="You are already checked out.")
+        if phase == "in" and attendance:
+            return dict(state, notice="You are already checked in.")
+        if phase == "out" and not attendance:
+            return dict(state, notice="Check in before checking out.")
+
+    if phase == "live" or has_assessment(event, kind):
+        try:
+            state["questions"] = event_assessment(event, kind)
+        except ValueError:
+            return dict(state, notice="This quiz is unavailable. Please contact your trainer.")
+    elif phase == "out":
+        state["rating"] = True
+    if data is None:
+        return state
+    try:
+        if state.get("questions"):
+            state["score"] = submit_assessment(event, actor, kind, state["questions"], data)
+        elif state.get("rating") and data.get("skip") != "1":
+            save_feedback(event, actor, data)
+    except ValueError as error:
+        return dict(state, error=str(error))
     if phase == "in":
-        if attendance is None:
-            models.EventAttendance.objects.create(event_id=event.pk, user_id=actor.pk, login_time=timezone.now())
-        return "You are checked in."
-    if attendance is None:
-        raise ValueError("Check in before checking out.")
-    if attendance.logout_time is None:
+        models.EventAttendance.objects.create(event_id=event.pk, user_id=actor.pk, login_time=timezone.now())
+        state["notice"] = "You are checked in."
+    elif phase == "out":
         attendance.logout_time = timezone.now()
         attendance.save(update_fields=["logout_time"])
-    return "You are checked out."
+        state["notice"] = "You are checked out."
+    return state
 
 
 def insert_session(**values):
@@ -646,8 +676,7 @@ def details(entries, identifier, actor, zone, manager):
     unavailable = []
     result.update(active=bool(event.active), unavailable=unavailable)
     if manager:
-        result.update(participants=[], trainer="", group="", passingGrade=None, editTitle=event.title,
-                      editUrl=f"{LEGACY_APP}hr/edit_events/{event.pk}" if event.active else "")
+        result.update(participants=[], trainer="", group="", passingGrade=None, editTitle=event.title)
         with optional_detail(event, unavailable, "Attendance"):
             result.update(attendance_report(event, zone, unavailable))
         with optional_detail(event, unavailable, "Training type"):
@@ -700,8 +729,7 @@ def details(entries, identifier, actor, zone, manager):
                       member.strip() for member in (event.reciver or "").split(",")
                   },
                   rsvp=rsvp.status if rsvp else None,
-                  canLeaveFeedback=bool(feedback and attendance),
-                  legacyUrl=f"{LEGACY_APP}hr/view_event/{event.pk}" if manager and event.active else "")
+                  canLeaveFeedback=bool(feedback and attendance))
     if not event.active:
         result.update(canRecord=False, attendanceCodes=[], assessmentLinks=[], canLeaveFeedback=False)
     return result
@@ -727,13 +755,18 @@ def respond_to_session(entries, actor, data):
             or models.EventQuestions.objects.filter(event_id=event.sub_event_id or event.pk, question_type=3).exists()
             or not models.EventAttendance.objects.filter(event_id=event.pk, user_id=actor.pk).exists()):
         raise ValueError("Feedback is available to attendees when there is no post-course assessment.")
+    save_feedback(event, actor, data)
+
+
+def save_feedback(event, actor, data):
     rating, comment = data.get("rating"), data.get("comment", "").strip()
     if rating not in {"1", "2", "3", "4", "5"} or len(comment) > 2000:
         raise ValueError("Choose a rating from one to five and enter up to 2,000 characters.")
-    feedback = models.EventFeedback.objects.filter(event_id=event.pk, user_id=actor.pk, type="user").order_by("-pk").first()
+    feedback = models.EventFeedback.objects.filter(event_id=event.pk, user_id=actor.pk, type__in=("insider", "user")).order_by("-pk").first()
     if feedback is None:
-        feedback = models.EventFeedback(event_id=event.pk, user_id=actor.pk, type="user")
-    feedback.rating, feedback.comment, feedback.date = int(rating), escape(comment), now
+        feedback = models.EventFeedback(event_id=event.pk, user_id=actor.pk)
+    feedback.type = "insider"
+    feedback.rating, feedback.comment, feedback.date = int(rating), escape(comment), timezone.now()
     feedback.save()
 
 

@@ -728,7 +728,6 @@ window.LiveTraining = (function(){
       session.trainingType, session.locationType, session.duration && 'Duration: ' + session.duration,
       session.group, session.passingGrade != null && 'Passing grade: ' + session.passingGrade + '%'
     ].filter(Boolean).join(' · ');
-    panel.querySelector('[data-live-edit-ci]').href = session.editUrl;
     const revision = session.revision;
     panel.querySelector('[data-live-revision]').textContent = revision ? [
       'Document ' + revision.code, revision.number && 'Revision ' + revision.number,
@@ -869,7 +868,6 @@ window.LiveTraining = (function(){
       row.append(link);
       list.append(row);
     }
-    const legacy = dialog.querySelector('[data-live-detail-legacy]');
     updateMeeting(dialog, session);
     const assessments = dialog.querySelector('[data-live-assessments]');
     assessments.replaceChildren();
@@ -881,8 +879,6 @@ window.LiveTraining = (function(){
       row.append(link);
       assessments.append(row);
     }
-    legacy.hidden = !session.legacyUrl;
-    if (session.legacyUrl) legacy.href = session.legacyUrl;
     const record = dialog.querySelector('[data-live-detail-record]');
     dialog.querySelector('[data-live-attendance-status]').textContent = session.attendanceStatus;
     const rsvp = dialog.querySelector('[data-live-rsvp]');
@@ -931,7 +927,7 @@ window.LiveTraining = (function(){
     for (const code of session.attendanceCodes) {
       const link = document.createElement('a');
       const image = document.createElement('img');
-      const label = code.phase === 'in' ? 'Check-in QR code' : 'Check-out QR code';
+      const label = {in: 'Check-in QR code', live: 'Live quiz QR code', out: 'Check-out QR code'}[code.phase];
       link.href = code.url;
       link.target = '_blank';
       link.rel = 'noopener';
